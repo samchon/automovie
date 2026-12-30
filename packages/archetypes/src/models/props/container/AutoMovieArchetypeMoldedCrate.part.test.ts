@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
@@ -38,3 +39,27 @@ test("weighs another crate by its ribbed walls", () =>
       assert.ok(Math.abs(mass / weigh("published").mass - 1) <= 0.1, `${mass} kg`);
     },
   ));
+
+test("changing the shorter crate side changes the wall thickness on both rails", () => {
+  for (const [width, depth, x, z] of [[0.4, 0.6, 0.188, 0.235], [0.6, 0.5, 0.285, 0.185]] as const) {
+    const sizes = { width, height: 0.35, depth, kg: 2.7 };
+    const held = MoldedCrate.part(sizes);
+    const bare = MoldedCrate.part({ ...sizes, handHolds: false });
+    assertPartDualDetail({ held, bare });
+    readObjects({ held, bare }, ({ site, sites, weigh }) => {
+      assert.deepEqual(weigh("bare"), weigh("held"));
+      assert.deepEqual(sites("bare").slice().sort(), ["inside", "mouth", "rest"]);
+      for (const name of ["inside", "mouth", "rest"])
+        assert.deepEqual(site("bare", name), site("held", name));
+      for (const [name, left, front] of [
+        ["frontLeftGrip", 1, 1], ["frontRightGrip", -1, 1],
+        ["rearLeftGrip", 1, -1], ["rearRightGrip", -1, -1],
+      ] as const) {
+        const grip = site("held", name);
+        assertTriple(grip.at, [left * x, 0.335, front * z], name);
+        assertTriple(grip.along, [0, 0, 1], name + " rail");
+        assertTriple(grip.out, [0, -1, 0], name + " palm");
+      }
+    });
+  }
+});

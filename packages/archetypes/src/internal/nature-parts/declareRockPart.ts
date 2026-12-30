@@ -34,7 +34,7 @@ export function declareRockPart(
   const radius = scaled(0.5, diameter);
   const middle = scaled(0.5, height);
   const slab: boolean = !ball && !seeded && breadth !== undefined;
-  const depth = breadth ?? diameter;
+  const depth = ball ? diameter : (breadth ?? diameter);
   const top: IStandingBodies.ISite["surface"] = ball
     ? { type: "point" }
     : slab
