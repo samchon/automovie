@@ -54,8 +54,48 @@ function apply(
   bare: Float64Array, place: number, muscles: readonly shapeHumanLimb.ILift[], values?: Float64Array,
 ): void {
   let k = 0;
+  let previous: number | undefined;
+  let priorHeight = 0;
+  let priorWidth = 0;
+  let priorAlong = 0;
   for (const [{ place: at, direction, above, below, width }, height] of muscles) {
     const along: number = (place - at) / (place < at ? above : below);
+    // On a whole-degree tape the two signed offsets square to the
+    // same value. A fractional centre can round the differences on its
+    // two sides differently, so keep the original subtraction there.
+    if (bare.length === 360 && Number.isInteger(direction) && Math.abs(direction) <= 360) {
+      const centre = (direction + 360) % 360;
+      if (values && previous !== undefined && priorHeight === height && priorWidth === width && priorAlong === along) {
+        // The previous muscle left an entire turn in drawing order.
+        // Rotate that turn but still subtract the two tails separately.
+        let source = (previous - centre + 360) % 360;
+        for (let i = 0; i < 360; ++i) {
+          const lift = values[k - 360 + source]!;
+          bare[i] = bare[i]! - lift;
+          values[k + i] = lift;
+          if (++source === 360) source = 0;
+        }
+      } else {
+        for (let d = 0; d <= 180; ++d) {
+          const round = d / width;
+          const lift = height * AutoMovieGeometryMath.exp(-along * along - round * round);
+          const right = (centre + d) % 360;
+          bare[right] = bare[right]! - lift;
+          if (values) values[k + right] = lift;
+          if (d === 0 || d === 180) continue;
+          const left = (centre - d + 360) % 360;
+          bare[left] = bare[left]! - lift;
+          if (values) values[k + left] = lift;
+        }
+      }
+      previous = centre;
+      priorHeight = height;
+      priorWidth = width;
+      priorAlong = along;
+      k += 360;
+      continue;
+    }
+    previous = undefined;
     for (let i: number = 0; i < bare.length; ++i) {
       const round: number = AutoMovieGeometryMath.shortestDegrees(i - direction) / width;
       const lift = height * AutoMovieGeometryMath.exp(-along * along - round * round);
