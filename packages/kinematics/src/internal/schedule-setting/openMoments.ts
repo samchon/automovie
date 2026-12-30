@@ -21,7 +21,20 @@ export function openMoments(
     if (statement.type === "instant" && statement.at?.type === "event") events.push({ moment: from, second: null });
     if (from === -1 || !resolved.cuts.length) continue;
     const approach = approachOf(resolved);
-    const begins = approach !== null && approach.from !== null && approach.from !== from ? approach.from : undefined;
+    // An implicit approach can already be moving at the cut. Only the
+    // pose solve knows the last wish on each coordinate, so keep the
+    // uncut plan from the earliest possible start. This sets no pace.
+    const start = approach?.from ?? (
+      statement.type === "goal" ||
+      (statement.type === "relation" && !resolved.continues &&
+        (approach !== null || resolved.bodies.some((body) => {
+          const one = staging.bodies[body]!;
+          return !one.fixed || one.rig.coordinates.length > 0;
+        })))
+        ? 0
+        : undefined
+    );
+    const begins = start === from ? undefined : start;
     const begun = lastBegin(staging.statements, number);
     for (const moment of resolved.cuts) {
       if (begun !== null) cuts.push({ moment, from: begun, to });

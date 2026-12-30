@@ -26,6 +26,7 @@ import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { createRowRig } from "../test/trial/createRowRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
@@ -166,6 +167,28 @@ describe("Contacts on both sides of a cancellation", (): void => {
     assert.equal(before.schedule.seconds[before.cut!]!, 5);
     assert.deepEqual(spans(before), [[20, 60]]);
     assert.deepEqual(spans(settle(staging, after(before)).timed), []);
+  });
+
+  test.each([undefined, "begin", "out"] as const)("a goal approached from %s is planned only up to its call-off", (from) => {
+    const staging = scene({
+      type: "group", id: "stroke", until: atMoment("cut"),
+      statements: [{
+        ...goalOnPlace("down", atMoment("../land"), onBody("front"), { x: 0, y: -1, z: 0 }),
+        ...(from === undefined ? {} : { approach: { from: atMoment(`../${from}`) } }),
+      }],
+    });
+    const before = settle(staging, first).timed;
+    if (from === "out") {
+      assert.equal(before.cut, null);
+      return;
+    }
+    assert.notEqual(before.cut, null);
+    assert.equal(before.schedule.seconds[before.cut!]!, 5);
+    const goals = ({ staging, schedule }: ITimed) => staging.statements.flatMap(({ statement, from }) =>
+      statement.type === "goal" && from !== -1 ? [schedule.seconds[from]] : [],
+    );
+    assert.deepEqual(goals(before), [20]);
+    assert.deepEqual(goals(settle(staging, after(before)).timed), []);
   });
 
   test.each(["same", "outer", "inner", "event", "offset"] as const)("the %s cancellation in nested intervals preserves the known prefix", (kind): void => {
