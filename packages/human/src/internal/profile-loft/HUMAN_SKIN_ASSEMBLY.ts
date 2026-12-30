@@ -33,6 +33,12 @@ const digit = (name: string): IHumanSkinNode => union(
 const [THUMB, ...FINGERS]: string[] = Object.keys(HUMAN_FINGER_FORMS);
 const TOES: readonly string[] = Object.keys(HUMAN_TOE_FORMS);
 
+const hand: IHumanSkinNode.IBlend = {
+  type: "union",
+  radius: { share: 1.269, of: FINGERS, fingerWebs: true },
+  children: [union(share(0.9804, THUMB!), "arm", digit(THUMB!)), ...FINGERS.map(digit)],
+};
+
 /**
  * ESTIMATE: close a seam in 1 mm and round a cut in 0.4 mm at the reference
  * breadths of the lids (31.7 mm), mouth (50 mm) and ear (27.4 mm). Each
@@ -73,7 +79,9 @@ const mouth = union(share(1 / 25, "lips"), "lipSlit", "mouth.sac");
  * arm at the armpit, the thigh at the groin, the neck, the ankle, the smallest
  * finger or toe at the webs, the thumb, half the ear and half the nose. The
  * shares were read on one woman. The fingers join the hand one by one, since an
- * edge between two of them would run on into the web. The toes lie so close that
+ * edge between two of them would run on into the web. Bound that round by the
+ * narrowest free shaft gap so successive blends leave room for the palm between
+ * the fingers even when their girths outgrow their spacing. The toes lie so close that
  * they would pass into each other by that width, so they join by a small one
  * first, which is still wider than their cells, so the crease between two of them
  * does not break into teeth. The root of the helix runs into the head almost flat, so the join of the
@@ -86,7 +94,7 @@ const mouth = union(share(1 / 25, "lips"), "lipSlit", "mouth.sac");
 export const HUMAN_SKIN_ASSEMBLY: IHumanSkinNode = union(share(0.1836, "leg"),
   union(share(0.2298, "arm"),
     cut(share(0.4 / 25, "lips"), sockets, mouth),
-    pair(union(share(1.269, ...FINGERS), union(share(0.9804, THUMB!), "arm", digit(THUMB!)), ...FINGERS.map(digit)))),
+    pair(hand)),
   pair(union(share(1.1377, ...TOES), union(share(1.2117, "foot"), "leg", "foot"), union(share(0.5, ...TOES), ...TOES.map(digit))),
     share(0.0514, "leg")),
 );
