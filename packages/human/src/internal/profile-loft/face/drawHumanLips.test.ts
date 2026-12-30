@@ -24,6 +24,7 @@ import { drawHumanHead } from "./drawHumanHead";
 import { drawHumanLids } from "./drawHumanLids";
 import { drawHumanLipSlit } from "./drawHumanLipSlit";
 import { drawHumanLips } from "./drawHumanLips";
+import { drawHumanOpenings } from "./drawHumanOpenings";
 import { floorHumanChin } from "./floorHumanChin";
 import { layHumanFace } from "./layHumanFace";
 import { sketchHumanOralLining } from "./sketchHumanOralLining";
@@ -268,3 +269,32 @@ function assertConnected(
   }]);
   assert.deepEqual(trapped, []);
 }
+
+test("drawHumanOpenings resolves the mouth cut width on lips across builds without moving physical lip rows", (): void => {
+  for (const name of ["averageWoman", "averageMan", "child"] as const) {
+    const params = HUMAN_TEST_PEOPLE[name].params;
+    const measures = humanBodyAnatomyResolve(params);
+    const joints = humanCanonicalJointsOf(params);
+    const identity = humanHeadAnatomyResolve(params, measures);
+    const face = layHumanFace(joints, measures, identity, layHumanTestNeck(joints, measures, identity), []);
+    const headSketch = drawHumanHead(face.head, face.lids, face.mouth);
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const sketches = drawHumanOpenings(headSketch, face, identity, notes);
+    const baseline = drawHumanLips(face.head, face.mouth);
+    const lips = sketches.lips!;
+    // Physical lip rows stay bit-for-bit identical while cell size resolves the 0.4/25 mouth cut.
+    assert.deepEqual(lips.rows, baseline.rows, name);
+    assert.deepEqual(lips.start, baseline.start, name);
+    assert.deepEqual(lips.end, baseline.end, name);
+    assert.ok(lips.detail <= (0.4 / 25) * lips.half! + 1e-12, `${name}: ${lips.detail} vs ${(0.4 / 25) * lips.half!}`);
+    const composed = composeHumanSkin(
+      keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(["head", "lips", "lids", "lipSlit", "mouth.sac"]))!,
+      { ...sketches, "mouth.sac": sketches.lipSlit! },
+    );
+    assert.deepEqual(
+      composed.notes.filter((n) => n.node === "lips"),
+      [],
+      `${name}: ${JSON.stringify(composed.notes)}`,
+    );
+  }
+});

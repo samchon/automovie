@@ -107,7 +107,7 @@ export function drawHumanOpenings(
     ...drawHumanNose(head.nose),
     nostril: nostril("left"),
     ...(features?.has("nostril") && { "nostril.right": nostril("right") }),
-    lips: drawHumanLips(head, mouth),
+    lips: drawHumanLips(head, mouth, (0.4 / 25) * mouth.half),
     lipSlit: drawHumanLipSlit(mouth, identity.face.mouth.dentition?.upperLipThickness),
   };
 }
