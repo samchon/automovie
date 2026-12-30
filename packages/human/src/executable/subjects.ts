@@ -37,7 +37,8 @@ import { createHumanCommissionedSubject } from "./createHumanCommissionedSubject
  * `human@style-outfit` for a commissioned person.
  * `report` presents body poses, hand details and facial expressions.
  * `report-dressed` and `underwear` draw a matte figure in the author's underwear or a sports set, and
- * `dressed` the finished person in it.
+ * `dressed` the finished person in it. `sports` repeats the ten `underwear` views with the finish,
+ * then shows both profiles, hips and armholes in motion and the face through a head turn.
  * `outfit` draws a shirt, `outfit-coat` a coat over it and `outfit-hoodie` a hoodie,
  * each with trousers and cut to the neutral skin's own measures. A subject drapes
  * only the clothes that it shows. Use the beauty pass for garment colour.

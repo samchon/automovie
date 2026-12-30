@@ -39,6 +39,25 @@ export function listHumanHeadShots(
       actions: [faceHumanCaptureAction(name, weights, neutral.pose)],
       of: [weights.jawOpen === undefined ? head : opened],
     })),
+    // Turn the head under the same light and keep the camera level. Comparing the
+    // two directions separates occlusion by the nose from a missing iris or lid.
+    {
+      actions: [-0.5, 0.5].map((turn) => pose({
+        name: turn < 0 ? "turn-negative" : "turn-positive",
+        stance: { neck: [0, 0, turn], head: [0, 0, turn] },
+      })),
+      of: [head], from: ["front", "front-right", "front-left"],
+    },
+    // The hair survey's midpoint pairs a ten-degree turn with a unilateral blink.
+    // Repeat its pose with and without that blink, keeping the brow at half lift.
+    {
+      actions: [0, 1].map((blink) => faceHumanCaptureAction(
+        blink ? "turn-wink" : "turn-open",
+        { browOuterUpLeft: 0.5, eyeBlinkLeft: blink },
+        { root: null, values: [{ coordinate: { of: "head", axis: "twist" }, value: 10 }] },
+      )),
+      of: [head], from: ["front"],
+    },
     { actions: [{ ...neutral, name: "return" }], of: [head] },
   ]);
 }
