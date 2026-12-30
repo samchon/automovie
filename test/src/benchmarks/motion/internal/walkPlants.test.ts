@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import { SDK_STAGE_TOLERANCE } from "./SDK_STAGE_TOLERANCE.ts";
 import { compareWalkPlants } from "./compareWalkPlants.ts";
+import { digestValue } from "./digestValue.ts";
 import { measureWalkPatch } from "./measureWalkPatch.ts";
 import { sdkFrames } from "./sdkFrames.ts";
 import { walkPlantCases } from "./walkPlantCases.ts";
@@ -147,13 +148,18 @@ test("public readers preserve a fixed plant across translation, a neighbour, an 
       assert(plants[0]!.measurement!.slip <= SDK_STAGE_TOLERANCE.distance);
     }
     if (row.phase === "fresh") {
-      assert(row.matchesRetained);
+      assert.deepEqual(row.expected, row.observation);
+      assert.equal(digestValue(row.expected), digestValue(row.observation));
       if (row.layout !== "solo") {
         assert(row.local && row.local.metres <= SDK_STAGE_TOLERANCE.distance);
         assert(row.local.degrees <= SDK_STAGE_TOLERANCE.angle);
       }
     }
-    if (row.phase === "undo") assert(row.matchesOriginal && row.oldReaderStable);
+    if (row.phase === "undo") {
+      assert.deepEqual(row.observation, row.expected);
+      assert.equal(digestValue(row.observation), digestValue(row.expected));
+      assert(row.oldReaderStable);
+    }
   }
 });
 

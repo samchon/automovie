@@ -39,7 +39,7 @@ export function* compareWalkPlants(cases: readonly ILayout[] = walkPlantCases())
           if (layout !== "pair" || name === "original") reference.set(layout + "." + name, frames);
           yield {
             layout, name, phase: "fresh" as const, observation: cold,
-            matchesRetained: cold.hash === observation.hash,
+            expected: observation,
             local: prior && frames.length && prior.length ? { against, ...compare(prior, frames) } : null,
           };
         } finally {
@@ -50,7 +50,7 @@ export function* compareWalkPlants(cases: readonly ILayout[] = walkPlantCases())
         const undo = capture(live, original).observation;
         yield {
           layout, name, phase: "undo" as const, observation: undo,
-          matchesOriginal: undo.hash === first.observation.hash,
+          expected: first.observation,
           oldReaderStable: old && digest(old) === digest(first.observation.playback),
         };
       }
@@ -83,8 +83,7 @@ function capture(owner: AutoMovieCompiler, { staging, goals }: ILayout["requests
       if (id === "person-1") out?.push(local);
     }) : null;
   const playback = seek(frames);
-  const hash = digest([findings, compiled?.motion.digest, compiled?.report, playback]);
-  return { observation: { findings, playback, hash }, seek };
+  return { observation: { findings, motion: compiled?.motion.digest, report: compiled?.report, playback }, seek };
 }
 
 /** Compare the subject at common sided frames without requiring bitwise equality after translation. */

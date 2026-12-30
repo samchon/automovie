@@ -8,6 +8,7 @@ import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { countWalkCalls } from "./countWalkCalls.ts";
 import { createCast } from "./createCast.ts";
 import { digest } from "./digest.ts";
+import { digestValue } from "./digestValue.ts";
 import { keptBytes } from "./keptBytes.ts";
 import { loadCast } from "./loadCast.ts";
 import { readWalk } from "./readWalk.ts";
@@ -74,7 +75,7 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
         rounds: play?.report.rounds, limits: play?.report.limits, simulated: play?.report.simulated });
       if (findings.errors.length || !play) parity.push(name + " failed");
       if (!play) {
-        outputs[name] = digest(findings);
+        outputs[name] = digestValue(findings);
         return;
       }
       const { motion, reader, report } = play;
@@ -89,7 +90,8 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
         const changed = (name.endsWith("distance") || name.endsWith("mark")) && id === "person-" + (count - 1);
         if (!changed && original.get(id) !== poses) parity.push(name + " changed " + id);
       }
-      const hash = digest([motion.digest, report, motion.instants, motion.relations, motion.events, findings, measure.hash]);
+      // A retained answer may share objects that a fresh session builds apart.
+      const hash = digestValue([motion.digest, report, motion.instants, motion.relations, motion.events, findings, measure.hash]);
       outputs[name] = hash;
       record(name + ".read", { ...measure, hash, calls: sample.calls, work: workFor(name + ".read") });
       for (const miss of measure.misses) parity.push(name + " " + miss);
