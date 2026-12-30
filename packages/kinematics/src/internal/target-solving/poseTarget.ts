@@ -26,6 +26,7 @@ import type { IPosedTarget } from "./IPosedTarget";
 import type { IStartOf } from "./IStartOf";
 import type { ITarget } from "./ITarget";
 import { approachOf } from "./approachOf";
+import { heldDepartures } from "./heldDepartures";
 import { isGoalMet } from "./isGoalMet";
 import { lastPosture } from "./lastPosture";
 import { nearTarget } from "./nearTarget";
@@ -430,6 +431,12 @@ export function poseTarget(
     placed,
     statements,
   );
+  // Keep the base keys before a release, but let the carrier arrive at
+  // the speed required by the flight even when the base already met its pose.
+  const departing = open.some(({ body, coordinates }) =>
+    coordinates.some((coordinate) => stated(body, coordinate)))
+    ? heldDepartures(timed, pieces, target, last.knot.pose)
+    : [];
   const laid: readonly IAutoMovieResolvedPart.IUnknown[] = [
     ...solvedParts.flatMap(({ unknowns }, index) => (leaders[index]!.length > 0 ? unknowns : [])),
     ...placed.flatMap(({ body, statement }) => (statements.includes(statement) ? [{ body, root: true, coordinates: new Int32Array(0) }] : [])),
@@ -438,6 +445,9 @@ export function poseTarget(
       body,
       root: root && target.roots.includes(body),
       coordinates: coordinates.filter((coordinate) => !stated(body, coordinate) ||
+        departing.some(({ carrier, relation }) => carrier === body &&
+          timed.reads.statements[relation]!.may.some((use) =>
+            use.body === body && use.coordinates.includes(coordinate))) ||
         approached.some((one) => one.body === body && one.coordinates.includes(coordinate))),
     }))
     .filter(({ root, coordinates }) => root || coordinates.length > 0);

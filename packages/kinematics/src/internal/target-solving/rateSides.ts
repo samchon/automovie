@@ -8,11 +8,17 @@ import type {
 } from "@automovie/interface";
 
 import { activeAt } from "../frame-moving/activeAt";
+import { frameMotion } from "../frame-moving/frameMotion";
 import { readPose } from "../frame-moving/readPose";
+import { holderLink } from "../frame-owners/holderLink";
 import type { IStated } from "../joint-keeping/IStated";
+import { coordinateLimits } from "../joint-keeping/coordinateLimits";
 import { statedBy } from "../joint-keeping/statedBy";
 import type { ITimed } from "../leg-solving/ITimed";
+import { statementBodies } from "../movement-plan/statementBodies";
+import { isSamePose } from "../piece-joining/isSamePose";
 import { findPieces } from "../pose-joining/findPieces";
+import { SETTLED } from "../pose-solve/SETTLED";
 import { basesAt } from "../root-carrying/basesAt";
 import { borderSpeed } from "../schedule-setting/borderSpeed";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
@@ -20,6 +26,7 @@ import { statementInterval } from "../schedule-setting/statementInterval";
 import { holdsRootWhole } from "../solve-order/holdsRootWhole";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { isMovedAnew } from "../span-correcting/isMovedAnew";
+import { linkFrame } from "../staging-reporting/linkFrame";
 import { blowsAt } from "../strike-resolving/blowsAt";
 import { impactsAt } from "../strike-resolving/impactsAt";
 import { strikeBodies } from "../strike-resolving/strikeBodies";
@@ -114,14 +121,57 @@ export function rateSides(
   );
   const isMet = meeting.length > 0;
   const changesHolder = (body: number): boolean => {
-    if (ending.length === 0 ||
-      meeting.some(({ a, b }) => body === a.body || body === b.body) ||
-      starting.some((number) => staging.statements[number]!.bodies.includes(body)))
+    if (meeting.some(({ a, b }) => body === a.body || body === b.body))
       return false;
     const holder: number = findPieces(props.pieces, body, second, "right")?.holder ??
       -1;
     const prior = findPieces(props.pieces, body, second, "left")?.holder ?? -1;
-    if (prior === holder) return false;
+    if (prior === holder) {
+      // A body staying on one continuing holder can still switch between a
+      // world-led approach and bearer-relative sections in carryRoots when a
+      // goal begins or ends. When nothing declared explains a jump at this
+      // second and the bearer is continuous below, that velocity difference is
+      // a synthetic reference-frame seam rather than an impulse.
+      if (holder < 0 || struck.has(body)) return false;
+      if (basesAt(staging, seconds, second).some((index) => {
+        const { statement, bodies } = staging.statements[index]!;
+        return statement.type === "base" && statement.root !== undefined && bodies[0] === body;
+      })) return false;
+      if (waysOfRoot(timed, body).some(({ interval }) =>
+        interval.start <= second && second <= interval.end)) return false;
+      if (timed.struck && active.some((number) =>
+        timed.struck!.has(number) && staging.statements[number]!.bodies.includes(body),
+      )) return false;
+      if (active.some((number) => {
+        const { statement, bodies } = staging.statements[number]!;
+        return bodies.includes(body) && (
+          statement.type === "cut" || statement.type === "lock" ||
+          statement.type === "release" || statement.type === "replace" ||
+          statement.type === "shape" ||
+          (statement.type === "influence" && statement.law.type === "impulse")
+        );
+      })) return false;
+      const link = holderLink(staging, body, holder);
+      if (link === null || link.body < 0) return true;
+      const target = [linkFrame(link.body, link.link)];
+      const leftLink = frameMotion(timed, props.pieces, target, second, "left");
+      const rightLink = frameMotion(timed, props.pieces, target, second, "right");
+      if (!leftLink.success || !rightLink.success) return false;
+      const lv = leftLink.value[0]!.velocity;
+      const rv = rightLink.value[0]!.velocity;
+      const { distance, angle } = staging.staging.tolerance;
+      return (
+        Math.abs(lv.linear.x - rv.linear.x) <= SETTLED * distance &&
+        Math.abs(lv.linear.y - rv.linear.y) <= SETTLED * distance &&
+        Math.abs(lv.linear.z - rv.linear.z) <= SETTLED * distance &&
+        Math.abs(lv.angular.x - rv.angular.x) <= SETTLED * angle &&
+        Math.abs(lv.angular.y - rv.angular.y) <= SETTLED * angle &&
+        Math.abs(lv.angular.z - rv.angular.z) <= SETTLED * angle
+      );
+    }
+    if (ending.length === 0 ||
+      starting.some((number) => staging.statements[number]!.bodies.includes(body)))
+      return false;
     if (holder >= 0 && (!left!.includes(holder) ||
       !holdsRootWhole(staging, staging.statements[holder]!, body))) return false;
     if (basesAt(staging, seconds, second).some((index) => {
@@ -203,19 +253,36 @@ export function rateSides(
       beforeLaunch(timed, props.pieces, active, second, knot.pose, blows),
     );
     if (!comes.success) return comes;
+    // A new speed wish at the strike can ask more of a joint than its
+    // drive allows. If the incoming curve already brings that chain to
+    // the same pose within its limits, keep its feasible tangent together.
+    // Clipping one joint alone also changes the direction of the blow.
+    const incoming: IAutoMovieResolvedPose = {
+      bodies: comes.value.bodies.map((one) => {
+        if (!met.has(one.body) || !one.rates) return one;
+        const { id, rig } = staging.bodies[one.body]!;
+        const exceeds = (rate: number, coordinate: number): boolean =>
+          Math.abs(rate) > (coordinateLimits(id, rig, coordinate).speed?.limit.value ?? Infinity);
+        if (!one.rates.some(exceeds)) return one;
+        const original = below.value.bodies.find(({ body }) => body === one.body);
+        if (!original?.rates || original.rates.some(exceeds) ||
+          !isSamePose(staging, { bodies: [one] }, { bodies: [original] })) return one;
+        return { ...one, rates: original.rates };
+      }),
+    };
     // What leaves is what came and what the blow changes. The movement below was struck at its own speed, or not at all.
-    const { changed } = impactsAt(timed, props.pieces, strikesAt(timed).get(second)!, comes.value).value;
+    const { changed } = impactsAt(timed, props.pieces, strikesAt(timed).get(second)!, incoming).value;
     const goes: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(
       props.replay?.rated === "right"
         ? knot.pose
-        : takeRates(knot.pose, setRates(addJump(comes.value, behind.value, below.value, changesHolder), changed), met),
+        : takeRates(knot.pose, setRates(addJump(incoming, behind.value, below.value, changesHolder), changed), met),
       "right",
       met,
     );
     return goes.success
       ? {
           success: true,
-          value: { ...knot, pose: goes.value, before: comes.value },
+          value: { ...knot, pose: goes.value, before: incoming },
         }
       : goes;
   }
@@ -312,12 +379,18 @@ export function rateSides(
    * side is asked once more. What the correction then adds there goes on behind a hold that ends.
    */
   function jumpUnderHolds(): IAutoMovieStagingResult<ISolvedKnot> {
-    // Two pieces that go on into each other differ by rounding. That is no jump, and one rate serves both sides.
-    if (
-      before === knot.pose ||
-      !knot.pose.bodies.some(({ body }) => isMovedAnew(staging, knot.pose, before, body))
-    )
-      return { success: true, value: knot };
+    if (before === knot.pose) return { success: true, value: knot };
+    // The pose can include a whole cast. Only a jump on an open body or
+    // one its statements read can change the rates of this correction.
+    const moves = (body: number): boolean => isMovedAnew(staging, knot.pose, before, body);
+    if (!props.open.some(({ body }) => moves(body))) {
+      const read = new Set<number>();
+      for (const part of knot.asked)
+        for (const number of part.statements)
+          for (const body of statementBodies(staging.statements[number]!, timed.reads.statements[number]!))
+            read.add(body);
+      if (![...read].some(moves)) return { success: true, value: knot };
+    }
     const asks = (numbers: readonly number[]): boolean => numbers.some(
       (one) => staging.statements[one]!.rank !== null,
     );

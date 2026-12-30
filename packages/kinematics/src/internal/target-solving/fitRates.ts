@@ -28,6 +28,7 @@ import type { IPosedTarget } from "./IPosedTarget";
 import { arrivalRates } from "./arrivalRates";
 import { beforeLaunch } from "./beforeLaunch";
 import { earliestShare } from "./earliestShare";
+import { fitRelease } from "./fitRelease";
 import { indexArrivals } from "./indexArrivals";
 import { listArrivals } from "./listArrivals";
 import { listSliding } from "./listSliding";
@@ -78,8 +79,10 @@ export function fitRates(
   const target: IPosedTarget = targets[index]!;
   const { second, statements, knot } = target;
   timed = beforeLaunch(timed, pieces, statements, second, knot.pose);
+  const release = fitRelease(timed, pieces, target);
+  timed = release.timed;
   const { passes, staging } = timed;
-  const hasStatedSpeed: boolean = statements.some(
+  const hasStatedSpeed: boolean = release.held.length > 0 || statements.some(
     (statement) => speedAsked(timed, statement, second) !== null,
   );
   const sliding: IAutoMovieStagingResult<readonly number[]> = hasStatedSpeed
@@ -134,6 +137,8 @@ export function fitRates(
   if (!near.success) return near;
   const goesOn: IAutoMovieResolvedPose = {
     bodies: near.value.bodies.map((one) => {
+      const held = release.held.find(({ body }) => body === one.body);
+      if (held) return { ...one, velocity: held.velocity };
       const own: readonly IOnward[] = onward.value.filter(
         ({ body }) => body === one.body,
       );
@@ -180,15 +185,23 @@ export function fitRates(
     );
   const addedAt = (body: number, freedom: number): number => sumAdded(added, body, second, "left")?.rates[freedom] ??
     0;
-  const summed: readonly IArrival[] = arrivals.map((one): IArrival => {
+  const summed: readonly IArrival[] = arrivals.map((one, index): IArrival => {
     const { body, freedom, way, most } = one;
     if (freedom === "root") return one;
     const { id, rig } = staging.bodies[body]!;
     const speed: number | undefined = hasStatedSpeed
       ? coordinateLimits(id, rig, freedom).speed?.limit.value
       : undefined;
-    const withAdded: number | null =
-      most === null ? null : most + Math.sign(way[0]!) * addedAt(body, freedom);
+    // A carrier can deliver the departure rate with the extra rate term
+    // even when its approach starts at a stated instant. Only a prescribed
+    // pace or share requires the rate of the single step.
+    const slot = slots[index]!;
+    const plan = plans[slot.plan]!;
+    const carries = release.carriers?.has(body) && plan.paced === null &&
+      plan.meets[slot.place]!.time.share === null;
+    const withAdded: number | null = most === null || carries
+      ? null
+      : most + Math.sign(way[0]!) * addedAt(body, freedom);
     const capped: number | null =
       speed === undefined
         ? withAdded
@@ -253,7 +266,9 @@ export function fitRates(
     const meet = plan.meets[place]!;
     if (
       meet.isBeginStated ||
-      plan.stands ||
+      // The grip fixes the carrier's opening pose, but its departure can
+      // still be delayed to deliver the release speed.
+      (plan.stands && !release.carriers?.has(plan.body)) ||
       plan.paced !== null
     ) {
       // The way takes the step that has given the bound of its speed.

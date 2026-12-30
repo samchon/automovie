@@ -8,6 +8,7 @@ import type {
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
+import { followedBody } from "../contact-resting/followedBody";
 import { standCurve } from "../curve-writing/standCurve";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import { WORLD } from "../frame-moving/WORLD";
@@ -79,6 +80,8 @@ export function holdsOfLoose(props: {
       continue;
     const [a, b] = resolved.frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
     if (![a, b].some((frame) => movesFrame(staging, frame, moves))) continue;
+    const follow = followedBody(timed, statement);
+    if (follow !== null && !movesFrame(staging, follow.follower, moves)) continue;
     const key: string = addressKey(address);
 
     let six: Float64Array | undefined;

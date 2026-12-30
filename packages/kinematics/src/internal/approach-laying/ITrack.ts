@@ -12,6 +12,9 @@ export interface ITrack {
 
   readonly kind: "scalar" | "place" | "attitude";
 
+  /** Set only for a root track in the moving axes of its bearer. */
+  readonly in?: "bearer";
+
   /** The second of its begin. */
   readonly start: number;
 

@@ -16,6 +16,7 @@ import { releasedCoordinates } from "../loose-running/releasedCoordinates";
 import { simulatedIn } from "../loose-running/simulatedIn";
 import { needsTime } from "../schedule-setting/needsTime";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
+import { approachOf } from "../target-solving/approachOf";
 
 /**
  * Cut the spans of a check to what one step may move.
@@ -108,6 +109,28 @@ export function cutSpans(
     }
     return set;
   };
+
+  const startsByBody = new Map<number, number[]>();
+  function rootStarts(body: number): readonly number[] {
+    const found = startsByBody.get(body);
+    if (found !== undefined) return found;
+    const starts: number[] = [];
+    startsByBody.set(body, starts);
+    for (const index of timed.reads.bodies[body]!.root) {
+      const goal = staging.statements[index]!;
+      const frame = goal.frames[1];
+      if (
+        goal.statement.type !== "goal" || goal.statement.aim.type !== "frame" ||
+        goal.statement.approach?.from === undefined ||
+        frame?.type !== "fixed" || frame.body !== body || frame.link !== 0 ||
+        statementInterval(goal, schedule) === null
+      ) continue;
+      const from = approachOf(goal)!.from!;
+      if (schedule.seconds[from]! < schedule.seconds[goal.from]!)
+        starts.push(schedule.seconds[from]!);
+    }
+    return starts;
+  }
 
   return spans.flatMap((span): readonly IAutoMovieResolvedSpan[] => {
     const own: IOpen[] = [];
@@ -228,11 +251,30 @@ export function cutSpans(
         }
       }
     }
+    // When the root sets off, a planted end needs the joint rates that
+    // cancel its motion at that instant, even if the worst slip comes later.
+    const heldStarts: number[] = [];
+    for (const index of mended) {
+      const { statement } = violations[index]!;
+      if (statement < 0) continue;
+      const hold = staging.statements[statement]!;
+      if (hold.statement.type !== "relation" || hold.statement.meet !== "frames") continue;
+      for (const frame of hold.frames.slice(0, 2)) {
+        if (frame.type !== "fixed" || !ownBodies.has(frame.body) || staging.bodies[frame.body]!.fixed) continue;
+        for (const second of rootStarts(frame.body)) {
+          if (second <= start || cut <= second) continue;
+          const active = statementInterval(hold, schedule);
+          if (active !== null && active.start < second && second < active.end)
+            heldStarts.push(second);
+        }
+      }
+    }
     // What names one instant with a stated second is solved at that one.
     const seconds: readonly number[] = distinctSeconds([
       // What another body reads at the cut is a solved second and never one of a cubic.
       ...(cut < span.interval.end ? [cut] : []),
       ...(passesHold ? [decision] : []),
+      ...heldStarts,
       ...span.seconds.filter((second) => isAfter(second) && second <= cut),
       ...lockedStarts,
     ]);

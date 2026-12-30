@@ -84,6 +84,39 @@ describe("The rates on both sides of a second", (): void => {
     assert.notEqual(solve([through], [1, 0]).before, undefined);
   });
 
+  test("a jump on another arm splits the rate only if the hold reads that arm", (): void => {
+    for (const follows of [true, false])
+      withTimed({
+        ...TRIAL_SETTING, id: "neighbours", end: atMoment("end"),
+        bodies: ["arm", "other"].map((id) => placeBody(id, createReachRig(id, ["y"], 1, 0), {}, true)),
+        statements: [
+          momentAt("begin", 0), momentAt("half", HALF), momentAt("end", 1),
+          {
+            type: "relation", id: "through", meet: "frames", during: spanOf(atMoment("begin"), atMoment("end")),
+            a: follows ? onBody("other", "tip") : TRIAL_WORLD, b: onBody("arm", "tip"),
+            hold: { x: { type: "held", value: 0 }, y: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+          },
+        ],
+      }, (timed) => {
+        const pieces = [0, 1].map((body): IAutoMovieResolvedPieces => ({
+          body, interval: LIFE, holder: -1, place: standCurve("place", [0, 0, 0], LIFE),
+          attitude: standCurve("attitude", [0, 0, 0, 1], LIFE), still: Float64Array.of(0),
+          coordinates: [body === 0 ? null : {
+            kind: "scalar", width: 1, times: Float64Array.of(0, HALF, 1),
+            coefficients: Float64Array.of(-15, 30, 0, 0, 0, 0, 0, 0),
+          }],
+        }));
+        const asked = {
+          unit: "neighbours/half", pieces, solved: [],
+          open: [{ body: 0, root: false, coordinates: Int32Array.of(0) }],
+        };
+        const knot = valueOf(solveSecond(timed, { ...asked, second: HALF, stated: () => true }));
+        const sided = valueOf(rateSides(timed, asked, knot));
+        if (follows) near(sided.before!.bodies[0]!.rates![0]!, 30, 1e-6, "the arm follows the other");
+        else assert.equal(sided, knot);
+      });
+  });
+
   test.each([1, -1])("a translating holder releases an aligned load at %d m/s with or without free turns", (speed) => {
     const half = { x: 0.1, y: 0.2, z: 0.3 };
     const load = createBlockRig({ id: "load", half, mass: 2, sites: [] });
@@ -458,5 +491,96 @@ describe("The rates on both sides of a second", (): void => {
     assert.equal(rooted.pose.bodies[0]!.velocity!.linear.x, 0);
     assert.equal(rooted.pose.bodies[0]!.velocity!.angular.y, 0);
     assert.ok(rooted.before!.bodies[0]!.velocity!.linear.x > 0);
+  });
+
+  test("a synthetic same-holder basis seam keeps one velocity while a holding-link jump or declared root base still splits sides", (): void => {
+    const box = createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
+    const run = (mode: "synthetic" | "bearerJump" | "partialBearerJump" | "unrelatedJointJump" | "rootBase") => {
+      const armRig = createReachRig("arm", mode === "unrelatedJointJump" ? ["y", "y"] : ["y"], 1, 0);
+      return withTimed({
+        ...TRIAL_SETTING,
+        id: `same-holder-${mode}`,
+        end: atMoment("end"),
+        bodies: [
+          placeBody("arm", armRig, {}, true),
+          placeBody("load", box),
+        ],
+        statements: [
+          momentAt("begin", 0), momentAt("half", HALF), momentAt("end", 1),
+          {
+            type: "relation", id: "grip", meet: "frames", during: spanOf(atMoment("begin"), atMoment("end")),
+            // In unrelatedJointJump, grip attaches to the first moving link (before joint 1), while joint 1 jumps.
+            a: onBody("arm", mode === "unrelatedJointJump" ? armRig.links[1]!.id : "tip"), b: onBody("load"),
+            hold: { turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+          },
+          ...(mode === "rootBase"
+            ? [baseOf("authored", "load", spanOf(atMoment("begin"), atMoment("end")), [], {
+                root: { keys: [{ at: atMoment("begin"), place: TRIAL_ORIGIN }] },
+              })]
+            : []),
+        ],
+      }, (timed) => {
+        const holder = timed.staging.statements.findIndex(({ statement }) => statement.id === "grip");
+        const jumpCurve = {
+          kind: "scalar" as const, width: 1 as const,
+          times: Float64Array.of(0, HALF, 1),
+          coefficients: Float64Array.of(-10 * HALF, 10, 0, 0, 0, 0, 0, 0),
+        };
+        const smoothCurve = lineCurve("scalar", 0, 1, [-10 * HALF], [10 * HALF]);
+        const armCoords = mode === "unrelatedJointJump"
+          ? [smoothCurve, jumpCurve]
+          : [mode === "bearerJump" || mode === "partialBearerJump" ? jumpCurve : smoothCurve];
+        const pieces: readonly IAutoMovieResolvedPieces[] = [
+          {
+            body: 0, holder: -1, interval: LIFE,
+            place: standCurve("place", [0, 0, 0], LIFE),
+            attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+            coordinates: armCoords,
+            still: new Float64Array(armCoords.length),
+          },
+          {
+            body: 1, holder, interval: LIFE,
+            // Synthetic holder-relative rate jump on the left vs zero on the right at HALF.
+            place: {
+              kind: "place", width: 3, times: Float64Array.of(0, HALF, 1),
+              coefficients: Float64Array.of(
+                -0.2 * HALF, 0.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+              ),
+            },
+            attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+            coordinates: [], still: new Float64Array(0),
+          },
+        ];
+        const open = mode === "partialBearerJump"
+          ? [{ body: 1, root: true, coordinates: new Int32Array(0) }]
+          : [
+              { body: 0, root: false, coordinates: Int32Array.of(0) },
+              { body: 1, root: true, coordinates: new Int32Array(0) },
+            ];
+        const asked = { unit: `same-holder/${mode}`, pieces, open, solved: [] };
+        const solved = valueOf(solveSecond(timed, { ...asked, second: HALF, stated: () => true }));
+        const common = mode === "partialBearerJump"
+          ? { ...solved, pose: { bodies: solved.pose.bodies.filter(({ body }) => body === 1) } }
+          : solved;
+        return valueOf(rateSides(timed, asked, common));
+      });
+    };
+
+    assert.equal(run("synthetic").before, undefined);
+    // Unrelated downstream joint jump keeps arm's joint jump, while the holding link stays smooth so load's synthetic seam stays suppressed.
+    const unrelated = run("unrelatedJointJump");
+    const loadOn = (pose: typeof unrelated.pose) => pose.bodies.find(({ body }) => body === 1)!.velocity;
+    assert.deepEqual(unrelated.before ? loadOn(unrelated.before) : loadOn(unrelated.pose), loadOn(unrelated.pose));
+    const bearer = run("bearerJump");
+    assert.notEqual(bearer.before, undefined);
+    assert.notDeepEqual(loadOn(bearer.before!), loadOn(bearer.pose));
+    // Even when bearer is omitted from the partial knot pose, the jumping holding link still splits sides.
+    const partial = run("partialBearerJump");
+    assert.notEqual(partial.before, undefined);
+    assert.notDeepEqual(loadOn(partial.before!), loadOn(partial.pose));
+    const rooted = run("rootBase");
+    assert.notEqual(rooted.before, undefined);
+    assert.notDeepEqual(loadOn(rooted.before!), loadOn(rooted.pose));
   });
 });
