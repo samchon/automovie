@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { describe, test } from "vitest";
 
-import { AutoMovieCompilerMotionLoading, AutoMovieCompilerMotionStoring } from "../index";
+import { AutoMovieCompiler, AutoMovieCompilerMotionLayout, AutoMovieCompilerMotionLoading, AutoMovieCompilerMotionStoring } from "../index";
+import { describeLayout } from "../internal/motion-archive/describeLayout";
 import { writeStored } from "../internal/motion-archive/writeStored";
 import { SLIDING_COMPILATION } from "../internal/test/SLIDING_COMPILATION";
 import { createCutCordCompilation } from "../internal/test/createCutCordCompilation";
@@ -28,6 +29,40 @@ describe("Loading a motion", (): void => {
     assert.equal(loaded.value, null);
     return loaded.errors;
   };
+  test("distinguishes lone surrogates from each other and replacement text in program identities", () => {
+    const identities = ["\ud800", "\udc00", "\ufffd", "\ud800\udc00", "\\ud800"];
+    for (const identity of identities) {
+      const stored = AutoMovieCompilerMotionStoring.store({ compilation: SLIDING_COMPILATION, identity });
+      assert.ok(stored.success);
+      const loaded = AutoMovieCompilerMotionLoading.load({ bytes: stored.value, identity });
+      assert.ok(loaded.success);
+      assert.deepEqual(loaded.value, SLIDING_COMPILATION);
+      for (const other of identities) {
+        if (other === identity) continue;
+        const finding: ReturnType<typeof refuse>[number] = refuse(stored.value, other)[0]!;
+        assert.deepEqual([finding.kind, ...finding.segments], ["unsupported", "bytes", 40]);
+      }
+    }
+  });
+
+  test("retires ambiguous legacy identity bytes and their program keys only", () => {
+    const legacy = store();
+    legacy.set(createHash("sha256").update("\ud800", "utf8").digest(), 40);
+    const bytes = sealStored(legacy);
+    for (const identity of ["\ud800", "\udc00", "\ufffd", "one", "\ud800\udc00"]) {
+      const previous = AutoMovieCompiler.digest(["staged-motion", describeLayout(), identity]);
+      const layout = AutoMovieCompilerMotionLayout.read({ identity });
+      assert.ok(layout.success);
+      if (identity === "one" || identity === "\ud800\udc00") {
+        assert.equal(layout.value, previous);
+        continue;
+      }
+      const finding: ReturnType<typeof refuse>[number] = refuse(bytes, identity)[0]!;
+      assert.deepEqual([finding.kind, ...finding.segments], ["unsupported", "bytes", 40]);
+      assert.notEqual(layout.value, previous);
+    }
+  });
+
   /** Bytes with one bit turned. */
   const damage = (bytes: Uint8Array, place: number, bit: number = 1): Uint8Array => {
     const damaged: Uint8Array = bytes.slice();
