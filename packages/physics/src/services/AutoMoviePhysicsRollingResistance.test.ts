@@ -4,6 +4,31 @@ import { describe, test } from "vitest";
 import { AutoMoviePhysicsRollingResistance } from "../index";
 import { acceptedProperty } from "../internal/test/acceptedProperty";
 
+test("rolling traction balances linear and angular acceleration under a push or a torque", () => {
+  const traction = AutoMoviePhysicsRollingResistance.traction;
+  const given = { mass: 2, inertia: 0.008, radius: 0.1, force: 0.56, moment: 0 };
+  const first = traction(given);
+  assert.ok(first.success);
+  assert.ok(Math.abs(first.value + 0.16) < 1e-15);
+  for (const [length, mass, time] of [[1, 1, 1], [8, 0.25, 2], [0.25, 4, 0.5]] as const) {
+    const scale = mass * length / (time * time);
+    for (const [force, moment] of [[0.56, 0], [0, 0.028], [-0.56, -0.028]] as const) {
+      const input = {
+        mass: given.mass * mass, inertia: given.inertia * mass * length * length,
+        radius: given.radius * length, force: force * scale, moment: moment * scale * length,
+      };
+      const result = traction(input);
+      assert.ok(result.success);
+      const acceleration = (input.force + result.value) / input.mass;
+      const angular = (input.moment - result.value * input.radius) / input.inertia;
+      assert.ok(Math.abs(acceleration - input.radius * angular) <= 1e-14);
+    }
+  }
+  for (const invalid of [{ mass: 0 }, { inertia: -1 }, { radius: 0 }, { force: Infinity }, { moment: NaN }])
+    assert.equal(traction({ ...given, ...invalid }).success, false);
+  assert.deepEqual(traction(given), first);
+});
+
 describe("Rolling-resistance contact lever arm", (): void => {
   test("recalculates a wheel after each edit and restores the lever and ordered findings", () => {
     const lever = AutoMoviePhysicsRollingResistance.leverArm;
