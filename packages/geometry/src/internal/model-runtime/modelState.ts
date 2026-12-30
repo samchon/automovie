@@ -187,7 +187,8 @@ export function modelState(
         // Ratio coupling division or multiplication can overflow to Infinity.
         if (Math.abs(x) === Infinity)
           throw new RangeError(`Coordinate outside travel on ${id}.${axis.channel}`);
-        if (!axis.range || (x >= axis.range[0] && x <= axis.range[1]))
+        const range = axis.range;
+        if (!range || (x >= range[0] && x <= range[1]))
           continue;
         const reason: string = `Coordinate outside travel on ${id}.${axis.channel}`;
         if (past.has(reason)) continue;
