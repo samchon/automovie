@@ -74,6 +74,10 @@ export function acceptAnswer(
   if (!owners.has(fresh.answer)) owners.set(fresh.answer, 8);
   if (spine?.size) owners.set(spine, 8 * spine.size);
   charge(store, record, "answer", owners);
+  // Only a settled query promises that the findings also stay unchanged.
+  // Keep their charge on the whole answer, never on its value alone.
+  if (query.opaque && query.borrowable && query.settled)
+    store.opaqueKept.set(fresh.answer, owners);
   return fresh.answer;
 }
 
@@ -109,6 +113,11 @@ function ownOpaque(store: IStore, answer: IAnswer, query: IQuery, projected?: Pi
   ) {
     let valueOwners: ReadonlyMap<object, number> | undefined =
       store.kept.get(raw)?.owners ?? store.opaqueKept.get(raw);
+    if (valueOwners !== undefined) {
+      // The complete answer already includes the value owners. Copy them only once.
+      const whole = store.opaqueKept.get(answer);
+      if (whole) return { answer, owners: new Map(whole), valueOwners, isAsBuilt: true };
+    }
     // A finding can point back into the value. Charge its slot, but walk the target
     // only once and keep finding-only owners out of the forwarded value.
     const seen = new Set<object>();
@@ -130,14 +139,14 @@ function ownOpaque(store: IStore, answer: IAnswer, query: IQuery, projected?: Pi
       seen,
       projected,
     );
-    owners.set(answer, restBytes > 8 ? restBytes : 8);
+    if (!owners.has(answer)) owners.set(answer, restBytes > 8 ? restBytes : 8);
     return { answer, owners, valueOwners, isAsBuilt: true };
   }
   const owners: Map<object, number> = new Map();
   const measured: number = inspectOpaque(store, answer, (item, bytes) => {
     owners.set(item, bytes);
   }, undefined, projected);
-  owners.set(answer, measured > 8 ? measured : 8);
+  if (!owners.has(answer)) owners.set(answer, measured > 8 ? measured : 8);
   return { answer, owners, valueOwners: new Map(), isAsBuilt: true };
 }
 

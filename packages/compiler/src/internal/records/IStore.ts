@@ -71,7 +71,7 @@ export interface IStore {
   /** Plain answers indexed until their last charged owner is released. */
   readonly kept: Map<object, IKept>;
 
-  /** Borrowable/shareable opaque values indexed by owner map until their last charged owner is released. */
+  /** Opaque values and settled borrowable answers, until their last charged owner is released. */
   readonly opaqueKept: Map<object, ReadonlyMap<object, number>>;
 
   /** Named parts of the kept answers that were used in another value, until the last of these is released. */

@@ -208,6 +208,7 @@ export function registerStaging(
     name: "stagingCompilation.playedContent",
     opaque: true,
     borrowable: true,
+    settled: true,
     identity: ({ unit }) => unit,
     compute: (context, input, before) => {
       const answered = play(context, before, {
@@ -382,6 +383,10 @@ export function registerStaging(
             }
           }
         }
+        // Forward the inspected play and its findings together when resolution added nothing.
+        if (finalValue === result.value && axisFindings.length === 0 &&
+            !named?.warnings?.length && (!named || named.success))
+          return result;
         const axisErrors = axisFindings.filter((f) => f.severity === "error");
         const axisWarnings = axisFindings.filter((f) => f.severity !== "error");
         const warnings = [
