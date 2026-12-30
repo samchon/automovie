@@ -43,7 +43,8 @@ export namespace tapeHumanPlane {
       const k = i + middle;
       const row = rows[k] ??= new Array<AutoMovieVector3Tuple>(TURNS);
       const place = k === count ? high : low + k * (high - low) / count;
-      return row[turn] ??= at(place, 360 * turn / TURNS);
+      const point = row[turn] ??= at(place, 360 * turn / TURNS);
+      return point;
     };
     return (plane, missing) => cut(sample, -middle, count - middle, plane, missing);
   }

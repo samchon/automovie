@@ -172,7 +172,6 @@ export function leanMass(
   // A new pressure partition changes neither the vertical track nor the
   // angular momentum curve. Reuse only their original, unmerged cuts.
   const speeds: number[] = [];
-  let riseKnots: ReadonlySet<number> | undefined;
   let orderedRise: readonly number[] | undefined;
   let nextRise = 0;
   // Pressure corrections move the level way only. Read the fixed height
@@ -417,11 +416,12 @@ export function leanMass(
         const { begin: sBegin, end: sEnd, source: { inner, mass } } = stretch;
         const nodes = current.get(index)!;
         const samples: { readonly second: number; readonly node: Vector; readonly existing: boolean }[] = [];
+        const vertical = liftKnots[index] ?? [];
         const checks: readonly number[] = !inner
-          ? []
+          ? vertical
           : flies
             ? mine.map(({ begin }) => begin)
-            : (checksByStretch[index] ??= sortSeconds(turns[index]!, near));
+            : (checksByStretch[index] ??= sortSeconds([...turns[index]!, ...vertical], near));
         let cut = 0;
         for (let i = 0; i < nodes.length; ++i) {
           const [t, p] = nodes[i]!;
@@ -454,11 +454,6 @@ export function leanMass(
           if (constraints) constraints.push(...sides);
           else extra.set(second, [...sides]);
         };
-        // Keep the rate difference on the measured side of the lift.
-        // A short unloading ramp may already have recovered by the end
-        // of the ordinary window. Moving pressure nodes do not change it.
-        const vertical = liftKnots[index] ?? [];
-        const window = Math.min(1e-4, (sEnd - sBegin) / 4);
         let bend = 0;
         let piece = 0;
         for (const { second, node, existing } of samples) {
@@ -466,24 +461,20 @@ export function leanMass(
           const before = vertical[bend - 1] ?? sBegin;
           const after = vertical[vertical[bend] === second ? bend + 1 : bend] ?? sEnd;
           while (piece + 1 < mine.length && mine[piece + 1]!.begin <= second) ++piece;
-          const knot = inner && piece > 0 && mine[piece]!.begin === second;
+          const knot = piece > 0 && mine[piece]!.begin === second;
           const right = sampleWay(mine[piece]!, second);
           const rightY = second === sEnd
-            ? sampleVerticalAcceleration(Math.max(before, second - window), second)
-            : sampleVerticalAcceleration(second, Math.min(after, second + window));
+            ? sampleVerticalAcceleration(before, second, true)
+            : sampleVerticalAcceleration(second, after, false);
           const rightLift = Math.max(fall * LIFT_FLOOR, fall + rightY);
           const left = knot ? sampleWay(mine[piece - 1]!, second) : null;
-          const leftY = left ? sampleVerticalAcceleration(Math.max(before, second - window), second) : 0;
+          const leftY = left ? sampleVerticalAcceleration(before, second, true) : 0;
           const leftLift = Math.max(fall * LIFT_FLOOR, fall + leftY);
           const useLeft = left !== null &&
             V.length(left.acceleration) * rightLift > V.length(right.acceleration) * leftLift;
-          // The larger friction ratio need not give the smaller pressure
-          // reserve. On a grounded run, revisit the other side of a lift
-          // knot after the first correction. Flight ramps couple the two
-          // supports and are checked on their own partition above.
-          const shared = pass > 0 && !flies && left && rising &&
-            leftLift > fall * LIFT_FLOOR && rightLift > fall * LIFT_FLOOR &&
-            (riseKnots ??= new Set(orderedRise!)).has(second);
+          // A smaller shear ratio can still lose the contact at a lift
+          // change. Either side alone can require the first correction.
+          const shared = left && vertical[bend] === second;
           let candidate = node;
           let prior: Region | undefined;
           for (let check = 0; check < (shared ? 2 : 1); ++check) {
@@ -525,8 +516,6 @@ export function leanMass(
               round,
             );
             if (!raw) {
-              // Only the dominant demand sets the radial friction correction.
-              if (check !== 0) continue;
               // No contact placement can bear this horizontal acceleration (e.g., wide-stance
               // Coulomb friction violation ||a_horiz|| > mu * (g + a_y)): pull `node` radially
               // toward the centre of mass along `accHoriz` and add the corresponding half-space
@@ -647,11 +636,19 @@ export function leanMass(
       return { place, acceleration: V.scale(V.subtract(place, pressure), speed * speed), speed };
     }
 
-    function sampleVerticalAcceleration(t0: number, t1: number): number {
-      if (!rising) return 0;
-      const span: number = t1 - t0;
-      if (!(span > 0)) return 0;
-      return (readRise(t1, "left").rate - readRise(t0, "right").rate) / span;
+    /** The rate of a cubic is quadratic. Its two half-span means give the acceleration at either end. */
+    function sampleVerticalAcceleration(t0: number, t1: number, last: boolean): number {
+      if (!rising || !(t1 > t0)) return 0;
+      const mid = t0 + (t1 - t0) / 2;
+      const a = readRise(t0, "right").rate;
+      const b = readRise(t1, "left").rate;
+      if (mid === t0 || mid === t1) return (b - a) / (t1 - t0);
+      const m = readRise(mid, "right").rate;
+      const first = (m - a) / (mid - t0);
+      const second = (b - m) / (t1 - mid);
+      return last
+        ? second + (second - first) * (t1 - mid) / (t1 - t0)
+        : first - (second - first) * (mid - t0) / (t1 - t0);
     }
   }
 
@@ -1464,7 +1461,8 @@ export function leanMass(
   /** How fast a mass over a stretch runs away from its load. */
   function speedOf(index: number): number {
     const { begin, end: until } = stretches[index]!;
-    return speeds[index] ??= speedOver(index, begin, until);
+    speeds[index] ??= speedOver(index, begin, until);
+    return speeds[index];
   }
 
   /** The same between two seconds of the stretch, with the force that lifts the mass there or lets it down. */

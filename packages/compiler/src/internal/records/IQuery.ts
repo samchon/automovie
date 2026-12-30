@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAnswer } from "./IAnswer";
-import type { TRACE_PROJECTION } from "./traceProjection";
+import type { TRACE_PROJECTION } from "./TRACE_PROJECTION";
 
 /** One registered computation, with its types taken away. */
 export interface IQuery {

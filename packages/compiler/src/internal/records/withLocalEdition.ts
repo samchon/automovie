@@ -1,3 +1,5 @@
+import { LOCAL_EDITION } from "./LOCAL_EDITION";
+
 /**
  * Mark an opaque lookup whose caller already read the versioned source.
  * The first slot distinguishes instances within the session. Only the second
@@ -8,5 +10,3 @@ export function withLocalEdition<Input>(
 ) {
   return Object.assign(key, { [LOCAL_EDITION]: true });
 }
-
-export const LOCAL_EDITION: unique symbol = Symbol("compiler.localEdition");

@@ -168,7 +168,9 @@ test.each(["left", "right"] as const)("a short torque peak on the %s of an inner
   assert.ok(Math.sqrt(x * x + z * z) <= friction * world.fall, JSON.stringify({ x, z }));
 });
 
-test.each(["left", "right"] as const)("a short unloading ramp on the %s of a torque peak uses its own lift", (side) => {
+test.each([
+  ["left", "constant"], ["right", "constant"], ["left", "linear"], ["right", "linear"],
+] as const)("a short unloading ramp on the %s of a torque peak uses its own lift (%s acceleration)", (side, shape) => {
   const peak = 3 / 16;
   const span = 1 / 64;
   const sign = side === "left" ? -1 : 1;
@@ -186,15 +188,20 @@ test.each(["left", "right"] as const)("a short unloading ramp on the %s of a tor
   const contacts = stretch.source.contacts.map((one) => ({ ...one, at: { ...one.at, friction } }));
   const world = makeWorld();
   const drop = 4;
-  // Equal and opposite accelerations return to rest before the ordinary
-  // difference window ends. Averaging both would hide the lighter side.
-  for (const width of [1 / 32768, 1 / 16384, 1 / 4096]) {
+  // The cubic returns to rest in one piece. Even averaging over
+  // just that piece would miss the drop at its first instant.
+  const linear = shape === "linear";
+  for (const width of linear ? [1 / 32768] : [1 / 32768, 1 / 16384, 1 / 4096]) {
     const [way] = leanMass({
       ...course, stretches: [{ ...stretch, source: { ...stretch.source, contacts } }],
     }, world, () => [], {
-      seconds: [0, peak, peak + sign * width, peak + 2 * sign * width, 1].sort((a, b) => a - b),
+      seconds: [0, peak, peak + sign * width, ...(linear ? [] : [peak + 2 * sign * width]), 1].sort((a, b) => a - b),
       read: (second) => {
-        const t = Math.min(2 * width, Math.max(0, sign * (second - peak)));
+        const t = Math.min(linear ? width : 2 * width, Math.max(0, sign * (second - peak)));
+        if (linear) return {
+          place: { ...ZERO, y: 1 - drop * t * t * (0.5 - t / (3 * width)) },
+          rate: { ...ZERO, y: -sign * drop * t * (1 - t / width) },
+        };
         const u = Math.max(0, t - width);
         return {
           place: { ...ZERO, y: 1 - drop * (t * t - 2 * u * u) / 2 },
@@ -203,7 +210,7 @@ test.each(["left", "right"] as const)("a short unloading ramp on the %s of a tor
       },
     });
     assert.ok(way);
-    const dt = sign * width / 64;
+    const dt = sign * width / (linear ? 512 : 64);
     const a = way.read(peak, side).rate;
     const b = way.read(peak + dt, side).rate;
     const shear = Math.hypot((b.x - a.x) / dt, (b.z - a.z) / dt);
@@ -211,7 +218,11 @@ test.each(["left", "right"] as const)("a short unloading ramp on the %s of a tor
   }
 });
 
-test("the lighter side of a lift change can run out of pressure before the side with more shear", () => {
+test.each([
+  [6.5, 0.12, 0.1],
+  // Only the lighter side misses. There is no earlier correction to trigger another pass.
+  [8.5, 0.04, 0.04],
+] as const)("the lighter side of a lift change can run out of pressure before the side with more shear (drop %s)", (drop, x, z) => {
   const world = makeWorld();
   const turning = { x: -17, y: 0, z: 1 };
   const course = makeCourse({
@@ -226,8 +237,8 @@ test("the lighter side of a lift change can run out of pressure before the side 
     wants: [{
       second: 0.5, rank: 1, weight: 1,
       along: [
-        { direction: { ...ZERO, x: 1 }, place: 0.12 },
-        { direction: { ...ZERO, z: 1 }, place: 0.1 },
+        { direction: { ...ZERO, x: 1 }, place: x },
+        { direction: { ...ZERO, z: 1 }, place: z },
       ],
     }],
   }, world, () => [], {
@@ -238,8 +249,8 @@ test("the lighter side of a lift change can run out of pressure before the side 
       const u = Math.max(0, second - 2 / 3);
       const v = Math.max(0, second - 5 / 6);
       return {
-        place: { ...ZERO, y: 1 - 3.25 * (t * t - 3 * u * u + 3 * v * v) },
-        rate: { ...ZERO, y: -6.5 * (t - 3 * u + 3 * v) },
+        place: { ...ZERO, y: 1 - drop * (t * t - 3 * u * u + 3 * v * v) / 2 },
+        rate: { ...ZERO, y: -drop * (t - 3 * u + 3 * v) },
       };
     },
   });
@@ -251,7 +262,7 @@ test("the lighter side of a lift change can run out of pressure before the side 
     const centre = { ...point.place, y: 1 };
     const change = {
       x: (rate.x - point.rate.x) / dt,
-      y: dt < 0 ? 0 : -6.5,
+      y: dt < 0 ? 0 : -drop,
       z: (rate.z - point.rate.z) / dt,
     };
     const region = outlineMassRegion(course.stretches[0]!, 0.5, side, centre, change, turning, [], false, world);

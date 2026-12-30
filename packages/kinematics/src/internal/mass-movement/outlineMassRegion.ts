@@ -110,7 +110,8 @@ export function outlineMassRegion(
   return {
     sides,
     get corners() {
-      return corners ??= listRegionCorners(sides, close);
+      corners ??= listRegionCorners(sides, close);
+      return corners;
     },
   };
 }

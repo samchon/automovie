@@ -24,6 +24,7 @@ export function createJobQueue(
   const queues: Map<IAutoMovieCompilerStorage, Map<string, IPendingJob>> = new Map();
   let activeSlots: number = 0;
   let activeBytes: number = 0;
+  let verifyingBytes: number = 0;
   let head: IGateWaiter | undefined;
   let tail: IGateWaiter | undefined;
 
@@ -40,7 +41,22 @@ export function createJobQueue(
   }
 
   function canAdmit(reserveBytes: number): boolean {
-    return activeSlots < maxSlots && activeBytes + reserveBytes <= maxBytes;
+    return activeSlots < maxSlots && reserveBytes <= maxBytes - activeBytes;
+  }
+
+  // A disconnected verifier still owns its private copy. Its settlement,
+  // independent of the audience or the gate, returns these bytes.
+  async function verifyCopy(
+    request: IAutoMovieCompilerJobRequest,
+    bytes: Uint8Array,
+  ): Promise<string | null> {
+    const size = bytes.length;
+    verifyingBytes += size;
+    try {
+      return await request.verify(new Uint8Array(bytes));
+    } finally {
+      verifyingBytes -= size;
+    }
   }
 
   function drainWaiters(): void {
@@ -364,20 +380,19 @@ export function createJobQueue(
       offered = candidate;
       const { product }: IJobOffer = candidate;
       if (!demand.callers) return failure("stale", "The request was aborted.");
-      const verdict = request.verify(new Uint8Array(product.bytes));
+      if (product.bytes.length > maxBytes - verifyingBytes)
+        return failure("result", `The ${product.bytes.length}-byte verification copy exceeds the remaining ${maxBytes - verifyingBytes}-byte verification budget.`);
+      const verdict = verifyCopy(request, product.bytes);
       let refused: string | null;
-      if (typeof verdict === "object" && verdict !== null) {
-        // A detached verifier may never settle. Its private bytes can outlive the offer.
-        try {
-          refused = await new Promise<string | null>((resolve, reject) => {
-            demand.disconnect = () => resolve(null);
-            void verdict.then(resolve, reject);
-            if (!demand.callers || cohortStale()) demand.disconnect();
-          });
-        } finally {
-          delete demand.disconnect;
-        }
-      } else refused = await verdict;
+      try {
+        refused = await new Promise<string | null>((resolve, reject) => {
+          demand.disconnect = () => resolve(null);
+          void verdict.then(resolve).catch(reject);
+          if (!demand.callers || cohortStale()) demand.disconnect();
+        });
+      } finally {
+        delete demand.disconnect;
+      }
       if (!demand.callers) return failure("stale", "The request was aborted.");
       if (cohortStale()) {
         offered = undefined;

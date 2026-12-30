@@ -7,7 +7,7 @@ import type { IRequest } from "./IRequest";
 import { SHARED_STORE } from "./SHARED_STORE";
 import { acceptAnswer } from "./acceptAnswer";
 import { charge } from "./charge";
-import { traceLoans } from "./dependencyOfRecord";
+import { dependencyOfRecord } from "./dependencyOfRecord";
 import { durabilityOfEdges } from "./durabilityOfEdges";
 import { hasNewlyKept } from "./hasNewlyKept";
 import { linkEdges } from "./linkEdges";
@@ -16,6 +16,7 @@ import { placeOf } from "./placeOf";
 import { refreshInputCharge } from "./refreshInputCharge";
 import { remainingNonKept } from "./remainingNonKept";
 import { scopeOfEdges } from "./scopeOfEdges";
+import { traceLoans } from "./traceLoans";
 
 /** Keep an answer with what it read. `input` is given when the record held another version. */
 export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, props: {
@@ -77,7 +78,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   // A planned handoff may release a child before this frame returns. A shared
   // entry cannot retain the session's graph. Capture only under trace demand.
   if (lent?.size && store.traces.length && (request.plan || store.shared))
-    record.loanTrace = traceLoans(store, lent);
+    record.loanTrace = traceLoans(lent, (child) => dependencyOfRecord(store, child));
   for (const child of lent ?? []) {
     const childScope: string = child.installation;
     if (!mixedScope && childScope !== "" && childScope !== ownScope)
