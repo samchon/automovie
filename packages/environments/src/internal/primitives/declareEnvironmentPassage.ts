@@ -1,7 +1,6 @@
-import type { AutoMovieEnvironmentFeature } from "../../primitives/AutoMovieEnvironmentFeature";
+import { AutoMovieEnvironmentFeature } from "../../primitives/AutoMovieEnvironmentFeature";
 import type { IAutoMovieEnvironmentPassage } from "@automovie/interface";
 
-import { finishOf } from "./finishOf";
 
 /**
  * A bridge, ramp or flight of stairs, as a declaration for the environment
@@ -30,7 +29,7 @@ export function declareEnvironmentPassage(
     ...(props.support === undefined ? {} : { support: props.support }),
     width: props.width,
     ...(props.clearHeight === undefined ? {} : { headroom: props.clearHeight }),
-    finish: finishOf(props.color, props.finish),
+    finish: AutoMovieEnvironmentFeature.finish({ color: props.color, stated: props.finish }),
   };
 }
 

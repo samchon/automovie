@@ -1,3 +1,4 @@
+import { AutoMovieEnvironmentFeature } from "../../primitives/AutoMovieEnvironmentFeature";
 import type { AutoMovieEnvironmentSite } from "../../primitives/AutoMovieEnvironmentSite";
 import type {
   IAutoMovieEnvironmentDeclaration,
@@ -22,7 +23,7 @@ export function declareTerrainSpace(
         id: terrainId,
         type: "place",
         ...(input.location === undefined ? {} : { location: input.location }),
-        content: { type: "terrain", ...input.terrain },
+        content: AutoMovieEnvironmentFeature.terrain(input.terrain),
       },
       ...(input.entries ?? []),
     ],

@@ -1,6 +1,7 @@
 import { createEnvironmentProp } from "../internal/primitives/createEnvironmentProp";
 import type {
   IAutoMoviePartSlot,
+  IAutoMoviePartUse,
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
@@ -21,9 +22,9 @@ import { declareDemand } from "../internal/primitives/declareDemand";
 export namespace AutoMovieEnvironmentFeature {
   /** Combine the caller’s slot requirements with the demands of this feature. */
   export function demand(props: {
-    model: IAutoMovieEnvironmentModelSource;
+    model: IAutoMoviePartUse;
     demand: IAutoMoviePartSlot.IDemand;
-  }): IAutoMovieEnvironmentModelSource {
+  }): IAutoMoviePartUse {
     return declareDemand(props);
   }
 

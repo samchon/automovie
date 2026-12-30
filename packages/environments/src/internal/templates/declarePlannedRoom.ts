@@ -12,11 +12,11 @@ export function declarePlannedRoom(
   const pieces: AutoMovieEnvironmentFixture.IProps[] = [];
   for (const [id, slot] of Object.entries(slots)) {
     const { model, relation, clear, prop } = slot;
-    if (model === undefined) {
+    if (slot.optional && model === undefined) {
       omitted.add(id);
       continue;
     }
-    pieces.push({ id, model, relation, clear, prop });
+    pieces.push({ id, model: model!, relation, clear, prop });
     for (const name of references(relation)) {
       const list = dependents.get(name);
       if (list) list.push(id);
@@ -33,16 +33,18 @@ export function declarePlannedRoom(
 }
 
 function references(relation: IAutoMovieEnvironmentRelation): readonly string[] {
-  switch (relation.type) {
+  switch (relation?.type) {
     case "at":
     case "wall":
       return [];
     case "outline":
-      return typeof relation.of === "string" ? [relation.of] : relation.of;
+      return typeof relation.of === "string" ? [relation.of] : Array.isArray(relation.of) ? relation.of : [];
     case "beside":
       return relation.across === undefined ? [relation.piece] : [relation.piece, relation.across];
     case "next":
     case "on":
       return [relation.piece];
+    default:
+      return [];
   }
 }

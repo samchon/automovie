@@ -3,6 +3,7 @@ import type {
   IAutoMovieEnvironmentCarrierFitting,
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentOpeningFillModel,
+  IAutoMovieRigCouplingSum,
 } from "@automovie/interface";
 
 import type { AutoMovieEnvironmentTrack } from "../../primitives/AutoMovieEnvironmentTrack";
@@ -40,8 +41,11 @@ export namespace AutoMovieEnvironmentLift {
     readonly gap: number;
     readonly landingDepth: number;
     readonly build: IBuild;
-    /** Distance in metres from a landing beyond which its doors stay shut. */
-    readonly unlocking: number;
+    /**
+     * Positive distance in metres with full gain over the nearer half, or
+     * door gain by signed distance from each stop in metres.
+     */
+    readonly unlocking: number | IAutoMovieRigCouplingSum.ITable;
     /** Running site of the car. Defaults to its first entrance. */
     readonly runs?: string;
     readonly call?: Omit<IAutoMovieEnvironmentCarrierFitting, "id">;

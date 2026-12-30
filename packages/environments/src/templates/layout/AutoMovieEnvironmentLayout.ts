@@ -7,6 +7,7 @@ import type {
   IAutoMovieEnvironmentOpening,
   IAutoMovieEnvironmentOpeningFillModel,
   IAutoMovieEnvironmentStair,
+  IAutoMovieRigCouplingSum,
 } from "@automovie/interface";
 
 import { declareEnvironment } from "../../internal/templates/declareEnvironment";
@@ -241,12 +242,12 @@ export namespace AutoMovieEnvironmentLayout {
     landingDepth: number;
 
     /**
-     * Metres above and below a stop within which the car's doors still move those of the
-     * landing, wholly over the nearer half. 0.35 when absent, the most that EN 81-20 allows.
-     *
-     * @exclusiveMinimum 0
+     * Positive distance above and below each stop in metres. The landing doors
+     * follow the car doors fully over the nearer half and taper to rest at the
+     * limit. Defaults to 0.35 m. For a custom profile, give rows of door gain
+     * against signed distance from the stop in metres.
      */
-    unlocking?: number;
+    unlocking?: number | IAutoMovieRigCouplingSum.ITable;
 
     /** The shaft's and the landings' own sizes and faces. */
     build: ILiftBuild;

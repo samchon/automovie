@@ -4,7 +4,7 @@ import type { IAutoMoviePartScene } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieEnvironmentGate, AutoMovieEnvironmentSpace } from "../../index";
+import { AutoMovieEnvironmentGate, AutoMovieEnvironmentLayout, AutoMovieEnvironmentSpace } from "../../index";
 import { plainDoor } from "../../internal/test/place-changes/plainDoor";
 
 function gateScenes(compiler: AutoMovieCompiler) {
@@ -32,8 +32,9 @@ function gateScenes(compiler: AutoMovieCompiler) {
       },
     ],
   });
-  return (maxActive: number, copies?: readonly string[], closeInner = false, explicit = false) => {
-    const outer = threshold("outer", 0);
+  return (maxActive: number, copies?: readonly string[], closeInner = false, explicit: boolean | "layout" = false,
+    control = "swing", active: readonly [number, number] = [10, 90]) => {
+    const outer = { ...threshold("outer", 0), control, active };
     const space = AutoMovieEnvironmentGate.compose({
       id: "airlock", maxActive,
       thresholds: copies === undefined ? [outer, threshold("inner", 2)] : [
@@ -50,7 +51,10 @@ function gateScenes(compiler: AutoMovieCompiler) {
       ],
     });
     return compiler.parts.scene({
-      space: explicit ? AutoMovieEnvironmentSpace.compose({
+      space: explicit === "layout" ? AutoMovieEnvironmentSpace.compose({
+        id: "airlock", places: space.places,
+        layout: AutoMovieEnvironmentLayout.create({ id: "limit", entries: [], controlLimits: space.controlLimits }),
+      }) : explicit ? AutoMovieEnvironmentSpace.compose({
         id: "airlock", places: space.places,
         controlLimits: [{ id: "airlock", maxActive, members: [
           { thing: ["pair", "outer"], control: "swing", active: [10, 90] },
@@ -77,11 +81,49 @@ function gateScenes(compiler: AutoMovieCompiler) {
   };
 }
 
+test("Gate.compose applies the requested control and active interval", () => {
+  using compiler = new AutoMovieCompiler();
+  const scene = gateScenes(compiler);
+  const narrow = scene(1, undefined, false, false, "swing", [85, 90]);
+  assert.ok(narrow.success, JSON.stringify(!narrow.success && narrow.errors));
+  narrow.value.close();
+  const missing = scene(1, undefined, false, false, "missing");
+  assert.ok(!missing.success && missing.errors.some(({ reason }) => reason.includes("missing")), JSON.stringify(!missing.success && missing.errors));
+  const wide = scene(1);
+  assert.ok(!wide.success && wide.motion && wide.errors.some(({ reason }) => reason.includes("outer.swing")));
+  const again = scene(1, undefined, false, false, "swing", [85, 90]);
+  assert.ok(again.success);
+  again.value.close();
+});
+
+test("Gate.compose reports an unsupported threshold course and preserves its sibling", () => {
+  using compiler = new AutoMovieCompiler();
+  const threshold = (name: string, x: number) => ({
+    placement: { name, frame: { xyz: [x, 0, 0], xyzw: [0, 0, 0, 1] }, use: { part: plainDoor() } },
+    control: "swing", active: [10, 90],
+  }) as const;
+  const pair = threshold("pair", 0);
+  const use = {
+    ...pair.placement.use,
+    course: { shape: { type: "line", along: "x", align: "min", length: 2 }, count: 2 },
+  } as const;
+  const permitted: typeof use extends AutoMovieEnvironmentGate.IThreshold["placement"]["use"] ? true : false = false;
+  assert.equal(permitted, false);
+  Reflect.set(pair.placement, "use", use);
+  const gate = AutoMovieEnvironmentGate.compose({
+    id: "doors", maxActive: 1, thresholds: [pair, threshold("side", 5)],
+  });
+  const result = compiler.environment.compile({ type: "environment", id: "hall", entries: [], space: gate });
+  assert.ok(!result.success && result.errors.some(({ segments }) => segments.includes("course")),
+    JSON.stringify(!result.success && result.errors));
+  assert.ok(result.value?.placements.some(({ path }) => path[0] === "side"));
+});
+
 test("binds the active copies of a gate threshold", () => {
   using compiler = new AutoMovieCompiler();
   const scene = gateScenes(compiler);
   for (const keys of [["outer", "inner"], ["inner", "outer"]]) {
-    for (const explicit of [false, true]) {
+    for (const explicit of [false, true, "layout"] as const) {
       const overlap = scene(1, keys, false, explicit);
       assert.equal(overlap.success, false);
       assert.ok(overlap.motion);
@@ -91,6 +133,7 @@ test("binds the active copies of a gate threshold", () => {
       assert.match(reason, /inner\.swing/);
       assert.ok(Array.isArray(value));
       assert.ok(nclose(value[0], 3, 0.001) && nclose(value[1], 4, 0.001));
+      assert.equal(value[2], 1);
       const closed = scene(1, keys, true, explicit);
       assert.ok(closed.success, JSON.stringify(!closed.success && closed.errors));
       closed.value.close();

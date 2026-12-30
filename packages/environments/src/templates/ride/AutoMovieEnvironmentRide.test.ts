@@ -25,8 +25,12 @@ test("carries the deck finish into the displayed ride without changing its track
     assert.ok(display.value, JSON.stringify(!display.success && display.errors));
     const deck = result.value.placements.find(({ path }) => path[0] === "stops/start");
     const surface = display.value.find(({ placement }) => placement === deck?.id)?.model.materials[0];
+    const track = session.environment.track({ environment: result.value, path: ["track"] });
+    assert.ok(track.value);
+    const outlines = track.value.sections?.find(({ id }) => id === "track")?.outlines;
+    assert.ok(outlines);
     return {
-      outlines: space.ways![0]!.sections![0]!.outlines,
+      outlines,
       car: result.value.placements.find(({ path }) => path[0] === "car")?.bounds,
       deck: deck?.bounds,
       name: surface?.name,

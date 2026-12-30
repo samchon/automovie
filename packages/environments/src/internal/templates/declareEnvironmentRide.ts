@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { RIDE_PLATFORM } from "./RIDE_PLATFORM";
-import { shareModels } from "./shareModels";
+import { shareModels } from "../shareModels";
 
 /**
  * A tracked ride of one car or a train of them: a carrier on a path with two rails
@@ -33,10 +33,9 @@ export function declareEnvironmentRide({
   const share: (
     model: IAutoMovieEnvironmentModelSource,
   ) => IAutoMovieEnvironmentModelSource = shareModels();
-  const { length, width: depth, thickness, gap, finish: face } = {
-    ...RIDE_PLATFORM,
-    ...platform,
-  };
+  const { length, width: depth, thickness } = platform;
+  const gap = platform.gap ?? RIDE_PLATFORM.gap;
+  const face = platform.finish ?? RIDE_PLATFORM.finish;
   return {
     type: "carrier",
     way: path,

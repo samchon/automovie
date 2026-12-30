@@ -9,12 +9,14 @@ import type {
 
 import { BUILDING_FLOOR } from "./BUILDING_FLOOR";
 import { demandOpeningFill } from "./demandOpeningFill";
+import { shareModels } from "../shareModels";
 import { AutoMovieEnvironmentFeature } from "../../primitives/AutoMovieEnvironmentFeature";
 
 /** A building of levels, whose openings are empty or filled by what the caller supplies. */
 export function declareEnvironmentBuilding(
   props: AutoMovieEnvironmentLayout.IBuildingProps,
 ): IAutoMovieEnvironmentBuilding {
+  const share = shareModels();
   const levels: IAutoMovieEnvironmentLevel[] = props.levels.map(
     ({ rooms, openings, ...level }): IAutoMovieEnvironmentLevel => ({
       ...level,
@@ -37,7 +39,7 @@ export function declareEnvironmentBuilding(
           sill: opening.sill ?? 0,
           fill: opening.fill === undefined
             ? { type: "void", width: opening.width, height: opening.height }
-            : demandOpeningFill(opening.fill, opening.outline),
+            : demandOpeningFill({ ...opening.fill, model: share(opening.fill.model) }, opening.outline),
           ...(opening.outline === undefined ? {} : { outline: opening.outline }),
         }),
       ),
@@ -58,6 +60,7 @@ function declareOutline(
   footprint: IAutoMovieEnvironmentBuildingFootprint,
 ): IAutoMovieEnvironmentRoom["outline"] {
   if (footprint.type === "edges") return { type: "edges", edges: footprint.value.edges };
+  if (footprint.type !== "rectangle" && footprint.type !== "polygon") return footprint;
   return footprint.type === "rectangle"
     ? {
         type: "rectangle",

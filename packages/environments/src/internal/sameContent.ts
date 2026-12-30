@@ -1,5 +1,5 @@
 /**
- * Whether two plain values, such as findings or declarations, say the same in every field.
+ * Whether two plain declarations say the same in every field.
  *
  * The order of the fields does not count. Contents other than plain records and lists are the same
  * only as one object, so what cannot be compared here stays apart.
@@ -7,8 +7,11 @@
 export function sameContent(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (!isPlain(a) || !isPlain(b) || Array.isArray(a) !== Array.isArray(b)) return false;
-  const names: readonly string[] = Object.keys(a);
-  return names.length === Object.keys(b).length &&
+  // An unset option is absent on a record. List positions, including empty ones, still count.
+  const list = Array.isArray(a);
+  if (list && a.length !== b.length) return false;
+  const names = Object.keys(a).filter((name) => list || a[name] !== undefined);
+  return names.length === Object.keys(b).filter((name) => list || b[name] !== undefined).length &&
     names.every((name) => Object.hasOwn(b, name) && sameContent(a[name], b[name]));
 }
 

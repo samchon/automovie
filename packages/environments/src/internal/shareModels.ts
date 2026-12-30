@@ -3,8 +3,7 @@ import type { IAutoMovieEnvironmentModelSource } from "@automovie/interface";
 import { sameContent } from "./sameContent";
 
 /**
- * Make a function that gives a model as it is the first time and a reference to it from
- * then on, for a declaration that uses one model in several places.
+ * Within one declaration, keep the first model definition and refer to it on reuse.
  *
  * A model written again counts as the same one, wherever it was written. One that only
  * takes the id of another is given as it is, so that the compiler reports the collision.

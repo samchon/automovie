@@ -15,32 +15,12 @@ import { declareTrackedRideSpace } from "../internal/primitives/declareTrackedRi
 
 export namespace AutoMovieEnvironmentTrack {
   /** A pair of rails swept along the supplied way. */
-  export function section(input: IRail): IAutoMovieEnvironmentCarrierSection {
+  export function section(input: IRail): IAutoMovieEnvironmentCarrierSection.IPaired {
     return declareRideSection(input);
   }
 
   /** The rails; what is absent is AutoMovieEnvironmentDefaults.RAIL's. */
-  export interface IRail {
-    /**
-     * Distance between the rails' centre lines, metres, wider than one rail.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly gauge: number;
-
-    /**
-     * Width of one rail, metres.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly width: number;
-
-    /**
-     * Height of one rail, metres.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly height: number;
+  export interface IRail extends IAutoMovieEnvironmentCarrierSection.IPair {
 
     /**
      * Straight lengths drawn from each point of the path to the next.
