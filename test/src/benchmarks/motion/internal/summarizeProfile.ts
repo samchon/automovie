@@ -1,0 +1,419 @@
+import type { readWalk } from "./readWalk.ts";
+
+interface IRun {
+  revision: string;
+  run: string;
+  cases: string[];
+  started?: number;
+}
+
+interface IPhase {
+  phase: string;
+  label?: string;
+  atUs: number;
+  cpuUs: { user: number; system: number };
+  heapBytes: number;
+  externalBytes: number;
+  maxRssKiB: number;
+}
+
+interface ITiming {
+  wallMs: number;
+  compileMs: number;
+  readerMs?: number;
+}
+
+interface IRunner {
+  cpu: string;
+  threads: number;
+  node: string;
+}
+
+interface ICast {
+  stage: "row";
+  workload: string;
+  input: { count: string; subjects: string };
+  outcome: string;
+  firstPrepare: ITiming;
+  repeatPrepare: ITiming;
+  edit: ITiming;
+  revert: ITiming;
+  sample: { frames: number; p50Ms: number; p95Ms: number };
+  verify: { wallMs: number };
+  inputHash: string;
+  outputHash: string;
+  findingsHash: string;
+  editHash: string;
+}
+
+type IResult =
+  | ICast
+  | { stage: "error"; message: string }
+  | ({ stage: "module-load"; seed: number } & IRunner)
+  | ({ stage: "bootstrap"; arch: string; platform: string; release: string; memoryBytes: number;
+      fixture: string; detail: string; uptimeMs: number } & IRunner)
+  | { stage: "mesh"; vertices: number; triangles: number; normals: number; digest: string }
+  | { stage: "lofts"; union: number; difference: number; parts: number; built: number; placements: number };
+
+type Counts = Record<string, number>;
+type Hashes = Record<string, string>;
+
+interface ISlice {
+  phase: string;
+  members: Counts;
+  operations: Counts;
+  passes: Counts;
+}
+
+interface IFinding {
+  path: string;
+  reason: string;
+}
+
+interface IObservation {
+  phase: string;
+  value: unknown;
+}
+
+interface ICheckpoint extends Pick<IPhase, "atUs" | "cpuUs"> {
+  calls: Counts;
+  stack: string;
+}
+
+interface IRequest {
+  work: Counts;
+  calls: Counts;
+  findings?: { errors: IFinding[]; warnings: IFinding[] };
+  errors?: IFinding[];
+  hash: string;
+  components?: Hashes;
+  misses?: string[];
+  metrics?: ReturnType<typeof readWalk>["metrics"];
+}
+
+interface IAudit {
+  input?: string;
+  outputs: Hashes;
+  components: Record<string, Hashes>;
+}
+
+function ms(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
+
+function cpu(a: IPhase, b: Pick<IPhase, "cpuUs">): number {
+  return (b.cpuUs.user + b.cpuUs.system - a.cpuUs.user - a.cpuUs.system) / 1000;
+}
+
+function ranked(counts: Counts) {
+  return Object.entries(counts).sort(([, a], [, b]) => b - a);
+}
+
+function category(reason: string): string {
+  if (reason.includes(" walk.")) return "Work";
+  if (reason.endsWith(" failed")) return "Compilation or reader";
+  if (reason.includes(" differs from fresh")) return "Fresh comparison";
+  if (reason.includes(" changed ") || reason.endsWith(" changed")) return "Pose or retained result";
+  if (/ touch\d+ (?:patch|origin|tilt)$/u.test(reason)) return "Stance";
+  return "Playback";
+}
+
+/** Aggregate each case independently so a missing artifact or truncated line cannot hide its peers. */
+export function summarizeProfile(run: IRun, read: (path: string) => string | undefined) {
+  const lines = [
+    "## Human construction and walking at " + run.revision,
+    "[Job durations and logs](" + run.run + "). Each case starts a fresh Node process. Check runner settings before comparing times.",
+    "Only human-first and wall cases provide baseline timings. People and human-stacks sample CPU. Audit counts and timings are diagnostic.",
+    "Each walker takes four steps over 1.25 m. Only the last changes to 1.30 m. Seek verification includes hashing.",
+    "Phase durations cover consecutive boundaries. Baseline request timings exclude publication. CPU views describe the same samples and must not be added.",
+    "The audit-2 case retains the editing session. The audit-2-fresh case opens an independent session for each control. Changes from the original pose are separate from disagreement between sessions.",
+  ];
+  const failures: string[] = [];
+  const casts = new Map<string, ICast>();
+  const audits = new Map<string, IAudit>();
+  const meshes = new Map<string, string>();
+  let started: number | undefined;
+  for (const name of [...run.cases].sort()) {
+    lines.push("", "### " + name);
+    const fail = (reason: string) => failures.push(name + " " + reason);
+    function rows<T>(file: string): T[] {
+      const content = read(name + "/" + file);
+      const result: T[] = [];
+      for (const line of content?.split("\n") ?? []) {
+        if (!line.trim()) continue;
+        try {
+          const row = JSON.parse(line);
+          if (!row || typeof row !== "object" || Array.isArray(row)) throw new Error();
+          result.push(row);
+        } catch {
+          fail("has an incomplete record in " + file);
+        }
+      }
+      return result;
+    }
+    function metadata<T>(file: string): T | undefined {
+      const content = read(name + "/" + file);
+      if (content === undefined) return;
+      try {
+        return JSON.parse(content);
+      } catch {
+        fail("has invalid " + file);
+        return;
+      }
+    }
+    try {
+      const info = metadata<IRun & { case: string }>("run.json");
+      if (!info || info.case !== name || info.revision !== run.revision || info.run !== run.run) {
+        fail(info ? "missing or mismatched run metadata" : "missing run metadata or artifact");
+        lines.push("Cannot verify capture origin.");
+        continue;
+      }
+      if (info.started !== undefined && (started === undefined || info.started < started)) started = info.started;
+      const done = metadata<{ wallMs: number; exit: number }>("completion.json");
+      if (done) {
+        lines.push("Process wall " + done.wallMs + " ms. Exit " + done.exit + ".");
+        if (done.exit !== 0) fail("exit " + done.exit);
+      } else {
+        const stop = metadata<{ elapsedMs: number; limitMs: number }>("interruption.json");
+        const reason = stop && stop.elapsedMs >= stop.limitMs ? "timeout" : "interrupted";
+        fail(reason);
+        lines.push("Capture " + reason + (stop ? " after " + stop.elapsedMs + " ms" : "") + ". Only completed records are available.");
+      }
+
+      const results = rows<IResult>("result.jsonl");
+      const load = results.find((row) => row.stage === "module-load");
+      if (load) lines.push("Runner " + load.cpu + ", " + load.threads + " logical CPUs, Node " + load.node + ", seed " + load.seed + ".");
+      const errors = results.filter((row) => row.stage === "error");
+      const phases = rows<IPhase>("phases.jsonl");
+      if (!phases.length) {
+        if (!name.startsWith("wall-")) fail("has no phase records");
+      } else {
+        lines.push("", "| Phase | Wall ms | Process CPU ms | Heap at end MiB | External at end MiB | Peak RSS so far MiB |",
+          "| --- | ---: | ---: | ---: | ---: | ---: |");
+        for (let i = 1; i < phases.length; ++i) {
+          const a = phases[i - 1]!, b = phases[i]!;
+          lines.push("| " + [a.phase + (a.label ? " " + a.label : ""), (b.atUs - a.atUs) / 1000, cpu(a, b),
+            ms(b.heapBytes / 1048576), ms(b.externalBytes / 1048576), ms(b.maxRssKiB / 1024)].join(" | ") + " |");
+        }
+        lines.push("", "Last boundary " + phases.at(-1)!.phase + ".");
+      }
+      const observations = rows<IObservation>("observations.jsonl");
+      const audit = name.startsWith("audit-");
+      if (errors.length && (!audit || !observations.some((row) => row.phase === "complete.observed")))
+        lines.push(...errors.map(({ message }) => "- Runner error " + message));
+
+      if (audit) {
+        const result: IAudit = { outputs: {}, components: {} };
+        audits.set(name, result);
+        // Teardown runs even after a throw. Its boundary does not finish the failed request.
+        const last = phases.at(-1)?.phase === "closed" ? phases.at(-2) : phases.at(-1);
+        const completed = describeAudit(name, observations, last, result, lines);
+        if (!completed) fail("has no final audit");
+        else if (completed.length) fail("audit discrepancies");
+        continue;
+      }
+
+      if (name.startsWith("human-")) {
+        const boot = results.find((row) => row.stage === "bootstrap");
+        if (boot) lines.push("Runner " + [boot.platform, boot.arch, boot.release, boot.cpu, boot.threads + " logical CPUs",
+          Math.round(boot.memoryBytes / 1048576) + " MiB", "Node " + boot.node].join(", ") + ".",
+          "Input " + boot.fixture + ", " + boot.detail + ". Startup through setup " + ms(boot.uptimeMs) + " ms.");
+        const mesh = results.find((row) => row.stage === "mesh");
+        if (!mesh?.digest) fail("has no mesh");
+        else {
+          meshes.set(name, mesh.digest);
+          lines.push("Consumed " + mesh.vertices + " vertices, " + mesh.triangles + " triangles and " + mesh.normals + " normals. SHA-256 " + mesh.digest + ".");
+        }
+        if (name === "human-first") {
+          const start = phases.find((p) => p.phase === "preparation");
+          const end = phases.find((p) => p.phase === "materialized");
+          if (start && end && mesh?.digest && done?.exit === 0) {
+            const us = end.atUs - start.atUs;
+            lines.push("**First construction " + us / 1000 + " ms.**");
+            for (const target of [1000, 250])
+              lines.push("Target of " + target + " ms " + (us <= target * 1000 ? "met" : "missed") + ".");
+          } else lines.push("First construction unverified. No target verdict.");
+          lines.push("Includes preparation through materialization. Cleanup and full mesh consumption follow.");
+        }
+        for (const row of results.filter((row) => row.stage === "lofts"))
+          lines.push("Assembly " + row.union + " unions, " + row.difference + " differences, " + row.parts +
+            " parts, " + row.built + " distinct lofts built, " + row.placements + " placements.");
+      } else {
+        const measured = results.filter((row) => row.stage === "row");
+        const cast = measured[0];
+        if (measured.length === 1 && cast?.outcome === "measured" && cast.workload === "cast" &&
+          cast.input?.subjects === "person" && cast.input.count === name.split("-")[1] && load?.seed === 307)
+          casts.set(name, cast);
+        else fail("has no matching measured cast");
+        for (const { phase, value } of observations) {
+          if (phase.endsWith(".findings") && Array.isArray(value)) lines.push("- " + phase + " " + value.length + " findings.");
+          if (phase.endsWith(".timing.observed") && !casts.has(name)) {
+            const timing = value as ITiming;
+            lines.push("- " + phase + " request " + ms(timing.wallMs) + " ms, compile " + ms(timing.compileMs) +
+              " ms, reader " + (timing.readerMs === undefined ? "unavailable" : ms(timing.readerMs) + " ms"));
+          }
+        }
+      }
+      if (name.startsWith("people-") || name === "human-stacks") {
+        if (!describeCpu(rows<ISlice>("cpu-slices.jsonl"), lines)) fail("has no CPU intervals");
+      }
+    } catch (error) {
+      fail("invalid capture data");
+      lines.push("Could not finish this case. " + String(error));
+    }
+  }
+  if (meshes.has("human-first") && meshes.has("human-stacks")) {
+    const same = meshes.get("human-first") === meshes.get("human-stacks");
+    lines.push("", "Same geometry as the timed build " + same + ".");
+    if (!same) failures.push("Human geometry differs");
+  }
+  if (run.cases.includes("audit-2") && run.cases.includes("audit-2-fresh"))
+    compareAudits(audits, lines, failures);
+  describeBaselines(casts, lines, failures);
+  if (failures.length) lines.push("", "### Incomplete or inconsistent captures", ...failures.map((issue) => "- " + issue));
+  return { summary: lines.join("\n") + "\n", failures, started };
+}
+
+function describeAudit(name: string, rows: IObservation[], last: IPhase | undefined, result: IAudit, lines: string[]) {
+  let parity: string[] | undefined;
+  const partial: ICheckpoint[] = [];
+  for (const { phase, value: data } of rows) {
+    if (phase === "declare.observed") {
+      const value = data as { sessions: string; seed: number; count: number; inputHash: string };
+      const expected = name === "audit-2" ? "retained" : "fresh";
+      if (value.sessions === expected && value.seed === 307 && value.count === 2)
+        result.input = value.inputHash;
+    }
+    if (phase === last?.phase + ".partial.observed") partial.push(data as ICheckpoint);
+    if (phase === last?.phase + ".observed") partial.length = 0;
+    if (phase === "complete.observed") {
+      const value = data as { outputs: Hashes; parity: string[] };
+      result.outputs = value.outputs;
+      parity = value.parity;
+    }
+    if (!/\.(compile|reader|read)\.observed$/u.test(phase)) continue;
+    const value = data as IRequest;
+    const request = phase.slice(0, -".observed".length);
+    const errors = value.findings?.errors ?? value.errors;
+    if (errors) {
+      lines.push("- " + request + " " + errors.length + " errors, " + (value.findings?.warnings.length ?? 0) + " warnings.");
+      if (errors.length) lines.push("  - First error " + errors[0]!.path + " " + errors[0]!.reason);
+    }
+    const work = Object.entries(value.work).filter(([key]) => key.startsWith("walk.") ||
+      /^stagingCompilation\.pose\.(execute|reuse)$/u.test(key));
+    if (work.length) lines.push("- " + request + " work " + work.map(([key, count]) => key + " × " + count).join(", "));
+    const calls = ranked(value.calls).slice(0, 3);
+    if (calls.length) lines.push("- " + request + " entries " + calls.map(([key, count]) => key + " × " + count).join(", "));
+    if (!request.endsWith(".read")) continue;
+    const edit = request.slice(0, -".read".length);
+    result.outputs[edit] = value.hash;
+    if (value.components) result.components[edit] = value.components;
+    if (!value.misses?.length) continue;
+    lines.push("- " + request + " misses " + value.misses.join(", "));
+    for (const actor of value.metrics ?? []) {
+      lines.push("  - " + actor.id + " finish error " + actor.finish + " m, root jump " + actor.rootJump +
+        " m, maximum knee rate " + actor.maxKneeRate + " deg/s.");
+      for (const contact of actor.contacts)
+        if (value.misses.some((miss) => miss.startsWith(actor.id + " " + contact.name + " ")))
+          lines.push("  - " + actor.id + " " + contact.name + " " + contact.part + " slip " + contact.slip +
+            " m, gap " + contact.gap + " m, penetration " + contact.penetration + " m, origin gap " +
+            contact.originGap + " m, wrong side " + contact.wrongSide + ", tilt " + contact.tilt + " degrees.");
+    }
+  }
+  const end = partial.at(-1), previous = partial.at(-2);
+  if (last && end) {
+    lines.push("", "**" + last.phase + " incomplete.** Last checkpoint at " + (end.atUs - last.atUs) / 1000 +
+      " ms wall and " + cpu(last, end) + " ms process CPU into the phase.",
+      "Cumulative counts at the last checkpoint. Later work is unobserved.");
+    if (previous) lines.push("Changes cover the last " + (end.atUs - previous.atUs) / 1000 + " ms.");
+    if (end.stack) lines.push("~~~text", end.stack, "~~~");
+    for (const [call, count] of ranked(end.calls).slice(0, 8))
+      lines.push("- " + call + " × " + count + (previous ? " (+" + (count - (previous.calls[call] ?? 0)) + ")" : ""));
+  }
+  if (parity) {
+    lines.push("", "Audit discrepancies " + parity.length + ".");
+    for (const reason of parity) lines.push("- " + category(reason) + " — " + reason);
+  }
+  return parity;
+}
+
+function compareAudits(audits: Map<string, IAudit>, lines: string[], failures: string[]) {
+  lines.push("", "### Two-walker audit against fresh sessions");
+  const a = audits.get("audit-2"), b = audits.get("audit-2-fresh");
+  if (!a?.input || a.input !== b?.input) {
+    failures.push("Two-walker audit inputs missing or different");
+    lines.push("Cannot compare these captures.");
+    return;
+  }
+  for (const edit of ["original", "distance", "mark", "insert", "reverse"]) {
+    const fresh = "fresh." + edit;
+    const left = a.outputs?.[edit], right = b.outputs?.[fresh];
+    if (!left || !right) {
+      failures.push(edit + " missing audit output");
+      lines.push("- " + edit + " unverified");
+    } else if (left !== right) {
+      const message = edit + " differs from fresh";
+      failures.push(message);
+      const lhs = a.components[edit], rhs = b.components[fresh];
+      const changed = lhs && rhs ? Object.keys({ ...lhs, ...rhs }).filter((key) => lhs[key] !== rhs[key]) : [];
+      lines.push("- " + message + (changed.length ? " in " + changed.join(", ") : "") + " (" + left + " vs " + right + ")");
+    } else lines.push("- " + edit + " matches");
+  }
+}
+
+function describeCpu(slices: ISlice[], lines: string[]) {
+  const members: Counts = Object.create(null), operations: Counts = {}, passes: Counts = {};
+  for (const slice of slices) {
+    for (const [key, value] of Object.entries(slice.members))
+      members[key] = (members[key] ?? 0) + value;
+    function add(totals: Counts, parts: Counts) {
+      for (const [key, value] of Object.entries(parts)) {
+        const label = slice.phase + " | " + key;
+        totals[label] = (totals[label] ?? 0) + value;
+      }
+    }
+    add(operations, slice.operations);
+    if (slice.phase.endsWith(".compile")) add(passes, slice.passes);
+  }
+  if (!Object.keys(members).length) return false;
+  if (Object.keys(passes).length) {
+    lines.push("", "Shared callees belong to the innermost recognized pass. Unclassified samples appear under other.",
+      "", "| Request | Motion pass | Exclusive sampled ms |", "| --- | --- | ---: |");
+    for (const key of Object.keys(passes).sort()) lines.push("| " + key + " | " + ms(passes[key]!) + " |");
+  }
+  lines.push("", "| Owner | Sampled self ms |", "| --- | ---: |");
+  for (const [key, time] of ranked(members)) lines.push("| " + key + " | " + ms(time) + " |");
+  lines.push("", "| Phase | Nearest operation | Exclusive sampled ms |", "| --- | --- | ---: |");
+  for (const [key, time] of ranked(operations)) lines.push("| " + key + " | " + ms(time) + " |");
+  return true;
+}
+
+function describeBaselines(casts: Map<string, ICast>, lines: string[], failures: string[]) {
+  const baselines = [...casts].filter(([key]) => key.startsWith("wall-"));
+  if (!baselines.length) return;
+  lines.push("", "### Walking without sampling or counters",
+    "Each request includes compilation and reader preparation in the session that registered its declarations.",
+    "", "| Walkers | Request | Full request ms | Compile ms | Reader ms |", "| ---: | --- | ---: | ---: | ---: |");
+  for (const [name, cast] of baselines)
+    for (const request of ["firstPrepare", "repeatPrepare", "edit", "revert"] as const) {
+      const time = cast[request];
+      if (time?.wallMs == null || time.compileMs == null || time.readerMs == null) {
+        failures.push(name + " " + request + " missing timing");
+        continue;
+      }
+      lines.push("| " + [cast.input.count, request, ms(time.wallMs), ms(time.compileMs), ms(time.readerMs)].join(" | ") + " |");
+    }
+  lines.push("", "| Walkers | Frames | Playback p50 ms | Playback p95 ms | Forward, shuffled and repeated reverse verification ms |",
+    "| ---: | ---: | ---: | ---: | ---: |");
+  for (const [name, cast] of baselines) {
+    const count = cast.input.count;
+    const sample = cast.sample;
+    if (sample?.frames == null || sample.p50Ms == null || sample.p95Ms == null || cast.verify?.wallMs == null)
+      failures.push(name + " missing playback timing");
+    else lines.push("| " + [count, sample.frames, ms(sample.p50Ms), ms(sample.p95Ms), ms(cast.verify.wallMs)].join(" | ") + " |");
+    const sampled = casts.get("people-" + count);
+    if (sampled)
+      for (const field of ["inputHash", "outputHash", "editHash", "findingsHash"] as const)
+        if (!cast[field] || cast[field] !== sampled[field]) failures.push(name + " " + field + " differs from the sampled run");
+  }
+}

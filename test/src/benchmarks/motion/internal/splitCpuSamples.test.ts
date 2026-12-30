@@ -5,6 +5,55 @@ import { test } from "vitest";
 
 import { splitCpuSamples } from "./splitCpuSamples.ts";
 
+test("CPU samples from Linux CI retain file URLs and pass attribution on Windows", () => {
+  const slices = splitCpuSamples([]);
+  const [row] = slices.add({
+    startTime: 0, endTime: 400,
+    nodes: [{
+      id: 1,
+      callFrame: {
+        functionName: "prepareReserveReader", scriptId: "1",
+        url: "file:///home/runner/work/motion%20test/packages/kinematics/src/internal/mass-movement/prepareReserveReader.ts",
+        lineNumber: 8, columnNumber: 1,
+      },
+    }],
+    samples: [1], timeDeltas: [400],
+  }, [{ phase: "edit.compile", atUs: 0 }]);
+  assert.equal(row!.functions[0]!.file,
+    "/home/runner/work/motion test/packages/kinematics/src/internal/mass-movement/prepareReserveReader.ts");
+  assert.deepEqual(row!.passes, { mass: 0.4 });
+  assert.deepEqual(slices.summary().functions, row!.functions);
+});
+
+test("compile samples distinguish mass, support, records, correction and collection from unknown work", () => {
+  const root = path.resolve(__dirname, "../../../../..");
+  const files = [
+    "compiler/src/internal/records/ownInput",
+    "kinematics/src/internal/span-correcting/correctSpans",
+    "kinematics/src/internal/mass-movement/prepareReserveReader",
+    "physics/src/internal/support-region/readSupport",
+    "geometry/src/internal/shared",
+    "(garbage collector)",
+    "(program)",
+  ];
+  const nodes = files.map((file, i) => ({
+    id: i + 1, children: i < 4 ? [i + 2] : [],
+    callFrame: {
+      functionName: path.basename(file), scriptId: "1",
+      url: file.startsWith("(") ? "" : path.join(root, "packages", file + ".ts"),
+      lineNumber: 0, columnNumber: 0,
+    },
+  }));
+  const [slice] = splitCpuSamples([root]).add({
+    startTime: 0, endTime: 28000, nodes,
+    samples: nodes.map(({ id }) => id), timeDeltas: nodes.map(({ id }) => id * 1000),
+  }, [{ phase: "firstPrepare.compile", atUs: 0 }]);
+  assert.deepEqual(slice!.passes, {
+    records: 1, correction: 2, mass: 3, support: 9, "garbage collector": 6, other: 7,
+  });
+  assert.equal(Object.values(slice!.passes).reduce((a, b) => a + b), slice!.activeMs);
+});
+
 test("compile samples separate reading, planning, solves and nested validation across shared callees", () => {
   const root = path.resolve(__dirname, "../../../../..");
   const files = [

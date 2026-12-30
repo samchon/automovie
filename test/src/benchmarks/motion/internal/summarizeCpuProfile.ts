@@ -97,7 +97,7 @@ function listStages(
     const file = url.replaceAll("\\", "/");
     const operation = operationOf(functionName, file);
     if (operation) operations.set(id, operation);
-    const pass = passOf(file);
+    const pass = functionName === "(garbage collector)" ? "garbage collector" : passOf(file);
     if (pass) passes.set(id, pass);
     if (/^(?:perform|solvePose)\d*$/u.test(functionName) &&
       locate(url, roots).file === "packages/kinematics/src/internal/pose-solve/solvePose.ts")
@@ -214,8 +214,12 @@ function listStages(
 /** Charge shared callees to the innermost recognized motion pass. */
 function passOf(file: string): string | undefined {
   if (file.endsWith("/compiler/src/internal/staging/readStaging.ts")) return "reading";
+  if (file.includes("/compiler/src/internal/records/")) return "records";
+  if (file.includes("/physics/src/internal/support-region/")) return "support";
   const path = file.split("/kinematics/src/internal/")[1];
   if (!path) return undefined;
+  if (/^mass-(?:leading|movement)\//u.test(path)) return "mass";
+  if (path.startsWith("span-correcting/")) return "correction";
   if (/^(?:staging-reporting|clearance-measuring|statement-measuring|condition-judging)\//u.test(path) ||
       /^(?:least-work|leg-solving)\/checkMovement\.ts$/u.test(path))
     return "validation";
@@ -336,7 +340,12 @@ function locate(
 ): { file: string; member: string } {
   if (url === "") return { file: "", member: "native" };
   if (url.startsWith("node:")) return { file: url, member: "node" };
-  const file: string = url.startsWith("file:") ? fileURLToPath(url) : url;
+  let file = url;
+  if (url.startsWith("file:")) {
+    // Archived profiles carry the runner's paths even on a different host.
+    const source = new URL(url);
+    file = fileURLToPath(source, { windows: source.hostname !== "" || /^\/[a-z]:\//iu.test(source.pathname) });
+  }
   if (file.split(/[\\/]/u).includes("node_modules"))
     return { file, member: "node_modules" };
   for (const root of roots) {

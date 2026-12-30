@@ -53,7 +53,6 @@ export function measureStaging(
     progress?.("inputHash");
     const inputHash: string = digest(staged);
     function compile(phase: string, staging: IAutoMovieStaging): IPrepared {
-      progress?.(phase + ".compile");
       const start = performance.now();
       const compiled = compiler.staging.compile({ staging });
       const compileMs = performance.now() - start;
@@ -71,9 +70,12 @@ export function measureStaging(
       ): IAutoMovieStagedSample => reader.value.read({ second }) }, findings, compileMs, readerMs };
     }
     function prepare(phase: string, staging: IAutoMovieStaging) {
+      progress?.(phase + ".compile");
       const { value, timing } = measure(() => compile(phase, staging));
       const { compileMs, readerMs } = value;
-      return { value, timing: { ...timing, compileMs, readerMs } };
+      const request = { ...timing, compileMs, readerMs };
+      progress?.(phase + ".timing.observed", JSON.stringify(request));
+      return { value, timing: request };
     }
     const cold = prepare("firstPrepare", staged.staging);
     progress?.("firstPrepare.findings", stringifyObservation(cold.value.findings));

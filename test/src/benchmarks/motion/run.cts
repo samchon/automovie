@@ -54,6 +54,7 @@ interface IRun {
   readonly counts?: readonly string[];
   /** Mark the particular call sites of the cast comparison in a counted bundle. */
   readonly castCounts: boolean;
+  readonly profile: boolean;
 }
 
 // Run one workload of `workloads/` over its inputs, one JSON line per result:
@@ -109,8 +110,10 @@ function readSeed(text: string): number {
 }
 
 /** Keep the last boundary even if a synchronous request outlives the CI step. */
-function phaseWriter(folder: string) {
+function phaseWriter(folder: string, baseline = false) {
   return (phase: string, label?: string): void => {
+    // The unsampled cast writes only outside the timed preparation and seek loops.
+    if (baseline && (phase.endsWith(".reader") || phase.startsWith("verify."))) return;
     if (label && (phase.endsWith(".observed") || phase.endsWith(".findings"))) {
       fs.appendFileSync(path.join(folder, "observations.jsonl"),
         `{"phase":${JSON.stringify(phase)},"value":${label}}\n`);
@@ -163,7 +166,7 @@ async function constructHuman(folder: string, profile: boolean, calls: number): 
 
 /** Load the version under test and return the work of every input, and where its functions stand. */
 async function prepareInputs(
-  { workload, chosen, seed, tree, overlay, counts, castCounts }: IRun,
+  { workload, chosen, seed, tree, overlay, counts, castCounts, profile }: IRun,
   folder?: string,
   instrumentBundle?: (file: string, code: string, target: object) => string,
 ): Promise<{ readonly work: () => Promise<void> } & Pick<ILoaded, "locate" | "sourceMaps">> {
@@ -228,7 +231,7 @@ async function prepareInputs(
           },
           (error: Error, label?: string): void =>
             printError({ workload: workload.name, input, case: label }, error),
-          folder ? phaseWriter(folder) : counts && workload.name === "sessions"
+          folder ? phaseWriter(folder, workload.name === "cast" && !profile) : counts && workload.name === "sessions"
             ? (phase: string, label?: string) =>
                 print("progress", {
                   workload: workload.name,
@@ -302,6 +305,7 @@ async function main(): Promise<void> {
   if (workload.name === "reach" && (!counted || !values.tree))
     throw new Error("Reach needs --owner-counts and --tree");
   const run: IRun = {
+    profile: values.profile,
     castCounts,
     workload,
     chosen: values.input,
@@ -314,16 +318,14 @@ async function main(): Promise<void> {
   const { summarizeCpuProfile } = await import(
     "./internal/summarizeCpuProfile.ts"
   );
-  const folder = values.profile || audit ? process.env.MOTION_PROFILE_DIRECTORY : undefined;
+  const folder = values.profile || audit || workload.name === "cast" ? process.env.MOTION_PROFILE_DIRECTORY : undefined;
   if (audit && (!folder || !values["owner-counts"]))
     throw new Error("Use --owner-counts and an empty MOTION_PROFILE_DIRECTORY for walk-audit");
   const { work, locate, sourceMaps } = await prepareInputs(run, folder, audit?.instrumentBundle);
-  if (audit && folder) fs.writeFileSync(path.join(folder, "phases.jsonl"), "", { flag: "wx" });
+  if (folder) fs.writeFileSync(path.join(folder, "phases.jsonl"), "", { flag: "wx" });
   if (!values.profile) return await work();
   if (folder) {
     const { streamCpuProfile } = await import("./internal/streamCpuProfile.ts");
-    const file = path.join(folder, "phases.jsonl");
-    fs.writeFileSync(file, "", { flag: "wx" });
     const summary = await streamCpuProfile(
       work, path.join(__dirname, "internal/collectCpuSamples.ts"),
       { folder, maps: sourceMaps(), roots: [root] },
