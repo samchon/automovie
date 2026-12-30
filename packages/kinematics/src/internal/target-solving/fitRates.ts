@@ -149,6 +149,12 @@ export function fitRates(
     }),
   };
 
+  // The flight supplies the held root's incoming rate. Leaving that
+  // root free would split the rate error between load and carrier.
+  const open = release.held.length === 0 ? target.open : target.open.map((one) =>
+    one.root && release.held.some(({ body }) => body === one.body)
+      ? { ...one, root: false }
+      : one);
   // The way ends with the speed of the touch. What holds from then on asks its own rate behind the second.
   const isTouched: boolean = statements.some((statement) =>
     (borderSpeed(staging.statements[statement]!, timed.schedule.seconds, second, "left") ?? 0) !== 0);
@@ -173,7 +179,7 @@ export function fitRates(
         unit,
         second,
         pieces,
-        open: target.open,
+        open: side === "right" ? target.open : open,
         stated: statedUntil(timed, second),
         solved: targets.map((one) => one.knot),
         needed,

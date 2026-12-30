@@ -17,7 +17,7 @@ import type { ITarget } from "./ITarget";
 export function heldDepartures(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
-  { statements, second, open }: Pick<ITarget, "statements" | "second" | "open">,
+  { statements, second, open, roots }: ITarget,
   pose: IAutoMovieResolvedPose,
 ): readonly IHeldDeparture[] {
   const { staging, schedule: { seconds } } = timed;
@@ -30,7 +30,9 @@ export function heldDepartures(
     for (const frame of frames.slice(0, 2)) {
       if (frame.type !== "fixed" || frame.body < 0) continue;
       const { body } = frame;
-      if (staging.bodies[body]!.fixed || open.some((one) => one.body === body && one.root) ||
+      // A grip can open the root for pose fitting without giving it
+      // an independent approach. Only the latter supplies its own rate.
+      if (staging.bodies[body]!.fixed || roots.includes(body) ||
           !holdsPlace(staging, body, number)) continue;
       const carrier: number = holderLink(staging, body, number)!.body;
       const may = timed.reads.statements[number]!.may;
