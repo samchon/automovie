@@ -155,6 +155,7 @@ export function installStaging(
         continues: continuesState,
         readEnvironment: (envId, envScope) => readEnvironmentDecl(context, envId, envScope),
         compileEnvironment: (decl) => env.compile(decl),
+        anchors: (layout) => env.anchors(layout).value,
         collisionWorld: (layout) => env.collisionWorld(layout).value,
       });
       const updatedMotion: IAutoMovieStagedMotion =
