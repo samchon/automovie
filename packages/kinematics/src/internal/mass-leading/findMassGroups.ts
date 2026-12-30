@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
+import { followedBody } from "../contact-resting/followedBody";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { placeFinding } from "../finding-placing/placeFinding";
 import { stagingFinding } from "../finding-placing/stagingFinding";
@@ -145,6 +146,8 @@ export function findMassGroups(
     const byBody = new Map<number, number[]>();
     for (const relation of relations) {
       if (isLoose(relation)) continue;
+      const follow = followedBody(timed, relation);
+      if (follow !== null && isLed(follow.leader)) continue;
       const sides = staging.statements[relation]!.frames.slice(0, 2).map(ownersOfFrame);
       const index = bonds.length;
       bonds.push({ relation, sides });

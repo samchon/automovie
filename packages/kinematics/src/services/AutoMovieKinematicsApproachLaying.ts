@@ -43,6 +43,12 @@ export namespace AutoMovieKinematicsApproachLaying {
   /** What moves of one body. */
   export interface IUnknown extends IAutoMovieResolvedPart.IUnknown {
     /**
+     * The root moves relative to its bearer when present, in the world otherwise.
+     * A forward movement in the world can reverse in the moving frame.
+     */
+    readonly in?: "bearer";
+
+    /**
      * By how much each of `coordinates` may pass a turning point without being named,
      * in their order and each in its own unit.
      */

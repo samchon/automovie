@@ -661,6 +661,7 @@ function layOnce(
             {
               body,
               root: root !== undefined,
+              ...(own !== undefined && { in: "bearer" as const }),
               coordinates: Int32Array.from(coordinates),
               tolerances: Float64Array.from(coordinates, (coordinate) =>
                 AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance }),

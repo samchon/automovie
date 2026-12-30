@@ -55,6 +55,26 @@ function group(bodies: readonly IAutoMovieStagingBody[], statements: readonly IA
 }
 
 describe("Loose things that are run together", (): void => {
+  test.each([0, 1] as const)("a free leader with share %d does not wait for a following hinge", (lead) => {
+    const OPEN = { type: "open" } as const;
+    const marker = placeBody("marker", { ...BLOCK, links: BLOCK.links.map((link) => ({ ...link, solids: [] })) });
+    const door = placeBody("door", DOOR, {}, true);
+    const frames = [onBody("marker"), onBody("door", "leaf")];
+    const touch = momentAt("touch", 1);
+    const follows = {
+      type: "relation", id: "follows", meet: "frames", during: spanOf(atMoment("touch")),
+      a: frames[1 - lead]!, b: frames[lead]!, lead,
+      hold: { x: OPEN, y: OPEN, z: OPEN, turnX: OPEN, turnZ: OPEN },
+    } as const;
+    const { answer } = group([marker, door], [touch, follows]);
+    assert.ok(answer.success);
+    assert.deepEqual(answer.value, []);
+    const loaded = group([marker, door], [touch, { ...follows, load: { type: "share", share: 1 } }]);
+    assert.deepEqual(loaded.bodies, [[0]]);
+    const swinging = group([marker, { ...door, simulates: ["swings"] }], [touch, follows]);
+    assert.deepEqual(swinging.bodies.map((one) => [...one].sort()), [[0, 1]]);
+  });
+
   test("they are what can meet, and each waits for what it hangs on", (): void => {
     assert.deepEqual(group([hangs("one", 0), hangs("other", 0.3)]).bodies, [[0, 1]]);
     const { timed, answer, bodies } = group([hangs("one", 0), hangs("other", 10)]);

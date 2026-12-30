@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
+import { holdsPlace } from "../contact-resting/holdsPlace";
 import { isRolled } from "../contact-resting/isRolled";
 import { placesRootAlone } from "../contact-resting/placesRootAlone";
 import { prepareActivity } from "../frame-moving/prepareActivity";
@@ -285,8 +286,13 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
           return [
             {
               body,
-              // A body that a relation holds whole follows its holder, and the order has to know it.
-              root: root && (typeof holder === "number" || isFree(body)),
+              // A grip with open turns can still carry the position. Once
+              // taken, the load must follow the bearer in the pose solve.
+              // Its root has no approach of its own at the release.
+              root: root && (typeof holder === "number" || isFree(body) ||
+                (section?.holder === number && section.by === "rest" &&
+                  section.interval.start < second && !staging.bodies[body]!.fixed &&
+                  holdsPlace(staging, body, number))),
               coordinates: coordinates.filter(
                 (one) =>
                   !waits?.has(one) && !isDecided(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
@@ -306,10 +312,22 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
           (interval !== undefined
             ? interval.start === second
             : statementInterval(staging, seconds, number).start === second);
-        return movable(number).some(
-          ({ body, root, coordinates }) => (root && isFree(body)) ||
-            coordinates.some((one) => approached || !stated(body, one)),
-        );
+        const free = movable(number);
+        if (free.some(({ body, root, coordinates }) => (root && isFree(body)) ||
+          coordinates.some((one) => approached || !stated(body, one)))) return true;
+        // A carrier can have a base for every joint. The destination still
+        // asks it to meet the flight at the ending grip, within its freedoms.
+        const { statement, frames, to } = staging.statements[number]!;
+        return statement.type === "relation" && seconds[to] === second &&
+          statement.end?.speed === undefined && free.some(({ coordinates }) => coordinates.length > 0) &&
+          frames.slice(0, 2).some((frame) =>
+            frame.type === "fixed" && frame.body >= 0 && !staging.bodies[frame.body]!.fixed &&
+            holdsPlace(staging, frame.body, number) &&
+            reads.bodies[frame.body]!.root.some((goal) => {
+              const wish = staging.statements[goal]!;
+              return wish.statement.type === "goal" && wish.statement.aim.type === "frame" &&
+                seconds[wish.from]! > second;
+            }));
       });
       if (needs.length === 0) return [];
       const open: ITarget["open"] = openTied(staging, uniteUnknowns(active.flatMap(movable)), isDecided).filter(

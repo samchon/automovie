@@ -15,6 +15,47 @@ import { stepProduct } from "./stepProduct";
 import { sumTerms } from "./sumTerms";
 import { writeSum } from "./writeSum";
 
+test.each([0, 0.2, 0.4])("a delayed half turn bows from the first motion at %d s", (first) => {
+  const step = prepareUnitStep(0.5);
+  const from = Float64Array.of(0, 0, 0, 1);
+  const to = Float64Array.of(0, Math.SQRT1_2, -Math.SQRT1_2, 0);
+  const begin = 0.4;
+  const end = 0.8;
+  const tolerance = 1e-4;
+  // The first quarter of the chord may already be running below the new step.
+  const over = first === begin ? [] : [
+    placeStep(step, first, end - first, 1, to.map((value, c) => (value - from[c]!) / 4)),
+  ];
+  // A running track may itself begin with a stationary piece.
+  if (first > 0 && over.length) {
+    const prior = over[0]!;
+    over[0] = {
+      ...prior, times: Float64Array.of(0, ...prior.times),
+      coefficients: Float64Array.of(0, 0, 0, 0, ...prior.coefficients),
+    };
+  }
+  const { curve } = layTrack({
+    name: "turn", kind: "attitude", start: 0, value: from, rate: new Float64Array(4), over, tolerance,
+    targets: [{
+      number: 0, second: end, value: to, rate: null,
+      time: { begin, peak: step.peak, share: null, stop: null }, step, through: [], bows: true, beside: [],
+    }],
+  }, new Set(), []);
+  assert.ok(curve);
+  for (const at of [0, first / 2, first]) {
+    assert.deepEqual(evaluateStagedCurve(curve, at), [...from]);
+    assert.deepEqual(evaluateStagedCurve(curve, at, 1), [0, 0, 0, 0]);
+  }
+  for (const at of [begin, 0.6, end]) {
+    const earlier = over.length ? readTerm(over[0]!, at, "right")[0] / 4 : 0;
+    const progress = earlier + (over.length ? 0.75 : 1) * readTerm(step, (at - begin) / (end - begin), "right")[0];
+    const angle = progress * Math.PI / 2;
+    const expected = to.map((value, c) => Math.sin(angle) * value + Math.cos(angle) * from[c]!);
+    const actual = evaluateStagedCurve(curve, at);
+    assert.ok(Math.hypot(...expected.map((value, c) => value - actual[c]!)) <= tolerance, String(at));
+  }
+});
+
 test.each([0.35, 0.5, 0.65])("a full eased step with peak %d ends at zero speed", (peak) => {
   const step = prepareUnitStep(peak);
   // A step starts and finishes at rest, however its cubic coefficients round.

@@ -218,6 +218,7 @@ export function listTracks(
     return {
       name,
       kind,
+      ...(kind !== "scalar" && unknown.in !== undefined && { in: unknown.in }),
       start,
       value,
       over,

@@ -86,18 +86,14 @@ export function layTrack(
     (k) => met[k]!.values,
     sumTerms(known, width, start, "right").values,
   );
-  const running = targets.map((target) =>
-    sumTerms(track.over, width, target.second, "left"),
-  );
-  const plain: readonly Float64Array[] = apart(
-    (k) => running[k]!.values,
-    sumTerms(track.over, width, start, "right").values,
-  );
 
   // A plain rest cannot give any of its distance to a later step. Keep later
   // starts behind it too. A stated rate, passage or running term may require motion.
+  // A target that states a rest ends its movement as well. A step that began
+  // before it would have to be undone there first.
   let wait = start;
   const begins: number[] = targets.map((target, k) => {
+    if (targets[k - 1]?.rate?.every((rate) => rate === 0)) wait = targets[k - 1]!.second;
     const begin = Math.max(wait, target.time.begin);
     if (known.length === 0 && target.through.length === 0 &&
         !target.rate?.some((rate) => rate !== 0) &&
@@ -106,18 +102,25 @@ export function layTrack(
       wait = target.second;
     return begin;
   });
+  // A rate relative to a moving bearer can require a reversal even on
+  // a forward approach in the world. Its chord cannot bound that rate.
+  // With no additions or initial run-out, ways already excludes exactly
+  // the running curves. Only a stated world rate can need another sum.
+  let plain: readonly Float64Array[] | undefined = known.length === track.over.length ? ways : undefined;
   for (const k of every) {
+    if (track.in === "bearer") break;
     const { number, rate, second } = targets[k]!;
-    const along: number = rate
-      ? dot(
-          rate.map((value, c) => value - met[k]!.rates[c]!),
-          plain[k]!,
-        )
-      : 0;
+    if (rate === null) continue;
+    if (plain === undefined) {
+      const running = targets.map((target) =>
+        sumTerms(track.over, width, target.second, "left").values,
+      );
+      plain = apart((i) => running[i]!, sumTerms(track.over, width, start, "right").values);
+    }
+    const along: number = dot(rate.map((value, c) => value - met[k]!.rates[c]!), plain[k]!);
     const length: number = dot(plain[k]!, plain[k]!);
     const seconds: number = second - begins[k]!;
     if (
-      rate === null ||
       length <= track.tolerance * track.tolerance ||
       along * seconds < MOST_SPEED * length
     )
@@ -151,6 +154,18 @@ export function layTrack(
   const asked: (Float64Array | null)[] = targets.map(
     (target, k) => target.rate && target.rate.map((value, c) => value - met[k]!.rates[c]!),
   );
+  /**
+   * Seconds from a target to the next one, where all that belongs to the first has to be over by then.
+   * That is so at a turn and before a target at which the coordinate comes to rest. One with a rate of its
+   * own, or one that the next movement passes, is solved with whatever still runs there.
+   */
+  const roomBehind = (k: number): number => {
+    const next = targets[k + 1];
+    if (next === undefined) return Infinity;
+    const rests: boolean = asked[k + 1] === null && (next.time.share ?? 1) === 1 &&
+      (k + 2 >= targets.length || begins[k + 2]! >= next.second);
+    return turning.has(k) || rests ? next.second - targets[k]!.second : Infinity;
+  };
   let sizes: readonly Float64Array[] = ways;
   let extra: (Float64Array | null)[] = every.map(() => null);
   let terms: ICurveTerm[] = [];
@@ -196,7 +211,8 @@ export function layTrack(
           round === 0
             ? asked[k]!.map((rate) => rate * seconds)
             : sizes[k]!.map((size, c) => size * stepProduct(step, shares[k]!) + (extra[k]?.[c] ?? 0)),
-          time.least,
+          // A smaller share runs on for longer.
+          Math.max(time.least ?? step.low, seconds / (seconds + roomBehind(k))),
         );
       if (next && leads[k]! > 0) {
         const square = dot(ways[k]!, ways[k]!);
@@ -220,14 +236,13 @@ export function layTrack(
         parts: [place(step, begins[k]!, second - begins[k]!, shares[k]!, one)],
       };
       if (!asked[k]) return [move];
-      // The adjustment that cancels speed at a reversal lasts as long
-      // after the turn as before it. End it by the next target so that
-      // it cannot move an otherwise resting joint through that target.
+      // The adjustment that gives a target its rate lasts as long
+      // after it as before it. End it by the next target so that it
+      // cannot move an otherwise resting joint through that target.
+      // Its unit stays the rate times the seconds of the movement.
       const span = second - begins[k]!;
-      const room = turning.has(k) ? targets[k + 1]!.second - second : span;
-      const parts = room < span
-        ? placeRate(step, second - room, room, one)
-        : placeRate(step, begins[k]!, span, one);
+      const room = Math.min(span, roomBehind(k));
+      const parts = placeRate(step, second - room, room, Float64Array.of(room / span));
       return [move, { k, rate: true, parts }];
     });
     const { rows, right, band, index } = buildStepSystem(
@@ -283,17 +298,37 @@ export function layTrack(
   const anchors = [{ second: start, value: track.value }, ...targets];
   for (const k of every) {
     const { bows, through, number, step, time, second, value } = targets[k]!;
-    if (bows)
+    if (bows) {
+      // A spline fitted across a wait can turn before the chord moves.
+      // A running curve or an overlapping step can start the turn earlier.
+      const anchor = anchors[k]!.second;
+      let begin = Math.max(anchor, begins[k]!);
+      for (const term of terms) {
+        if (begin === anchor) break;
+        const { times } = term;
+        if (times[0]! >= begin || times.at(-1)! <= anchor || !term.sizes.some((size) => size !== 0))
+          continue;
+        const { coefficients } = term;
+        for (let i = 0; i + 1 < times.length && times[i]! < begin; ++i) {
+          if (times[i + 1]! <= anchor) continue;
+          const at = 4 * i;
+          if (coefficients[at + 1] || coefficients[at + 2] || coefficients[at + 3]) {
+            begin = Math.max(anchor, times[i]!);
+            break;
+          }
+        }
+      }
       terms.push(
         ...bowTurn(
           terms,
-          anchors[k]!.second,
+          begin,
           second,
           unitOf(anchors[k]!.value),
           value,
           track.tolerance,
         ),
       );
+    }
     if (through.length === 0) continue;
     const from: number = Math.max(anchors[k]!.second, time.begin);
     const whole: number = (second - time.begin) / (time.share ?? 1);

@@ -14,6 +14,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
+import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { meetAt } from "../test/trial/meetAt";
 import { momentAt } from "../test/trial/momentAt";
 import { onBody } from "../test/trial/onBody";
@@ -80,6 +81,33 @@ function select(
 }
 
 describe("A correction shared by successive contacts", (): void => {
+  test("a planted tip is solved when the root starts its approach", () => {
+    const input = stage("start", "end");
+    withTimed({
+      ...input,
+      bodies: input.bodies.map((one) => one.id === "middle" ? { ...one, fixed: false } : one),
+      statements: [...input.statements, {
+        ...goalOnPlace("move", atMoment("end"), onBody("middle"), { x: 0, y: 0.1, z: 0 }),
+        approach: { from: atMoment("cut") },
+      }],
+    }, (timed) => {
+      const statement = timed.staging.statements.findIndex((one) => one.address.path.at(-1) === "next");
+      const steps: Order.IStep[] = [{
+        stretches: [{ body: 1, from: 0, to: 1 }], runs: [], after: new Int32Array(),
+      }];
+      const [span] = cutSpans({ ...timed, steps }, 0, {
+        spans: [{
+          interval: during, violated: during, worst: 1.5, seconds: Float64Array.of(1.5),
+          violations: Int32Array.of(0), statements: Int32Array.of(statement),
+          unknowns: [{ body: 1, root: false, coordinates: Int32Array.of(0) }],
+        }],
+        violations: [{ ...miss(1), statement, worst: 1.5, interval: { start: 1.25, end: 1.75 } }],
+        untested: [], answers: { requirements: [], supports: [], clearances: [] },
+      });
+      assert.deepEqual(span!.seconds, Float64Array.of(1, 1.5));
+    });
+  });
+
   test("a missed hold solves the incoming decision pose once and a later miss leaves it alone", () => {
     withTimed(stage("start", "end"), (timed) => {
       const early = timed.staging.statements.find((one) => one.address.path.at(-1) === "early")!;

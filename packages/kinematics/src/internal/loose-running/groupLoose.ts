@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMoviePhysicsLooseGrouping } from "@automovie/physics";
 
+import { followedBody } from "../contact-resting/followedBody";
 import { boxesOfBodies } from "../edge-passing/boxesOfBodies";
 import { answerWith } from "../finding-placing/answerWith";
 import { findingsOf } from "../finding-placing/findingsOf";
@@ -146,10 +147,6 @@ export function groupLoose(
       case "influence":
         influences.push(resolved);
         break;
-      case "relation":
-        relations.push(resolved);
-        readerStatements.push({ number, resolved });
-        break;
       case "cut":
         cutStatements.push(resolved);
         break;
@@ -160,6 +157,7 @@ export function groupLoose(
         )
           solidOrStickMeetings.push({ number, resolved });
         break;
+      case "relation":
       case "goal":
       case "path":
       case "addition":
@@ -306,6 +304,16 @@ export function groupLoose(
         (overlapInTime(lifeOf(one), during) && joined.some((frame) => movesFrame(staging, frame, moving.get(one)!)) ? [member] : [])));
     if (stated.type !== "relation") continue;
     const [a, b] = frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
+    const follow = followedBody(timed, statement);
+    if (
+      follow !== null &&
+      freeMembersByBody.get(follow.leader)?.some(({ one }) =>
+        seconds[one.from]! <= during.start && during.end <= seconds[one.to]!) &&
+      !simulated.some((one) =>
+        overlapInTime(lifeOf(one), during) &&
+        movesFrame(staging, follow.follower, moving.get(one)!))
+    ) continue;
+    relations.push(staging.statements[statement]!);
     join(sidesOf(a, during), sidesOf(b, during));
   }
 
