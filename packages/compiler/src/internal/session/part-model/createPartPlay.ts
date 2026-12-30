@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryEnvironment,
+  AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryTransform,
   type IAutoMovieGeometryPartCompiled,
@@ -23,6 +24,7 @@ import type {
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 
 import { finding } from "../../diagnostics/finding";
+import { setOwnProperty } from "../../records/setOwnProperty";
 import type { ICreatePartPlayProps } from "./ICreatePartPlayProps";
 
 const DEG_TO_RAD: number = Math.PI / 180;
@@ -143,14 +145,37 @@ export function createPartPlay(
       const index = ctrl ? pending.get(ctrl.target)?.get(ctrl.axisId) : undefined;
       return { name, index: index ?? -1, home: ctrl?.home ?? 0 };
     });
-    const links = new Map<string, number>();
-    if (ports.length)
-      for (const [index, link] of rig.links.entries()) links.set(link.id, index);
+    // A root port is already in the requested frame. For every other link
+    // bind one slot, keeping the ports in request order even across links.
+    const slots = new Map<string, number>();
     const frames = ports.flatMap((name) => {
       const port = state.targetCompiled.ports[name];
-      return port ? [{ name, link: links.get(port.link) ?? 0, frame: port.frame }] : [];
+      if (!port) return [];
+      const frame = toRigid(port.frame);
+      let slot: number | undefined;
+      if (port.link !== state.targetCompiled.rootLink) {
+        slot = slots.get(port.link);
+        if (slot === undefined) {
+          slot = slots.size;
+          slots.set(port.link, slot);
+        }
+      }
+      return [{
+        name, slot,
+        frame: slot === undefined
+          ? { position: frame.position, rotation: AutoMovieGeometryQuaternion.normalize(frame.rotation) }
+          : frame,
+      }];
     });
-    return { frames, values };
+    const links = Array<number>(slots.size).fill(0);
+    let unbound = slots.size;
+    for (let i = 0; unbound && i < rig.links.length; ++i) {
+      const slot = slots.get(rig.links[i]!.id);
+      if (slot === undefined) continue;
+      links[slot] = i;
+      --unbound;
+    }
+    return { frames, links, values };
   }
 
   function effectiveSide(
@@ -238,34 +263,25 @@ export function createPartPlay(
 
       const pose = active.pose ??= bindPose(active);
       const outPorts: Record<string, IAutoMoviePartFrame> = {};
-      if (pose.frames.length) {
+      let project: ReturnType<typeof AutoMovieGeometryRigidTransform.prepareCompose>[] | undefined;
+      if (pose.links.length) {
         const relativeToRoot = AutoMovieGeometryRigidTransform.prepareRelative(
           toRigid(frameAt(state.frames, 0)),
         );
-        const placed = new Map<number, IAutoMovieRigidTransform>();
-        for (const { name, link, frame } of pose.frames) {
-          let transform = placed.get(link);
-          if (!transform) {
-            transform = relativeToRoot(toRigid(frameAt(state.frames, link)));
-            placed.set(link, transform);
-          }
-          const composed = AutoMovieGeometryRigidTransform.prepareCompose(transform)(
-            toRigid(frame),
-          );
-          outPorts[name] = {
-            xyz: [composed.position.x, composed.position.y, composed.position.z],
-            xyzw: [
-              composed.rotation.x,
-              composed.rotation.y,
-              composed.rotation.z,
-              composed.rotation.w,
-            ],
-          };
-        }
+        project = pose.links.map((link) =>
+          AutoMovieGeometryRigidTransform.prepareCompose(relativeToRoot(toRigid(frameAt(state.frames, link)))),
+        );
+      }
+      for (const { name, slot, frame } of pose.frames) {
+        const { position, rotation } = slot === undefined ? frame : project![slot]!(frame);
+        setOwnProperty(outPorts, name, {
+          xyz: [position.x, position.y, position.z],
+          xyzw: [rotation.x, rotation.y, rotation.z, rotation.w],
+        } satisfies IAutoMoviePartFrame);
       }
       const outValues: Record<string, number> = {};
       for (const { name, index, home } of pose.values)
-        outValues[name] = index < 0 ? home : state.values[index]!;
+        setOwnProperty(outValues, name, index < 0 ? home : state.values[index]!);
 
       return {
         success: true,

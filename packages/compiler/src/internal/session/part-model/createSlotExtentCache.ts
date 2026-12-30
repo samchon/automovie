@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryMath,
   AutoMovieGeometryModel,
   AutoMovieGeometryRigidTransform,
   type IAutoMovieGeometryPartCompiled,
@@ -13,9 +12,8 @@ import type {
 } from "@automovie/interface";
 
 /**
- * Create a per-space extent measurement cache keyed by `(resolved geometry identity,
- * canonical relative rotation to slot axes)` so equal geometry at equal orientation measures
- * once across any number of slots while distinct turns measure separately.
+ * Share measurements of the same geometry, part transforms and receiver
+ * rotation within one space. Any change can cross an exact size limit.
  */
 export function createSlotExtentCache(): (
   compiled: IAutoMovieGeometryPartCompiled,
@@ -44,11 +42,10 @@ export function createSlotExtentCache(): (
     const geomKey: string = parts
       .map((part) => {
         const t = part.transform;
-        const pos = t
-          ? `${roundKey(t.translation.x)},${roundKey(t.translation.y)},${roundKey(t.translation.z)}`
-          : "0,0,0";
-        const rot = t ? canonicalQuaternionKey(t.rotation) : "0,0,0,1";
-        return `${idOf(part.geometry)}@${pos}|${rot}`;
+        const id = idOf(part.geometry);
+        if (!t) return `${id}@0,0,0|0,0,0,1|1,1,1`;
+        const { translation, rotation, scale } = t;
+        return `${id}@${translation.x},${translation.y},${translation.z}|${canonicalQuaternionKey(rotation)}|${scale.x},${scale.y},${scale.z}`;
       })
       .join(";");
     const cacheKey: string = `${geomKey}#${rotKey}`;
@@ -58,18 +55,14 @@ export function createSlotExtentCache(): (
       position: { x: 0, y: 0, z: 0 },
       rotation: relativeRotation,
     };
-    const isIdentity: boolean =
-      Math.abs(relativeRotation.x) <= 1e-12 &&
-      Math.abs(relativeRotation.y) <= 1e-12 &&
-      Math.abs(relativeRotation.z) <= 1e-12 &&
-      Math.abs(Math.abs(relativeRotation.w) - 1) <= 1e-12;
-    const measuredParts: readonly Pick<IAutoMovieModelPart, "geometry" | "transform">[] = isIdentity
+    const compose = rotKey === "0,0,0,1" ? null : AutoMovieGeometryRigidTransform.prepareCompose(rotFrame);
+    const measuredParts: readonly Pick<IAutoMovieModelPart, "geometry" | "transform">[] = compose === null
       ? parts
       : parts.map((part) => {
           const base: IAutoMovieRigidTransform = part.transform
             ? { position: part.transform.translation, rotation: part.transform.rotation }
             : { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-          const composed = AutoMovieGeometryRigidTransform.prepareCompose(rotFrame)(base);
+          const composed = compose(base);
           return {
             geometry: part.geometry,
             transform: {
@@ -86,28 +79,9 @@ export function createSlotExtentCache(): (
 }
 
 function canonicalQuaternionKey(q: IAutoMovieQuaternion): string {
-  const len: number =
-    AutoMovieGeometryMath.hypot(
-      AutoMovieGeometryMath.hypot(q.x, q.y),
-      AutoMovieGeometryMath.hypot(q.z, q.w),
-    ) || 1;
-  let x: number = q.x / len;
-  let y: number = q.y / len;
-  let z: number = q.z / len;
-  let w: number = q.w / len;
-  // Canonicalize hemisphere (`q` and `-q` represent the same rotation).
-  const firstNonZero: number =
-    Math.abs(w) > 1e-12 ? w : Math.abs(x) > 1e-12 ? x : Math.abs(y) > 1e-12 ? y : z;
-  if (firstNonZero < 0) {
-    x = -x;
-    y = -y;
-    z = -z;
-    w = -w;
-  }
-  return `${roundKey(x)},${roundKey(y)},${roundKey(z)},${roundKey(w)}`;
-}
-
-function roundKey(n: number): number {
-  const r: number = Math.round(n * 1e9) / 1e9;
-  return Object.is(r, -0) ? 0 : r;
+  // The two signs describe one turn. Preserve every other difference.
+  const { x, y, z, w } = q;
+  return (w || x || y || z) < 0
+    ? `${-x},${-y},${-z},${-w}`
+    : `${x},${y},${z},${w}`;
 }
