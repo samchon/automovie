@@ -316,9 +316,10 @@ function isSameBody(
   if (frame && frame.type !== "derived" && frame.body !== -1 &&
       one.staging.bodies[frame.body]?.id !== other.staging.bodies[frame.body]?.id)
     return false;
+  // A matching digest narrows the comparison. An independent admission
+  // must still describe the same limits, solids and coordinate order.
   return (rig === rigNow ||
-    (rig.digest !== "" &&
-    rig.digest === rigNow.digest)) &&
+    (rig.digest !== "" && rig.digest === rigNow.digest && sameInput(rig, rigNow))) &&
     sameInput(rest, now) &&
     isSameTime(one, [from, to], other, [begins, ends]);
 }
