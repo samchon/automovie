@@ -269,6 +269,7 @@ export function layoutEdit(
   const layers: readonly ILayerSpan[] = gather(found, layoutLayers(sequence.layers, sources, edit, ids)) ??
     [];
   const layerRuns: ILayerSpan[][] = [];
+  const layerBoundaries = new Map<number, IRatio>();
   const validIntervals: [IRatio, IRatio][] = [];
   let currentRun: ILayerSpan[] | null = null;
   let prevEnd: IRatio | null = null;
@@ -279,6 +280,8 @@ export function layoutEdit(
     const valid: boolean =
       span.start.n * span.end.d < span.end.n * span.start.d;
     if (valid) {
+      if (!layerBoundaries.has(span.entry.start)) layerBoundaries.set(span.entry.start, span.start);
+      if (!layerBoundaries.has(span.entry.end)) layerBoundaries.set(span.entry.end, span.end);
       validIntervals.push([span.start, span.end]);
       if (layerMinStart === undefined || orderTime(span.start, layerMinStart) < 0n)
         layerMinStart = span.start;
@@ -335,6 +338,7 @@ export function layoutEdit(
     {
       ...edit,
       layers,
+      layerBoundaries,
       layerRuns,
       layerSpans,
       ...(layerMinStart === undefined ? {} : { layerMinStart }),

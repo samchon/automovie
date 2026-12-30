@@ -133,19 +133,7 @@ export function productionSound(
   const ordinals: Map<string, Map<number, Map<string, Map<string, number>>>> = new Map();
   const search: ReturnType<typeof prepareSolidSearch> = prepareSolidSearch();
   const edgeCache: Map<IAutoMovieRigSolid, ContactEdges | null> = new Map();
-  const placeAcousticsByKey: Map<
-    string,
-    preparePlaceAcoustics.IHandle | null
-  > = new Map();
-  const placeAcousticsByObj: WeakMap<
-    IAutoMovieCompiledEnvironment,
-    preparePlaceAcoustics.IHandle | null
-  > = new WeakMap();
-  const reportedFaceSpacesByKey: Map<string, Set<string>> = new Map();
-  const reportedFaceSpacesByObj: WeakMap<
-    IAutoMovieCompiledEnvironment,
-    Set<string>
-  > = new WeakMap();
+  const acoustics = new Map<IAutoMovieCompiledEnvironment, preparePlaceAcoustics.IHandle | null>();
   const playPlacementBodies: Map<
     IShotReader,
     ReadonlyMap<
@@ -157,11 +145,7 @@ export function productionSound(
     IShotReader,
     Map<string, IAutoMovieStagedSample>
   > = new Map();
-  function stageCacheKey(stage: IAutoMovieCompiledEnvironment): string | null {
-    return typeof stage.key === "string" && stage.key !== ""
-      ? `${stage.id}\0${stage.key}`
-      : null;
-  }
+
   const referenceMeters: number =
     profile?.distanceGain?.kind === "inverse-distance-v1"
       ? profile.distanceGain.referenceMeters
@@ -217,25 +201,10 @@ export function productionSound(
     ) {
       return null;
     }
-    const snapKey: string | null = stageCacheKey(stage);
-    if (snapKey !== null) {
-      if (placeAcousticsByKey.has(snapKey)) {
-        return placeAcousticsByKey.get(snapKey) ?? null;
-      }
-    } else if (placeAcousticsByObj.has(stage)) {
-      return placeAcousticsByObj.get(stage) ?? null;
-    }
+    // Distinct poses can retain the same layout key but close different openings.
+    if (acoustics.has(stage)) return acoustics.get(stage)!;
     const readFaces = production.stages.roomFaces;
-    let reported =
-      snapKey !== null
-        ? reportedFaceSpacesByKey.get(snapKey)
-        : reportedFaceSpacesByObj.get(stage);
-    if (reported === undefined) {
-      reported = new Set();
-      if (snapKey !== null) reportedFaceSpacesByKey.set(snapKey, reported);
-      else reportedFaceSpacesByObj.set(stage, reported);
-    }
-    const reportedSet: Set<string> = reported;
+    const reportedSet = new Set<string>();
     const handle: preparePlaceAcoustics.IHandle | null = preparePlaceAcoustics(
       stage,
       (spaceId: string): readonly IAutoMovieEnvironmentRoomFace[] | null => {
@@ -280,8 +249,7 @@ export function productionSound(
       undefined,
       { constructionLossDb: resolveConstructionLossDb },
     );
-    if (snapKey !== null) placeAcousticsByKey.set(snapKey, handle);
-    else placeAcousticsByObj.set(stage, handle);
+    acoustics.set(stage, handle);
     return handle;
   }
   function openingSpanMeters(

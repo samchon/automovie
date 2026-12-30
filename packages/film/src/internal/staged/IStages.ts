@@ -33,7 +33,7 @@ export interface IStages {
     environment: IAutoMovieCompiledEnvironment,
   ): ReturnType<IAutoMovieCompilerEnvironment["instances"]>;
 
-  /** Closing room faces of one space in a compiled environment, memoized per snapshot key and space. */
+  /** Closing room faces of one space in a published environment. */
   roomFaces?(
     environment: IAutoMovieCompiledEnvironment,
     spaceId: string,
@@ -44,7 +44,7 @@ export interface IStages {
     request: IAutoMovieCompilerEnvironment.IPose,
   ): ReturnType<IAutoMovieCompilerEnvironment["pose"]> | undefined;
 
-  /** Active sight demands evaluated on one retained snapshot, memoized per snapshot key (#8892-#8894). */
+  /** Active sight demands evaluated on one published environment. */
   sights?(
     environment: IAutoMovieCompiledEnvironment,
   ): ReturnType<IAutoMovieCompilerEnvironment["sights"]> | undefined;

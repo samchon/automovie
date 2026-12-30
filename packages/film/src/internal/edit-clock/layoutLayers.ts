@@ -106,7 +106,9 @@ export function layoutLayers(
         fault([...segments, "trim"], clip.trim, range.reason, "Select increasing bounds inside the shot.");
       const speed: IRatio = exactSeconds(playbackRate > 0 ? playbackRate : 1);
       let { offset, limit }: ReturnType<typeof centralRange> = range;
-      let start: IRatio = editInstant(edit, Math.max(0, at));
+      let start: IRatio = previous && displayTime(previous) === at
+        ? previous
+        : editInstant(edit, Math.max(0, at));
       if (previous && orderTime(start, previous) < 0n) {
         fault(
           [...segments, "start"],

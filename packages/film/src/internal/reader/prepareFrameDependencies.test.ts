@@ -147,6 +147,207 @@ function buildBound(props: {
 }
 
 describe("prepareFrameDependencies (#8001)", (): void => {
+  test.each([8, 16])("reads a chain of %i nested shots once and confines edits to consumers", (count) => {
+    const dep = { complete: true, digest: "sha256:" + "a".repeat(64) };
+    let reads = 0;
+    let loop = false;
+    const entries = Array.from({ length: count + 1 }, (_, i) => {
+      const id = String(i);
+      const target = i === count - 1 ? "0" : String(i + 1);
+      const b = makeShotBinding({ id, duration: 1,
+        fonts: i === count - 1 ? [{ kind: "asset", id: "face", asset: "last.ttf" }] : [],
+        surfaceGraphics: [{
+          node: "screen", surface: "front", keys: [{ time: 0, graphic: {
+            emission: { kind: "emissive", luminance: 100 },
+            background: { r: 0, g: 0, b: 0, a: null, hex: null },
+            layers: [{ kind: "shot", shot: target, trimStart: 0, afterEnd: "hold",
+              pixels: 32, x: 0, y: 0, width: 1, height: 1 }],
+          } }],
+        }],
+      });
+      return { type: "play" as const, id, shot: { ...b, shot: { ...b.shot,
+        get surfaceGraphics() {
+          ++reads;
+          return i === count || (i === count - 1 && !loop) ? [] : b.shot.surfaceGraphics!;
+        },
+      } } };
+    });
+    const bound = buildBound({ entries, sequenceDep: dep });
+    const schedule = scheduleEdit(bound.edit);
+    assert.ok(schedule.success);
+    const plays = new Map([...bound.bindings].map(([id, b]) => [id, makeReader(b)] as const));
+    const deps = new Map([...plays.keys()].map((id) => [id, [dep]] as const));
+    const collect = () => {
+      reads = 0;
+      return prepareFrameDependencies({ bound, schedule: schedule.value, plays, playDependencies: deps, events: [] });
+    };
+    const initial = collect();
+    assert.equal(initial.length, count + 1);
+    for (const span of initial.slice(0, count)) {
+      assert.ok(span.complete);
+      assert.deepEqual(span.files, ["last.ttf"]);
+    }
+    assert.equal(reads, count + 1);
+    const last = String(count - 1);
+    deps.set(last, [{ ...dep, digest: "sha256:" + "b".repeat(64) }]);
+    const changed = collect();
+    assert.deepEqual(changed[count], initial[count]);
+    for (let i = 0; i < count; ++i) {
+      assert.ok(changed[i]!.complete);
+      assert.notEqual(changed[i]!.identity, initial[i]!.identity);
+    }
+    deps.delete(last);
+    const missing = collect();
+    assert.deepEqual(missing[count], initial[count]);
+    assert.ok(missing.slice(0, count).every((row) => !row.complete && row.identity === null && !row.files.length));
+    deps.set(last, [dep]);
+    assert.deepEqual(collect(), initial);
+    loop = true;
+    assert.deepEqual(collect(), missing);
+    loop = false;
+    assert.deepEqual(collect(), initial);
+  });
+
+  test("keeps literal overlay tuples distinct across the scheduled frame boundary", (): void => {
+    const dep = { complete: true, digest: "sha256:" + "a".repeat(64) };
+    const base = makeShotBinding({ id: "base", duration: 2 });
+    const bound = buildBound({ entries: [{ type: "play", id: "base", shot: base }], sequenceDep: dep });
+    const bindings = new Map(bound.bindings);
+    const deps = new Map<string, IAutoMovieCompilerDependency[]>([["base", [dep]]]);
+    const layers = [["a\0b", "a"], ["c", "b\0c"]].map((ids, index) => ({
+      id: String(index),
+      clips: ids.map((id, start) => {
+        const name = String(index * 2 + start);
+        bindings.set(id, makeShotBinding({ id, duration: 1, fonts: [
+          { kind: "asset", id: "face", asset: name + ".ttf" },
+        ] }));
+        deps.set(id, [{ complete: true, digest: "sha256:" + name.repeat(64) }]);
+        return { id, start, shot: { type: "reference", target: "shot", id } as const,
+          playbackRate: 1, trim: null, weights: [{ at: 0, weight: 0.25 }] };
+      }),
+    }));
+    const sequence = { ...bound.sequence, rate: { numerator: 1, denominator: 1 }, layers };
+    const ranges = new Map([...bindings].map(([id, binding]) => [id, binding.range] as const));
+    const laid = layoutEdit(sequence, ranges);
+    assert.ok(laid.success);
+    const scheduled = scheduleEdit(laid.value);
+    assert.ok(scheduled.success);
+    assert.deepEqual(scheduled.value.frames.map((frame) => frame.entries),
+      [["base", "a\0b", "c"], ["base", "a", "b\0c"]]);
+    const collect = () => prepareFrameDependencies({
+      bound: { ...bound, sequence, bindings, edit: laid.value }, schedule: scheduled.value,
+      plays: new Map([...bindings].map(([id, binding]) => [id, makeReader(binding)] as const)),
+      playDependencies: deps, events: [],
+    });
+    const spans = collect();
+    assert.deepEqual(spans.map((span) => [span.startFrame, span.endFrame, span.files]), [
+      [0, 1, ["0.ttf", "2.ttf"]], [1, 2, ["1.ttf", "3.ttf"]],
+    ]);
+    deps.delete("a");
+    const missing = collect();
+    assert.deepEqual(missing[0], spans[0]);
+    assert.deepEqual(missing[1], { startFrame: 1, endFrame: 2, complete: false, identity: null, files: [] });
+  });
+
+  for (const mode of ["literal", "missing dependency", "failed first", "missing first span", "clock"] as const)
+    test(`selects one nested occurrence for files and timing with ${mode}`, (): void => {
+      const dep = { complete: true, digest: "sha256:" + "a".repeat(64) };
+      const target = mode === "literal" ? " corridor " : "corridor";
+      const source = makeShotBinding({ id: "source", duration: 1, surfaceGraphics: [{
+        node: "screen", surface: "front", keys: [{ time: 0, graphic: {
+          emission: { kind: "emissive", luminance: 100 },
+          background: { r: 0, g: 0, b: 0, a: null, hex: null },
+          layers: [{ kind: "shot", shot: target, trimStart: 0, afterEnd: "hold",
+            pixels: 32, x: 0, y: 0, width: 1, height: 1 }],
+        } }],
+      }] });
+      const first = makeShotBinding({ id: target, duration: 2,
+        fonts: [{ kind: "asset", id: "face", asset: "selected.ttf" }] });
+      const other = makeShotBinding({ id: mode === "literal" ? "corridor" : target, duration: 2,
+        fonts: [{ kind: "asset", id: "face", asset: "other.ttf" }] });
+      const bound = buildBound({ entries: [
+        { type: "play", id: "show", shot: source }, { type: "play", id: "first", shot: first },
+        { type: "play", id: "other", shot: other },
+      ], sequenceDep: dep });
+      const plays = new Map([...bound.bindings].map(([id, b]) => [id, makeReader(b)] as const));
+      const deps = new Map([...plays.keys()].map((id) => [id, [dep]] as const));
+      if (mode === "missing dependency") deps.delete("first");
+      if (mode === "failed first") plays.delete("first");
+      function collect(start: number) {
+        const sequence = { ...bound.sequence, entries: bound.sequence.entries.map((e) =>
+          e.id === "first" ? { ...e, trim: { type: "seconds" as const, start, duration: 1 } } : e) };
+        const laid = layoutEdit(sequence, new Map([...bound.bindings].map(([id, b]) => [id, b.range] as const)));
+        assert.ok(laid.success);
+        const schedule = scheduleEdit(laid.value);
+        assert.ok(schedule.success);
+        const edit = mode === "missing first span"
+          ? { ...laid.value, spans: laid.value.spans.filter((span) => span.entry.entryId !== "first") }
+          : laid.value;
+        return prepareFrameDependencies({ bound: { ...bound, sequence, edit },
+          schedule: schedule.value, plays, playDependencies: deps, events: [] })[0]!;
+      }
+      const consumer = collect(0);
+      if (mode === "literal") assert.deepEqual(consumer.files, ["selected.ttf"]);
+      else if (mode === "clock") {
+        assert.ok(consumer.complete);
+        const outside = collect(1);
+        assert.notEqual(outside.identity, consumer.identity);
+        assert.equal(outside.complete, false);
+        assert.deepEqual(collect(0), consumer);
+      } else assert.equal(consumer.identity, null);
+    });
+
+  test("keeps repeated incoming edges and shifts only the affected fractional overlay frames", () => {
+    const dep = { complete: true, digest: "sha256:" + "a".repeat(64) };
+    const layer = { kind: "shot", shot: "target", trimStart: 0, afterEnd: "hold",
+      pixels: 32, x: 0, y: 0, width: 1, height: 1 } as const;
+    let visits = 0;
+    const target = makeShotBinding({ id: "target", duration: 1 });
+    const child = { ...target, shot: { ...target.shot, get fonts() {
+      ++visits;
+      return [{ kind: "asset", id: "font", asset: "screen.ttf" } as const];
+    } } };
+    const bound = buildBound({ entries: [{ type: "play", id: "base", shot: child }], sequenceDep: dep });
+    function collect(start: number, repeated: boolean) {
+      const consumer = makeShotBinding({ id: "consumer", duration: 1, surfaceGraphics: [{
+        node: "screen", surface: "front", keys: [{ time: 0, graphic: {
+          emission: { kind: "emissive", luminance: 100 },
+          background: { r: 0, g: 0, b: 0, a: null, hex: null },
+          layers: repeated ? [layer, { ...layer, x: 0.5 }] : [layer],
+        } }],
+      }] });
+      const sequence = { ...bound.sequence, rate: { numerator: 24000, denominator: 1001 },
+        layers: [{ id: "upper", clips: [{ id: "overlay", start, playbackRate: 1,
+          trim: { type: "seconds", start: 0, duration: 0.25 } as const,
+          shot: { type: "reference", target: "shot", id: "consumer" } as const,
+          weights: [{ at: 0, weight: 0.25 }] }] }] };
+      const bindings = new Map(bound.bindings).set("overlay", consumer);
+      const laid = layoutEdit(sequence, new Map([...bindings].map(([id, b]) => [id, b.range] as const)));
+      assert.ok(laid.success);
+      const schedule = scheduleEdit(laid.value);
+      assert.ok(schedule.success);
+      visits = 0;
+      const spans = prepareFrameDependencies({ bound: { ...bound, sequence, edit: laid.value, bindings },
+        schedule: schedule.value, events: [],
+        plays: new Map([...bindings].map(([id, b]) => [id, makeReader(b)] as const)),
+        playDependencies: new Map([["overlay", [dep]], ["base", [dep]]]),
+      });
+      assert.equal(visits, 1);
+      assert.ok(spans.every((span) => span.complete));
+      return spans;
+    }
+    const edge = 5 * 1001 / 24000;
+    const initial = collect(edge, true);
+    const removed = collect(edge, false);
+    assert.deepEqual(initial.map((span) => [span.startFrame, span.endFrame]), [[0, 5], [5, 11], [11, 24]]);
+    assert.deepEqual(removed[0], initial[0]);
+    assert.notEqual(removed[1]!.identity, initial[1]!.identity);
+    assert.deepEqual(removed[2], initial[2]);
+    assert.deepEqual(collect(6 * 1001 / 24000, true).map((span) => [span.startFrame, span.endFrame]),
+      [[0, 6], [6, 12], [12, 24]]);
+    assert.deepEqual(collect(edge, true), initial);
+  });
+
   test("tiles frames contiguously, selectively invalidates only changed spans, propagates screen-shot targets, collects safe relative files and fails closed on unknowns", (): void => {
     const seqDep: IAutoMovieCompilerDependency = {
       complete: true,

@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
@@ -21,6 +23,73 @@ import { prepareProduction } from "../reader/prepareProduction";
 import { postMotion } from "../test/staged/postMotion";
 import type { IStages } from "./IStages";
 import { prepareStages } from "./prepareStages";
+
+test("isolates equal-key publications, findings and dependencies across edit and undo", () => {
+  const red = Object.freeze({ id: "set", key: "same" }) as unknown as IAutoMovieCompiledEnvironment;
+  const green = Object.freeze({ ...red });
+  let queries = 0;
+  function answer(env: IAutoMovieCompiledEnvironment) {
+    ++queries;
+    const color = env === red ? "red" : "green";
+    return { success: true, value: [color], warnings: [{ reason: color }] };
+  }
+  const stages = prepareStages({
+    trace(run: () => unknown) {
+      const value = run();
+      return { value, dependency: { complete: true, digest: String(queries) } };
+    },
+    environment: {
+      display: answer, instances: answer, sights: answer,
+      roomFaces: ({ environment }: { environment: IAutoMovieCompiledEnvironment }) => answer(environment),
+      pose: ({ environment }: { environment: IAutoMovieCompiledEnvironment }) => answer(environment),
+    },
+  } as unknown as IAutoMovieCompilerRequest);
+  function project(env: IAutoMovieCompiledEnvironment) {
+    return stages.captureDependencies!(() => [
+      stages.display(env), stages.instances(env), stages.sights!(env),
+      stages.roomFaces!(env, "space"), stages.pose!({ environment: env }),
+    ]);
+  }
+  const first = project(red);
+  const edited = project(green);
+  for (const [result, color] of [[first, "red"], [edited, "green"]] as const)
+    for (const row of result.value) {
+      assert.deepEqual(row?.value, [color]);
+      assert.equal(row?.warnings?.[0]?.reason, color);
+    }
+  assert.notDeepEqual(first.dependencies, edited.dependencies);
+  assert.deepEqual(project(red), first);
+  assert.deepEqual(project(green), edited);
+  assert.equal(queries, 10);
+});
+
+test.each([16, 32])("bounds retained poses over %i seeks and preserves signed zero", (count) => {
+  let calls = 0;
+  const environment = Object.freeze({ id: "set", key: "k" }) as unknown as IAutoMovieCompiledEnvironment;
+  const stages = prepareStages({ environment: {
+    pose(input: IAutoMovieCompilerEnvironment.IPose) {
+      ++calls;
+      return { success: true, value: { ...environment, key:
+        String(1 / input.at!) + "/" + String(1 / input.states![0]!.state.angle![0]!) } };
+    },
+  } } as unknown as IAutoMovieCompilerRequest);
+  const read = (at: number, angle: number) => stages.pose!({
+    environment, at, states: [{ path: ["door"], state: { angle: [angle] } }],
+  })!.value!;
+  const first = read(0, 0);
+  assert.equal(first.key, "Infinity/Infinity");
+  assert.equal(read(-0, 0).key, "-Infinity/Infinity");
+  assert.equal(read(0, -0).key, "Infinity/-Infinity");
+  assert.equal(read(0, 0), first);
+  assert.equal(calls, 3);
+  for (let i = 1; i <= count; ++i) {
+    const current = read(i, i);
+    assert.equal(read(i, i), current);
+  }
+  assert.equal(calls, count + 3);
+  assert.deepEqual(read(0, 0), first);
+  assert.equal(calls, count + 4);
+});
 
 test("a motion and an environment are prepared once for all shots that share them", (): void => {
   const compiled: string[] = [];

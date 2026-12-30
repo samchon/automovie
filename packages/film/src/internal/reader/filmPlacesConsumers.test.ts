@@ -2015,7 +2015,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
       ];
     };
 
-    const buildHarness = (withPoseableDoor: boolean, eventTimes: readonly number[]) => {
+    const buildHarness = (withPoseableDoor: boolean, eventTimes: readonly number[], sameKey = false) => {
       const restEnv: IAutoMovieCompiledEnvironment = Object.freeze({
         id: "saloon-env",
         scope: [],
@@ -2040,10 +2040,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
       });
 
       const counts = { pose: 0, display: 0, roomFaces: 0, sights: 0 };
-      const angleForKey = (key: string): number => {
-        const m = /^pose:(-?\d+(?:\.\d+)?)$/.exec(key);
-        return m ? Number(m[1]) : 0;
-      };
+      const angles = new Map<IAutoMovieCompiledEnvironment, number>();
       const fillAreaForAngle = (deg: number): number => {
         const abs = Math.abs(deg);
         if (abs >= 89.5) return 0;
@@ -2165,15 +2162,23 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
             assert.equal(rightAngle, leftAngle === 0 ? 0 : -leftAngle);
             const snap: IAutoMovieCompiledEnvironment = Object.freeze({
               ...restEnv,
-              key: `pose:${leftAngle}`,
+              key: sameKey ? restEnv.key : `pose:${leftAngle}`,
             });
-            return { success: true as const, value: snap };
+            angles.set(snap, leftAngle);
+            return { success: true as const, value: snap, warnings: [{
+              kind: "service", severity: "warning", reason: "posed " + snap.key,
+              sources: [], iterations: [],
+            }] };
           },
           display: (env: IAutoMovieCompiledEnvironment) => {
             counts.display += 1;
-            const deg = angleForKey(env.key);
+            const deg = angles.get(env) ?? 0;
             return {
               success: true as const,
+              warnings: env === restEnv ? [] : [{
+                kind: "service", severity: "warning", reason: "draw " + env.key,
+                sources: [], iterations: [],
+              }],
               value: [
                 {
                   placement: "saloon-door",
@@ -2183,7 +2188,9 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
               ],
             };
           },
-          instances: () => ({ success: true as const, value: [] }),
+          instances: (env: IAutoMovieCompiledEnvironment) => ({
+            success: true as const, value: env === restEnv ? [] : [{ id: env.key }],
+          }),
           roomFaces: ({
             environment: env,
             spaceId,
@@ -2192,7 +2199,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
             readonly spaceId: string;
           }) => {
             counts.roomFaces += 1;
-            const deg = angleForKey(typeof env === "object" && "key" in env ? env.key : "pose:0");
+            const deg = typeof env === "object" && "key" in env ? angles.get(env) ?? 0 : 0;
             const fillArea = fillAreaForAngle(deg);
             if (spaceId === "hall-west") {
               return {
@@ -2210,7 +2217,7 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
           },
           sights: (env: IAutoMovieCompilerEnvironment.IKey) => {
             counts.sights += 1;
-            const deg = angleForKey(typeof env === "object" && "key" in env ? env.key : "pose:0");
+            const deg = typeof env === "object" && "key" in env ? angles.get(env) ?? 0 : 0;
             const open = Math.abs(deg) >= 59.5;
             return {
               success: true as const,
@@ -2264,6 +2271,9 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
 
     const views = [r0, r60, r90, r0Back, rev90, rev60, rev0, eq60].map((r) => {
       assert.ok(r.success && r.value.picture.type === "play");
+      const key = r.value.picture.view.environment!.key;
+      assert.deepEqual(r.warnings?.map((row) => row.reason), ["posed " + key, "draw " + key]);
+      assert.deepEqual(r.value.picture.view.instances, [{ id: key }]);
       return r.value.picture.view;
     });
     const [v0, v60, v90, v0Back, vRev90, vRev60, vRev0, vEq60] = views as [
@@ -2291,9 +2301,10 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     assert.deepEqual(vEq60.draws, v60.draws);
     // Only 3 unique poses (0, 60, 90) across 8 forward+reverse+repeat reads!
     assert.equal(retained.counts.pose, 3);
-    assert.equal(retained.counts.display, 3);
+    // Rest and posed zero are separate publications even with the same key.
+    assert.equal(retained.counts.display, 4);
 
-    // 2. Sights via prepareStages share cache by snapshot key across 0 -> 60 -> 90 -> 0 -> 90 -> 60 -> 0:
+    // 2. Share sights for repeated reads of the same published pose.
     const stages = prepareStages(retained.request);
     const s0 = stages.sights!(v0.environment!);
     const s60 = stages.sights!(v60.environment!);
@@ -2339,6 +2350,14 @@ describe("AutoMovieFilmPresentation place consumers (#8813, #8817, #8818, #8819,
     }
     // Returning to 0 deg reproduces the exact initial 0 deg acoustic response bit-for-bit!
     assert.deepEqual(e0Back.acousticResponse, e0.acousticResponse);
+    const sameKey = buildHarness(true, [0.25, 1.25, 2.25, 3.25], true);
+    const changed = transport.sound(sameKey.prod);
+    assert.ok(changed.success);
+    assert.deepEqual(changed.value.events.map(({ acousticResponse }) => {
+      assert.ok(acousticResponse?.success && acousticResponse.value.type === "available");
+      return acousticResponse.value.transmissionBands;
+    }), [b0, b60, b90, b0]);
+    assert.equal(sameKey.counts.roomFaces, 6);
     // Verify 60 deg (50% posed fill area) was NOT double-scaled (power = 0.5 + 0.5 * solidPower, so gain > sqrt(0.5) ~ 0.707 and < sqrt(0.75) ~ 0.866):
     assert.ok(
       b60[1]!.gain > 0.70 && b60[1]!.gain < 0.76,

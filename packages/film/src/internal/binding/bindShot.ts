@@ -19,8 +19,9 @@ import { absentSpans } from "../staged/absentSpans";
 import { namedBodies } from "../staged/namedBodies";
 import { stagedBound } from "../staged/stagedBound";
 import type { IBinding } from "./IBinding";
-import type { ICompiledScene, IReportRead } from "./ICompiledScene";
+import type { ICompiledScene } from "./ICompiledScene";
 import type { IFilmResult } from "./IFilmResult";
+import type { IReportRead } from "./IReportRead";
 import { gatherEarlier } from "./gatherEarlier";
 import { resolveBound } from "./resolveBound";
 
@@ -254,7 +255,18 @@ export function bindShot(
   });
   return conclude<IBinding | null>(
     {
-      ...projected,
+      selection: projected.selection,
+      scene: projected.scene,
+      sceneName: projected.sceneName,
+      models: projected.models,
+      environment: projected.environment,
+      ...(projected.chain && { chain: projected.chain }),
+      // Spreading the projection would expand every linked prefix here.
+      get before() { return projected.before; },
+      ...(projected.backdropLimits && { backdropLimits: projected.backdropLimits }),
+      ...(projected.backdropPatterns && { backdropPatterns: projected.backdropPatterns }),
+      ...(projected.sceneSky && { sceneSky: projected.sceneSky }),
+      ...(projected.sceneMedia && { sceneMedia: projected.sceneMedia }),
       staging: { ...staging, asked, compiled },
       shot: { ...shot, subjects, solve, clearance, editorialMarkers: markers },
       range: { start, end, events, markers },

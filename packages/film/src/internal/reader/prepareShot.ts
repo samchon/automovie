@@ -1409,6 +1409,7 @@ export function prepareShot(
     poseablePlacedBodies.length > 0;
 
   interface IPosedStageResult {
+    readonly pose?: ReturnType<IAutoMovieCompilerEnvironment["pose"]>;
     readonly stage: IAutoMovieFilmView["environment"];
     readonly posedPlacementIds: ReadonlySet<string> | null;
   }
@@ -1487,8 +1488,8 @@ export function prepareShot(
     const res = stages.pose!({ environment: baseStage, states });
     const result: IPosedStageResult =
       res?.value !== null && res?.value !== undefined
-        ? { stage: res.value, posedPlacementIds: posedIds }
-        : { stage: baseStage, posedPlacementIds: null };
+        ? { stage: res.value, posedPlacementIds: posedIds, pose: res }
+        : { stage: baseStage, posedPlacementIds: null, ...(res && { pose: res }) };
     lastPosed = { second, side, result };
     return result;
   }
@@ -1569,7 +1570,10 @@ export function prepareShot(
         ? activeVisual.lighting
         : fire.lighting;
     const posedStage: IAutoMovieFilmView["environment"] = posed.stage;
-    const readErrors: IFilmFinding[] = [];
+    const observed: IFindings = { errors: [], warnings: [] };
+    if (posedEnvResult.pose)
+      take("scene", "The environment keeps its rest pose.", posedEnvResult.pose, observed);
+    const readErrors: IFilmFinding[] = observed.errors;
     const activeGraphics: IAutoMovieFilmView.IGraphic[] = pictures(
       second - start,
       side,
@@ -1605,12 +1609,17 @@ export function prepareShot(
     // Filter out timed-replaced static rest draws once `second` reaches takeover (`#9052`, `#8925`).
     let activeDraws: readonly IAutoMovieCompilerEnvironment.IDraw[] =
       activeVisual.draws;
+    let activeInstances = activeVisual.instances;
     if (
       display &&
       posedEnvResult.posedPlacementIds !== null &&
       posedEnvResult.stage !== null
     ) {
-      const posedRawDraws = stages.display(posedEnvResult.stage).value;
+      const posedRawDraws = take("scene", "The environment keeps its rest surfaces.",
+        stages.display(posedEnvResult.stage), observed);
+      if (typeof request.environment.instances === "function")
+        activeInstances = take("scene", "The environment keeps its rest instances.",
+          stages.instances(posedEnvResult.stage), observed) ?? activeInstances;
       if (posedRawDraws !== null && posedRawDraws !== undefined) {
         activeDraws =
           activeVisual === baseVisual &&
@@ -1697,7 +1706,7 @@ export function prepareShot(
       surfaceGraphics: activeGraphics, fonts: shot.fonts ?? [],
       environment: posedStage,
       draws: activeDraws,
-      ...(activeVisual.instances.length === 0 ? {} : { instances: activeVisual.instances }),
+      ...(activeInstances.length === 0 ? {} : { instances: activeInstances }),
       ...(activeHasRiding ? { ridingPlacementDeltas: posed.placementDeltas } : {}),
       ...(combinedMedia === undefined ? {} : { media: combinedMedia }),
       camera: pose, projection: at.projection,
@@ -1706,7 +1715,7 @@ export function prepareShot(
       flames: fire.flames,
       lighting: finalLighting,
     }, { errors: [...at.errors, ...readErrors, ...(focusAt && sharp ?
-      [finding("focus", "Focus must lie in front of the actual camera. Everything is drawn sharp.")] : [])], warnings: [] });
+      [finding("focus", "Focus must lie in front of the actual camera. Everything is drawn sharp.")] : [])], warnings: observed.warnings });
   }
   function probe(
     second: number,

@@ -216,6 +216,33 @@ test.each([8, 16])("one final consumer of %i scenes avoids intermediate dependen
   assert.equal(copied, 0);
 });
 
+test.each([8, 16])("checks each clean continuation once for %i selected scenes", (count) => {
+  let checked = 0;
+  let compiled = 0;
+  const request = {
+    staging: { compile: () => {
+      ++compiled;
+      return {
+        success: true,
+        get warnings() { ++checked; return undefined; },
+        value: { motion: { interval: { start: 0, end: 5 } }, report: { statements: [] } },
+      };
+    } },
+  } as unknown as Pick<IAutoMovieCompilerRequest, "staging">;
+  let chain: IBinding.IEarlierNode | null = null;
+  const shots = Array.from({ length: count }, (_, i) => {
+    chain = { key: String(i), scene: { target: "scene", id: String(i) },
+      staging: OWN, earlier: chain, ...(i > 0 ? { at: LAST.at } : {}) };
+    return { scene: chain.scene, staging: { selection: OWN }, chain, before: [] } as unknown as IBinding.IProjected;
+  });
+  const scenes = compileScenes(request, shots);
+  const found: IFindings = { errors: [], warnings: [] };
+  for (const scene of scenes) gatherEarlier(found, scene!);
+  assert.deepEqual(found, { errors: [], warnings: [] });
+  assert.equal(compiled, count);
+  assert.equal(checked, count - 1);
+});
+
 test("shares the earlier scene clock across independent handoffs", (): void => {
   const costs: number[] = [];
   for (const count of [8, 16]) {

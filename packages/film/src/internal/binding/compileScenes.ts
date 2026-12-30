@@ -11,8 +11,9 @@ import type { IRatio } from "../edit-clock/IRatio";
 import { displayTime } from "../edit-clock/displayTime";
 import { stagedBound } from "../staged/stagedBound";
 import type { IBinding } from "./IBinding";
-import type { ICompiledScene, IReportRead } from "./ICompiledScene";
+import type { ICompiledScene } from "./ICompiledScene";
 import type { IFilmResult } from "./IFilmResult";
+import type { IReportRead } from "./IReportRead";
 import { eachOwner } from "./eachOwner";
 import { resolveBound } from "./resolveBound";
 import { traceRequest } from "./traceRequest";
@@ -35,7 +36,7 @@ export function compileScenes(
   request: Pick<IAutoMovieCompilerRequest, "staging" | "trace">,
   shots: readonly (Pick<IBinding.IProjected, "scene" | "staging" | "before" | "chain"> | null)[],
   modes?: readonly ("full" | "clock")[],
-): readonly (ICompiledScene | null)[] {
+): readonly (INode | null)[] {
   // The parent identifies the whole prefix. Collect all demand before choosing
   // motion or full compilation, regardless of how a shot described that prefix.
   const first = new Map<string, IPlan>();
@@ -49,8 +50,9 @@ export function compileScenes(
   ): IPlan {
     const siblings = earlier?.later ?? first;
     const key = JSON.stringify([eachOwner(scene), eachOwner(staging), at],
-      (_, value: unknown) => typeof value === "number" && !Number.isFinite(value)
-        ? String(value) : value);
+      (_, value: unknown) => typeof value === "number"
+        ? Object.is(value, -0) ? "-0" : String(value)
+        : value);
     const known = siblings.get(key);
     if (known) return known;
     const plan: IPlan = { earlier, later: new Map(), staging, at, full: false };
@@ -143,6 +145,12 @@ function compileScene(
     }),
   };
 
+  const hasEarlierFindings = earlier !== null && (
+    earlier.hasEarlierFindings === true || !earlier.result.success ||
+    !!earlier.result.warnings?.length || faults.length > 0 ||
+    (handoffReport !== undefined &&
+      (!handoffReport.value.success || !!handoffReport.value.warnings?.length))
+  );
   if (!needsReport && typeof request.staging.motion === "function") {
     const traced = traceRequest(request, () => request.staging.motion(asked));
     const motionResult = traced.value;
@@ -173,6 +181,7 @@ function compileScene(
       readReport,
       get reportRead() { return read; },
       earlier,
+      hasEarlierFindings,
       direct,
       handoffReport,
       get dependencies() { return dependenciesOf(this); },
@@ -186,6 +195,7 @@ function compileScene(
     asked,
     result: traced.value,
     earlier,
+    hasEarlierFindings,
     direct,
     handoffReport,
     get dependencies() { return dependenciesOf(this); },

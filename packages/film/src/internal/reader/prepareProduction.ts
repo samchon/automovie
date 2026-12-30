@@ -45,10 +45,10 @@ export function prepareProduction(
   request: IAutoMovieCompilerRequest,
   queries: ReturnType<typeof filmQueries>,
   bound: IBoundEdit,
+  found: IFindings = { errors: [], warnings: [] },
 ): IFilmResult<ProductionReader, ProductionReader | null> {
   const { edit, sequence } = bound;
   const stages: IStages = prepareStages(request);
-  const found: IFindings = { errors: [], warnings: [] };
   const plays: Map<string, IShotReader> = new Map();
   const playDependencies: Map<string, IAutoMovieCompilerDependency[]> =
     new Map();
@@ -265,10 +265,7 @@ export function prepareProduction(
       events,
       continued,
       cuts,
-      {
-        errors: [...found.errors],
-        warnings: [...found.warnings],
-      },
+      found,
       stages,
       playDependencies,
     ),
