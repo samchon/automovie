@@ -7,7 +7,6 @@
   "scripts": {
     "test": "vitest run",
     "build": "rimraf lib && ttsc -p tsconfig.build.json && rolldown -c",
-    "evidence": "evidence check",
     "prepack": "node ../../scripts/copy-package-files.ts"
   },
   "keywords": [],

@@ -13,7 +13,6 @@
 | Task | Skill |
 | --- | --- |
 | Check ownership, imports, registration or request planning | [Mission](.agents/skills/mission/SKILL.md) |
-| Write or change a service, public function or evidence statement | [Contracts](.agents/skills/contracts/SKILL.md) |
 | Define results, track reads, isolate snapshots or reuse work across edits | [Incremental queries](.agents/skills/incremental/SKILL.md) |
 | Change a staging pass or add staging state | [Staging passes](.agents/skills/incremental/staging.md) |
 | Verify lazy loading, edit reuse, isolation or operation counts | [Verification](.agents/skills/verification/SKILL.md) |
