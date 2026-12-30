@@ -1,6 +1,7 @@
 import type {
   IAutoMoviePartDeclaredFrame,
   IAutoMoviePartFrameAim,
+  IAutoMoviePartFrameTurns,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
   IAutoMovieVector3,
@@ -8,6 +9,7 @@ import type {
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { turnToPlane } from "../model-runtime/turnToPlane";
 import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { multiply } from "../rotation/quaternion/multiply";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
@@ -86,9 +88,9 @@ export function partFrameToTransform(
     // Ordered intrinsic elemental turns: q = q_1 * q_2 * ... * q_n.
     let q: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     for (const [index, turn] of frame.turns.entries()) {
-      if (!isFiniteNumber(turn.degrees)) {
+      if (turn.axis !== "x" && turn.axis !== "y" && turn.axis !== "z") {
         throw new RangeError(
-          `Expected a finite turn angle on ${label}.turns[${index}].`,
+          `Expected turn axis "x", "y", or "z" on ${label}.turns[${index}].`,
         );
       }
       const turnAxis: IAutoMovieVector3 =
@@ -97,7 +99,104 @@ export function partFrameToTransform(
           : turn.axis === "y"
             ? { x: 0, y: 1, z: 0 }
             : { x: 0, y: 0, z: 1 };
-      q = multiply(q, prepareAxisAngle(turnAxis)(turn.degrees));
+      const hasDegrees: boolean = turn.degrees !== undefined;
+      const hasProjection: boolean =
+        "projection" in turn && turn.projection !== undefined;
+      const hasUntil: boolean =
+        "until" in turn && turn.until !== undefined;
+      const modeCount: number =
+        (hasDegrees ? 1 : 0) + (hasProjection ? 1 : 0) + (hasUntil ? 1 : 0);
+      if (modeCount > 1) {
+        throw new RangeError(
+          `Turn on ${label}.turns[${index}] must state only one of degrees, projection, or until.`,
+        );
+      }
+      if (hasUntil) {
+        const { until } = turn as IAutoMoviePartFrameTurns.IUntil;
+        if (!Array.isArray(until.point) || until.point.length !== 3) {
+          throw new RangeError(
+            `Expected a 3-element point on ${label}.turns[${index}].until.point.`,
+          );
+        }
+        const [px, py, pz] = until.point;
+        if (!isFiniteNumber(px) || !isFiniteNumber(py) || !isFiniteNumber(pz)) {
+          throw new RangeError(
+            `Expected finite point coordinates on ${label}.turns[${index}].until.point.`,
+          );
+        }
+        if (
+          until.plane === null ||
+          typeof until.plane !== "object" ||
+          "type" in until.plane
+        ) {
+          throw new RangeError(
+            `Expected an explicit xyz/xyzw plane frame on ${label}.turns[${index}].until.plane.`,
+          );
+        }
+        const planeTransform: IAutoMovieTransform = partFrameToTransform(
+          until.plane,
+          `${label}.turns[${index}].until.plane`,
+        );
+        if (until.within !== undefined) {
+          if (
+            !isFiniteNumber(until.within.min) ||
+            !isFiniteNumber(until.within.max)
+          ) {
+            throw new RangeError(
+              `Expected finite angle limits on ${label}.turns[${index}].until.within.`,
+            );
+          }
+        }
+        const angle: number = turnToPlane(
+          { x: 0, y: 0, z: 0 },
+          turnAxis,
+          { x: px, y: py, z: pz },
+          planeTransform,
+          until.within === undefined,
+          until.within,
+        );
+        q = multiply(q, prepareAxisAngle(turnAxis)(angle));
+        continue;
+      }
+      if (hasProjection) {
+        const { length, projection, sense } = turn as IAutoMoviePartFrameTurns.IProjection;
+        if (!isFiniteNumber(length) || !(length > 0)) {
+          throw new RangeError(
+            `Expected a positive finite segment length on ${label}.turns[${index}].`,
+          );
+        }
+        if (!isFiniteNumber(projection) || Math.abs(projection) > length) {
+          throw new RangeError(
+            `Expected a finite signed projection within [-length, length] on ${label}.turns[${index}].`,
+          );
+        }
+        if (sense !== "positive" && sense !== "negative") {
+          throw new RangeError(
+            `Expected turn sense "positive" or "negative" on ${label}.turns[${index}].`,
+          );
+        }
+        // cos(theta) = projection / length with theta in [0, pi], so half-angle
+        // cos(theta/2) = sqrt((1 + u) / 2), sin(theta/2) = sqrt((1 - u) / 2) is exact
+        // without trig round-trip or 1 - u^2 cancellation.
+        const u: number = projection / length;
+        const cosHalf: number = Math.sqrt(Math.max(0, 0.5 * (1 + u)));
+        const sinHalf: number =
+          (sense === "negative" ? -1 : 1) * Math.sqrt(Math.max(0, 0.5 * (1 - u)));
+        q = multiply(q, {
+          x: turnAxis.x * sinHalf,
+          y: turnAxis.y * sinHalf,
+          z: turnAxis.z * sinHalf,
+          w: cosHalf,
+        });
+        continue;
+      }
+      const degrees: number | undefined = turn.degrees;
+      if (degrees === undefined || !isFiniteNumber(degrees)) {
+        throw new RangeError(
+          `Expected a finite turn angle on ${label}.turns[${index}].`,
+        );
+      }
+      q = multiply(q, prepareAxisAngle(turnAxis)(degrees));
     }
     const rotation: IAutoMovieQuaternion = normalizeQuaternion(q.x, q.y, q.z, q.w);
     return { translation, rotation, scale: { x: 1, y: 1, z: 1 } };
