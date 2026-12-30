@@ -24,3 +24,13 @@ test("the common slab counts coplanar overlap but a shared edge alone never pier
   xyz[9] = 1;
   assert.deepEqual(measure(), { gap: -1, pairs: 1, first: { left: 0, right: 3, coplanar: true } });
 });
+
+test("a face on the seam of both limbs never crosses itself but still meets a fold beside it", () => {
+  const owners = Int32Array.of(1, 2, 0, 2);
+  const indices = Uint32Array.of(0, 1, 2, 3, 2, 1);
+  const xyz = [2, 0, 0, 0, 2, 0, 0, -2, 0, -2, 0, 0];
+  const measure = () => readHumanSideGap(indices, owners, 1, 2, (v, k) => xyz[3 * v + k]!);
+  assert.deepEqual(measure(), { gap: -2, pairs: 0, first: undefined });
+  xyz[9] = 1;
+  assert.deepEqual(measure(), { gap: -2, pairs: 1, first: { left: 0, right: 3, coplanar: true } });
+});

@@ -8,6 +8,7 @@ import { enterLoftFrame } from "../loft-solid/enterLoftFrame";
 import { readLoftComposition } from "../loft-solid/readLoftComposition";
 import { readLoftSolid } from "../loft-solid/readLoftSolid";
 import type { ILoftPairContext } from "./ILoftPairContext";
+import { certifyLoftChildGaps } from "./certifyLoftChildGaps";
 import { lowerBoundLoftHold } from "./lowerBoundLoftHold";
 import { lowerBoundLoftUnionTree } from "./lowerBoundLoftUnionTree";
 
@@ -780,8 +781,12 @@ function isBisectorClearOfPeers(
       }
     }
 
-    // Verify pairwise gap-fill freedom across active leaves inside `lca` using true
-    // `d_leaf` lower bounds. Single-leaf pure-union ancestors strictly above `lca`
+    // Nested unions measure gaps between child readings. Both target leaves
+    // must still contribute at a co-winner, so each limits its child's cell.
+    const nested = activeSet.size > 2 && lca.children.some((child) => child.type !== "part");
+    if (nested && !certifyLoftChildGaps(lca, gapLowerMap, [onePart, otherPart])) return false;
+
+    // Single-leaf pure-union ancestors strictly above `lca`
     // only blend with the whole `lca` reading (multiplying `w_one` and `w_other`
     // identically) and have `gap.behind <= 1/2`, so their worst-case `gap.filled`
     // pull (`<= LOFT_ROOM * detail`) is charged directly into `pAfter` below.
@@ -802,7 +807,7 @@ function isBisectorClearOfPeers(
           2 * LOFT_ROOM * Math.min(pa.solid.detail, pb.solid.detail);
         if (la + lb < pairGapAB) {
           const bAbove: boolean = ancestorAboveLca.has(pb);
-          if (!aAbove && !bAbove) return false;
+          if (!aAbove && !bAbove && !nested) return false;
           if (aAbove) ancestorGapRisk.add(pa);
           if (bAbove) ancestorGapRisk.add(pb);
         }
@@ -1008,6 +1013,8 @@ function isBisectorClearOfPeers(
         const nextAsymLca: number = Math.max(0, lcaPull - width / 6);
         sMinMax = lcaPull;
         if (nextAsymLca < asymMax) asymMax = nextAsymLca;
+        // Recompute the peer and material bounds in the smaller ball.
+        continue;
       }
     }
 

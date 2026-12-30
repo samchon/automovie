@@ -1,7 +1,7 @@
 import { LOFT_ROOM } from "../loft-solid/LOFT_ROOM";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftStand } from "./ILoftStand";
-import { loftHoldAt } from "./loftHoldAt";
+import { readLoftSkinValue } from "./readLoftSkinValue";
 
 /**
  * Height over the skins of two or three parts at which their joined skin passes the place as far from each.
@@ -28,8 +28,8 @@ export function liftLoftCrossing(
         Math.min(stands[i]!.part.solid.detail, stands[j]!.part.solid.detail);
       // As far below the middle of the ball as from it to the skins, by the sine of half of the gap.
       const half: number = Math.sqrt((1 + cosine) / 2);
-      const share: number = loftHoldAt(stands[i]!, places[i]!, holds?.[i])
-        * loftHoldAt(stands[j]!, places[j]!, holds?.[j]) * (1 - half);
+      const share: number = readLoftSkinValue(stands[i]!.part.holds, places[i]!, holds?.[i] ?? 1)
+        * readLoftSkinValue(stands[j]!.part.holds, places[j]!, holds?.[j] ?? 1) * (1 - half);
       lift = Math.max(lift, ball * share / (half + share || 1));
     }
   return lift;

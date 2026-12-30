@@ -237,6 +237,7 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
           row.map((point, k) => buryHumanEnd(tube, place, ROUND[k]!, point)),
         );
       },
+      true,
     );
     return {
       detail,
@@ -540,7 +541,12 @@ function drawTrunk(
   };
   const split = trunk.separateAbove ?? to;
   const tube = { reach: trunk.reach, at };
-  const places = placeHumanSketches.across(tube, turns, step, [from, split], [root, ...held], keep);
+  // The front and back round at different rates. Sample the fitted floor
+  // halfway to its first section so the cubic crossing the pole cannot
+  // borrow its entire tangent from the much longer front chord.
+  const crotch: number | undefined = trunk.reach.round?.[0]?.to;
+  const first: number = crotch === undefined ? from : crotch + (from - crotch) / 2;
+  const places = placeHumanSketches.across(tube, turns, step, [first, split], [from, root, ...held], keep, true);
   if (split < to) {
     // Either shoulder may set the spacing. Both halves share the two median points.
     const around = [...turns, ...turns.slice(1, -1).reverse().map((turn) => 180 - turn)];
@@ -551,11 +557,9 @@ function drawTrunk(
         row[i] = [0, y, z];
       }
       rows.push(row);
-    });
+    }, true);
     places.push(...upper.slice(1));
   }
-  // The floor closes at the crotch.
-  const crotch: number | undefined = trunk.reach.round?.[0]?.to;
   return {
     detail,
     rows,
@@ -608,6 +612,7 @@ function drawArm(
     [from, to - CLOSE],
     fitted ? [HUMAN_KNUCKLE_PLACE] : [],
     (_, row) => rest.push(row),
+    true,
   );
   const { turns, end } = projectHumanWrist(arm, rest[0]!, BEFORE_PALM, notes);
   const { corners, rows, places, start } = drawLimb(arm, turns, detail, step, [
@@ -632,10 +637,16 @@ function drawLimb(
   head?: AutoMovieVector3Tuple,
 ): ISketch & { readonly places: readonly number[] } {
   const rows: AutoMovieVector3Tuple[][] = [];
-  const places = placeHumanSketches.across(limb, turns, step, range, limb.tapes ?? [], (place, row) =>
+  // Bracket oblique forearm tapes (`place > 2`) within 0.02 bone units so the bone-normal plane cut
+  // below a bent elbow does not truncate the forearm belly across a full longitudinal step.
+  const tapes: readonly number[] = (limb.tapes ?? []).flatMap((place) =>
+    place > 2 && place < 2.8 ? [place - 0.02, place, place + 0.02] : [place],
+  ).sort((a, b) => a - b);
+  const places = placeHumanSketches.across(limb, turns, step, range, tapes, (place, row) =>
     rows.push(
       row.map((point, k) => buryHumanEnd(limb, place, turns[k]!, point)),
     ),
+    true,
   );
   // The armpit is the tape between the shoulder and the middle of the humerus.
   // Its row leans across the tape. Move each column along the actual skin
@@ -705,6 +716,7 @@ function drawLeg(
         ),
       );
     },
+    true,
   );
   const rawEnd: AutoMovieVector3Tuple = dome(rows.at(-1)!, rows.at(-2)!);
   const heelFloor: number = 0.25 * sole.frame(0).origin[1];
@@ -726,13 +738,13 @@ function buryHumanEnd(
   bare: AutoMovieVector3Tuple,
   kept: number = KEPT.limb,
 ): AutoMovieVector3Tuple {
+  const rawSink: number = sinkHumanLimb(tube, place, turn);
+  if (rawSink <= 0) return bare;
   const { out } = tube.bearing(bare, place);
-  const radial: number = V.dot(V.sub(bare, tube.frame(place).origin), out);
-  const sink: number = Math.min(
-    sinkHumanLimb(tube, place, turn),
-    (1 - kept) * Math.max(0, radial),
-  );
-  return V.add(bare, V.scale(out, -sink));
+  const origin = tube.frame(place).origin;
+  const radial: number = (bare[0] - origin[0]) * out[0] + (bare[1] - origin[1]) * out[1] + (bare[2] - origin[2]) * out[2];
+  const sink: number = Math.min(rawSink, (1 - kept) * Math.max(0, radial));
+  return sink === 0 ? bare : [bare[0] - out[0] * sink, bare[1] - out[1] * sink, bare[2] - out[2] * sink];
 }
 
 /** Point that closes the end of a loft beyond its last row. */

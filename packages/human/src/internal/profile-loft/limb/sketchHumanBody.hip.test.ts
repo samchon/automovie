@@ -234,6 +234,30 @@ describe.each(PEOPLE)("the hip of %s", (_, params): void => {
     assert.deepEqual(edges, [], edges.length ? `${edges.join(", ")}\nOutline ${JSON.stringify(supports)}\n${tellHumanTestHip(body, hip)}` : undefined);
   });
 
+  test("the smooth pelvic floor faces down from the crotch to its first ring", (): void => {
+    const { sketches: { trunk } } = drawBody();
+    assert.ok(trunk?.start);
+    // The drawn fan can face down even when its cubic folds back near the pole.
+    // Sample twice as many bearings as the drawing along the closing span.
+    const columns: number = 2 * trunk.rows[0]!.length;
+    const levels: number = 12;
+    const charts = new Float64Array(2 * columns * levels);
+    for (let i = 0; i < columns * levels; ++i) {
+      charts[2 * i] = (1 + Math.floor(i / columns)) / levels - 1;
+      charts[2 * i + 1] = (i % columns) / columns;
+    }
+    const xyz: Float64Array = AutoMovieGeometryLoftAssembly.sample(trunk, charts);
+    const x = (i: number): number => i < 0 ? trunk.start![0] : xyz[3 * i]!;
+    const z = (i: number): number => i < 0 ? trunk.start![2] : xyz[3 * i + 2]!;
+    const down = (a: number, b: number, c: number): boolean =>
+      (x(a) - x(c)) * (z(b) - z(c)) > (x(b) - x(c)) * (z(a) - z(c));
+    for (let i = 0; i < columns * levels; ++i) {
+      const j: number = (i + 1) % columns ? i + 1 : i + 1 - columns;
+      if (down(i, j, i - columns) && (i < columns || down(i - columns, j, j - columns))) continue;
+      assert.fail(`floor doubles back at station ${charts[2 * i]}, turn ${charts[2 * i + 1]}`);
+    }
+  });
+
   test("ends inside both thighs and not as a blade in the gap between them", (): void => {
     const { sketches: { trunk, leg, "leg.right": right } } = drawBody();
     const leftDepth = distanceOf(leg!);

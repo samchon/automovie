@@ -15,7 +15,6 @@ import { faceLoftRim } from "./faceLoftRim";
 import { followLoftRim } from "./followLoftRim";
 import { leaveLoftStand } from "./leaveLoftStand";
 import { listLoftStandsFromParts } from "./listLoftStandsFromParts";
-import { loftHoldAt } from "./loftHoldAt";
 import { loftNeighbourReach } from "./loftNeighbourReach";
 import { measureLoftRim } from "./measureLoftRim";
 import { meetLoftStands } from "./meetLoftStands";
@@ -25,6 +24,7 @@ import { prepareLoftSlide } from "./prepareLoftSlide";
 import { prepareLoftTreeIndex } from "./prepareLoftTreeIndex";
 import { prepareStandSearch } from "./prepareStandSearch";
 import { rateLoftFace } from "./rateLoftFace";
+import { readLoftSkinValue } from "./readLoftSkinValue";
 import { rescaleLoftStation } from "./rescaleLoftStation";
 import { slopeLoftRim } from "./slopeLoftRim";
 import { tellLoftLift } from "./tellLoftLift";
@@ -143,21 +143,14 @@ export function prepareLoftSkinNet(
   const starts: Uint32Array = new Uint32Array(count + 1);
   const near: number[] = [];
   const places: number[] = [];
-  const add = (
-    part: number,
-    { station, turn, vertices, shares }: ILoftPlace,
-  ): void => {
+  const add = (part: number, place: ILoftPlace): void => {
     const { holds, folds } = stands[part]!.part;
-    const read = (values: Float64Array): number => shares.reduce(
-      (sum, share, i) => sum + share * values[vertices[i]!]!,
-      0,
-    );
     near.push(part);
     places.push(
-      along(part, station),
-      turn,
-      holds ? read(holds) : 1,
-      folds ? read(folds) : 0,
+      along(part, place.station),
+      place.turn,
+      readLoftSkinValue(holds, place, 1),
+      readLoftSkinValue(folds, place, 0),
     );
   };
   for (let id: number = 0; id < count; ++id) {
@@ -274,7 +267,7 @@ export function prepareLoftSkinNet(
     crossings.push({
       vertices, meets, comes, lift: meets ? tellLoftLift(found, comes) : 0,
       ...(meets && on.some((part) => stands[part]!.part.holds)
-        ? { holds: found.map((place, i) => loftHoldAt(stands[on[i]!]!, place)) } : {}),
+        ? { holds: found.map((place, i) => readLoftSkinValue(stands[on[i]!]!.part.holds, place, 1)) } : {}),
       on: found.map(({ station, turn }, i) => ({ part: on[i]!, station: along(on[i]!, station), turn })),
     });
   };

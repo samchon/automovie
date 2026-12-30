@@ -1,4 +1,5 @@
 import type { ILoftSkinNet } from "./ILoftSkinNet";
+import { loftRimPair } from "./loftRimPair";
 
 /**
  * Keep complete arc length correspondences. A closed rim stands on its own.
@@ -12,11 +13,7 @@ export function completeLoftRims<Rim extends Pick<ILoftSkinNet.IRim, "order" | "
   if (!rims.some((rim) => !rim.closed)) return rims;
   const covered = new Uint8Array(crossings.length);
   for (const { order } of rims) for (const i of order) covered[i] = 1;
-  const pair = ({ on }: ILoftSkinNet.ICrossing): string => {
-    const a: number = on[0]!.part;
-    const b: number = on[1]!.part;
-    return a < b ? `${a},${b}` : `${b},${a}`;
-  };
+  const pair = ({ on }: ILoftSkinNet.ICrossing): string => loftRimPair(on[0]!.part, on[1]!.part);
   const partial = new Set<string>();
   for (const [i, crossing] of crossings.entries())
     if (!covered[i] && crossing.meets && crossing.comes) partial.add(pair(crossing));
