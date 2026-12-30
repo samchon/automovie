@@ -154,10 +154,11 @@ export function prepareStages(
       return consume(projection(environment).sights ??= traceRequest(request, () =>
         request.environment.sights(environment)));
     },
-    occurrenceIndex: (environment) =>
-      projection(environment).index ??= AutoMovieGeometryEnvironment.prepareOccurrenceIndex(
-        environment.placements,
-      ),
+    occurrenceIndex: (environment) => {
+      const held = projection(environment);
+      held.index ??= AutoMovieGeometryEnvironment.prepareOccurrenceIndex(environment.placements);
+      return held.index;
+    },
     captureDependencies<Value>(operation: () => Value): {
       readonly value: Value;
       readonly dependencies: readonly IAutoMovieCompilerDependency[];
