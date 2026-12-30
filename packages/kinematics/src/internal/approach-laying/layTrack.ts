@@ -219,16 +219,16 @@ export function layTrack(
         rate: false,
         parts: [place(step, begins[k]!, second - begins[k]!, shares[k]!, one)],
       };
-      return asked[k]
-        ? [
-            move,
-            {
-              k,
-              rate: true,
-              parts: placeRate(step, begins[k]!, second - begins[k]!, one),
-            },
-          ]
-        : [move];
+      if (!asked[k]) return [move];
+      // The adjustment that cancels speed at a reversal lasts as long
+      // after the turn as before it. End it by the next target so that
+      // it cannot move an otherwise resting joint through that target.
+      const span = second - begins[k]!;
+      const room = turning.has(k) ? targets[k + 1]!.second - second : span;
+      const parts = room < span
+        ? placeRate(step, second - room, room, one)
+        : placeRate(step, begins[k]!, span, one);
+      return [move, { k, rate: true, parts }];
     });
     const { rows, right, band, index } = buildStepSystem(
       targets,

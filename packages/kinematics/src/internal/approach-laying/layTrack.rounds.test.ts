@@ -36,6 +36,18 @@ function turn(values: readonly number[], overlap: number) {
   return { curve, turns, columns };
 }
 
+test("an overlapping reversal releases the next stop on both sides", () => {
+  for (const sign of [-1, 1]) {
+    const { curve } = turn([10, -30, -20].map((value) => sign * value), 0.2);
+    for (const [second, expected] of [[1, 10], [2, -30], [3, -20], [4, -20]] as const)
+      for (const side of ["left", "right"] as const) {
+        const [value, rate] = readTerm(curve, second, side);
+        assert.ok(Math.abs(value - sign * expected) < 1e-9, `${second} ${side} value ${value}`);
+        assert.ok(Math.abs(rate) < 1e-9, `${second} ${side} rate ${rate}`);
+      }
+  }
+});
+
 test("two successive steps at rest need one set of columns", (): void => {
   const { curve, turns, columns } = turn([1, 2], 0);
   assert.deepEqual(turns, []);
