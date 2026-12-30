@@ -133,6 +133,28 @@ describe("prepareHumanSkinOpening", (): void => {
       // pairs of peers in word zero require a mask comparison.
       assert.ok(visits > 0 && visits <= 2 * size + 3, String(visits));
       assert.deepEqual([...hits(size - 1, size - 2)], [0]);
+
+      // Every peer shares the first face. Later words cannot add a peer.
+      const dense = Array.from({ length: size }, () => new Counted(words));
+      visits = 0;
+      const shared = opening.indexMasks(dense);
+      assert.ok(visits <= size * words.size);
+      visits = 0;
+      assert.deepEqual([...shared(size - 1, 0)], []);
+      assert.equal(visits, 0);
+      const prefix = Math.floor(size / 2);
+      const expected = dense.map((_, i) => i).filter((i) => i !== prefix);
+      assert.deepEqual([...shared(prefix, prefix)], expected);
+      assert.ok(visits <= size, String(visits));
+      visits = 0;
+      const control = expected.filter((i) => {
+        let overlap = false;
+        for (const [word, bits] of dense[prefix]!)
+          if (bits & dense[i]!.get(word)!) overlap = true;
+        return overlap;
+      });
+      assert.deepEqual(control, expected);
+      assert.ok(visits > size);
     }
     visits = 0;
     const counted = new Counted(words);

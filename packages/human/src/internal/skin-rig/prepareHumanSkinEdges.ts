@@ -13,33 +13,52 @@ export function prepareHumanSkinEdges(
   image: Float64Array;
   strengths: Float64Array;
 } {
-  const edges: Map<number, number> = new Map();
-  const ends: number[] = [];
-  const slots: Int32Array = new Int32Array(from.length).fill(-1);
-  for (let s: number = 0; s < from.length; ++s) {
-    const a: number = from[s]!;
-    const b: number = to[s]!;
-    if (a < 0 || b < 0) continue;
-    const low: number = Math.min(a, b);
-    const high: number = Math.max(a, b);
-    const key: number = low * length + high;
-    const slot: number | undefined = edges.get(key);
-    if (slot !== undefined) slots[s] = slot;
-    else {
-      slots[s] = edges.size;
-      edges.set(key, edges.size);
-      ends.push(3 * low, 3 * high);
+  // A patch contributes at most one distinct pair per spring. Keep the
+  // index at most half full, with zero denoting an empty slot. Store only
+  // the pair number: the exact endpoints already live in drawing order.
+  let capacity = 1;
+  while (capacity < 2 * from.length) capacity *= 2;
+  const mask = capacity - 1;
+  const table = new Int32Array(capacity);
+  const ends = new Int32Array(2 * from.length);
+  const slots = new Int32Array(from.length);
+  let count = 0;
+  for (let s = 0; s < from.length; ++s) {
+    const a = from[s]!;
+    const b = to[s]!;
+    if (a < 0 || b < 0) {
+      slots[s] = -1;
+      continue;
+    }
+    const low = 3 * Math.min(a, b);
+    const high = 3 * Math.max(a, b);
+    // Multiplicative hashing spreads adjacent rows of the same fan.
+    let at = (Math.imul(low, 0x9e3779b1) + high) & mask;
+    for (;;) {
+      const slot = table[at]! - 1;
+      if (slot < 0) {
+        ends[2 * count] = low;
+        ends[2 * count + 1] = high;
+        slots[s] = count;
+        table[at] = ++count;
+        break;
+      }
+      if (ends[2 * slot] === low && ends[2 * slot + 1] === high) {
+        slots[s] = slot;
+        break;
+      }
+      at = (at + 1) & mask;
     }
   }
   // A patch solves its rounds in sequence. Only the edge pairs survive
   // unchanged. The same storage takes the new pulls and weights each time.
   return {
-    pairs: Int32Array.from(ends),
+    pairs: ends.subarray(0, 2 * count),
     slots,
     diagonal: new Float64Array(length),
     residual: new Float64Array(length),
     step: new Float64Array(length),
     image: new Float64Array(length),
-    strengths: new Float64Array(edges.size),
+    strengths: new Float64Array(count),
   };
 }
