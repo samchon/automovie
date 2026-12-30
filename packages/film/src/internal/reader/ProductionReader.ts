@@ -96,7 +96,7 @@ function freezeSchedule(value: unknown): void {
 }
 
 export class ProductionReader implements IAutoMovieProductionReader {
-  readonly #preparation: IFindings;
+  private readonly preparation: IFindings;
   private mix: IAutoMovieMixFilmSound.IEventPreparation | undefined;
   private cachedSchedule: ReturnType<typeof scheduleEdit> | undefined;
   private readonly indices: Map<string, number> = new Map();
@@ -110,7 +110,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
   }
 
   public get preparationFindings(): IFindings {
-    return structuredClone(this.#preparation);
+    return structuredClone(this.preparation);
   }
 
   public readSchedule(): ReturnType<IAutoMovieCompilerFilm["schedule"]> {
@@ -171,7 +171,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
       readonly IAutoMovieCompilerDependency[]
     >,
   ) {
-    this.#preparation = structuredClone(preparationFindings);
+    this.preparation = structuredClone(preparationFindings);
     this.sequenceId = bound.edit.display.id;
     for (
       const [i, span] of
