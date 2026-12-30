@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
+import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import { prepareKeyed } from "../joint-keeping/prepareKeyed";
 import { statementInterval } from "../schedule-setting/statementInterval";
 
@@ -82,9 +83,21 @@ export function prepareActivity(
     for (let i: number = lo - 1; i >= 0 && maxEnds[i]! >= second; --i) {
       if (ends[i]! >= second) active.push(numbers[i]!);
     }
+    // A contact solve must still follow the pace of a joint it moves.
+    // A key on another joint alone does not open that joint in the gap.
+    let held: Set<number> | undefined;
+    if (keyStatements.length)
+      for (const number of active) {
+        const resolved = staging.statements[number]!;
+        if (resolved.statement.type !== "relation") continue;
+        for (const frame of resolved.frames)
+          for (const body of liveBodiesOfFrame(frame, seconds, second, true))
+            (held ??= new Set()).add(body);
+      }
     for (let i: number = 0; i < keyStatements.length; ++i) {
       const number: number = keyStatements[i]!;
-      if (keys(staging.statements[number]!).has(second)) active.push(number);
+      const row = staging.statements[number]!;
+      if (keys(row).has(second, held?.has(row.bodies[0]!))) active.push(number);
     }
     if (active.length > 1) active.sort((a, b) => a - b);
     return Int32Array.from(active);

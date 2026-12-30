@@ -10,13 +10,13 @@ import { listKeys } from "./listKeys";
 /** Read the rows of a statement once. Only an interior value needs a curve. */
 export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Float64Array): {
   readonly keys: ReturnType<typeof listKeys>;
-  has(second: number): boolean;
+  has(second: number, held?: boolean): boolean;
   waiting(second: number): ReadonlySet<number>;
   read(second: number): ReadonlyMap<number, IWanted>;
 } {
   const keys = listKeys(resolved);
-  const between = resolved.statement.type === "keys" &&
-    resolved.statement.pace.type === "keyed";
+  const pace = resolved.statement.type === "keys" ? resolved.statement.pace : null;
+  const between = pace?.type === "keyed" || pace?.type === "eased" || pace?.type === "even";
   const rows = new Map<string, IRow>();
   const named = new Set<number>();
   for (const key of keys) {
@@ -35,17 +35,17 @@ export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Flo
     row.own.set(second, key);
   }
 
-  function holds(row: IRow, second: number): boolean {
-    return between
+  function holds(row: IRow, second: number, held = false): boolean {
+    return between && (pace?.type === "keyed" || (held && row.coordinates.length === 1))
       ? row.first <= second && second <= row.last
       : row.own.has(second);
   }
 
   return {
     keys,
-    has(second: number): boolean {
+    has(second: number, held = false): boolean {
       for (const row of rows.values())
-        if (row.coordinates.length && holds(row, second)) return true;
+        if (row.coordinates.length && holds(row, second, held)) return true;
       return false;
     },
     waiting(second: number): ReadonlySet<number> {
@@ -60,17 +60,15 @@ export function prepareKeyed(resolved: IAutoMovieResolvedStatement, seconds: Flo
     read(second: number): ReadonlyMap<number, IWanted> {
       const wanted = new Map<number, IWanted>();
       for (const row of rows.values()) {
-        if (!holds(row, second)) continue;
+        if (!holds(row, second, true)) continue;
         const own = row.own.get(second);
         let one: IWanted;
         if (row.coordinates.length !== 1) one = { value: null, rate: null };
         else if (own) one = { value: own.value, rate: own.rate };
         else {
           if (!row.curve) {
-            const curve = curveOfKeys(Array.from(row.own, (
-              [at, { value, rate }],
-            ) =>
-              ({ second: at, value, rate })), "keyed");
+            const curve = curveOfKeys(Array.from(row.own, ([at, { value, rate }]) =>
+              ({ second: at, value, rate })), pace?.type === "even" || pace?.type === "eased" ? pace : "keyed");
             if (curve === null || typeof curve === "number") continue;
             row.curve = curve;
           }

@@ -6,16 +6,18 @@ import type {
   IAutoMovieStagingKeys,
 } from "@automovie/interface";
 
+import { curveOfKeys } from "../motion-addition/curveOfKeys";
 import { StatementWalk } from "../motion-measuring/StatementWalk";
 import { boundKeys } from "../motion-measuring/boundKeys";
+import { cubicFrom } from "../motion-measuring/cubicFrom";
 import type { StatementAsk } from "./StatementAsk";
 import { askRange } from "./askRange";
 
 /**
  * The values that keys want at one second.
  *
- * At the moment of a key each coordinate that it names has one. Between two keys only a
- * keyed pace has one, because any other pace is laid as a movement that nobody has to find.
+ * At the moment of a key each coordinate that it names has one. Between keys
+ * an intervening solve also reads the value and rate of an even or eased axis.
  */
 export function askKeys(
   resolved: IAutoMovieResolvedStatement,
@@ -30,6 +32,7 @@ export function askKeys(
     readonly keys: IKeyed[];
     first: number;
     last: IKeyed | null;
+    here?: IKeyed;
   }>();
   for (const { values } of keys) {
     const at: number = seconds[walk.moment()]!;
@@ -42,18 +45,19 @@ export function askKeys(
         named.set(name, known);
       }
       // A key that never comes names its coordinate but sets no value or endpoint.
-      if (pace.type === "keyed" ? at === Infinity : at !== second) continue;
+      if (at === Infinity) continue;
+      if (pace.type !== "keyed" && at !== second &&
+          (use.coordinates.length !== 1 || (pace.type !== "even" && pace.type !== "eased"))) continue;
       const entry = { second: at, value: key.value, rate: key.rate ?? null };
       known.keys.push(entry);
-      if (pace.type === "keyed") {
-        known.first = Math.min(known.first, at);
-        // As in curveOfKeys, the later declaration at the same second wins.
-        if (known.last === null || at >= known.last.second) known.last = entry;
-      }
+      if (at === second) known.here = entry;
+      known.first = Math.min(known.first, at);
+      // As in curveOfKeys, the later declaration at the same second wins.
+      if (known.last === null || at >= known.last.second) known.last = entry;
     }
   }
   return [...named.values()].flatMap(
-    ({ use, keys: own, first, last }): readonly StatementAsk.IValue[] => {
+    ({ use, keys: own, first, last, here: key }): readonly StatementAsk.IValue[] => {
       if (pace.type === "keyed") {
         if (last === null || second < first || second > last.second) return [];
         const bound = boundKeys(own, "keyed");
@@ -65,7 +69,13 @@ export function askKeys(
           },
         ];
       }
-      const key: IKeyed | undefined = own.at(-1);
+      if (!key && last !== null && first < second && second < last.second &&
+          (pace.type === "even" || pace.type === "eased")) {
+        const curve = curveOfKeys(own, pace);
+        if (typeof curve !== "object" || curve === null) return [];
+        const [value, rate] = cubicFrom(curve, 0, second);
+        return [{ use, asked: { least: value!, most: value!, leastRate: rate!, mostRate: rate! } }];
+      }
       if (key === undefined) return [];
       const rate: number = key.rate ?? 0;
       return [

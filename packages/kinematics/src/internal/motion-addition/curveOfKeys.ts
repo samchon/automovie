@@ -1,6 +1,13 @@
-import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  AutoMovieResolvedNumbers,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingPaceEased,
+  IAutoMovieStagingPaceEven,
+} from "@automovie/interface";
 
+import { easedWay } from "../least-work/easedWay";
 import { keyedWay } from "../least-work/keyedWay";
+import { timedWay } from "../least-work/timedWay";
 import { curveOfScalarKeys } from "./curveOfScalarKeys";
 
 /**
@@ -18,7 +25,7 @@ import { curveOfScalarKeys } from "./curveOfScalarKeys";
  */
 export function curveOfKeys(
   keys: readonly ITimedKey[],
-  pace: "scalar" | "keyed" = "scalar",
+  pace: "scalar" | "keyed" | AutoMovieResolvedNumbers<IAutoMovieStagingPaceEased | IAutoMovieStagingPaceEven> = "scalar",
 ): IAutoMovieStagedCurve | number | null {
   if (pace === "scalar") return curveOfScalarKeys(keys, keys.map(({ second }) => second));
   const byTime = new Map<number, ITimedKey>();
@@ -30,9 +37,17 @@ export function curveOfKeys(
   if (count === 0) return null;
   if (count === 1) return byTime.values().next().value!.value;
   const known = [...byTime.values()].sort((a, b) => a.second - b.second);
-  return keyedWay("scalar", known.map(({ second, value, rate }) => ({
+  const knots = known.map(({ second, value, rate }) => ({
     second, value: [value], rate: rate === null ? null : [rate],
-  })), [0]).way;
+  }));
+  if (pace === "keyed") return keyedWay("scalar", knots, [0]).way;
+  // An intervening contact reads the original pace. Limits and findings
+  // belong to the base that lays the row, not to this requested value.
+  if (pace.type === "eased") return easedWay("scalar", knots, pace, [0], [])?.way ?? null;
+  return timedWay(
+    { kind: "scalar", limits: { speed: null, acceleration: null }, tolerance: 0, time: 0 },
+    { name: "keys", keys: knots }, pace, [0], [],
+  )?.way ?? null;
 }
 
 /** One given value at its second. */

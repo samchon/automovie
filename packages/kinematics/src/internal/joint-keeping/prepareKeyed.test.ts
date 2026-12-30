@@ -1,11 +1,59 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { prepareActivity } from "../frame-moving/prepareActivity";
+import { askKeys } from "../statement-measuring/askKeys";
 import { clockSeconds } from "../test/clockSeconds";
 import { stateBodies } from "../test/stateBodies";
 import { atMoment } from "../test/trial/atMoment";
 import { createReachRig } from "../test/trial/createReachRig";
+import { meetAt } from "../test/trial/meetAt";
+import { onBody } from "../test/trial/onBody";
+import { spanOf } from "../test/trial/spanOf";
 import { prepareKeyed } from "./prepareKeyed";
+
+test.each([{ type: "even", ramp: 0.25 }, { type: "eased" }] as const)(
+  "an intervening contact reads the position and speed of the %s row",
+  (pace) => {
+    const { staging, seconds, numbers } = stateBodies({
+      bodies: [
+        { rig: createReachRig("arm", ["x", "y"], 1, 0), fixed: true },
+        { rig: createReachRig("other", ["x"], 1, 0), fixed: true },
+      ],
+      instants: { start: 0, middle: 1, last: 2 },
+      statements: [meetAt("grip", spanOf(atMoment("start"), atMoment("middle")), onBody("arm"), onBody("other")), {
+        type: "keys", id: "row", body: "arm", rank: 0, pace,
+        keys: [
+          { at: atMoment("start"), values: [{ of: "h0", value: 0 }] },
+          { at: atMoment("middle"), values: [{ of: "h1", value: 9 }] },
+          { at: atMoment("last"), values: [{ of: "h0", value: 35 }] },
+        ],
+      }],
+    });
+    const resolved = staging.statements[numbers.get("row")!]!;
+    assert.ok(resolved.statement.type === "keys");
+    const row = prepareKeyed(resolved, seconds);
+    assert.equal(row.has(0.5), false);
+    assert.equal(row.has(0.5, true), true);
+    const activity = prepareActivity(staging, seconds);
+    assert.ok(activity.at(0.5).includes(numbers.get("row")!));
+    assert.ok(!activity.at(1.5).includes(numbers.get("row")!));
+    assert.deepEqual([...row.waiting(0.5)], [0, 1]);
+    const mid = row.read(1);
+    assert.deepEqual(mid.get(1), { value: 9, rate: null });
+    assert.ok(Math.abs(mid.get(0)!.value! - 17.5) < 1e-12);
+    if (pace.type === "even") assert.ok(Math.abs(mid.get(0)!.rate! - 20) < 1e-12);
+    else assert.ok(mid.get(0)!.rate! > 25);
+    for (const side of ["left", "right"] as const) {
+      const read = askKeys(resolved, resolved.statement, seconds, 1, side);
+      assert.equal(read.length, 2);
+      const active = read.find(({ use }) => use.coordinates[0] === 0)!.asked;
+      assert.equal(active.least, mid.get(0)!.value);
+      assert.equal(active.leastRate, mid.get(0)!.rate);
+    }
+    assert.equal(row.has(2.01), false);
+  },
+);
 
 test("the first and last arriving keys bound the activity of each coordinate separately", () => {
   const { staging, seconds, numbers } = stateBodies({
