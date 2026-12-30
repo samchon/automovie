@@ -100,7 +100,8 @@ export namespace AutoMovieFilmPresentation {
    * A request takes in every frame that it touches. Edits are compared on whole frames, and
    * only a transition that reaches beyond its entry on seconds.
    *
-   * @returns A `presentation` finding when the request lies outside the film.
+   * @returns A `presentation` finding when the request lies outside the film or ends no later
+   *   than it starts.
    */
   export function place(
     props: IPlaceProps,
