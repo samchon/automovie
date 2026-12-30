@@ -16,6 +16,7 @@ import { tellAt } from "../finding-placing/tellAt";
 import { readPose } from "../frame-moving/readPose";
 import { ledInStep } from "../mass-leading/ledInStep";
 import { statementInterval } from "../schedule-setting/statementInterval";
+import { approachOf } from "../target-solving/approachOf";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { playMovement } from "./playMovement";
@@ -96,7 +97,17 @@ export function firstWay(
             locateStatement(staging.staging.statements, wish.address),
           ),
         );
-      else places.push({ second, root: rootOf(met.value, body) });
+      else {
+        // Contacts at the departure read this preview before the final
+        // approach is laid. Keep the last pose until the root sets off.
+        const from = approachOf(wish)?.from;
+        if (from !== undefined && from !== null) {
+          const start = schedule.seconds[from]!;
+          if (places.at(-1)!.second < start && start < second)
+            places.push({ second: start, root });
+        }
+        places.push({ second, root: rootOf(met.value, body) });
+      }
     }
     if (interval.end < life.end && places.at(-1)!.second < interval.end) {
       const next: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
