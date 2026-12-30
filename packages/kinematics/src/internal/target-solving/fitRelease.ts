@@ -19,8 +19,9 @@ import { restateAim } from "./restateAim";
 export function fitRelease(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
-  { statements, second, open, knot }: IPosedTarget,
+  target: IPosedTarget,
 ): IFittedRelease {
+  const { statements, second, open, knot } = target;
   const { staging, schedule: { seconds } } = timed;
   let fitted: ITimed = timed;
   let carriers: Set<number> | undefined;
@@ -78,7 +79,7 @@ export function fitRelease(
       },
     }));
   }
-  const held: IFittedRelease["held"] = heldDepartures(timed, pieces, { statements, second, open }, knot.pose);
+  const held: IFittedRelease["held"] = heldDepartures(timed, pieces, target, knot.pose);
   for (const { carrier } of held) (carriers ??= new Set()).add(carrier);
   return { timed: fitted, carriers, held };
 }

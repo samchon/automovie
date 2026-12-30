@@ -286,13 +286,15 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
           return [
             {
               body,
-              // A grip with open turns can still carry the position. Once
-              // taken, the load must follow the bearer in the pose solve.
-              // Its root has no approach of its own at the release.
+              // A single grip can carry the position even with open turns.
+              // When another holder takes over, both meet the load where
+              // it was brought unless the load has a target of its own.
               root: root && (typeof holder === "number" || isFree(body) ||
                 (section?.holder === number && section.by === "rest" &&
                   section.interval.start < second && !staging.bodies[body]!.fixed &&
-                  holdsPlace(staging, body, number))),
+                  holdsPlace(staging, body, number) &&
+                  !reads.bodies[body]!.root.some((other) =>
+                    other !== number && openActive.has(other) && holdsPlace(staging, body, other)))),
               coordinates: coordinates.filter(
                 (one) =>
                   !waits?.has(one) && !isDecided(body, one) && rig.coordinates[one]!.least < rig.coordinates[one]!.most,
