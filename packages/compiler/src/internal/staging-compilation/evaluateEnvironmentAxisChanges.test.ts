@@ -60,6 +60,32 @@ function scene(count: number): IAutoMovieStaging {
   };
 }
 
+test.each(["__proto__", "constructor", "bay/door"])("preserves the literal axis %s through changes and continuation", (axis) => {
+  using compiler = new AutoMovieCompiler();
+  const stage = scene(0);
+  const changes: IAutoMovieStaging = {
+    ...stage,
+    statements: stage.statements.map((row) => row.type === "set" ? { ...row, axis } : row),
+  };
+  const hall: IAutoMovieEnvironmentDeclaration = {
+    ...building, axes: { [axis]: ["A", "B", "C"] }, choices: { [axis]: "A" },
+    entries: [box("wall", 4)],
+  };
+  assert.ok(compiler.replace([hall, changes]).success);
+  const result = compiler.staging.motion({ staging: changes.id });
+  assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
+  const states = result.value.environmentStates!;
+  assert.deepEqual(states.map((state) => Object.entries(state.choices['["hall"]']!)),
+    ["A", "B", "C", "B", "C", "B", "C", "B", "C"].map((value) => [[axis, value]]));
+  const carried = compiler.staging.motion({
+    staging: { ...stage, id: "continued", statements: stage.statements.slice(0, 2) },
+    continues: { motion: result.value, second: 0.25 },
+  });
+  assert.ok(carried.success, JSON.stringify(carried.success ? [] : carried.errors));
+  assert.deepEqual(carried.value.environmentStates?.[0]?.choices, states[1]!.choices);
+  assert.deepEqual(compiler.staging.motion({ staging: changes.id }), result);
+});
+
 test.each([8, 16])("shares ordered layout differences across %i far routes", (count) => {
   const work = { visits: 0, compiles: 0, bounds: 0, samples: 0 };
   const originals = new WeakMap<object, IAutoMovieCompiledEnvironment>();
