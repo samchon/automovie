@@ -1,23 +1,28 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type { IAutoMovieControlRecord } from "@automovie/interface";
 
-import type { AutoMovieCompilerCheckJudging } from "../../services/AutoMovieCompilerCheckJudging";
-import { digestText } from "../motion-archive/digestText";
-import type { IControlsProps } from "./IControlsProps";
+import type { AutoMovieFilmCheckJudging } from "../../services/AutoMovieFilmCheckJudging";
 
 /**
- * Judge whether a control record belongs to a movie and lists every frame of the required passes.
+ * Judge whether a control record belongs to a movie and lists every frame of
+ * the required passes.
  *
- * The record is parsed JSON of any shape, so each member is tested before it is used.
+ * The record is parsed JSON of any shape, so each member is tested before it is
+ * used.
  */
-export function judgeControls(
-  { subject, sha256, expected, frames, controls, passes }: IControlsProps,
-): AutoMovieCompilerCheckJudging.IVerdict {
+export function judgeControls({
+  subject,
+  sha256,
+  expected,
+  frames,
+  controls,
+  passes,
+}: AutoMovieFilmCheckJudging.IControlsProps): AutoMovieFilmCheckJudging.IVerdict {
   const names: string = passes.join(", ");
   function tell(
-    state: AutoMovieCompilerCheckJudging.IVerdict["state"],
+    state: AutoMovieFilmCheckJudging.IVerdict["state"],
     message: string,
-  ): AutoMovieCompilerCheckJudging.IVerdict {
+  ): AutoMovieFilmCheckJudging.IVerdict {
     return { state, message, evidence: controls.file };
   }
   if (!controls.found)
@@ -26,7 +31,9 @@ export function judgeControls(
       `Restore the control record for ${names} at ${controls.file}.`,
     );
   const record: IAutoMovieControlRecord | null =
-    controls.value as IAutoMovieControlRecord | null;
+    controls.value !== null && typeof controls.value === "object"
+      ? (controls.value as IAutoMovieControlRecord)
+      : null;
   if (
     record === null ||
     typeof record.film !== "string" ||
@@ -48,13 +55,28 @@ export function judgeControls(
   )
     ? record.channels
     : [];
-  const incomplete: string[] = passes.filter((pass: string): boolean => {
-    const matches: IAutoMovieControlRecord.IChannel[] = channels.filter(
-      (channel: IAutoMovieControlRecord.IChannel): boolean =>
-        channel?.pass === pass,
-    );
-    return matches.length !== 1 || !listsEveryFrame(matches[0]!, frames);
-  });
+  const requested: ReadonlySet<string> = new Set(passes);
+  const byPass: Map<string, IAutoMovieControlRecord.IChannel | null> =
+    new Map();
+  for (let index: number = 0; index < channels.length; ++index) {
+    const channel: IAutoMovieControlRecord.IChannel | undefined =
+      channels[index];
+    if (channel === null || typeof channel !== "object") continue;
+    const pass: unknown = channel.pass;
+    if (typeof pass !== "string" || !requested.has(pass)) continue;
+    byPass.set(pass, byPass.has(pass) ? null : channel);
+  }
+  const incomplete: string[] = [];
+  for (const pass of passes) {
+    const channel: IAutoMovieControlRecord.IChannel | null | undefined =
+      byPass.get(pass);
+    if (
+      channel === undefined ||
+      channel === null ||
+      !listsEveryFrame(channel, frames)
+    )
+      incomplete.push(pass);
+  }
   if (incomplete.length !== 0)
     return tell(
       "unobserved",
@@ -68,7 +90,7 @@ export function judgeControls(
 
 function matchesClock(
   clock: IAutoMovieControlRecord.IClock | null | undefined,
-  { frameCount, frameRate }: IControlsProps["expected"],
+  { frameCount, frameRate }: AutoMovieFilmCheckJudging.IControlsProps["expected"],
 ): boolean {
   const rate: IAutoMovieControlRecord.IClock["frameRate"] | undefined =
     clock?.frameRate;
@@ -89,7 +111,7 @@ function matchesClock(
 /** Whether a channel lists the frames of the movie in order, with the digest of that list. */
 function listsEveryFrame(
   channel: IAutoMovieControlRecord.IChannel,
-  frames: IControlsProps["frames"],
+  frames: AutoMovieFilmCheckJudging.IControlsProps["frames"],
 ): boolean {
   return (
     channel.frameCount === frames.length &&
@@ -100,14 +122,23 @@ function listsEveryFrame(
     channel.inputPattern.trim() !== "" &&
     channel.frames.every(
       (frame: IAutoMovieControlRecord.IFrame, index: number): boolean =>
-        frame?.index === index &&
+        frame !== null &&
+        typeof frame === "object" &&
+        frame.index === index &&
         frame.seconds === frames[index]!.seconds &&
         AutoMovieGeometryPicture.isRawSha256(frame.sha256),
     ) &&
-    digestText(
-      channel.frames
-        .map((frame: IAutoMovieControlRecord.IFrame): string => `${frame.sha256}\n`)
-        .join(""),
+    AutoMovieGeometryPicture.digestAutoMovieBytes(
+      new Uint8Array(
+        AutoMovieGeometryPicture.utf8Bytes(
+          channel.frames
+            .map(
+              (frame: IAutoMovieControlRecord.IFrame): string =>
+                `${frame.sha256}\n`,
+            )
+            .join(""),
+        ),
+      ),
     ) === `sha256:${channel.sequenceSha256}`
   );
 }

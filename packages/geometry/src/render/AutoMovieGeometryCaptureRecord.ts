@@ -2,12 +2,16 @@ import type {
   IAutoMovieCaptureClockError,
   IAutoMovieCaptureObservationError,
   IAutoMovieCaptureRecord,
+  IAutoMovieCaptureRecordDrawnCell,
   IAutoMovieDeliveryContentAudit,
   IAutoMovieInspectionPick,
+  IAutoMovieProductionCheck,
+  IAutoMovieProductionCheckCapture,
   IAutoMovieResult,
   IAutoMovieRetainedWorldRootComparison,
 } from "@automovie/interface";
 
+import { prepareCaptureCoverage } from "../internal/capture-inspection/prepareCaptureCoverage";
 import { readCaptureObservation } from "../internal/capture-inspection/readCaptureObservation";
 import { readCapturePicks } from "../internal/capture-inspection/readCapturePicks";
 import { isCaptureFileName } from "../internal/capture-journal/isCaptureFileName";
@@ -173,5 +177,80 @@ export namespace AutoMovieGeometryCaptureRecord {
     value: unknown,
   ): IAutoMovieResult<IAutoMovieCaptureRecord.IObserved, IAutoMovieCaptureObservationError, null> {
     return readCaptureObservation(value);
+  }
+
+  /** Diagnostic coverage selection criteria over one capture record. */
+  export interface ICoverageQuery {
+    readonly subject: string;
+    readonly occurrence: string;
+    readonly view: IAutoMovieCaptureRecord.IObservationCell["view"];
+    readonly pass: IAutoMovieCaptureRecord.IObservationCell["pass"];
+    readonly at: IAutoMovieProductionCheck.ICaptureTime;
+    readonly diagnostic: Pick<IAutoMovieProductionCheckCapture["diagnostic"], "check" | "key">;
+  }
+
+  /** Early outcome when a record settles a capture coverage query without reading stills. */
+  export type ICoverageSettledOutcome =
+    | {
+        readonly state: "unobserved";
+        readonly reason: "observation-error";
+        readonly errors: readonly IAutoMovieCaptureObservationError[];
+      }
+    | {
+        readonly state: "unobserved";
+        readonly reason: "other-subject" | "mixed-view-or-pass" | "no-samples";
+      }
+    | {
+        readonly state: "failed";
+        readonly reason: "draw-failed";
+      };
+
+  /** Coverage and episode-intersection outcome once still digests are supplied. */
+  export type ICoverageEvaluation =
+    | {
+        readonly state: "unobserved";
+        readonly reason: "incomplete-stills";
+        readonly observed: number;
+        readonly expected: number;
+      }
+    | {
+        readonly state: "failed";
+        readonly reason: "confirmed-episode";
+        readonly message: string;
+      }
+    | {
+        readonly state: "unobserved";
+        readonly reason: "overlapping-episode" | "unmatched-coverage";
+      }
+    | {
+        readonly state: "passed";
+        readonly observed: number;
+      };
+
+  /** Single-observation capture coverage selection and evaluator. */
+  export type IPreparedCoverage =
+    | {
+        readonly type: "settled";
+        readonly outcome: ICoverageSettledOutcome;
+        readonly stills: readonly [];
+      }
+    | {
+        readonly type: "cells";
+        readonly capture: IAutoMovieCaptureRecord.IObserved;
+        readonly cells: readonly IAutoMovieCaptureRecordDrawnCell[];
+        readonly stills: readonly string[];
+        evaluate(digests: ReadonlyMap<string, string | null>): ICoverageEvaluation;
+      };
+
+  /**
+   * Observe a stored capture record once, select covered drawn cells for the requested
+   * diagnostic window, and expose an evaluator for still digests, episode intersections,
+   * and unmatched uncovered intervals. Settled records demand no stills.
+   */
+  export function prepareCoverage(
+    record: unknown,
+    query: ICoverageQuery,
+  ): IPreparedCoverage {
+    return prepareCaptureCoverage(AutoMovieGeometryCaptureRecord.observe(record), query);
   }
 }
