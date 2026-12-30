@@ -79,17 +79,17 @@ export function drawHumanNail(
   const centre = skin(middle, 0);
 
   /** Point of the outer side. */
-  const put = (share: number, x: number): IHumanSkinPoint => {
+  const put = (
+    share: number, x: number, bare: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple, axis: AutoMovieVector3Tuple,
+  ): IHumanSkinPoint => {
     const start: number = FALL.bank + free(share) * (FALL.edge - FALL.bank);
     const fall: number = U.smoothstepBetween(
       0,
       1,
       (distance(share, x) - start) / (FALL.end - start),
     );
-    const bare: AutoMovieVector3Tuple = skin(share, x);
-    const normal: AutoMovieVector3Tuple = out(placeAt(share), 90 - x * span);
     const lift: AutoMovieVector3Tuple = V.sub(
-      V.add(x === 0 ? centre : skin(middle, x), V.scale(way, share - middle)),
+      V.add(axis, V.scale(way, share - middle)),
       bare,
     );
     const stiff: number = (1 -
@@ -127,9 +127,13 @@ export function drawHumanNail(
   const plate: IHumanSkinPoint[][] = ALONG.map(
     (share: number): IHumanSkinPoint[] => {
       const half: number = halfAt(share);
-      return [-0.92, ...outer, 0.92].map((x: number): IHumanSkinPoint =>
-        put(share, x * half),
-      );
+      const xs = [-0.92, ...outer, 0.92].map((x) => x * half);
+      const turns = xs.map((x) => 90 - x * span);
+      const axis = xs.map((x) => x === 0 ? centre : skin(middle, x));
+      const bare = xs.map((x) => skin(share, x));
+      const place = placeAt(share);
+      const normals = out.row?.(place, turns) ?? turns.map((turn) => out(place, turn));
+      return xs.map((x, i) => put(share, x, bare[i]!, normals[i]!, axis[i]!));
     },
   );
 
