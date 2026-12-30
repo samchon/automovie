@@ -13,6 +13,44 @@ import { registerSurfaces } from "./registerSurfaces";
 
 type IBody = { readonly id: string; readonly rig: IAutoMovieResolvedRig } & AutoMovieKinematicsSurfacePreparing.ISurfaces;
 
+test.each([false, true])("equal supplied digests distinguish line and gap loans in reverse order %s", (reverse) => {
+  const admit = (id: string, steers: boolean) => {
+    const result = AutoMovieKinematicsRigAdmission.admit({ rig: createCartRig("cart", [{ id, steers }]) });
+    assert.ok(result.success);
+    return { ...result.value, digest: "same" };
+  };
+  const rear = admit("rear", false);
+  const front = admit("front", true);
+  const rigs = reverse ? [front, rear, front] : [rear, front, rear];
+  const calls: string[] = [];
+  const db = createDatabase({
+    observe({ type, name }) {
+      if (type === "execute" && (name === "stagingCompilation.lines" || name === "stagingCompilation.gaps"))
+        calls.push(name);
+    },
+  });
+  try {
+    const prepare = registerSurfaces(AutoMovieCompilerRecording.create({ registry: db }));
+    const loans = borrowSurfaces();
+    const bodies: IBody[] = rigs.map((rig, i) => ({ rig: structuredClone(rig), id: String(i) }));
+    const stage = prepare(loans.read)({ bodies });
+    for (const rows of [stage.bodies, [...stage.bodies].reverse()]) {
+      const actual = read(db, (context) => loans.during(context, () =>
+        rows.map((body) => [body.lines!().map(({ link }) => link), [...body.gaps!().keys()]])));
+      const direct = rows.map(({ rig }) => [
+        AutoMovieKinematicsSurfacePreparing.lines(rig).map(({ link }) => link),
+        [...AutoMovieKinematicsSurfacePreparing.gaps(rig).keys()],
+      ]);
+      assert.notDeepEqual(direct[0]![0], direct[1]![0]);
+      assert.notDeepEqual(direct[0]![1], direct[1]![1]);
+      assert.deepEqual(actual, direct);
+      assert.equal(calls.length, 4);
+    }
+  } finally {
+    db.close();
+  }
+});
+
 test("the prepared solids of a rig are kept once for all bodies and requests, and no caller's body is changed", (): void => {
   const db = createDatabase();
   const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
