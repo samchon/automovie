@@ -403,6 +403,63 @@ test("an answer lives as long as the declaration or the answer to which it belon
   assert.deepEqual([db.store.bytes, db.store.records.size, db.store.charges.size], [0, 0, 0]);
 });
 
+test.each([8, 16])("the first read behind an edit visits none of %i kept answers until one has expired", (count): void => {
+  const evicted: string[] = [];
+  const db: IDatabase = createDatabase({
+    observe: ({ type, name }): void => { if (type === "evict") evicted.push(name); },
+  });
+  try {
+    const { records } = db.store;
+    const values = records.values.bind(records);
+    let visited: number = 0;
+    Object.defineProperty(records, "values", { *value() {
+      for (const record of values()) {
+        ++visited;
+        yield record;
+      }
+    } });
+    let runs: number = 0;
+    const reader = query(db, "reader", (context, id) => {
+      ++runs;
+      return nameLength(context, id);
+    });
+    const ids = Array.from({ length: count }, (_, i) => `s${i}`);
+    /** The answer, with the answers that were visited and made for it. */
+    const ask = (id: string): readonly number[] => {
+      visited = runs = 0;
+      const value = read(db, (context) => reader(context, id));
+      const work = [value, visited, runs];
+      auditStore(db.store);
+      return work;
+    };
+    const edit = (id: string, name: string): void => {
+      assert.ok(db.submit("", { update: [sequence(id, name)] }).success);
+    };
+    assert.ok(db.submit("", ids.map((id) => sequence(id, "one"))).success);
+    for (const id of ids) assert.equal(ask(id)[0], 3);
+
+    // Both editions of the first one can still be asked for, whether the edit or a pin's release calls for the visit.
+    edit("s0", "four");
+    assert.deepEqual([ask("s1"), ask("s1"), ask("s0")], [[3, 0, 0], [3, 0, 0], [4, 0, 1]]);
+    db.pin("").release();
+    assert.deepEqual(ask("s1"), [3, 0, 0]);
+
+    // The others were last asked for two editions ago, so each is tested. All of them are still right.
+    edit("s0", "three");
+    assert.deepEqual(ask("s1"), [3, count, 0]);
+    assert.deepEqual(evicted, []);
+
+    // An expired answer goes even though the last visit found nothing to give up.
+    assert.ok(db.submit("", { remove: [{ type: "sequence", id: "s2" }] }).success);
+    assert.deepEqual(ask("s1"), [3, count, 0]);
+    assert.ok(evicted.length > 0 && evicted.every((name) => name === "reader"));
+    assert.ok([...values()].every(({ key }) => key.input !== "s2"));
+    assert.deepEqual(ask("s0"), [5, 0, 1]);
+  } finally {
+    db.close();
+  }
+});
+
 test("the copy of a declaration goes with its edition, and nothing holds it longer", (): void => {
   const db: IDatabase = createDatabase();
   const reader: ReturnType<typeof query<number>> = query(db, "reader", (context, id) => nameLength(context, id));

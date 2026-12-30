@@ -5,6 +5,7 @@ import type { IOwnedInput } from "./IOwnedInput";
 import type { IStore } from "./IStore";
 import { LONG_LIST } from "./LONG_LIST";
 import { SMALL_PART } from "./SMALL_PART";
+import { includeKept } from "./includeKept";
 import { ownBinary } from "./ownBinary";
 import { setOwnProperty } from "./setOwnProperty";
 
@@ -23,7 +24,7 @@ const EMPTY_ARRAY: readonly unknown[] = Object.freeze([]);
  * What several places name is copied and charged once, and a long list by itself, by
  * the rules of `measureValue`.
  */
-export function ownInput(store: IStore, value: unknown, projected?: WeakSet<object>): IOwnedInput {
+export function ownInput(store: IStore, value: unknown, projected?: Pick<ReadonlySet<object>, "has">): IOwnedInput {
   const owners: Map<object, number> = new Map();
   const objects: Set<object> = new Set();
   /** What was walked, as the record owns it. */
@@ -47,7 +48,7 @@ export function ownInput(store: IStore, value: unknown, projected?: WeakSet<obje
     const kept: IKept | undefined = store.kept.get(item);
     if (kept !== undefined) {
       ++elsewhere;
-      for (const [owner, size] of kept.owners) owners.set(owner, size);
+      includeKept(item, kept, owners, walked);
       return item;
     }
     const known: unknown = walked.get(item);

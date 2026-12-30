@@ -95,6 +95,12 @@ export interface IStore {
   /** The number of the last request before the present edition of the declarations, and before the one before it. */
   editions: { readonly before: number; readonly present: number };
 
+  /**
+   * No kept answer was last asked for in an earlier request than this one. An answer that is asked for again only
+   * moves up, so what `keepReached` last found stays a lower bound until it runs again.
+   */
+  oldest: number;
+
   /** Whether declarations have gone since the last request, so that their answers go behind the next one. */
   isEdited: boolean;
 }

@@ -11,7 +11,7 @@ export function readInput(
   store: IStore,
   query: IQuery,
   key: IAutoMovieCompilerContentKey<unknown>,
-  projected?: WeakSet<object>,
+  projected?: Pick<ReadonlySet<object>, "has">,
 ): IAsked {
   const canonical: unknown = query.key ? query.key(key.input) : key.input;
   const version: string = versionOf(canonical, store);

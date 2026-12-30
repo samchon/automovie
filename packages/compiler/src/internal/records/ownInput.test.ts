@@ -13,6 +13,62 @@ import { ownInput } from "./ownInput";
 import { readInput } from "./readInput";
 
 describe("ownInput single-pass plain ownership and defensive exotic guards", (): void => {
+  test.each([8, 16])("visits kept buffers once per charge across %i aliases", (size) => {
+    const db = createDatabase();
+    try {
+      const query = db.register<boolean, (number | Float64Array)[], never>({
+        name: "test.keptCurves",
+        execute: (_context, { input }) => ({
+          success: true,
+          value: Array.from({ length: size }, (_, i) => input ? Float64Array.of(i) : i),
+        }),
+      });
+      for (const binary of [false, true]) read(db, (context) => {
+        const published = query(context, { input: binary }).value;
+        const curves = [...db.store.records.values()].find((record) =>
+          record.query.name === "test.keptCurves" && record.key.input === binary)?.answer?.value;
+        assert.ok(Array.isArray(curves) && published);
+        assert.notEqual(curves, published);
+        assert.deepEqual(curves, published);
+        const table = db.store.kept.get(curves)?.owners;
+        assert.ok(table);
+        assert.equal(table.size, binary ? size + 1 : 1);
+        const iterate = table[Symbol.iterator];
+        let visits = 0;
+        Object.defineProperty(table, Symbol.iterator, {
+          configurable: true,
+          value() {
+            ++visits;
+            return iterate.call(table);
+          },
+        });
+        try {
+          const aliases = Array.from({ length: size }, () => curves);
+          const input = ownInput(db.store, aliases);
+          const copies = visits;
+          const spine = new Set<object>();
+          const answer = measureValue(db.store, aliases, { spine, findings: aliases.slice() });
+          const totals = [copies, visits - copies];
+          assert.ok(answer.findings);
+          for (const charge of [input, answer, answer.findings]) {
+            assert.equal(charge.bytes, 8 * (size + 1));
+            assert.deepEqual([...charge.owners], [...table]);
+          }
+          assert.equal(spine.has(curves), binary);
+          for (const list of [input.key.input, answer.value, answer.findings.value]) {
+            assert.ok(Array.isArray(list) && list.every((entry) => entry === curves));
+            if (list !== input.key.input) assert.equal(spine.has(list), binary);
+          }
+          assert.deepEqual(totals, binary ? [1, 2] : [0, 0]);
+        } finally {
+          Reflect.deleteProperty(table, Symbol.iterator);
+        }
+      });
+    } finally {
+      db.close();
+    }
+  });
+
   test.each([8, 16])("owns %i projected parts without describing frozen slots again", (size) => {
     const db = createDatabase();
     const describeSlot = Object.getOwnPropertyDescriptor;
@@ -46,8 +102,10 @@ describe("ownInput single-pass plain ownership and defensive exotic guards", ():
         const answer = query(context, {
           input: { parts: rows, get offset() { ++offsets; return 1; } },
         });
+        const selected = query(context, { input: { parts: rows.slice(), offset: 2 } });
         Object.getOwnPropertyDescriptor = describeSlot;
         assert.deepEqual(answer, { success: true, value: size + 1 });
+        assert.deepEqual(selected, { success: true, value: size + 2 });
         const record = [...db.store.records.values()].find((item) => item.query.name === "test.projectedParts")!;
         for (const item of projected) assert.ok(record.inputObjects?.has(item));
         assert.equal((record.key.input as { parts: unknown }).parts, rows);

@@ -11,7 +11,8 @@ import { recordHolds } from "./recordHolds";
  * An answer belongs to the declarations that it was made from, and one that read none belongs to the answers
  * that asked for it. Behind an edit a caller often goes back to the edition before it. So an answer stays that
  * was asked for in one of these two, or that is still right for declarations that are there. Whatever it was
- * made from stays with it, and everything else goes.
+ * made from stays with it, and everything else goes. While every answer was asked for in these two, none can go
+ * and none is visited.
  *
  * @param forestsOf The declarations of an entry that can still be asked.
  * @param tell Is told of each answer that goes.
@@ -21,6 +22,7 @@ export function keepOwned(
   forestsOf: (entry: string) => Iterable<IForest>,
   tell: (record: IRecord) => void,
 ): void {
+  if (store.oldest > store.editions.before) return;
   const known: Map<IForest, Map<IRecord, boolean>> = new Map();
   const selection: ISelection = {};
   keepReached(
