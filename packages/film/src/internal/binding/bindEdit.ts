@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   AutoMovieFilmFindingKind,
   IAutoMovieCompilerDependency,
@@ -201,25 +202,53 @@ export function bindEdit(
   const bounds: readonly ReturnType<typeof bindShot>[] = reads.map((read, i) =>
     bindShot(read, scenes[i]!, ({ dependency }) => reports.set(i, dependency)),
   );
+  type IScene = NonNullable<(typeof scenes)[number]>;
+  const prefixes = new Map<IScene, IAutoMovieCompilerDependency>();
+  // Seal each ordered prefix once. The report belongs to the handoff that
+  // opened it, so a sibling continuing at another instant stays independent.
+  function prefix(scene: IScene): IAutoMovieCompilerDependency {
+    const pending: IScene[] = [];
+    for (let node: IScene | null = scene; node && !prefixes.has(node); node = node.earlier)
+      pending.push(node);
+    while (pending.length) {
+      const node = pending.pop()!;
+      const prior = node.earlier && prefixes.get(node.earlier)!;
+      const rows = prior ? [prior, ...node.direct] : node.direct;
+      if (rows.length === 1) prefixes.set(node, rows[0]!);
+      else if (rows.some((row) => !row.complete || row.digest === null))
+        prefixes.set(node, { complete: false, digest: null });
+      else {
+        const encoded = JSON.stringify(["continuation", node.staging,
+          node.asked.continues?.second, rows.map((row) => row.digest)]);
+        prefixes.set(node, { complete: true, digest: AutoMovieGeometryPicture.digestAutoMovieBytes(
+          new Uint8Array(AutoMovieGeometryPicture.utf8Bytes(encoded)),
+        ) });
+      }
+    }
+    return prefixes.get(scene)!;
+  }
   function dependencies(index: number): readonly IAutoMovieCompilerDependency[] {
-    const rows = [readDeps[index]!, ...(scenes[index]?.dependencies ?? [])];
+    const rows = [readDeps[index]!];
+    const scene = scenes[index];
+    if (scene) rows.push(prefix(scene));
     const report = reports.get(index);
     if (report) rows.push(report);
     return rows;
   }
-  const entryDependencies: Map<string, readonly IAutoMovieCompilerDependency[]> =
-    new Map();
+  const entryDependencies = defaultMode === "full" && targetEntryId === undefined
+    ? new Map<string, readonly IAutoMovieCompilerDependency[]>()
+    : undefined;
   let next: number = 0;
   /** The layout plays the first of a repeated id and leaves the others out. */
   function keep(
     id: string,
     binding: IBinding | null,
-    deps: readonly IAutoMovieCompilerDependency[],
+    index: number,
   ): void {
     if (ranges.has(id)) return;
     ranges.set(id, binding && binding.range);
     if (binding) bindings.set(id, binding);
-    entryDependencies.set(id, deps);
+    entryDependencies?.set(id, dependencies(index));
   }
   for (const [index, entry] of sequence.entries.entries()) {
     if (entry.type !== "play") {
@@ -232,7 +261,7 @@ export function bindEdit(
     if (!bound.success && !value)
       failures.set(index, { success: false, value, errors: bound.errors, ...(warnings ? { warnings } : {}) });
     else gather(found, bound, index);
-    keep(entry.id, value, dependencies(selIndex));
+    keep(entry.id, value, selIndex);
   }
   for (const [i, layer] of (sequence.layers ?? []).entries()) for (
     const [j, clip] of
@@ -242,7 +271,7 @@ export function bindEdit(
     keep(
       clip.id,
       gather(found, bounds[selIndex]!, ["layers", i, "clips", j]),
-      dependencies(selIndex),
+      selIndex,
     );
   }
   const edit: IEdit | null = gather(
@@ -255,7 +284,7 @@ export function bindEdit(
       edit,
       bindings,
       sequenceDependency,
-      entryDependencies,
+      ...(entryDependencies && { entryDependencies }),
     },
     found,
   );

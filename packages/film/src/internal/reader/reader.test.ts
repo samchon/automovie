@@ -466,12 +466,14 @@ test("retained ProductionReader preserves preparation findings across reused pre
     {} as unknown as IAutoMovieCompilerRequest,
     {} as unknown as ReturnType<typeof filmQueries>,
   );
-  for (const res of [ops.prepare(reader), ops.layout(reader), ops.events(reader)] as const) {
+  for (const res of [ops.prepare(reader), ops.layout(reader), ops.events(reader),
+    ops.schedule(reader), statelessFilm().schedule(reader), statelessFilm().events(reader)] as const) {
     assert.ok(res.success);
     assert.deepEqual(
       res.warnings?.map(({ severity, path }) => [severity, path]),
       [["error", missingEvent.path], ["warning", advice.path]],
     );
+    Reflect.set(res.warnings![0]!, "path", "changed");
   }
   // Memoized schedule snapshot reuses scheduleEdit across repeated statelessFilm().schedule(reader) reads (#8759).
   const firstSnap = reader.scheduleSnapshot();
@@ -482,6 +484,8 @@ test("retained ProductionReader preserves preparation findings across reused pre
   assert.ok(s1.success && s2.success);
   assert.strictEqual(s2.value, s1.value);
   assert.equal(s1.value.frames.length, 24);
+  assert.equal(Reflect.set(s1.value.frames[0]!, "live", "changed"), false);
+  assert.equal(s2.value.frames[0]?.live, "a");
 
   // prepareStages memoizes environment.instances per compiled environment (#8760).
   let instanceReads: number = 0;

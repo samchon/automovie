@@ -44,11 +44,7 @@ function readProductionSound(
   };
 }
 
-/**
- * Stateless film clock, camera/inspection helpers, playback transport, sound
- * measures, retained-production sound, and delivery planning operations.
- */
-export function filmTransport(): Pick<
+const FILM_TRANSPORT: Pick<
   IAutoMovieCompilerFilm,
   | "clock"
   | "crop"
@@ -68,28 +64,34 @@ export function filmTransport(): Pick<
   | "placeSurfaceSwitch"
   | "holdDeliveryClip"
   | "shareSurfaceTolerance"
-> {
-  return {
-    clock: readClock(),
-    crop,
-    pinhole,
-    keypoints,
-    occlusion,
-    boundary,
-    playback,
-    audioStarts,
-    lighting: resolveShotLighting,
-    buildup: prepareBuildup,
-    attention: measureStagedAttention,
-    sound: readProductionSound,
-    createLoudnessMeter,
-    lipSyncLimits: {
-      leadMilliseconds: LIP_SYNC_LEAD_MILLISECONDS,
-      lagMilliseconds: LIP_SYNC_LAG_MILLISECONDS,
-    },
-    simplifySurfaceMotion,
-    placeSurfaceSwitch,
-    holdDeliveryClip,
-    shareSurfaceTolerance,
-  };
+> = Object.freeze({
+  clock: Object.freeze(readClock()),
+  crop,
+  pinhole,
+  keypoints,
+  occlusion,
+  boundary,
+  playback,
+  audioStarts,
+  lighting: resolveShotLighting,
+  buildup: prepareBuildup,
+  attention: measureStagedAttention,
+  sound: readProductionSound,
+  createLoudnessMeter,
+  lipSyncLimits: Object.freeze({
+    leadMilliseconds: LIP_SYNC_LEAD_MILLISECONDS,
+    lagMilliseconds: LIP_SYNC_LAG_MILLISECONDS,
+  }),
+  simplifySurfaceMotion,
+  placeSurfaceSwitch,
+  holdDeliveryClip,
+  shareSurfaceTolerance,
+});
+
+/**
+ * Stateless film clock, camera/inspection helpers, playback transport, sound
+ * measures, retained-production sound, and delivery planning operations.
+ */
+export function filmTransport(): typeof FILM_TRANSPORT {
+  return FILM_TRANSPORT;
 }

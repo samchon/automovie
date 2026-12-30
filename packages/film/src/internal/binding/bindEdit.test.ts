@@ -10,6 +10,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieFilmOperations } from "../../operations/AutoMovieFilmOperations";
+import { activeLayers } from "../edit-clock/activeLayers";
+import { exactSeconds } from "../edit-clock/exactSeconds";
+import { postMotion } from "../test/staged/postMotion";
+import { statelessFilm } from "../transport/statelessFilm";
 import type { IBinding } from "./IBinding";
 import { bindEdit } from "./bindEdit";
 
@@ -64,6 +68,9 @@ function sceneInputs(
   }
   members.push({ type: "sequence", id: "film", name: null, rate: { numerator: 24, denominator: 1 }, entries, ...edit } as IMember);
   const context = {
+    service<I, O>(_name: string, evaluate: (input: I) => O, input: I): O {
+      return evaluate(input);
+    },
     index: () => [],
     member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
       const found = scope.length ? undefined : members.find((item) => item.type === target && item.id === id);
@@ -91,6 +98,137 @@ function bind(...args: Parameters<typeof sceneInputs>) {
 }
 
 describe("bindEdit", (): void => {
+  test("a targeted overlapping clip keeps the full edit clock and fault on both limits", () => {
+    const clips = ["A", "B"].map((id, start) => ({
+      id, start, shot: reference("shot", "shot0." + start),
+      trim: { type: "seconds", start: 0, duration: 2 }, playbackRate: 1,
+    }));
+    const { request } = sceneInputs(1, 2, 1, [], undefined, {
+      entries: [{ type: "gap", id: "bed", frames: 96, filler: { r: 0, g: 0, b: 0, a: 1, hex: null } }],
+      layers: [{ id: "line", clips }],
+    });
+    const full = bindEdit(request, "film");
+    const targeted = bindEdit(request, "film", { entryId: "B", mode: "clock" });
+    assert.ok(!full.success && !targeted.success && full.value && targeted.value);
+    assert.deepEqual(targeted.errors, full.errors);
+    assert.deepEqual(full.errors.map((error) => error.segments), [["layers", 0, "clips", 1, "start"]]);
+    for (const { edit } of [targeted.value, full.value]) {
+      assert.deepEqual(edit.layers.map(({ entry }) => [entry.entryId, entry.start, entry.end, entry.play?.central.start]),
+        [["A", 0, 2, 0], ["B", 2, 3, 1]]);
+      assert.deepEqual([2, 3].flatMap((time) => [true, false].map((left) =>
+        activeLayers(edit, exactSeconds(time), left).map(({ entry }) => entry.entryId))),
+      [["A"], ["B"], ["B"], []]);
+    }
+  });
+
+  test.each([16, 32])("prepares one or all outputs of %i scenes without expanding earlier rows", (count) => {
+    for (const all of [false, true]) {
+      const last = "shot" + (count - 1) + ".0";
+      const { request } = sceneInputs(count, 1, 1, [], undefined, all ? undefined : {
+        entries: [{ type: "play", id: last, shot: reference("shot", last), trim: null, playbackRate: 1, transition: null }],
+      });
+      const zero = { x: 0, y: 0, z: 0 };
+      const motion = postMotion(zero, zero);
+      let expanded = 0;
+      let compiled = 0;
+      let checked = 0;
+      let digests = 0;
+      const input = {
+        ...request,
+        run(site: { selection?: { target: string } }, read: Parameters<typeof request.run>[1]) {
+          const result = request.run(site as Parameters<typeof request.run>[0], read);
+          if (site.selection?.target !== "shot") return result;
+          const raw = result.value as IBinding.IProjected;
+          const value = Object.create(Object.prototype, {
+            ...Object.getOwnPropertyDescriptors(raw),
+            before: { enumerable: true, get() { expanded += raw.before.length; return raw.before; } },
+            shot: { enumerable: true, value: {
+              ...raw.shot,
+              source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 4 } },
+              placement: { type: "fixed", frame: { position: { ...zero, z: 5 }, rotation: { ...zero, w: 1 } } },
+              lens: { focalLength: 35, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 100 },
+              focus: { type: "distance", metres: 5 },
+              exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+              solve: { type: "track" }, lightSet: null,
+            } },
+          });
+          return { ...result, value };
+        },
+        trace(run: () => unknown) {
+          const value = run();
+          const digest = String(compiled);
+          return { value, dependency: { complete: true, get digest() { ++digests; return digest; } } };
+        },
+        staging: {
+          compile() {
+            ++compiled;
+            return { success: true, value: { motion, report: { statements: [] } },
+              get warnings() { ++checked; return undefined; } };
+          },
+        },
+      } as unknown as IAutoMovieCompilerRequest;
+      const film = AutoMovieFilmOperations.install({ register: (d) => (c, k) => d.execute(c, k) })(input);
+      const prepared = film.prepare("film");
+      assert.ok(prepared.success);
+      const schedule = film.schedule(prepared.value);
+      assert.ok(schedule.success);
+      const outputs = all ? count : 1;
+      assert.equal(schedule.value.frameDependencies?.length, outputs);
+      assert.ok(schedule.value.frameDependencies?.every((row) => row.complete));
+      assert.equal(compiled, count);
+      assert.equal(expanded, 0);
+      assert.ok(checked <= count + outputs);
+      assert.ok(digests <= 2 * count + 8 * outputs, String(digests));
+      assert.deepEqual(statelessFilm().schedule(prepared.value), schedule);
+      assert.equal(compiled, count);
+      assert.equal(expanded, 0);
+    }
+  });
+
+  test.each([8, 16])("only full preparation collects dependency chains for %i scenes", (count) => {
+    const { request } = sceneInputs(count, 1);
+    const clock = bindEdit(request, "film", { mode: "clock" });
+    const full = bindEdit(request, "film");
+    const target = bindEdit(request, "film", { entryId: `shot${count - 1}.0` });
+    assert.ok(clock.success && full.success && target.success);
+    assert.deepEqual(clock.value.edit.display, full.value.edit.display);
+    assert.deepEqual(target.value.edit.display, full.value.edit.display);
+    assert.equal(full.value.entryDependencies?.size, count);
+    assert.equal(clock.value.entryDependencies, undefined);
+    assert.equal(target.value.entryDependencies, undefined);
+  });
+
+  test.each([8, 16])("retains one ordered continuation dependency per play for %i scenes", (count) => {
+    function collect(change: string | null) {
+      const { request, asked } = sceneInputs(count, 1);
+      let captures = 0;
+      const traced = {
+        ...request,
+        trace(run: () => unknown) {
+          const before = asked.length;
+          const value = run();
+          const first = before === 0 && asked.length === 1;
+          const digest = first ? change : String(++captures);
+          return { value, dependency: { complete: digest !== null, digest } };
+        },
+      } as unknown as IAutoMovieCompilerRequest;
+      const result = bindEdit(traced, "film");
+      assert.ok(result.success);
+      return [...result.value.entryDependencies!.values()];
+    }
+    const first = collect("first");
+    const edited = collect("second");
+    const failed = collect(null);
+    assert.deepEqual(collect("first"), first);
+    assert.equal(first.length, count);
+    assert.equal(first.reduce((sum, row) => sum + row.length, 0), 2 * count);
+    for (let i = 0; i < count; ++i) {
+      assert.equal(first[i]![1]!.complete, true);
+      assert.notEqual(first[i]![1]!.digest, edited[i]![1]!.digest);
+      assert.deepEqual(failed[i]![1], { complete: false, digest: null });
+    }
+  });
+
   test("an omitted gap reserves its id before binding later plays and overlays", (): void => {
     const gap = { type: "gap", id: "X", frames: 0, filler: { r: 0, g: 0, b: 0, a: 1, hex: null } };
     const play = { type: "play", id: "X", shot: reference("shot", "shot0.0"), trim: null, playbackRate: 1, transition: null };

@@ -7,9 +7,7 @@ import type {
 
 import type { IFilmFinding } from "../diagnostics/IFilmFinding";
 import type { prepareStagedInstant } from "../staged/prepareStagedInstant";
-import type { traceRequest } from "./traceRequest";
-
-export type IReportRead = traceRequest.IResult<ReturnType<IAutoMovieCompilerStaging["report"]>>;
+import type { IReportRead } from "./IReportRead";
 
 /** A scene as it was compiled once, for every shot that shows it or a later one. */
 export interface ICompiledScene {
@@ -27,6 +25,8 @@ export interface ICompiledScene {
   instant?: ReturnType<typeof prepareStagedInstant>;
   /** The scene right before it. Null where nothing went before. */
   readonly earlier: ICompiledScene | null;
+  /** False when the entire preceding chain and all its handoffs are clean. */
+  readonly hasEarlierFindings?: boolean;
   /** Traced Compiler dependencies covering this compiled scene and its earlier chain. */
   readonly dependencies?: readonly IAutoMovieCompilerDependency[];
   /** What is wrong with the moment of the earlier scene at which it begins. */

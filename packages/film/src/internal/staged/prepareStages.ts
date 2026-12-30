@@ -39,86 +39,40 @@ export function prepareStages(
     string,
     ICached<ReturnType<IStages["environment"]>>
   > = new Map();
-  const displays: Map<
-    string,
-    ICached<ReturnType<IStages["display"]>>
-  > = new Map();
-  const displaysByObj: WeakMap<
-    IAutoMovieCompiledEnvironment,
-    ICached<ReturnType<IStages["display"]>>
-  > = new WeakMap();
-  const instanceSets: Map<
-    string,
-    ICached<ReturnType<IStages["instances"]>>
-  > = new Map();
-  const instanceSetsByObj: WeakMap<
-    IAutoMovieCompiledEnvironment,
-    ICached<ReturnType<IStages["instances"]>>
-  > = new WeakMap();
-  const facesByKey: Map<
-    string,
-    Map<
-      string,
-      ICached<ReturnType<IAutoMovieCompilerEnvironment["roomFaces"]> | undefined>
-    >
-  > = new Map();
-  const facesByObj: WeakMap<
-    IAutoMovieCompiledEnvironment,
-    Map<
-      string,
-      ICached<ReturnType<IAutoMovieCompilerEnvironment["roomFaces"]> | undefined>
-    >
-  > = new WeakMap();
-  const posedSnapshots: Map<
-    string,
-    ICached<ReturnType<IAutoMovieCompilerEnvironment["pose"]>>
-  > = new Map();
-  const sightsByKey: Map<
-    string,
-    ICached<ReturnType<IAutoMovieCompilerEnvironment["sights"]>>
-  > = new Map();
-  const sightsByObj: WeakMap<
-    IAutoMovieCompiledEnvironment,
-    ICached<ReturnType<IAutoMovieCompilerEnvironment["sights"]>>
-  > = new WeakMap();
-  const occurrenceIndices: WeakMap<
-    IAutoMovieCompiledEnvironment,
-    ReturnType<typeof AutoMovieGeometryEnvironment.prepareOccurrenceIndex>
-  > = new WeakMap();
-  const emptyKeyIds: WeakMap<IAutoMovieCompiledEnvironment, number> = new WeakMap();
-  let nextEmptyKeyId: number = 1;
+  interface IProjection {
+    display?: ICached<ReturnType<IStages["display"]>>;
+    instances?: ICached<ReturnType<IStages["instances"]>>;
+    faces?: Map<string, ICached<ReturnType<IAutoMovieCompilerEnvironment["roomFaces"]>>>;
+    sights?: ICached<ReturnType<IAutoMovieCompilerEnvironment["sights"]>>;
+    index?: ReturnType<typeof AutoMovieGeometryEnvironment.prepareOccurrenceIndex>;
+  }
+  interface IPose {
+    readonly base: string | IAutoMovieCompiledEnvironment;
+    readonly state: string;
+    readonly result: ICached<ReturnType<IAutoMovieCompilerEnvironment["pose"]>>;
+  }
+  // Keep declared sets for this plan. For moving sets retain a seek and its
+  // two neighbours, so scanning a film never pins one publication per frame.
+  const neighbourhood: number = 3;
+  const declared = new Map<IAutoMovieCompiledEnvironment, IProjection>();
+  const recent = new Map<IAutoMovieCompiledEnvironment, IProjection>();
+  const poses: IPose[] = [];
   const collectors: IAutoMovieCompilerDependency[][] = [];
 
-  function snapshotKeyOf(
-    environment: IAutoMovieCompiledEnvironment,
-  ): string | null {
-    return typeof environment.key === "string" && environment.key !== ""
-      ? `${environment.id}\0${environment.key}`
-      : null;
+  function projection(environment: IAutoMovieCompiledEnvironment): IProjection {
+    const fixed = declared.get(environment);
+    if (fixed) return fixed;
+    const row = recent.get(environment) ?? {};
+    recent.delete(environment);
+    recent.set(environment, row);
+    if (recent.size > neighbourhood) recent.delete(recent.keys().next().value!);
+    return row;
   }
 
-  function poseKeyOf(poseRequest: IAutoMovieCompilerEnvironment.IPose): string {
-    const env = poseRequest.environment;
-    let baseKey: string;
-    if (typeof env === "string") {
-      baseKey = `id:${env}`;
-    } else if ("key" in env) {
-      if (typeof env.key === "string" && env.key !== "") {
-        baseKey = `snap:${env.id}\0${env.key}`;
-      } else {
-        let objId: number | undefined = emptyKeyIds.get(env);
-        if (objId === undefined) {
-          objId = nextEmptyKeyId++;
-          emptyKeyIds.set(env, objId);
-        }
-        baseKey = `snap-obj:${env.id}\0${objId}`;
-      }
-    } else {
-      baseKey = `sel:${JSON.stringify(eachOwner(env))}`;
-    }
-    return JSON.stringify([baseKey, poseRequest.at ?? 0, poseRequest.states ?? []]);
+  function consume<Value>(cached: ICached<Value>): Value {
+    record(cached.dependency);
+    return cached.value;
   }
-
   function record(dependency: IAutoMovieCompilerDependency): void {
     for (const bucket of collectors) bucket.push(dependency);
   }
@@ -149,96 +103,61 @@ export function prepareStages(
           request.environment.compile(selection),
         );
         environments.set(key, known);
+        const environment = known.value.value;
+        if (environment && !declared.has(environment)) {
+          declared.set(environment, recent.get(environment) ?? {});
+          recent.delete(environment);
+        }
       }
-      record(known.dependency);
-      return known.value;
+      return consume(known);
     },
-    display: (environment): ReturnType<IStages["display"]> => {
-      const snapKey: string | null = snapshotKeyOf(environment);
-      let known = snapKey !== null ? displays.get(snapKey) : displaysByObj.get(environment);
-      if (!known) {
-        known = traceRequest(request, () =>
-          request.environment.display(environment),
-        );
-        if (snapKey !== null) displays.set(snapKey, known);
-        else displaysByObj.set(environment, known);
-      }
-      record(known.dependency);
-      return known.value;
-    },
-    instances: (environment): ReturnType<IStages["instances"]> => {
-      const snapKey: string | null = snapshotKeyOf(environment);
-      let known = snapKey !== null ? instanceSets.get(snapKey) : instanceSetsByObj.get(environment);
-      if (!known) {
-        known = traceRequest(request, () =>
-          request.environment.instances(environment),
-        );
-        if (snapKey !== null) instanceSets.set(snapKey, known);
-        else instanceSetsByObj.set(environment, known);
-      }
-      record(known.dependency);
-      return known.value;
-    },
+    display: (environment) => consume(
+      projection(environment).display ??= traceRequest(request, () =>
+        request.environment.display(environment)),
+    ),
+    instances: (environment) => consume(
+      projection(environment).instances ??= traceRequest(request, () =>
+        request.environment.instances(environment)),
+    ),
     roomFaces: (environment, spaceId) => {
       if (typeof request.environment?.roomFaces !== "function") return undefined;
-      const snapKey: string | null = snapshotKeyOf(environment);
-      let bySpace =
-        snapKey !== null ? facesByKey.get(snapKey) : facesByObj.get(environment);
-      if (bySpace === undefined) {
-        bySpace = new Map();
-        if (snapKey !== null) facesByKey.set(snapKey, bySpace);
-        else facesByObj.set(environment, bySpace);
-      }
-      let known = bySpace.get(spaceId);
-      if (known === undefined) {
+      const faces = projection(environment).faces ??= new Map();
+      let known = faces.get(spaceId);
+      if (!known) {
         known = traceRequest(request, () =>
-          request.environment.roomFaces({ environment, spaceId }),
-        );
-        bySpace.set(spaceId, known);
+          request.environment.roomFaces({ environment, spaceId }));
+        faces.set(spaceId, known);
       }
-      record(known.dependency);
-      return known.value;
+      return consume(known);
     },
-    pose: (poseRequest) => {
+    pose: (input) => {
       if (typeof request.environment?.pose !== "function") return undefined;
-      const key: string = poseKeyOf(poseRequest);
-      let known = posedSnapshots.get(key);
-      if (known === undefined) {
-        known = traceRequest(request, () =>
-          request.environment.pose(poseRequest),
-        );
-        posedSnapshots.set(key, known);
-      }
-      record(known.dependency);
-      return known.value;
+      const env = input.environment;
+      const base = typeof env === "string" ? JSON.stringify(env)
+        : "key" in env ? env : JSON.stringify(eachOwner(env));
+      // Numeric positions in a pose have a fixed schema. Encode their exact
+      // values before JSON can collapse negative zero into positive zero.
+      const state = JSON.stringify([input.at ?? 0, input.states ?? []],
+        (_, value: unknown) => typeof value === "number"
+          ? Object.is(value, -0) ? "-0" : String(value)
+          : value);
+      const index = poses.findIndex((row) => row.base === base && row.state === state);
+      const row: IPose = index < 0
+        ? { base, state, result: traceRequest(request, () => request.environment.pose(input)) }
+        : poses.splice(index, 1)[0]!;
+      poses.push(row);
+      if (poses.length > neighbourhood) poses.shift();
+      return consume(row.result);
     },
     sights: (environment) => {
       if (typeof request.environment?.sights !== "function") return undefined;
-      const snapKey: string | null = snapshotKeyOf(environment);
-      let known =
-        snapKey !== null
-          ? sightsByKey.get(snapKey)
-          : sightsByObj.get(environment);
-      if (known === undefined) {
-        known = traceRequest(request, () =>
-          request.environment.sights(environment),
-        );
-        if (snapKey !== null) sightsByKey.set(snapKey, known);
-        else sightsByObj.set(environment, known);
-      }
-      record(known.dependency);
-      return known.value;
+      return consume(projection(environment).sights ??= traceRequest(request, () =>
+        request.environment.sights(environment)));
     },
-    occurrenceIndex: (environment) => {
-      let known = occurrenceIndices.get(environment);
-      if (known === undefined) {
-        known = AutoMovieGeometryEnvironment.prepareOccurrenceIndex(
-          environment.placements,
-        );
-        occurrenceIndices.set(environment, known);
-      }
-      return known;
-    },
+    occurrenceIndex: (environment) =>
+      projection(environment).index ??= AutoMovieGeometryEnvironment.prepareOccurrenceIndex(
+        environment.placements,
+      ),
     captureDependencies<Value>(operation: () => Value): {
       readonly value: Value;
       readonly dependencies: readonly IAutoMovieCompilerDependency[];

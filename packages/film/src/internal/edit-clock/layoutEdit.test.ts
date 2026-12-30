@@ -4,13 +4,17 @@ import { test } from "vitest";
 
 import { refuse } from "../diagnostics/refuse";
 import { ProductionReader } from "../reader/ProductionReader";
+import { editInstant } from "../reader/editInstant";
 import type { ISourceRange } from "./ISourceRange";
 import { activeLayers } from "./activeLayers";
 import { activeSpans } from "./activeSpans";
 import { exactSeconds } from "./exactSeconds";
 import { layerCover } from "./layerCover";
 import { layoutEdit } from "./layoutEdit";
+import { localTime } from "./localTime";
+import { orderTime } from "./orderTime";
 import { scheduleEdit } from "./scheduleEdit";
+import { subtractTime } from "./subtractTime";
 
 const play: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequenceShot> = {
   id: "a", type: "play", shot: { type: "reference", target: "shot", id: "s" },
@@ -23,6 +27,41 @@ const edit: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
 };
 const range: ISourceRange = { start: exactSeconds(3), end: exactSeconds(7), events: [] };
 const sources: Map<string, ISourceRange> = new Map([["a", range], ["b", range]]);
+
+test("keeps the exact off-grid layer cut and repairs only a real overlap", (): void => {
+  const cut = { n: 1n, d: 3n };
+  const edge = 1 / 3;
+  const clip = {
+    shot: { type: "reference", target: "shot", id: play.shot.id },
+    trim: { type: "seconds", start: 0, duration: 1 },
+  } as const;
+  function lay(start: number): ReturnType<typeof layoutEdit> {
+    return layoutEdit({ ...edit, rate: { numerator: 24000, denominator: 1001 },
+      layers: [{ id: "titles", clips: [
+        { ...clip, id: "first", start: 0, playbackRate: 3 },
+        { ...clip, id: "next", start, playbackRate: 1 },
+      ] }],
+    }, new Map([...sources, ["first", range], ["next", range]]));
+  }
+  const joined = lay(edge);
+  assert.ok(joined.success);
+  const value = joined.value;
+  const time = editInstant(value, edge);
+  assert.deepEqual(time, cut);
+  assert.deepEqual(activeLayers(value, time, true).map((span) => span.entry.entryId), ["first"]);
+  assert.deepEqual(activeLayers(value, time, false).map((span) => span.entry.entryId), ["next"]);
+  assert.deepEqual(localTime(value.layers[1]!, time), exactSeconds(0));
+  for (const side of [-1, 1]) {
+    const neighbour = editInstant(value, edge + side * Number.EPSILON / 4);
+    assert.ok(orderTime(neighbour, cut) * BigInt(side) > 0n);
+  }
+  const moved = lay(0.2);
+  assert.ok(!moved.success && moved.value);
+  assert.deepEqual(moved.errors.map((error) => error.segments), [["layers", 0, "clips", 1, "start"]]);
+  assert.deepEqual(localTime(moved.value.layers[1]!, editInstant(moved.value, edge)),
+    subtractTime(cut, exactSeconds(0.2)));
+  assert.deepEqual(lay(edge), joined);
+});
 
 test("locates each missing shot once without concatenating diagnostic roots", (): void => {
   const missing: ReturnType<typeof refuse> = refuse("film.bind", "edit", ["id"], "s",

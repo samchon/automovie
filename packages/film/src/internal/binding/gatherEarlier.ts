@@ -13,9 +13,10 @@ export function gatherEarlier(
   current: ICompiledScene,
   later: readonly string[] = ["scene"],
 ): void {
+  if (current.hasEarlierFindings === false) return;
   const chain: ICompiledScene[] = [];
   const path: string[] = [...later];
-  for (let scene = current; scene.earlier; scene = scene.earlier) {
+  for (let scene = current; scene.earlier && scene.hasEarlierFindings !== false; scene = scene.earlier) {
     chain.push(scene);
     path.push("continues", "scene");
   }

@@ -88,7 +88,15 @@ interface IShutter extends IAutoMovieProductionReader.ILayerClock {
   readonly side: AutoMovieCompilerSide | undefined;
 }
 
+/** The schedule contains only records and arrays built by the edit clock. */
+function freezeSchedule(value: unknown): void {
+  if (value === null || typeof value !== "object" || Object.isFrozen(value)) return;
+  Object.freeze(value);
+  for (const child of Object.values(value)) freezeSchedule(child);
+}
+
 export class ProductionReader implements IAutoMovieProductionReader {
+  readonly #preparation: IFindings;
   private mix: IAutoMovieMixFilmSound.IEventPreparation | undefined;
   private cachedSchedule: ReturnType<typeof scheduleEdit> | undefined;
   private readonly indices: Map<string, number> = new Map();
@@ -99,6 +107,22 @@ export class ProductionReader implements IAutoMovieProductionReader {
 
   public get layout(): IAutoMovieProductionReader["layout"] {
     return structuredClone(this.bound.edit.display);
+  }
+
+  public get preparationFindings(): IFindings {
+    return structuredClone(this.#preparation);
+  }
+
+  public readSchedule(): ReturnType<IAutoMovieCompilerFilm["schedule"]> {
+    const found: IFindings = this.preparationFindings;
+    const value = gather(found, this.scheduleSnapshot());
+    return publish<IAutoMovieCompilerFilm.ISchedule>(conclude(value, found));
+  }
+
+  public readEvents(): ReturnType<IAutoMovieCompilerFilm["events"]> {
+    return publish<readonly IAutoMovieCompilerFilm.IEvent[]>(
+      conclude(structuredClone(this.events), this.preparationFindings),
+    );
   }
 
   public scheduleSnapshot(): ReturnType<typeof scheduleEdit> {
@@ -124,6 +148,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
       } else {
         this.cachedSchedule = base;
       }
+      freezeSchedule(this.cachedSchedule);
     }
     return this.cachedSchedule;
   }
@@ -139,13 +164,14 @@ export class ProductionReader implements IAutoMovieProductionReader {
     public readonly events: readonly IAutoMovieCompilerFilm.IEvent[],
     public readonly continuity: readonly IAutoMovieProductionReader.IContinuity[] = [],
     public readonly cuts: readonly IAutoMovieFilmCutMeasure[] = [],
-    public readonly preparationFindings: IFindings = { errors: [], warnings: [] },
+    preparationFindings: IFindings = { errors: [], warnings: [] },
     public readonly stages?: IStages,
     public readonly playDependencies?: ReadonlyMap<
       string,
       readonly IAutoMovieCompilerDependency[]
     >,
   ) {
+    this.#preparation = structuredClone(preparationFindings);
     this.sequenceId = bound.edit.display.id;
     for (
       const [i, span] of
