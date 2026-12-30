@@ -84,19 +84,31 @@ describe("the place of a request in a published film", (): void => {
     assert.deepEqual(summary(place(0, 6006 / 24_000)), [0, 6, "ambiguous"]);
   });
 
-  test("refuses a request outside the film", (): void => {
+  test("refuses a request outside the film, negative starts, inverted intervals and non-finite bounds", (): void => {
     const end: number = 6006 / 24_000;
-    for (const requested of [
-      { from: end, to: null },
-      { from: 0.1, to: end + 0.001 },
-    ]) {
+    const outside: string = `Review position lies outside the published film's 0–${end} s`;
+    for (const [requested, told] of [
+      [{ from: end, to: null }, outside],
+      [{ from: 0.1, to: end + 0.001 }, outside],
+      [{ from: -0.01, to: null }, outside],
+      [{ from: Number.NaN, to: null }, outside],
+      [{ from: 0, to: Number.NaN }, outside],
+      [{ from: 0.1, to: 0.1 }, "Review interval ends at 0.1 s, not after its start at 0.1 s"],
+      [{ from: 0.12, to: 0.08 }, "Review interval ends at 0.08 s, not after its start at 0.12 s"],
+    ] as const) {
       const refused = AutoMovieFilmPresentation.place({ audit, sha256: bytes, cut, requested });
       assert.ok(!refused.success);
       assert.deepEqual(
         refused.errors.map(({ kind, reason, value }) => [kind, reason, value]),
-        [["presentation", `Review position lies outside the published film's 0–${end} s`, requested]],
+        [["presentation", told, requested]],
       );
     }
+    // Digest mismatch drops observation; restoring the audited digest restores the original cut.
+    const changed = place(0.18, null, { sha256: "0".repeat(64) });
+    assert.equal(changed.observed, null);
+    assert.equal(changed.cut.success, false);
+    const restored = place(0.18, null, { sha256: bytes });
+    assert.deepEqual(restored.cut, { success: true, entry: 2, shot: "repeat" });
   });
 
   test("proves no frame without a continuous grid of the same bytes", (): void => {

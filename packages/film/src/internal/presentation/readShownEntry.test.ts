@@ -87,3 +87,23 @@ test("reads a play alone where the picture shows others, with the findings of th
   assert.deepEqual(refused.errors.map(({ reason }) => reason), ["no play"]);
   assert.deepEqual(refused.warnings?.map(({ reason }) => reason), ["frame", "layer"]);
 });
+
+test("propagates a presentation failure immediately without calling layerStaged", (): void => {
+  let layerCalls: number = 0;
+  const err = warning("out of range");
+  const result = AutoMovieFilmPresentation.entry({
+    production: {
+      present: () => ({ success: false, value: null, errors: [err] }),
+      layerStaged: () => {
+        ++layerCalls;
+        return { success: true, value: staged(9) };
+      },
+    },
+    entryId: "b",
+    second: 2,
+    side: "right",
+  });
+  assert.ok(!result.success);
+  assert.equal(layerCalls, 0);
+  assert.deepEqual(result.errors, [err]);
+});

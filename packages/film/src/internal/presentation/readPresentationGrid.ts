@@ -8,6 +8,8 @@ import type { AutoMovieFilmPresentation } from "../../services/AutoMovieFilmPres
 import { readClock } from "../production-clock/readClock";
 import type { IPresentationGrid } from "./IPresentationGrid";
 
+const CLOCK: IAutoMovieFilmFrameClock = readClock();
+
 /**
  * Read the grid of frames that an audit proved for the same bytes.
  *
@@ -37,13 +39,12 @@ export function readPresentationGrid(
   const { frameCount, frameRate }: AutoMovieFilmPresentation.IAudit["expected"] =
     audit.expected;
   const timeBase: IAutoMovieDeliveryContentAudit.Ratio = video.start.timeBase;
-  const clock: IAutoMovieFilmFrameClock = readClock();
   const rate: IAutoMovieProductionFrameRate | null =
-    clock.rate(frameRate).value;
+    CLOCK.rate(frameRate).value;
   const ticksPerFrame: number | null =
-    rate && clock.ticksPerFrame(timeBase, rate).value;
+    rate && CLOCK.ticksPerFrame(timeBase, rate).value;
   return ticksPerFrame === null ||
-    clock.boundary(frameCount, ticksPerFrame).value !== video.end.ticks
+    CLOCK.boundary(frameCount, ticksPerFrame).value !== video.end.ticks
     ? null
     : { frameCount, timeBase, ticksPerFrame };
 }
