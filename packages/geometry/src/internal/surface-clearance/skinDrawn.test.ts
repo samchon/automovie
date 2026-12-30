@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieMesh,
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieRigLink,
@@ -15,6 +16,159 @@ const STILL: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: AutoMovieGeometryQuaternion.identity(),
 };
+
+function measureSkin(links: IAutoMovieRigLink[], mesh: IAutoMovieMesh) {
+  const frames = new Map(links.map(({ id }) => [id, STILL]));
+  const part: IAutoMovieModelPart = {
+    id: "cover", name: null, attachedBone: null, material: null, transform: null,
+    geometry: { type: "mesh", mesh },
+  };
+  let probes = 0;
+  const solids = new Map([...Clearance.linkSolids(links)].map(([id, queries]) => [
+    id,
+    queries.map(({ id, distance }) => ({
+      id,
+      distance(point: IAutoMovieRigidTransform["position"]) {
+        ++probes;
+        return distance(point);
+      },
+    })),
+  ] as const));
+  const { far, lost } = Clearance.skinDrawn(links, [part], null, frames, solids);
+  const drawn = Clearance.measureDrawnClearance({
+    links, frames, drawing: [part], rootLinkId: links[0]!.id,
+    partsByLink: new Map(), placedPartIds: new Set(),
+  });
+  return { probes, result: { far: [...far], lost, drawn } };
+}
+
+const roller: IAutoMovieRigLink = {
+  id: "roller", mass: null,
+  solids: [{
+    kind: "cylinder", id: "drum", material: "steel", transform: STILL,
+    radius: 1, halfLength: 1,
+  }],
+};
+
+test.each([8, 16])("skinDrawn measures physical rows once across %i split texture faces", (faces) => {
+  const positions: number[] = [];
+  const vertices: number[] = [];
+  const uvs: number[] = [];
+  for (let face = 0; face < faces; ++face) {
+    positions.push(0, 0, 0, 1.25, face / faces, 0, 1.25, (face + 1) / faces, 0);
+    vertices.push(faces + 1, face, face + 1);
+    uvs.push(0, 0, 1, 0, 1, 1);
+  }
+  const mesh: IAutoMovieMesh = {
+    positions: Float32Array.from(positions), indices: null, normals: null, uvs,
+    physicalVertices: {
+      sources: [{ domain: "shell", id: 31, count: faces + 2 }], vertices,
+    },
+    skin: {
+      joints: [roller.id], influences: 1,
+      weights: new Float32Array(vertices.length).fill(1),
+      boneIndices: new Uint16Array(vertices.length),
+    },
+  };
+  const original = structuredClone(mesh);
+  const direct = measureSkin([roller], { ...mesh, physicalVertices: undefined });
+  const reduced = measureSkin([roller], mesh);
+  assert.deepEqual(direct.result, { far: [["roller", 0.25]], lost: false, drawn: { roller: 0.25 } });
+  assert.deepEqual(reduced.result, direct.result);
+  assert.deepEqual(mesh, original);
+  assert.equal(direct.probes, 3 * faces);
+  assert.ok(reduced.probes <= faces + 2, `${reduced.probes} probes for ${faces + 2} physical points`);
+});
+
+test("skinDrawn rechecks source positions, winning joints and live solids after edits", () => {
+  const positions = [1, 0, 0, 0, 0, 0, 0, 0.5, 0, 1, 0, 0];
+  const weights = [1, 0, 1, 0, 1, 0, 0.5, 0.5];
+  const vertices: (number | null)[] = [2, 0, 1, 2];
+  const mesh: IAutoMovieMesh = {
+    positions, indices: [0, 1, 2, 3, 2, 1], normals: null, uvs: null,
+    physicalVertices: { sources: [{ domain: "rim", id: 2, count: 3 }], vertices },
+    skin: {
+      joints: ["roller", "shaft"], influences: 2,
+      boneIndices: [0, 1, 0, 1, 0, 1, 0, 1], weights,
+    },
+  };
+  let shaft: IAutoMovieRigLink = {
+    id: "shaft", mass: null,
+    solids: [{ kind: "sphere", id: "hub", transform: STILL, material: "steel", radius: 0.5 }],
+  };
+  function check(probes: number, drawn: Record<string, number>): void {
+    const direct = measureSkin([roller, shaft], { ...mesh, physicalVertices: undefined });
+    const current = measureSkin([roller, shaft], mesh);
+    assert.deepEqual(current.result.drawn, drawn);
+    assert.deepEqual(current.result, direct.result);
+    assert.equal(current.probes, probes);
+  }
+  check(3, { roller: 0, shaft: 0 });
+  for (const x of [1 + Number.EPSILON, 1 - Number.EPSILON, 1]) {
+    positions[9] = x;
+    check(x === 1 ? 3 : 4, { roller: Math.max(0, x - 1), shaft: 0 });
+  }
+  vertices[3] = null;
+  check(4, { roller: 0, shaft: 0 });
+  vertices[3] = 2;
+  weights[6] = 0;
+  weights[7] = 1;
+  check(4, { roller: 0, shaft: 0.5 });
+  shaft = { ...shaft, solids: [{ kind: "sphere", id: "hub", transform: STILL, material: "steel", radius: 0.25 }] };
+  check(4, { roller: 0, shaft: 0.75 });
+  weights[6] = weights[7] = 0.5;
+  check(3, { roller: 0, shaft: 0 });
+});
+
+test("skinDrawn keeps per-face compound bounds and missing owners across chart copies", () => {
+  const link: IAutoMovieRigLink = {
+    id: "bracket", mass: null,
+    solids: [0, 3].map((x) => ({
+      kind: "sphere", id: String(x), radius: 1, material: "steel",
+      transform: { ...STILL, position: { x, y: 0, z: 0 } },
+    })),
+  };
+  const joints = ["bracket"];
+  const mesh: IAutoMovieMesh = {
+    positions: [0, 0, 0, 3, 0, 0, 0, 0.25, 0, 0, 0, 0],
+    indices: [0, 1, 2, 3, 2, 1], normals: null, uvs: null,
+    physicalVertices: {
+      sources: [{ domain: "left", id: 2 }, { domain: "right", id: 2, count: 2 }],
+      vertices: [0, 1, 2, 0],
+    },
+    skin: { joints, influences: 1, boneIndices: [0, 0, 0, 0], weights: [1, 1, 1, 1] },
+  };
+  const direct = measureSkin([link], { ...mesh, physicalVertices: undefined });
+  const reduced = measureSkin([link], mesh);
+  assert.equal(direct.probes, 8);
+  assert.equal(reduced.probes, 6);
+  assert.deepEqual(reduced.result, direct.result);
+  assert.deepEqual(reduced.result.drawn, { bracket: 2 });
+  joints[0] = "missing";
+  assert.deepEqual(measureSkin([link], mesh), {
+    probes: 0, result: { far: [], lost: true, drawn: {} },
+  });
+});
+
+test("skinDrawn keeps unmeasured corners separate and refuses partial position rows", () => {
+  const positions = [0, 0, 0, 1.5, 0, 0, 0, 0.5, 0, 1.5, 0, 0];
+  const mesh: IAutoMovieMesh = {
+    positions, indices: [0, 1, 2, 3, 2, 0], normals: null, uvs: null,
+    physicalVertices: {
+      sources: [{ domain: "end", id: 0, count: 3 }],
+      vertices: [0, 1, 2, 1],
+    },
+    skin: {
+      joints: ["roller", "unknown"], influences: 1,
+      boneIndices: [0, 1, 0, 0], weights: [1, 1, 1, 1],
+    },
+  };
+  assert.deepEqual(measureSkin([roller], mesh), {
+    probes: 3, result: { far: [["roller", 0.5]], lost: true, drawn: {} },
+  });
+  positions.pop();
+  assert.throws(() => measureSkin([roller], mesh), RangeError);
+});
 
 describe("AutoMovieGeometrySurfaceClearanceOperations", (): void => {
   test("prepareOutside measures analytic cylinder and convex box distances", (): void => {

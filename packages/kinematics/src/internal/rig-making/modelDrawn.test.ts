@@ -98,4 +98,61 @@ describe("How far a link is drawn outside its solids", (): void => {
     assert.ok(nclose(farSkinned.root!, 0.3, 0.001));
     assert.ok(nclose(farSkinned.arm!, 0.6, 0.001));
   });
+
+  test("reuses coincident chart corners only within the current link placement and drawing", () => {
+    const source = modelSource({ joints: [{
+      id: "axle", kind: "hinge", parent: null, parts: [],
+      rest: { translation: { x: 4, y: 0, z: 0 }, rotation: upright, scale: { x: 1, y: 1, z: 1 } },
+      axes: [{ channel: "roll", direction: { x: 0, y: 1, z: 0 }, unit: "deg", range: [0, 90] }],
+    }] });
+    let probes = 0;
+    let radius = 1;
+    const links = [link("root"), link("axle", {
+      kind: "cylinder", id: "shell", transform: still, material: "tin",
+      halfLength: 2,
+      get radius() {
+        ++probes;
+        return radius;
+      },
+    })];
+    const positions = [4, 0, 0, 5.25, 0, 0, 5.25, 1, 0, 4, 0, 0, 5.25, 1, 0, 4, 1, 0];
+    function read(project: boolean) {
+      probes = 0;
+      const answer = AutoMovieKinematicsRigMaking.drawn({
+        source, rig: { links },
+        scene: { parts: [{
+          id: "sleeve", name: null, attachedBone: null, material: null, transform: null,
+          geometry: { type: "mesh", mesh: {
+            positions, normals: null, indices: [0, 1, 2, 3, 4, 5],
+            uvs: [0, 0, 0.5, 0, 0.5, 1, 0.5, 0, 1, 1, 0.5, 1],
+            ...(project ? { physicalVertices: {
+              sources: [{ domain: "sleeve", id: 0, count: 4 }],
+              vertices: [0, 1, 2, 0, 2, 3],
+            } } : {}),
+            skin: {
+              joints: ["axle"], influences: 1,
+              weights: [1, 1, 1, 1, 1, 1], boneIndices: [0, 0, 0, 0, 0, 0],
+            },
+          } },
+        }] },
+      });
+      return { answer, probes };
+    }
+    function check(excess: number, limit: number) {
+      const full = read(false);
+      const reduced = read(true);
+      assert.deepEqual(full.answer, { root: 0, axle: excess });
+      assert.deepEqual(reduced.answer, full.answer);
+      assert.equal(full.probes, 6);
+      assert.ok(reduced.probes <= limit);
+    }
+    check(0.25, 4);
+    radius = 0.75;
+    check(0.5, 4);
+    positions[12] = 5.25 + 2 ** -50;
+    check(0.5 + 2 ** -50, 5);
+    positions[12] = 5.25;
+    radius = 1;
+    check(0.25, 4);
+  });
 });
