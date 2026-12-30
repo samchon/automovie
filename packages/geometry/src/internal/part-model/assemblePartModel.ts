@@ -143,6 +143,7 @@ import { partSurface } from "./partSurface";
 import { prepareFormIdentity } from "./prepareFormIdentity";
 import { resolvePartCouplings } from "./resolvePartCouplings";
 import { resolvePartLayers } from "./resolvePartLayers";
+import { setOwnProperty } from "./setOwnProperty";
 import { stateAssemblyCoupling } from "./stateAssemblyCoupling";
 import { stateAssemblyRig } from "./stateAssemblyRig";
 import { transformToPartFrame } from "./transformToPartFrame";
@@ -415,14 +416,14 @@ export function assemblePartModel(
     const ports: Record<string, IAutoMovieGeometryPartCompiled.IPort> = {};
     for (const [name, port] of rootTree.ports) {
       const linkFrame: IAutoMovieTransform = linkFramesMap.get(port.link) ?? identity();
-      ports[name] = {
+      setOwnProperty(ports, name, {
         link: port.link,
         frame: port.frame,
         restFrame: compose(linkFrame, port.frame),
         accepts: port.accepts,
         ...(port.fit !== undefined ? { fit: port.fit } : {}),
         occurrence: port.occurrence,
-      };
+      });
     }
 
     const controls: Record<string, IAutoMovieGeometryPartCompiled.IControl> = {};
@@ -438,7 +439,7 @@ export function assemblePartModel(
           (control.axisId === "x" || control.axisId === "y" || control.axisId === "twist")
             ? info.motion[control.axisId]
             : undefined;
-        controls[name] = {
+        setOwnProperty(controls, name, {
           kind: "joint",
           target: control.target,
           ...(control.axisId !== undefined ? { axisId: control.axisId } : {}),
@@ -450,12 +451,12 @@ export function assemblePartModel(
             : (info ? info.range : control.range),
           home: ballFreedom ? ballFreedom.rest : (info ? info.home : control.home),
           occurrence: control.occurrence,
-        };
+        });
       } else {
         const channel: IAutoMovieGeometryPartCompiled.IChannel | undefined =
           rootTree.channels.get(control.target);
         const isFollower: boolean = followerTargets.has(control.target);
-        controls[name] = {
+        setOwnProperty(controls, name, {
           kind: "channel",
           target: control.target,
           drive: isFollower ? "follower" : "independent",
@@ -464,7 +465,7 @@ export function assemblePartModel(
           range: channel?.range ?? control.range,
           home: channel?.rest ?? control.home,
           occurrence: control.occurrence,
-        };
+        });
       }
     }
 
@@ -474,7 +475,7 @@ export function assemblePartModel(
     for (const [name, site] of rootTree.sites) {
       const linkFrame: IAutoMovieTransform = linkFramesMap.get(site.link) ?? identity();
       const restFrame: IAutoMovieTransform = compose(linkFrame, site.frame);
-      sites[name] = {
+      setOwnProperty(sites, name, {
         link: site.link,
         frame: site.frame,
         restFrame,
@@ -485,7 +486,7 @@ export function assemblePartModel(
         ...(site.holds !== undefined ? { holds: site.holds } : {}),
         ...(site.material !== undefined ? { material: site.material } : {}),
         occurrence: site.occurrence,
-      };
+      });
       affordances.push({
         id: name,
         frame: restFrame,
