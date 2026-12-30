@@ -134,15 +134,6 @@ export function prepareFilmSurfaceGraphics(
   const hasGraphicsEntries: Set<string> = new Set();
   const modelTokens: WeakMap<IAutoMovieModel, number> = new WeakMap();
   let nextModelToken: number = 0;
-  const spansByEntry: Map<string, IAutoMovieSequenceDisplay.ISpan> = new Map();
-  for (const entry of props.reader.layout.entries) {
-    spansByEntry.set(entry.entryId, entry);
-  }
-  for (const layer of props.reader.layout.layers ?? []) {
-    for (const clip of layer.clips) {
-      spansByEntry.set(clip.entryId, clip);
-    }
-  }
   const fetchLayer:
     | ((
         entryId: string,
@@ -173,14 +164,12 @@ export function prepareFilmSurfaceGraphics(
   }
 
   function probeEntryHasNoGraphics(
-    entryId: string,
+    span: IAutoMovieSequenceDisplay.ISpan,
     sampledSecond: number,
   ): boolean {
+    const { entryId } = span;
     if (hasGraphicsEntries.has(entryId)) return false;
-    const span: IAutoMovieSequenceDisplay.ISpan | undefined =
-      spansByEntry.get(entryId);
     if (
-      span === undefined ||
       typeof props.reader.layer !== "function" ||
       span.activeEnd <= span.activeStart
     ) {
@@ -383,15 +372,16 @@ export function prepareFilmSurfaceGraphics(
       if (disposed) return;
       lastPlacement =
         placed === undefined ? { seconds } : { seconds, shot: placed };
-      const entryId: string | null = props.playAt(seconds, placed)?.entryId ?? null;
+      const span = props.playAt(seconds, placed);
       if (
-        entryId === null ||
+        !span ||
         fetchLayer === undefined ||
-        noGraphicsEntries.has(entryId)
+        noGraphicsEntries.has(span.entryId)
       ) {
         setActive(null);
         return;
       }
+      const { entryId } = span;
       const layerResult = fetchLayer(entryId, seconds);
       if (!layerResult.success || layerResult.value === null) {
         setActive(null);
@@ -406,7 +396,7 @@ export function prepareFilmSurfaceGraphics(
       const surfaceGraphicsList: readonly IAutoMovieFilmView.IGraphic[] =
         view.surfaceGraphics;
       if (surfaceGraphicsList.length === 0) {
-        if (probeEntryHasNoGraphics(entryId, seconds)) {
+        if (probeEntryHasNoGraphics(span, seconds)) {
           noGraphicsEntries.add(entryId);
         }
         setActive(null);
@@ -659,7 +649,7 @@ export namespace prepareFilmSurfaceGraphics {
         readonly time: number;
         readonly entryId?: string;
       },
-    ) => { readonly entryId: string } | null | undefined;
+    ) => IAutoMovieSequenceDisplay.ISpan | null;
     readonly placeAt: (seconds: number) => void;
     readonly readLayer?: (
       entryId: string,

@@ -14,11 +14,11 @@ import { listRenderInputs } from "./listRenderInputs";
  * and the request: the production's files, the browser the environment names
  * and the machine, since another graphics device can draw other pixels.
  *
- * Keep the full identity for replay and for detecting edits during a render.
- * A complete frame dependency can select its assets from the same reading.
+ * The file identity detects edits during a render. It cannot establish what
+ * an arbitrary production module loaded or captured in a closure.
  *
  * @param outputs Folders of this render that hold no input, such as `--out`.
- * @returns A reader that includes the environment shared by every frame.
+ * @returns A reader of the production files and host configuration.
  */
 export function createRenderIdentityReader(props: {
   root: string;
@@ -45,12 +45,9 @@ export function createRenderIdentityReader(props: {
     const rows = await listRenderInputs(root, outputs, hash);
     const executable = browser === undefined ? null : await hash(browser);
     const machine = [os.hostname(), process.platform, process.arch];
-    const settings = rows.filter(([file]) =>
-      /(?:^|\/)(?:package\.json|(?:vite\.config|[jt]sconfig|\.env)(?:\..*)?)$/iu.test(file),
-    );
     return {
       identity: hashText(JSON.stringify([rows, executable, machine])),
-      environment: hashText(JSON.stringify([settings, executable, machine])),
+      environment: null,
       files: new Map(rows),
     };
   };

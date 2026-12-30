@@ -32,6 +32,7 @@ import { createModel } from "../test/engine/createModel";
 import { primitivePart } from "../test/engine/primitivePart";
 import { singleMaterial } from "../test/render/singleMaterial";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
+import { productionSchedule } from "../production-scheduling/productionSchedule";
 import { describeDrawScene } from "./describeDrawScene";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { captureRefusalReason } from "../test/captureRefusalReason";
@@ -400,7 +401,7 @@ describe("stable identities", (): void => {
     assert.equal(lowered, 2);
   });
 
-  test("preserves schedule.frameDependencies for pure compiler-driven film subjects and downgrades custom hooks or non-production scenes to incomplete (#8001)", async (): Promise<void> => {
+  test("keeps Film dependencies private when a mount supplies the scene and placement", async (): Promise<void> => {
     const emptyMotion: IAutoMovieStagedMotion = {
       type: "staged-motion",
       staging: "st",
@@ -511,8 +512,15 @@ describe("stable identities", (): void => {
     assert.ok(prepared.success && prepared.value !== null);
     const prod = prepared.value;
 
-    // 1. Pure compiler-driven selectFilmSubject preserves real Film frameDependencies intact.
-    const pureScene = await AutoMovieRenderFilm.subject("pure-film", {
+    const source = productionSchedule(prod).frameDependencies;
+    assert.deepEqual(source?.map(({ complete, files }) => [complete, files]), [
+      [true, ["fonts/title.ttf"]], [true, []],
+    ]);
+    const expected = [
+      { startFrame: 0, endFrame: 24, complete: false, identity: null, files: [] },
+      { startFrame: 24, endFrame: 48, complete: false, identity: null, files: [] },
+    ];
+    const subject = AutoMovieRenderFilm.subject("film", {
       durationSeconds: 2,
       fps: 24,
       create: async () => ({
@@ -522,25 +530,19 @@ describe("stable identities", (): void => {
         seek: (): void => undefined,
         dispose: (): void => undefined,
       }),
-    }).create();
+    });
+    const mounted = await subject.create();
     try {
-      const pureSubject = describeDrawScene("pure-film", pureScene);
-      const deps = pureSubject.schedule?.frameDependencies;
-      assert.ok(deps !== undefined && deps.length === 2);
-      assert.equal(deps[0]!.startFrame, 0);
-      assert.equal(deps[0]!.endFrame, 24);
-      assert.equal(deps[0]!.complete, true);
-      assert.match(deps[0]!.identity ?? "", /^sha256:[0-9a-f]{64}$/u);
-      assert.deepEqual(deps[0]!.files, ["fonts/title.ttf"]);
-      assert.equal(deps[1]!.startFrame, 24);
-      assert.equal(deps[1]!.endFrame, 48);
-      assert.equal(deps[1]!.complete, true);
-      assert.deepEqual(deps[1]!.files, []);
+      assert.deepEqual(describeDrawScene("film", mounted).schedule?.frameDependencies, expected);
+      mounted.seek = async (seconds) => { mounted.camera.position.x = seconds; };
+      await mounted.seek(1);
+      assert.equal(mounted.camera.position.x, 1);
+      assert.deepEqual(describeDrawScene("film", mounted).schedule?.frameDependencies, expected);
     } finally {
-      pureScene.dispose();
+      mounted.dispose();
     }
+    assert.deepEqual(productionSchedule(prod).frameDependencies, source);
 
-    // 2. Film subject with custom beforeDraw hook downgrades all spans to complete: false, identity: null, files: [].
     const customBeforeDrawScene = await AutoMovieRenderFilm.subject("custom-before-draw", {
       durationSeconds: 2,
       fps: 24,
@@ -555,15 +557,11 @@ describe("stable identities", (): void => {
     }).create();
     try {
       const customSubject = describeDrawScene("custom-before-draw", customBeforeDrawScene);
-      assert.deepEqual(customSubject.schedule?.frameDependencies, [
-        { startFrame: 0, endFrame: 24, complete: false, identity: null, files: [] },
-        { startFrame: 24, endFrame: 48, complete: false, identity: null, files: [] },
-      ]);
+      assert.deepEqual(customSubject.schedule?.frameDependencies, expected);
     } finally {
       customBeforeDrawScene.dispose();
     }
 
-    // 3. Direct non-selectFilmSubject draw scene with production attached also fails closed.
     const rawDrawScene: IAutoMovieRenderDrawScene = {
       scene: new THREE.Scene(),
       camera: new THREE.PerspectiveCamera(),
@@ -576,10 +574,7 @@ describe("stable identities", (): void => {
       dispose: (): void => {},
     };
     const rawDescribed = describeDrawScene("raw-scene", rawDrawScene);
-    assert.deepEqual(rawDescribed.schedule?.frameDependencies, [
-      { startFrame: 0, endFrame: 24, complete: false, identity: null, files: [] },
-      { startFrame: 24, endFrame: 48, complete: false, identity: null, files: [] },
-    ]);
+    assert.deepEqual(rawDescribed.schedule?.frameDependencies, expected);
   });
 
   test("prepares JSON-serializable soundSourcePreparation only when sound declares unresolved sources (#8847, #9001)", (): void => {

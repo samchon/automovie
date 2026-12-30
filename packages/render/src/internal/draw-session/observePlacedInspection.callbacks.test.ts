@@ -23,25 +23,25 @@ import {
   Scene,
 } from "three";
 
-import { createDrawInspection } from "./createDrawInspection";
+import { observePlacedInspection } from "./observePlacedInspection";
 
 /**
- * Adjacent review views share a stock film's validated delivery inspection.
+ * Each view observes the current delivery camera requirements.
  *
  * Scenarios:
  *
  * 1. Two views at each of two exact instants bind four fresh inspections and
  *    seek all four pictures. Motion inspection visits the preceding frame.
- *    The delivery-camera reader runs twice. Moving to
+ *    The delivery-camera reader runs four times. Moving to
  *    the earlier instant again evaluates it again.
  * 2. A mutation of one returned packet leaves the next packet intact.
  * 3. A changed mode, delivery raster, delivery projection, camera layers,
- *    scene, shot clock, omitted audit or cleared packet breaks reuse.
+ *    scene or shot clock receives a fresh observation. An omitted audit runs none.
  * 4. An arbitrary draw callback and a film's authored diagnostics run again
  *    at the same time and refuse a mismatched packet on the second call.
  *
  */
-test("reuses the stock inspection across draws of one subject", async (): Promise<void> => {
+test("reads changed camera requirements across draws of one subject", async (): Promise<void> => {
   const scene: Scene = new Scene();
   const camera: PerspectiveCamera = new PerspectiveCamera(60, 2, 0.1, 100);
   const actor: Mesh<BoxGeometry, MeshBasicMaterial> = new Mesh(
@@ -52,6 +52,7 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
   actor.position.z = -4;
   scene.add(actor);
   const audits: number[] = [];
+  let required = true;
   const seeks: number[] = [];
   const production: IAutoMovieRenderFilmProduction = {
     scene,
@@ -63,7 +64,7 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
       sample: IAutoMovieRenderDrawScene.IPlacedSample,
     ): IAutoMovieRenderFilmProduction.IInspectionCamera => {
       audits.push(sample.time.filmTime);
-      return { targets: [{ path: "actor", target: actor }] };
+      return { targets: required ? [{ path: "actor", target: actor }] : [] };
     },
     dispose: (): void => {
       actor.geometry.dispose();
@@ -85,7 +86,6 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
     subject,
     { localClippingEnabled: false },
   );
-  const inspection = createDrawInspection();
   const request: IAutoMovieInspectionRequest = AutoMovieRenderInspectionRequest.parseRequest(
     (): undefined => undefined,
   );
@@ -104,7 +104,10 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
       true,
     );
     Object.assign(first.packet!.time, { filmTime: 1.5 });
+    required = false;
     const side = await draw(0.5, selected);
+    assert.equal(side.packet?.coverage.some((row) => row.check === "camera-framing"), false);
+    required = true;
     assert.equal(side.packet?.time.filmTime, 0.5);
     assert.equal(side.packet?.time.outputFrame, 2);
     assert.notEqual(first.handle, side.handle);
@@ -114,7 +117,7 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
     const laterSide = await draw(0.75, selected);
     assert.notEqual(later.handle, laterSide.handle);
     assert.equal(laterSide.packet?.time.outputFrame, 3);
-    assert.deepEqual(audits, [0.5, 0.75]);
+    assert.deepEqual(audits, [0.5, 0.5, 0.75, 0.75]);
     assert.deepEqual(pictures, [0.5, 0.5, 0.75, 0.75]);
     assert.equal(seeks.includes(0.25), true);
 
@@ -127,17 +130,16 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
     await draw(0.5, request, "delivery");
     camera.layers.enable(1);
     await draw(0.5, request, "delivery");
-    assert.equal(audits.length, 7);
+    assert.equal(audits.length, 9);
 
     assert.equal(
       (await draw(0.5, selected, "delivery", true)).packet,
       undefined,
     );
     await draw(0.5, request, "delivery");
-    inspection.clear();
     placement.restore();
     await draw(0.5, request, "delivery");
-    assert.equal(audits.length, 9);
+    assert.equal(audits.length, 11);
 
     const entry: IAutoMoviePlaybackEntry = {
       entry: 0,
@@ -158,7 +160,7 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
     subject.production = createTestProduction([{ shot: "first", duration: 2, start: 0.25 }], subject.fps);
     await draw(0.5, selected, "delivery");
     await draw(0.5, request, "delivery");
-    assert.equal(audits.length, 12);
+    assert.equal(audits.length, 15);
 
     for (const film of [false, true]) {
       let calls: number = 0;
@@ -176,18 +178,14 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
             create: async () => ({ ...production, inspectPlaced }),
           }).create()
         : { ...subject, inspectPlaced };
-      const start = inspection.begin();
       assert.equal(
-        start.observe(custom, 0.5, "capture", undefined, false, null, () => {})
+        observePlacedInspection(custom, 0.5, "capture", undefined, false, () => {})
           ?.time.outputFrame,
         2,
       );
-      start.complete();
       assert.throws(
         () =>
-          inspection
-            .begin()
-            .observe(custom, 0.5, "capture", undefined, false, null, () => {}),
+          observePlacedInspection(custom, 0.5, "capture", undefined, false, () => {}),
         /Inspection diagnostics do not match the placed sample/,
       );
       assert.equal(calls, 2);
@@ -207,22 +205,20 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
     packet: IAutoMovieInspectionDiagnostics | undefined;
     camera: AutoMovieRenderInspectionCamera.IResolveViewResult["camera"];
   }> {
-    const sample = inspection.begin();
     let packet: IAutoMovieInspectionDiagnostics | undefined;
     const lastSeek: number = seeks.length;
     const handle: IAutoMovieRenderInspectionHandle = await placement.inspect(
       review,
       seconds,
-      (placed, forget): void => {
+      (_placed, forget): void => {
         assert.deepEqual(seeks.slice(lastSeek), [seconds]);
         if (!omit)
-          packet = sample.observe(
+          packet = observePlacedInspection(
             subject,
             seconds,
             mode,
             undefined,
             false,
-            placed,
             forget,
             undefined,
             "motion",
@@ -241,7 +237,6 @@ test("reuses the stock inspection across draws of one subject", async (): Promis
         height: subject.height,
       });
     pictures.push(seconds);
-    sample.complete();
     return {
       handle,
       packet,
