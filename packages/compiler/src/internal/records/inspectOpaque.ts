@@ -26,7 +26,7 @@ export function inspectOpaque(
   root: unknown,
   retain: (item: object, bytes: number) => void,
   seen: Set<object> = new Set(),
-  projected?: WeakSet<object>,
+  projected?: Pick<ReadonlySet<object>, "has">,
 ): number {
   const stack: object[] = [];
   let declaredFrom = Infinity;

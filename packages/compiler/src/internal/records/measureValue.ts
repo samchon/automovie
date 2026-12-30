@@ -5,6 +5,7 @@ import type { IStore } from "./IStore";
 import { LONG_LIST } from "./LONG_LIST";
 import { SMALL_PART } from "./SMALL_PART";
 import { freezePlain } from "./freezePlain";
+import { includeKept } from "./includeKept";
 import { inheritsSlots } from "./inheritsSlots";
 import { isMutable } from "./isMutable";
 import { ownBinary } from "./ownBinary";
@@ -79,7 +80,7 @@ export function measureValue(
   /** Take a part whose content was walked before. A kept answer can come from a query that froze nothing. */
   function settle(item: object): void {
     if (!spine || store.immutable.has(item)) return;
-    if (!freezePlain(item, { spine })) ++mutable;
+    if (spine.has(item) || !freezePlain(item, { spine })) ++mutable;
     else store.immutable.add(item);
   }
 
@@ -98,7 +99,7 @@ export function measureValue(
     const kept: IKept | undefined = store.kept.get(item);
     if (kept) {
       ++elsewhere;
-      for (const [owner, size] of kept.owners) owners.set(owner, size);
+      includeKept(item, kept, owners, walked);
       settle(item);
       return item;
     }
@@ -117,7 +118,8 @@ export function measureValue(
         walked.set(item, previous);
         owners.set(owner, held.bytes);
         // A view that was a whole answer has a charge of its own beside its buffer.
-        for (const [other, size] of store.kept.get(previous)?.owners ?? []) owners.set(other, size);
+        const prior = store.kept.get(previous);
+        if (prior) includeKept(previous, prior, owners, walked);
         // A matched list holds numbers alone and is frozen.
         if (isMutable(previous)) ++mutable;
         return previous;

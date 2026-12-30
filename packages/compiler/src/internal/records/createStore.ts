@@ -80,6 +80,7 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     stamps: 0,
     requests: 0,
     editions: { before: 0, present: 0 },
+    oldest: 0,
     isEdited: false,
   };
 }

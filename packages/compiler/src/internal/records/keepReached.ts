@@ -24,9 +24,13 @@ export function keepReached(
       if (edge.type === "record") reached.add(edge.record);
     for (const record of lent) if (!record.released) reached.add(record);
   }
+  // What a later request makes is not older than the present one.
+  let oldest: number = store.requests;
   for (const record of all)
-    if (!reached.has(record)) {
+    if (reached.has(record)) oldest = Math.min(oldest, record.used);
+    else {
       if (record.answer) tell(record);
       releaseRecord(store, record);
     }
+  store.oldest = oldest;
 }

@@ -23,7 +23,7 @@ export function acceptAnswer(
   record: IRecord,
   answer: IAnswer,
   previous: IAnswer | null = record.answer,
-  projected?: WeakSet<object>,
+  projected?: Pick<ReadonlySet<object>, "has">,
 ): IAnswer {
   const { query, answer: before }: IRecord = record;
   // A settled answer gives the same values at every read, so an equal one goes before anything
@@ -100,7 +100,7 @@ function equalObjects(query: IQuery, before: IAnswer, after: IAnswer): boolean {
     query.equals(before.value, after.value);
 }
 
-function ownOpaque(store: IStore, answer: IAnswer, query: IQuery, projected?: WeakSet<object>): IFresh {
+function ownOpaque(store: IStore, answer: IAnswer, query: IQuery, projected?: Pick<ReadonlySet<object>, "has">): IFresh {
   const raw = answer.value;
   if (
     (query.borrowable || query.shareable) &&

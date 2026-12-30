@@ -17,7 +17,7 @@ test.each([8, 16])("inspects %i projected parts through edit and undo without de
   try {
     const projected = new Set<object>();
     let descriptors = 0;
-    const query = db.register<null, { parts: readonly object[] }, never>({
+    const query = db.register<null, { parts: readonly object[]; selected: readonly object[] }, never>({
       name: "test.opaqueProjection",
       opaque: true,
       execute(context) {
@@ -34,7 +34,8 @@ test.each([8, 16])("inspects %i projected parts through edit and undo without de
         const sibling = Object.freeze({
           get secret() { throw new Error("Unexpected accessor call"); },
         });
-        return { success: true, value: { sibling, parts } };
+        // An engine may return selected rows in a new list.
+        return { success: true, value: { sibling, parts, selected: parts.slice() } };
       },
     });
     const scans: number[] = [];
@@ -52,6 +53,8 @@ test.each([8, 16])("inspects %i projected parts through edit and undo without de
       Object.getOwnPropertyDescriptor = describe;
       assert.ok(answer.success);
       assert.deepEqual(answer.value.parts, parts);
+      assert.notEqual(answer.value.selected, answer.value.parts);
+      assert.deepEqual(answer.value.selected, parts);
       scans.push(descriptors);
       const record = [...db.store.records.values()].find((item) => item.query.name === "test.opaqueProjection")!;
       assert.ok(record.answer);
@@ -149,6 +152,57 @@ test.each([8, 16])("inspects %i shared result and finding rows once and forwards
     db.close();
   }
   assert.equal(db.store.bytes, 0);
+});
+
+test("a new warning must expose a hidden handle even when the value and detail were inspected before", () => {
+  const db = createDatabase({ brands: types });
+  try {
+    let valueReads = 0;
+    let detailReads = 0;
+    const value = new Proxy({ count: 1 }, {
+      ownKeys(target) {
+        ++valueReads;
+        return Reflect.ownKeys(target);
+      },
+    });
+    const detail = new Proxy([1], {
+      ownKeys(target) {
+        ++detailReads;
+        return Reflect.ownKeys(target);
+      },
+    });
+    const hidden = Symbol("source");
+    const answer = db.register<number, typeof value, "range">({
+      name: "test.repeatedDetail",
+      opaque: true,
+      borrowable: true,
+      execute(context, { input }) {
+        if (input === 2) Object.defineProperty(detail, hidden, { value: context, configurable: true });
+        return {
+          success: true,
+          value,
+          warnings: [{
+            domain: "compiler", producer: "test.repeatedDetail", kind: "range",
+            severity: "warning", path: "", segments: [input], sources: [], iterations: [],
+            value: detail, expected: "Two samples", reason: "One sample", fix: "Add a sample",
+          }],
+        };
+      },
+    });
+    const ask = (input: number) => read(db, (context) => answer(context, { input }));
+    const first = ask(0);
+    assert.ok(first.success);
+    assert.equal(ask(1).value, first.value);
+    assert.equal(ask(0), first);
+    assert.deepEqual([valueReads, detailReads], [1, 2]);
+    assert.throws(() => ask(2), /A query handle escaped/u);
+    assert.deepEqual([valueReads, detailReads], [1, 3]);
+    Reflect.deleteProperty(detail, hidden);
+    assert.equal(ask(0), first);
+    assert.deepEqual([valueReads, detailReads], [1, 3]);
+  } finally {
+    db.close();
+  }
 });
 
 test("an opaque result cannot hide a query handle on its non-enumerable answer fields", () => {

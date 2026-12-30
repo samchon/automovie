@@ -120,9 +120,19 @@ export function projectMember(
         }
         if (item === null || typeof item !== "object") return item;
         if (!node.immutable?.has(item)) return structuredClone(item);
-        // Only a projection of the normalized snapshot proves its whole subtree.
-        request.projected ??= new WeakSet();
-        request.projected.add(item);
+        // A solver can select individual rows from a field. Borrow the snapshot's
+        // existing index instead of walking every field to mark its descendants.
+        // Keep direct projections across switches without searching all roots.
+        if (!request.projected) {
+          request.projected = {
+            fields: new WeakSet(),
+            current: node.immutable,
+            has(value) {
+              return this.current.has(value) || this.fields.has(value);
+            },
+          };
+        } else request.projected.current = node.immutable;
+        request.projected.fields.add(item);
         return item;
       },
       child: (step: string | number): object | undefined => project(item, next, step),
