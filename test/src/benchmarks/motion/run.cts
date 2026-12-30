@@ -69,6 +69,8 @@ interface IRun {
 // With garment-fit either count option records the stages of the fit.
 // `--workload reach --owner-counts --tree <revision>` counts corrections at target seconds
 // in the four original glass cases from the parent of b6195a79fa1.
+// `--workload human-construction --calls 8` constructs eight people in one process, each
+// with another waist. The first is the cold call. `--profile` samples the last one alone.
 // Take times from a run that counts nothing.
 // `--tree <revision>` measures the packages of a commit or tree and not the files on disk, and
 // `--overlay <file>` takes a source from disk all the same. It can be repeated.
@@ -127,7 +129,7 @@ function phaseWriter(folder: string) {
 }
 
 /** One new process per construction. Only the diagnostic pass attaches an inspector. */
-async function constructHuman(folder: string, profile: boolean): Promise<void> {
+async function constructHuman(folder: string, profile: boolean, calls: number): Promise<void> {
   const { buildHuman } = await import("./internal/buildHuman.ts");
   const { constructionSources } = await import("./internal/constructionSources.ts");
   const target = nodeTarget(path.join(benchmarkRoot, "test"));
@@ -145,6 +147,12 @@ async function constructHuman(folder: string, profile: boolean): Promise<void> {
     });
     print("mesh", build());
   };
+  // Stacks cover the last call alone. Those before it only warm the process.
+  for (let call: number = 1; call < calls; ++call) {
+    phase("call", String(call));
+    print("mesh", build());
+  }
+  phase("call", String(calls));
   if (!profile) return work();
   const { streamCpuProfile } = await import("./internal/streamCpuProfile.ts");
   print("cpu-profile", await streamCpuProfile(
@@ -259,6 +267,7 @@ async function main(): Promise<void> {
       "owner-counts": { type: "boolean", default: false },
       "cast-counts": { type: "boolean", default: false },
       count: { type: "string", multiple: true, default: [] },
+      calls: { type: "string", default: "1" },
     },
   });
   if (values.workload === "human-construction") {
@@ -266,9 +275,11 @@ async function main(): Promise<void> {
     if (!folder || root !== benchmarkRoot || values.tree || values.overlay.length ||
       values.input.length || values.count.length || values["owner-counts"] || values["cast-counts"])
       throw new Error("Construct one current Human in a fresh profile directory");
+    if (!/^[1-9]\d?$/u.test(values.calls)) throw new Error("Expected 1 to 99 calls");
     fs.writeFileSync(path.join(folder, "phases.jsonl"), "", { flag: "wx" });
-    return constructHuman(folder, values.profile);
+    return constructHuman(folder, values.profile, Number(values.calls));
   }
+  if (values.calls !== "1") throw new Error("--calls needs human-construction");
   const { readWorkloads } = await import("./internal/readWorkloads.ts");
   const workloads: ReadonlyMap<string, IMotionWorkload> = await readWorkloads(
     path.join(__dirname, "workloads"),

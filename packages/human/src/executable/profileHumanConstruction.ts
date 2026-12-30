@@ -13,18 +13,22 @@ import { takeHumanProduct } from "./takeHumanProduct";
  *
  * @param Compiler The compiler of the runner, opened once for this construction.
  * @param phase Marks the start of each step and the end of materialization.
+ * @param added Millimetres added to the waist, so that a later call has another input.
  */
 export function profileHumanConstruction(
   Compiler: typeof AutoMovieCompiler,
   phase: (name: string) => void,
+  added: number = 0,
 ): { positions: number[]; indices: number[]; normals: number[] } {
+  const parameters = structuredClone(HUMAN_CAST.hana!.parameters);
+  parameters.body.anatomy!.waistCircumference! += added;
   phase("preparation");
   const compiler = new Compiler();
   try {
     const id = "survey-adult";
     const preparation = takeHumanProduct("the skin's preparation", compiler.model.product({
       type: "skin", id, detail: "coordinates",
-      human: { type: "human", id, parameters: HUMAN_CAST.hana!.parameters },
+      human: { type: "human", id, parameters },
     }, { type: "skinPreparation" }), true);
     phase("surface");
     const surface = prepareHumanSkinSurface(preparation);

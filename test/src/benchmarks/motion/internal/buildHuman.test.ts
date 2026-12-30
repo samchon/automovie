@@ -15,10 +15,12 @@ test("construction consumes every component only after materialization and compi
     normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
   };
   const phases: string[] = [];
+  const edits: number[] = [];
   const build = buildHuman(<Module>(name: string): Module => {
     phases.push(name);
     return {
-      profileHumanConstruction(_: unknown, mark: (phase: string) => void) {
+      profileHumanConstruction(_: unknown, mark: (phase: string) => void, added: number) {
+        edits.push(added);
         mark("preparation");
         mark("materialized");
         phases.push("closed");
@@ -30,6 +32,9 @@ test("construction consumes every component only after materialization and compi
   assert.deepEqual(phases, [
     "@automovie/compiler", "@automovie/human", "preparation", "materialized", "closed", "consume", "complete",
   ]);
+  build();
+  assert.deepEqual(edits, [0, 1], "a later call must construct another input");
+  assert.equal(phases.filter((phase) => phase === "preparation").length, 2);
   assert.deepEqual([result.vertices, result.triangles, result.normals], [3, 1, 3]);
   assert.deepEqual(consumeMesh(mesh), result);
   for (const key of ["positions", "indices", "normals"] as const) {
