@@ -52,18 +52,28 @@ export function layHumanNail(
     : half === 90 ? diameter / 2 : (aside(90 - half) - aside(90 + half)) / 2);
   const span: number = AutoMovieGeometryIllinois.root((half) => chord(half) - wide, 0, 90, CHORD, SEARCHES) ??
     90;
-  const out: IHumanNail["out"] = (place, direction) => {
-    const end: number = Math.min(tube.reach.to, place + STEP.place);
-    const along: AutoMovieVector3Tuple = V.sub(
-      tube.at(end, direction),
-      tube.at(end - 2 * STEP.place, direction),
-    );
+  function normal(
+    place: number, direction: number, above: AutoMovieVector3Tuple, below: AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple {
+    const along: AutoMovieVector3Tuple = V.sub(above, below);
     const round: AutoMovieVector3Tuple = V.sub(
       tube.at(place, direction + STEP.turn),
       tube.at(place, direction - STEP.turn),
     );
-    // Every section turns the same way round the bone, so the order of the two states the outside. The way from the bone cannot, because at a tip the bone runs close to the skin.
+    // The bone can run close to the skin at the tip. The order of the tangents still gives the outside.
     return V.unit(V.cross(along, round)) ?? tube.frame(place).front;
+  }
+  const out: IHumanNail["out"] = (place, direction) => {
+    const end: number = Math.min(tube.reach.to, place + STEP.place);
+    return normal(place, direction, tube.at(end, direction), tube.at(end - 2 * STEP.place, direction));
+  };
+  // All bearings in a row have the same axial neighbours. Keep their frame,
+  // section and active swellings in use until the whole row has been read.
+  out.row = (place, turns) => {
+    const end: number = Math.min(tube.reach.to, place + STEP.place);
+    const above = turns.map((turn) => tube.at(end, turn));
+    const below = turns.map((turn) => tube.at(end - 2 * STEP.place, turn));
+    return turns.map((turn, i) => normal(place, turn, above[i]!, below[i]!));
   };
   const last: number = endHumanNail(first, joints.length - 1 + to, (place) =>
     out(place, 90),
@@ -82,6 +92,9 @@ export function layHumanNail(
     }
     return distance;
   };
+  let previousShare: number | undefined;
+  let along: number = 0;
+  const across = new Map<number, number>();
   return {
     wide,
     span,
@@ -91,10 +104,20 @@ export function layHumanNail(
       const power: number = share < 0.5
         ? HUMAN_NAIL_BLUNT.root
         : HUMAN_NAIL_BLUNT.edge;
-      return AutoMovieGeometryMath.pow(
-        AutoMovieGeometryMath.pow(far(share), power) + AutoMovieGeometryMath.pow(Math.abs(x), power),
-        1 / power,
-      );
+      if (!Object.is(previousShare, share)) {
+        if (previousShare !== undefined && (share < 0.5) !== (previousShare < 0.5)) across.clear();
+        previousShare = share;
+        along = AutoMovieGeometryMath.pow(far(share), power);
+      }
+      // The bank uses the same bearings on every section. The two
+      // sides also share their power at equal distances from the centre.
+      const key = Math.abs(x);
+      let side = across.get(key);
+      if (side === undefined) {
+        side = AutoMovieGeometryMath.pow(key, power);
+        if (across.size < 48) across.set(key, side);
+      }
+      return AutoMovieGeometryMath.pow(along + side, 1 / power);
     },
     free: (share) => U.smoothstepBetween(0, 1, (share - FREE.from) / FREE.over),
     out,
