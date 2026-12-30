@@ -3,6 +3,18 @@ import { test } from "vitest";
 
 import { removeMarkdownReferences } from "./removeMarkdownReferences.ts";
 
+test("removes maintainer sources without dropping production citations or other comments", () => {
+  const note = "<!-- Source: A published standard. -->";
+  const kept = [
+    "<!-- @evidence a.md#rule Applies here. (satisfied: true) -->",
+    "<!-- Preserve this instruction. -->",
+    "```md",
+    note,
+    "```",
+  ].join("\n");
+  assert.equal(removeMarkdownReferences(`# Guide\n\n${note}\n\n${kept}`), `# Guide\n\n${kept}`);
+});
+
 test("keeps a shorter fence inside the sample and resumes stripping after a longer fence", (): void => {
   const note: string = "<!-- @reference note -->";
   for (const marker of ["~", "`"]) {

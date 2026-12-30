@@ -49,7 +49,7 @@ export function createScaffold(
         "utf8",
       ),
     );
-  // Instruction pages lose their authored `@reference` notes.
+  // Keep maintainer source notes out of installed instructions.
   if (props.kind !== "workspace-production")
     for (const { source, target } of layers.instructions) {
       const text: string = fs.readFileSync(
