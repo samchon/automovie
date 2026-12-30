@@ -16,6 +16,7 @@ import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftRimOffset } from "./ILoftRimOffset";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import { carryLoftSkinNet } from "./carryLoftSkinNet";
+import { certifyLoftChildGaps } from "./certifyLoftChildGaps";
 import { findAddedLoftJoins } from "./findAddedLoftJoins";
 import { leaveLoftStand } from "./leaveLoftStand";
 import { liftLoftCrossing } from "./liftLoftCrossing";
@@ -47,6 +48,37 @@ const ball = (radius: number, [x, y, z]: AutoMovieVector3Tuple): ILoftSolid => p
 
 const part = (name: string, solid: ILoftSolid, frame: ILoftComposition.IPart["frame"] = null): ILoftComposition.IPart =>
   ({ type: "part", name, solid, frame, root: 0 });
+
+test("a surviving fine skin limits its parent gap without changing the gap inside it", () => {
+  const solid = ball(1, [0, 0, 0]);
+  const a = part("a", solid);
+  const b = part("b", { ...solid, detail: 0.4 });
+  const c = part("c", solid);
+  const inner = { type: "union", radius: 0.6, children: [a, b] } as const;
+  const tree = { type: "union", radius: 2, children: [inner, c] } as const;
+  const bounds = new Map([[a, 0.6], [b, 0.6], [c, 0.8]]);
+  assert.ok(!certifyLoftChildGaps(tree, bounds));
+  assert.ok(!certifyLoftChildGaps(tree, bounds, [a, c]));
+  assert.ok(certifyLoftChildGaps(tree, bounds, [b, c]));
+  bounds.set(a, 0.01);
+  assert.ok(!certifyLoftChildGaps(tree, bounds, [b, c]));
+  bounds.delete(b);
+  assert.ok(!certifyLoftChildGaps(tree, bounds, [b, c]));
+});
+
+test("a rounded child can reach a gap that every pair of leaves clears", () => {
+  const solid = ball(1, [0, 0, 0]);
+  const a = part("a", solid);
+  const b = part("b", solid);
+  const c = part("c", solid);
+  const bounds = new Map([[a, 0.9], [b, 0.9], [c, 0.9]]);
+  const flat = { type: "union", radius: 5, children: [a, b, c] } as const;
+  const curved = { ...flat, children: [{ ...flat, children: [a, b] }, c] };
+  assert.ok(certifyLoftChildGaps(flat, bounds));
+  assert.ok(!certifyLoftChildGaps(curved, bounds));
+  bounds.set(c, 2);
+  assert.ok(certifyLoftChildGaps(curved, bounds));
+});
 
 /** Smallest angle of a triangle in degrees, and faces that lie against their normals. */
 function judge({ positions, normals }: Pick<ILoftMesh, "positions" | "normals">, indices: Uint32Array) {
@@ -257,6 +289,57 @@ const speared = (radius: number, height: number): ILoftComposition => union(1, p
   rows: Array.from({ length: 11 }, (_, i) => Array.from({ length: 12 }, (__, j): AutoMovieVector3Tuple =>
     [4 + 1.6 * i, height + radius * cos(Math.PI * j / 6), radius * sin(Math.PI * j / 6)])),
 })));
+
+test("a target losing one open arc releases its pair in either order and keeps the other rims", () => {
+  // The upper tube still exits the ball on its lower side after being raised.
+  // The two balls below it supply a separate open arc and a closed loop.
+  const tree = (height: number) => union(
+    1, speared(3, height), part("lower", ball(5, [0, -10, 0])), part("last", ball(4, [0, -17, 0])),
+  );
+  const source = tree(0);
+  const net = prepareLoftSkinNet(contourLoftComposition(source), source);
+  const rim = (a: number, b: number): ILoftSkinNet.IRim => {
+    const found = net.rims.find(({ order }) => {
+      const { on } = net.crossings[order[0]!]!;
+      return on.some(({ part }) => part === a) && on.some(({ part }) => part === b);
+    });
+    assert.ok(found?.closed);
+    return found;
+  };
+  const arc = (loop: ILoftSkinNet.IRim, first: number, end: number): ILoftSkinNet.IRim => {
+    const base = loop.ways[first]!;
+    return {
+      closed: false, facing: loop.facing,
+      order: loop.order.slice(first, end),
+      ways: loop.ways.slice(first, end).map((way) => way - base),
+      samples: loop.samples.filter(({ way }) => way >= base && way <= loop.ways[end - 1]!)
+        .map((sample) => ({ ...sample, way: sample.way - base })),
+    };
+  };
+  const tube = rim(0, 1), lower = rim(0, 2), closed = rim(2, 3);
+  const split = Math.floor(tube.order.length / 4);
+  const one = arc(tube, 0, split), two = arc(tube, split, tube.order.length);
+  const other = arc(lower, 0, lower.order.length);
+  const run = (target: ILoftComposition, rims: ILoftSkinNet.IRim[], pinned: ILoftSkinNet.IRim[]) => {
+    const fixed = new Set<ILoftSkinNet.ICrossing>();
+    const carried = carryLoftSkinNet({ ...net, rims }, target, {
+      meeting: (crossing, seed) => { if (seed === null) fixed.add(crossing); },
+    });
+    const expected = new Set(pinned.flatMap(({ order }) => order.map((i) => net.crossings[i]!)));
+    assert.equal(fixed.size, expected.size);
+    for (const crossing of expected) assert.ok(fixed.has(crossing));
+    return carried;
+  };
+  const all = [one, two, closed, other];
+  run(source, all, all);
+  const target = bare(tree(10));
+  const alone = [one, closed, other];
+  run(target, alone, alone);
+  const kept = [closed, other];
+  const spread = run(target, kept, kept);
+  assert.deepEqual(run(target, all, kept), spread);
+  assert.deepEqual(run(target, [two, closed, other, one], kept), spread);
+});
 
 test("a crossing moves by half a radius on a thicker tube", () => {
   carry(speared(3, 0), speared(4.2, 1.5));
@@ -576,6 +659,31 @@ test("a symmetric net remembers the join on the half with no fitted crossings", 
   const joined = findAddedLoftJoins({ ...net, source: Float64Array.of(5) }, closerTree, closerCarried.positions, [5.4]);
   assert.deepEqual(joined.added, [["left", "right"]]);
   assert.equal(joined.addedWitnesses[0]!.joined, false);
+});
+
+test("a carried vertex follows the target share and fold on its walked triangle", () => {
+  const left = part("left", ball(6, [-5, 0, 0]));
+  const right = part("right", ball(6, [5, 0, 0]));
+  const source = union(1, left, right);
+  const net = prepareLoftSkinNet(contourLoftComposition(source), source);
+  const saved = net.places.slice();
+  const field = (base: number, slope: number) => Float64Array.from(
+    { length: left.solid.positions.length / 3 },
+    (_, i) => base + slope * left.solid.positions[3 * i + 1]!,
+  );
+  const holds = field(0.45, 0.04), folds = field(4, 0.23);
+  // Read the whole target independently. A projection onto the cut's blend
+  // can report a small residual while missing this skin along the seam.
+  for (const fields of [{ holds }, { folds }, { holds, folds }, {}]) {
+    const target = union(1, { ...left, ...fields }, right);
+    const carried = carryLoftSkinNet(net, bare(target));
+    assert.deepEqual(carried.lost, []);
+    assert.deepEqual(carried.pressed, []);
+    assert.equal(judge(carried, net.indices).turned, 0);
+    const distance = miss(target, carried);
+    assert.ok(distance < DETAIL / 100, `${Object.keys(fields)} missed by ${distance}`);
+    assert.deepEqual(net.places, saved);
+  }
 });
 
 test("a bare target keeps a buried share at the same crossing as an explicit target", () => {

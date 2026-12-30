@@ -230,14 +230,17 @@ export namespace AutoMovieGeometryLoftAssembly {
       if (layout[i] !== net.layout[i])
         incompatible.push(`Node ${i} changed from ${net.layout[i]} to ${layout[i]}.`);
     if (incompatible.length) return { incompatible };
-    const body = composeLoftNodes(tree, view);
-    loftChartDirections(body).forEach((reversed, i) => {
+    const composed = composeLoftNodes(tree, view);
+    loftChartDirections(composed).forEach((reversed, i) => {
       if (reversed !== net.directions[i])
         incompatible.push(`The winding of part ${i} changed.`);
     });
     if (incompatible.length) return { incompatible };
     if (trace?.cut && trace.cut.length !== 3 * net.owners.length)
       throw new RangeError("Expected one original position per net vertex.");
+    // Both projection and join checks must sample the target surface that
+    // mesh() would draw, including its shared holds and folds.
+    const body = shareLoftSkin(composed, mirror !== undefined);
     const { positions, normals, charts, residual, pressed, lost } = carryLoftSkinNet(
       net,
       body,

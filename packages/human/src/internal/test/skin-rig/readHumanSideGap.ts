@@ -2,8 +2,8 @@ import { AutoMovieGeometryMeshCrossingQuery as Crossing } from "@automovie/geome
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 /**
- * Check all triangles incident to two separate limbs, including their mixed
- * faces at the trunk. Coordinates are in millimetres, left, up and forward.
+ * Check all triangles incident to two limbs, including their mixed faces at
+ * the trunk and at a seam. Coordinates are in millimetres, left, up and forward.
  * A positive gap between the leftmost right corner and the rightmost left
  * corner separates the complete triangles. Otherwise test the overlapping
  * slab for strict piercings and coplanar overlap at this pose.
@@ -52,7 +52,9 @@ export function readHumanSideGap(
   }
   const a = slab(sides[0], 0);
   const b = slab(sides[1], 1);
-  const hits = Crossing.prepare(b.mesh).measure(a.mesh, { allPairs: true });
+  // A face with corners on both limbs stands on either side, and cannot cross itself.
+  const hits = Crossing.prepare(b.mesh).measure(a.mesh, { allPairs: true })
+    .filter(({ triangle, other }) => a.offsets[triangle] !== b.offsets[other]);
   const first = hits[0];
   return {
     gap, pairs: hits.length,

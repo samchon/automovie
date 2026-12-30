@@ -10,6 +10,7 @@ import { followLoftRim } from "./followLoftRim";
 import { landFromLoftEdges } from "./landFromLoftEdges";
 import { leaveLoftStand } from "./leaveLoftStand";
 import { listLoftStandsFromParts } from "./listLoftStandsFromParts";
+import { loftRimPair } from "./loftRimPair";
 import { meetLoftStands } from "./meetLoftStands";
 import { openLoftFaces } from "./openLoftFaces";
 import { placeOnStand } from "./placeOnStand";
@@ -398,7 +399,10 @@ export function carryLoftSkinNet(
   );
   const triples = meeting.filter(({ on }) => on.length === 3);
   const first = triples.length ? settle(triples, null).shifts : null;
-  for (const rim of rims) {
+  // A complete source pair can lose an arc on the target. Check every stretch
+  // before pinning any crossing so the whole open pair can spread together.
+  let partial: Set<string> | undefined;
+  const stretch = (rim: ILoftSkinNet.IRim) => {
     const { comes, on: both } = crossings[rim.order.find(
       (i) => crossings[i]!.comes,
     )!]!;
@@ -460,8 +464,14 @@ export function carryLoftSkinNet(
           near: LANDED * unit,
         }),
     });
-    // An end between three parts is found by itself.
-    if (!found) continue;
+    if (!found && !rim.closed) (partial ??= new Set()).add(loftRimPair(part, other));
+    return { part, other, which, found };
+  };
+  // A closed loop is independent. Keep its samples only while placing it.
+  const open = rims.map((rim) => rim.closed ? undefined : stretch(rim));
+  for (const [index, rim] of rims.entries()) {
+    const { part, other, which, found } = open[index] ?? stretch(rim);
+    if (!found || (!rim.closed && partial?.has(loftRimPair(part, other)))) continue;
     const slopes = new Map<ILoftPlace, readonly [number, number]>();
     const transverse = (
       one: number, i: 0 | 1, pair: readonly [ILoftPlace, ILoftPlace],
@@ -503,6 +513,7 @@ export function carryLoftSkinNet(
         );
     found.places.forEach(({ at, places: [here, there] }, i) => {
       const crossing: ILoftSkinNet.ICrossing = crossings[rim.order[i]!]!;
+      // An end between three parts is found by itself.
       if (crossing.on.length !== 2) return;
       placed.set(crossing, { at, volume: 1, line: null, places: which === 0 ? [here, there] : [there, here] });
       trace?.meeting?.(crossing, null, placed.get(crossing)!);

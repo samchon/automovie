@@ -14,15 +14,18 @@ import { placeHumanSketches } from "./placeHumanSketches";
  * @param lay Shape a selected skin point without changing the row used to measure the next step.
  * @param step Two sketches lie this far apart at most, in millimetres.
  * @param tapes Ordered places whose measured sections must survive the drawing.
+ * @param stride Predict the step on smooth spans between tapes. Leave off for a
+ *   tube whose skin can cross the step and return inside it within one span.
  */
 export function drawHumanTube(
   tube: Pick<IHumanLimbTube, "reach" | "at">, turns: readonly number[], step: number, detail: number,
   lay: (place: number, turn: number, bare: AutoMovieVector3Tuple) => AutoMovieVector3Tuple = tube.at,
   tapes: readonly number[] = [],
+  stride: boolean = false,
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const { from, to } = tube.reach;
   const rows: AutoMovieVector3Tuple[][] = [];
-  const places = placeHumanSketches.across(
+  const places: number[] = placeHumanSketches.across(
     tube,
     turns,
     step,
@@ -31,6 +34,7 @@ export function drawHumanTube(
     (place, row) => {
       rows.push(lay === tube.at ? row : turns.map((turn, i) => lay(place, turn, row[i]!)));
     },
+    stride,
   );
   const close = (place: number): AutoMovieVector3Tuple =>
     V.scale(

@@ -1,9 +1,11 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryLoftAssembly as Assembly } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly as Assembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
+import { drawHumanTestBody } from "../test/skin-rig/drawHumanTestBody";
 import { HUMAN_SKIN_ASSEMBLY } from "./HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinNode } from "./IHumanSkinNode";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
@@ -19,6 +21,66 @@ function tube(places: number[], notch: number): IHumanSkinSketch {
     turns: [{ row: places.indexOf(notch), points: [4] }],
   };
 }
+
+test("the ring and little finger leave a web through the rounded palm join on both hands", () => {
+  const { sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE.heavyMan.params, undefined, "arm");
+  const arm = keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(Object.keys(sketches)))!;
+  const { tree, mirror } = composeHumanSkin(arm, sketches);
+  assert.ok(mirror);
+  const distance = Assembly.prepareDistance(tree, mirror);
+  // Check the first intact shaft section beyond each web. Missing digits
+  // would leave the old bridge point outside too.
+  const centers = ["index", "middle", "ring", "pinky"].map((name) => {
+    const finger = sketches[name]!;
+    const row = finger.rows[finger.places!.findIndex((place) => place >= 1.45)]!;
+    const center = V.scale(V.sum(...row), 1 / row.length);
+    assert.ok(distance(center) < -finger.detail, `missing ${name} shaft`);
+    return center;
+  });
+  for (let i = 1; i < centers.length; ++i) {
+    const gap = distance(V.scale(V.add(centers[i - 1]!, centers[i]!), 0.5));
+    assert.ok(gap > sketches.pinky!.detail, `shaft gap ${i} has only ${gap} mm clearance`);
+  }
+  // On the former bridge the three unjoined skins were each over 3.6 mm away.
+  for (const side of [-1, 1]) {
+    const gap = distance([side * 599.66, 966.288, 251.06]);
+    assert.ok(gap > sketches.pinky!.detail, `web clearance ${gap} mm`);
+  }
+});
+
+test("each finger blend follows its own narrowest web without changing a section", () => {
+  const fingers = ["index", "middle", "ring", "pinky"];
+  const assembly: IHumanSkinNode = {
+    type: "pair", radius: 0,
+    child: { type: "union", radius: { share: 2, of: fingers, fingerWebs: true }, children: fingers },
+  };
+  const finger = (x: number): IHumanSkinSketch => ({
+    places: [0.85, 1.1, 1.4, 1.5, 2], detail: 0.8, half: 5,
+    rows: [6, 5, 4, 2, 2].map((width, i) =>
+      [[x + width, i, 0], [x, i, 3], [x - width, i, 0], [x, i, -3]] as AutoMovieVector3Tuple[]),
+  });
+  const sketches = Object.fromEntries(fingers.map((name, i) => [name, finger(10 * i)]));
+  const widths = (x: number) => {
+    const parts: Record<string, IHumanSkinSketch> = { ...sketches, "pinky.right": finger(x) };
+    const { tree, mirror, notes } = composeHumanSkin(assembly, parts);
+    assert.equal(mirror, undefined);
+    assert.equal(tree.type, "union");
+    const radii = tree.children.map((join) => {
+      assert.equal(join.type, "union");
+      for (const child of join.children) {
+        assert.equal(child.type, "part");
+        assert.equal(child.sketch, parts[child.name] ?? sketches[child.name.replace(/\.right$/u, "")]);
+      }
+      return join.radius;
+    });
+    return { radii, notes };
+  };
+  // Each wall is 3 mm from its center at the interpolated exit.
+  assert.deepEqual(widths(28), { radii: [4, 2], notes: [] });
+  const touching = widths(26);
+  assert.deepEqual(touching.radii, [4, 0.2]);
+  assert.equal(touching.notes.length, 1);
+});
 
 test.each([8, 16])("Prove which reflected loft settlements survive a unilateral socket edit over %i intervals", (count) => {
   const places = Array.from({ length: count + 1 }, (_, i) => 1 + 3 * i / count);
@@ -207,7 +269,7 @@ test("Each facial join follows its own breadth and minimum cell size", () => {
       ear: { ...head, detail, half: ear }, earHollow: head,
     });
     assert.ok(tree.type !== "part");
-    return { radius: tree.radius, notes };
+    return { radius: tree.radius, detail: tree.detail, notes };
   }
   for (const scale of [0.8, 1, 1.2]) {
     for (const [part, radius] of [
@@ -222,10 +284,21 @@ test("Each facial join follows its own breadth and minimum cell size", () => {
       const nominal = read(0.2);
       assert.ok(nclose(nominal.radius, scale * radius, 1e-12), part);
       assert.equal(fine.radius, nominal.radius);
+      assert.equal(fine.detail, undefined);
+      assert.equal(nominal.detail, undefined);
       assert.deepEqual(fine.notes, []);
       assert.deepEqual(nominal.notes, []);
-      const coarse = read(1.25);
+      // Within 1/4 of the part cell size, conservative local blend refinement preserves the
+      // exact physical join width without widening or emitting an unresolved-grid finding.
+      const local = read(1.25);
+      assert.ok(nclose(local.radius, scale * radius, 1e-12), part);
+      assert.ok(local.detail !== undefined && nclose(local.detail, scale * radius, 1e-12), part);
+      assert.deepEqual(local.notes, []);
+      // Beyond the 1/4 local refinement cap (detail = 5.0 -> floor 1.25 mm), the join clamps
+      // to 1.25 mm and emits an explicit unresolved-grid diagnostic.
+      const coarse = read(5.0);
       assert.equal(coarse.radius, 1.25);
+      assert.equal(coarse.detail, 1.25);
       assert.equal(coarse.notes.length, 1);
       assert.equal(coarse.notes[0]!.contract, "each join is resolved by the sampling grid");
       assert.ok(coarse.notes[0]!.detail.includes("1.2500 mm"));
@@ -321,4 +394,85 @@ test("An asymmetric 0.2298 shoulder join keeps the left surface invariant while 
   // Left ankle keeps 1.2117 * 20 while right ankle uses 1.2117 * 15.
   assert.ok(nclose(leftLeg.radius, 1.2117 * 20, 1e-12));
   assert.ok(nclose(rightLeg.radius, 1.2117 * 15, 1e-12));
+});
+
+test("composeHumanSkin certifies whole-tree reflection across unpaired, asymmetric, cutter and explicit-pair counterexamples", () => {
+  const ring = [[0, -1], [0.7, -0.7], [1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7]] as const;
+  const shiftedBox = (shiftX: number, halfLenZ: number, detail: number = 2): IHumanSkinSketch => ({
+    detail,
+    half: 7,
+    start: [shiftX, 0, -halfLenZ - 2],
+    end: [shiftX, 0, halfLenZ + 2],
+    rows: [-1, 0, 1].map((t) =>
+      ring.map(([a, b]): AutoMovieVector3Tuple => [shiftX + 5 * a, 5 * b, t * halfLenZ]),
+    ),
+  });
+  const central = shiftedBox(0, 12);
+  const leftDigit = shiftedBox(10, 12);
+  const rightDigitSym = shiftedBox(-10, 12);
+  const rightDigitShort = shiftedBox(-10, 6);
+
+  // 1. Symmetric isolated central carrier (no pair needed) certifies mirror = MIDDLE.
+  const isolated = composeHumanSkin("base", { base: central });
+  assert.ok(isolated.mirror !== undefined);
+
+  // 2. Unpaired distinct left/right parts (no .right key) must NOT assume mirror = MIDDLE;
+  // both symmetric and asymmetric unpaired cases retain full evaluation and both owners.
+  const unpairedNode: IHumanSkinNode = { type: "union", radius: 0, children: ["base", "digitA", "digitB"] };
+  const unpairedSym = composeHumanSkin(unpairedNode, { base: central, digitA: leftDigit, digitB: rightDigitSym });
+  assert.equal(unpairedSym.mirror, undefined);
+  const unpairedAsym = composeHumanSkin(unpairedNode, { base: central, digitA: leftDigit, digitB: rightDigitShort });
+  assert.equal(unpairedAsym.mirror, undefined);
+
+  // 3. Unrelated pair + asymmetric unpaired cutter disables mirror (disproving a pair-presence gate).
+  const cutterNode: IHumanSkinNode = {
+    type: "difference",
+    radius: 0,
+    children: [{ type: "union", radius: 0, children: ["base", { type: "pair", radius: 0, child: "digit" }] }, "cutter"],
+  };
+  const withAsymCutter = composeHumanSkin(cutterNode, {
+    base: central,
+    digit: leftDigit,
+    cutter: shiftedBox(4, 5),
+  });
+  assert.equal(withAsymCutter.mirror, undefined);
+
+  // 4. Explicit pair with shared sketch certifies mirror = MIDDLE; adding `.right` disables it.
+  const pairNode: IHumanSkinNode = {
+    type: "union",
+    radius: 0,
+    children: ["base", { type: "pair", radius: 0, child: "digit" }],
+  };
+  const pairSym = composeHumanSkin(pairNode, { base: central, digit: leftDigit });
+  assert.ok(pairSym.mirror !== undefined);
+  const pairAsym = composeHumanSkin(pairNode, { base: central, digit: leftDigit, "digit.right": shiftedBox(10, 6) });
+  assert.equal(pairAsym.mirror, undefined);
+
+  // 5. Row-mirrored sweep (start = reflect(end), rows[r] = reflect(rows[n-1-r]), like lips) certifies mirror = MIDDLE.
+  const sweep: IHumanSkinSketch = {
+    detail: 1,
+    half: 20,
+    start: [-20, 0, 0],
+    end: [20, 0, 0],
+    rows: [-10, 0, 10].map((x) =>
+      [[x, 2, 1], [x, 0, 2], [x, -2, 1], [x, 0, -1]] as AutoMovieVector3Tuple[],
+    ),
+  };
+  assert.ok(composeHumanSkin("lips", { lips: sweep }).mirror !== undefined);
+
+  // 6. Asymmetric sharp corner or axial turn on a geometrically symmetric central ring disables mirror.
+  assert.equal(
+    composeHumanSkin("base", { base: { ...central, corners: [2] } }).mirror,
+    undefined,
+  );
+  assert.ok(
+    composeHumanSkin("base", { base: { ...central, corners: [2, 6] } }).mirror !== undefined,
+  );
+  assert.equal(
+    composeHumanSkin("base", { base: { ...central, turns: [{ row: 1, points: [2] }] } }).mirror,
+    undefined,
+  );
+  assert.ok(
+    composeHumanSkin("base", { base: { ...central, turns: [{ row: 1, points: [2, 6] }] } }).mirror !== undefined,
+  );
 });

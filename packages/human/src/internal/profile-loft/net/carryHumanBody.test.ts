@@ -10,6 +10,7 @@ import { compareHumanNetFaces } from "../../test/skin-rig/compareHumanNetFaces";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { prepareHumanJoinProbe } from "../../test/skin-rig/prepareHumanJoinProbe";
 import { readHumanJoinChange } from "../../test/skin-rig/readHumanJoinChange";
+import { readHumanSeams } from "../../test/skin-rig/readHumanSeams";
 import { readHumanSideGap } from "../../test/skin-rig/readHumanSideGap";
 import { traceHumanNetLanding } from "../../test/skin-rig/traceHumanNetLanding";
 import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
@@ -124,7 +125,7 @@ const place = (point: AutoMovieVector3Tuple): string => point.map((v) => v.toFix
 
 type Skin = Pick<AutoMovieGeometryLoftAssembly.IMesh, "positions" | "normals">;
 
-/** On opposite limbs that already lay close, distinguish a true join on the target from a warning on its carried triangles. */
+/** On parts that the cut held apart, distinguish a true join on the target from a warning on its carried triangles. */
 function opposite(
   mesh: AutoMovieGeometryLoftAssembly.IMesh, pair: readonly [string, string], point: AutoMovieVector3Tuple,
 ) {
@@ -209,7 +210,8 @@ describe("the net of an average woman fits her and other adults", () => {
       // The mesh and its net can share the same buffer. Keep the original triangle order independently.
       const indices: Uint32Array = mesh.indices.slice();
       const joins = joinsOnCut(net);
-      return { net, mesh, indices, joins, reference: judge(mesh, indices, joins.see) };
+      const seams = readHumanSeams({ indices, owners: net.owners, parts: net.parts });
+      return { net, mesh, indices, joins, seams, reference: judge(mesh, indices, joins.see) };
     });
     test(`${join} from which the net is cut`, () => {
       const { net, mesh, indices, reference } = cut(WEARERS.averageWoman!);
@@ -221,7 +223,7 @@ describe("the net of an average woman fits her and other adults", () => {
     });
     for (const [name, params] of Object.entries(WEARERS))
       test(`${join} of ${name}`, () => {
-        const { net, mesh, indices, reference, joins } = cut(WEARERS.averageWoman!);
+        const { net, mesh, indices, reference, joins, seams } = cut(WEARERS.averageWoman!);
         const own = compose(params);
         const landing = traceHumanNetLanding(net, mesh.positions);
         const carried = AutoMovieGeometryLoftAssembly.carry(net, own.tree, own.mirror, landing.trace);
@@ -273,8 +275,28 @@ describe("the net of an average woman fits her and other adults", () => {
         assert.equal(locations.length, lost.length);
         const changes: ReturnType<typeof compareHumanNetFaces> | null =
           turned.length ? compareHumanNetFaces(indices, mesh, carried, reference.turned, turned) : null;
+        // A candidate says that a patch comes near, and asks for a new contour.
+        // The target must keep the number of seams of that pair, and none for
+        // parts that stay apart. The carried faces must not cross either.
+        let target: AutoMovieGeometryLoftAssembly.IMesh | undefined =
+          added.length ? AutoMovieGeometryLoftAssembly.mesh(own.tree, own.mirror) : undefined;
+        const met = target && readHumanSeams(target);
+        const joined: string[] = met ? [
+          ...added.flatMap(([one, other]) => {
+            const [before, after] = [seams.between(one!, other!), met.between(one!, other!)];
+            const { pairs } = readHumanSideGap(indices, net.owners, net.parts.indexOf(one!), net.parts.indexOf(other!),
+              (v, axis) => positions[3 * v + axis]!);
+            return [
+              ...(after === before ? [] : [`${one} and ${other} meet in ${after} seams instead of ${before}`]),
+              ...(pairs === 0 ? [] : [`${pairs} pairs of carried faces cross between ${one} and ${other}`]),
+            ];
+          }),
+          ...met.pairs
+            .filter(([one, other]) => !seams.between(one, other) && !added.some((on) => on[0] === one && on[1] === other))
+            .map(([one, other]) => `no candidate tells the new join of ${one} and ${other}`),
+        ] : [];
         const failures: string[] = [
-          ...added.map((on) => `possible new join of ${on.join(" and ")}`),
+          ...joined,
           ...(residual.distance >= 0 && residual.distance <= 1000 * HUMAN_SKIN_ACCURACY
             ? [] : [`local residual ${residual.distance} mm at vertex ${residual.vertex}`]),
           ...(pressed.at ? [`${pressed.count} places stay folded between rows pushed past each other, one of them at ${place([...pressed.at])}`] : []),
@@ -298,7 +320,6 @@ describe("the net of an average woman fits her and other adults", () => {
           }
           if (residual.distance > 1000 * HUMAN_SKIN_ACCURACY)
             failures.push(`landing at the largest residual (mm) ${JSON.stringify(landing.read(residual.vertex, positions))}`);
-          let target: AutoMovieGeometryLoftAssembly.IMesh | undefined;
           // A vertex coming within reach of the other limb does not tell
           // whether the faces touch. Check each separated mirror pair once
           // in the original cut, at first landing and after opening.
@@ -333,12 +354,11 @@ describe("the net of an average woman fits her and other adults", () => {
             const sourceFaces = joins.between(hit.owner, hit.other);
             if (hit.joined !== (sourceFaces !== null))
               failures.push(`${label} disagrees with the original owner pairs on the full cut`);
-            // Cutting a second net is unnecessary. Only a failed, previously separated mirror pair needs a fresh contour.
             const [a, b] = change.pair;
             const mirror = a === b + ".right" ? b : b === a + ".right" ? a : undefined;
             const sides = !hit.joined && mirror !== undefined ? inspect(mirror) : undefined;
             let contour: ReturnType<typeof opposite> | undefined;
-            if (sides && hit.near) {
+            if (!hit.joined) {
               target ??= AutoMovieGeometryLoftAssembly.mesh(own.tree, own.mirror);
               contour = opposite(target, change.pair, change.carried.point);
             }

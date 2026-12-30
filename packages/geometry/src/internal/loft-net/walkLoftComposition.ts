@@ -7,6 +7,7 @@ import { prepareLoftGapSkin } from "../loft-solid/prepareLoftGapSkin";
 import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
 import type { ILoftStand } from "./ILoftStand";
+import { readLoftSkinValue } from "./readLoftSkinValue";
 import { walkOnStand } from "./walkOnStand";
 
 /**
@@ -26,8 +27,8 @@ export function walkLoftComposition(
     near.place = place;
     return {
       distance: place.distance,
-      hold: near.hold,
-      fold: near.fold,
+      hold: readLoftSkinValue(near.stand.part.holds, place, near.hold),
+      fold: readLoftSkinValue(near.stand.part.folds, place, near.fold),
       parts: [{ part: near.stand.part, weight: 1, reading: place }],
     };
   }
@@ -68,7 +69,7 @@ export function walkLoftComposition(
 /** A part near a point. */
 interface INear {
   readonly stand: ILoftStand;
-  /** Share that its skin keeps in a join there, and one over the widest round that its folds allow. */
+  /** Saved share and inverse fold radius for fields absent from the target. */
   readonly hold: number;
   readonly fold: number;
   /** Cell from which the closest place is walked to. It moves on with each reading. */

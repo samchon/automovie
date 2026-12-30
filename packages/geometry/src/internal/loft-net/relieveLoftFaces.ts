@@ -67,14 +67,14 @@ export function relieveLoftFaces({
     let sum: number = 0;
     for (const face of patch) {
       const form: number = formOf(face);
-      if (!(form > 0)) return Infinity;
+      if (form <= 0) return Infinity;
       const short: number = minimum(face) - form;
       if (short > 0) sum += short * short;
     }
     return sum;
   };
   const before: number = cost();
-  if (!Number.isFinite(before) || !before) return false;
+  if (before === Infinity || before === 0) return false;
 
   const rows: IConstraint[] = [];
   for (const face of patch) {
