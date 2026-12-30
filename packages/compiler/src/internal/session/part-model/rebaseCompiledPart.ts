@@ -10,6 +10,8 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { setOwnProperty } from "../../records/setOwnProperty";
+
 /**
  * Rebase a compiled part model so that {@link mountPort}'s rest frame lies at the model origin.
  *
@@ -77,10 +79,10 @@ export function rebaseCompiledPart(
 
   const solids: Record<string, readonly IAutoMoviePhysicalShape[]> = {};
   for (const [partId, list] of Object.entries(compiled.solids)) {
-    solids[partId] = list.map((solid) => ({
+    setOwnProperty(solids, partId, list.map((solid) => ({
       ...solid,
       transform: shiftRigid(solid.transform),
-    }));
+    })));
   }
 
   const contacts = compiled.contacts.map((contact) => ({
@@ -91,7 +93,7 @@ export function rebaseCompiledPart(
 
   const linkFrames: Record<string, IAutoMovieTransform> = {};
   for (const [linkId, frame] of Object.entries(compiled.linkFrames))
-    linkFrames[linkId] = shiftTransform(frame);
+    setOwnProperty(linkFrames, linkId, shiftTransform(frame));
 
   const joints = compiled.joints.map((joint) =>
     joint.parent === null ? { ...joint, rest: shiftTransform(joint.rest) } : joint,
@@ -99,18 +101,18 @@ export function rebaseCompiledPart(
 
   const ports: Record<string, IAutoMovieGeometryPartCompiled.IPort> = {};
   for (const [name, port] of Object.entries(compiled.ports)) {
-    ports[name] = {
+    setOwnProperty(ports, name, {
       ...port,
       restFrame: shiftTransform(port.restFrame),
-    };
+    });
   }
 
   const sites: Record<string, IAutoMovieGeometryPartCompiled.ISite> = {};
   for (const [name, site] of Object.entries(compiled.sites)) {
-    sites[name] = {
+    setOwnProperty(sites, name, {
       ...site,
       restFrame: shiftTransform(site.restFrame),
-    };
+    });
   }
 
   const occurrences = compiled.occurrences.map((occ) => ({
