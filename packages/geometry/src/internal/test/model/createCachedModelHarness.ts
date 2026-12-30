@@ -137,7 +137,7 @@ export function createCachedModelHarness(
           return encodePlainContent(value).bytes.length;
         },
         member(type, id, scope = []) {
-          if (type !== "model" && type !== "garment") return undefined;
+          if (type !== "model" && type !== "garment" && type !== "supplied-model") return undefined;
           const key = address(id, scope);
           members.push(key);
           let decl: IAutoMovieDeclaration;

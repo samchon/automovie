@@ -16,6 +16,7 @@ import { identity } from "../rigid-transforms/transform/identity";
 import type { IFoldedEntity } from "./IFoldedEntity";
 import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
+import { affordanceJoints } from "./affordanceJoints";
 import { foldEntity } from "./foldEntity";
 import { statedLaws } from "./statedLaws";
 
@@ -171,7 +172,10 @@ export function suppliedModel(
   };
   const couplings = scene.entity?.couplings ?? [];
   const ends = folded?.ends ?? [];
-  const joints = folded?.joints ?? [];
+  const drawing = !entity && !rigOnly
+    ? affordanceJoints(affordances, used, links)
+    : undefined;
+  const joints = folded?.joints ?? drawing?.joints ?? [];
   const statedRig = couplings.length + ends.length > 0
     ? {
         ...(couplings.length > 0 && { couplings }),
@@ -186,7 +190,7 @@ export function suppliedModel(
     joints,
     ...(laws.length > 0 && { laws }),
     ...(statedRig && { statedRig }),
-    sites: entity?.sites ?? affordances.map((affordance) => ({ id: affordance.id, link: "root", affordance })),
+    sites: entity?.sites ?? drawing?.sites ?? affordances.map((affordance) => ({ id: affordance.id, link: "root", affordance })),
     links: Object.fromEntries(links),
     solids: Object.fromEntries(solids),
     contacts: [],

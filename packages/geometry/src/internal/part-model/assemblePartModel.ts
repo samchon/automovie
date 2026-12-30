@@ -15,6 +15,7 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieModelPhysics,
   IAutoMovieModelPlace,
+  IAutoMovieModelPlaceJoint,
   IAutoMovieModelPlaceSurface,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
@@ -846,7 +847,7 @@ export function assemblePartModel(
             ...(contact && { contact }),
           }
         : null,
-      affordances,
+      affordances: scenePlaces(affordances, joints, linkFramesMap),
       asset: null,
       ...(lights.length > 0 ? { lights } : {}),
       ...(rootTree.outputs.length > 0 ? { outputs: rootTree.outputs } : {}),
@@ -7204,6 +7205,51 @@ function firstOfEach<Row extends Readonly<Record<"id", string>>>(
   const byId: Map<string, Row> = new Map();
   for (const row of rows) if (!byId.has(row.id)) byId.set(row.id, row);
   return [...byId.values()];
+}
+
+/** A standalone scene has one namespace for sites and single-axis joints. */
+function scenePlaces(
+  sites: IAutoMovieModelPlace[],
+  joints: readonly IAutoMovieModelProducts.IJoint[],
+  frames: ReadonlyMap<string, IAutoMovieTransform>,
+): IAutoMovieModelPlace[] {
+  if (!joints.length) return sites;
+  const names: Set<string> = new Set(sites.map(({ id }) => id));
+  const carriers: Map<string, IAutoMovieModelPlaceJoint> = new Map();
+  const places: IAutoMovieModelPlace[] = [];
+  for (const { id, kind, parent, parts, axes } of joints) {
+    const carrier: IAutoMovieModelPlaceJoint | undefined = parent === null ? undefined : carriers.get(parent);
+    // A ball has no scalar travel. Its frame stays at rest on its parent in this drawing.
+    if (kind === "ball") {
+      if (carrier) {
+        carriers.set(id, carrier);
+        for (const part of parts) carrier.parts!.push(part);
+      }
+      continue;
+    }
+    const { direction, range, home = 0 } = axes[0]!;
+    const place: IAutoMovieModelPlaceJoint = {
+      id: allocateId(names, id), kind, frame: frames.get(id)!, extent: null, axis: direction,
+      parts: [...parts],
+      ...(carrier && { rides: carrier.id }),
+      ...(range === null
+        ? { endless: true as const }
+        : {
+            ...(range[1] > home && { travel: range[1] - home }),
+            ...(range[0] < home && { reverse: home - range[0] }),
+          }),
+    };
+    carriers.set(id, place);
+    places.push(place);
+  }
+  const result: IAutoMovieModelPlace[] = sites.map((site) => {
+    if (site.rides === undefined) return site;
+    const carrier: string | undefined = carriers.get(site.rides)?.id;
+    if (carrier === site.rides) return site;
+    const { rides, ...fixed } = site;
+    return carrier === undefined ? fixed : { ...fixed, rides: carrier };
+  });
+  return result.concat(places);
 }
 
 function allocateId(used: Set<string>, preferred: string): string {
