@@ -1532,6 +1532,51 @@ describe("What a staging wants to have reported", (): void => {
       assert.deepEqual(check("bench", false, "wrecked"), first);
     });
 
+    test.each([
+      { cut: 1, start: 1.5, offset: false },
+      { cut: 1, start: 1, offset: true },
+      { cut: 0, start: 0.5, offset: true },
+    ])("checks the frame throughout its absence from $cut s for a relation starting at $start s", ({ cut, start, offset }) => {
+      using compiler = new AutoMovieCompiler();
+      const check = (restored: boolean) => {
+        const bench = { type: "body", body: "market", frame: "bench" } as const;
+        const stage = makeMarketStaging("later-relation", cut, [
+          switchAt("wrecked"),
+          { type: "instant", id: "hold", at: { type: "second", second: start } },
+          { type: "instant", id: "weatherCut", at: { type: "second", second: cut + 0.25 } },
+          { ...switchAt("rain", "weatherCut"), id: "storm", axis: "weather" },
+          { ...switchAt("open", "restore"), id: "reopen" },
+          {
+            type: "relation", id: "rest",
+            during: { type: "interval", from: { type: "instant", id: restored ? "restore" : "hold" },
+              to: { type: "instant", id: "stop" } },
+            a: offset ? { type: "offset", from: bench, by: origin } : bench,
+            b: { type: "body", body: "sitter" },
+            meet: "frames",
+          },
+        ], [{
+          id: "sitter", rig: { type: "reference", target: "rig", id: "ball" },
+          start: { in: { type: "world" }, place: { position: { x: -3, y: 0.25, z: 0 }, rotation: still } },
+        }]);
+        assert.ok(compiler.replace([stage, marketDecl(), ball]).success);
+        const result = compiler.staging.motion({ staging: stage.id });
+        assert.ok(result.value);
+        const states = result.value.environmentStates!;
+        const at = restored ? cut + 1 : start;
+        assert.equal(evaluateEnvironmentAxisChanges.sampleState(states, at)?.choices['["market"]']?.stall,
+          restored ? "open" : "wrecked");
+        const errors = result.success ? [] : result.errors;
+        const invalid = errors.filter((row) => row.producer === "staging.environmentAxes" && row.kind === "reference");
+        assert.deepEqual(invalid.map((row) => [row.value, row.segments]), restored ? [] : [
+          ["bench", ["statements", 8, "a", ...(offset ? ["from"] : []), "frame"]],
+        ], JSON.stringify({ states, errors }));
+        return result;
+      };
+      const restored = check(true);
+      check(false);
+      assert.deepEqual(check(true), restored);
+    });
+
     test("checks the occupied support at a set transition", () => {
       using compiler = new AutoMovieCompiler();
       const check = (position: number, exit: boolean, slide: number, resting = true) => {

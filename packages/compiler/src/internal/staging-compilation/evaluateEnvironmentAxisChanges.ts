@@ -356,9 +356,8 @@ export function evaluateEnvironmentAxisChanges(
     const out: Record<string, Readonly<Record<string, string>>> = {};
     for (const key of [...src.keys()].sort(compareText)) {
       const choices = src.get(key)!;
-      const sorted: Record<string, string> = {};
-      for (const axis of Object.keys(choices).sort(compareText)) sorted[axis] = choices[axis]!;
-      out[key] = sorted;
+      // Axis names are literal keys, including the inherited __proto__ setter.
+      out[key] = Object.fromEntries(Object.keys(choices).sort(compareText).map((axis) => [axis, choices[axis]!]));
     }
     return out;
   };
@@ -532,7 +531,17 @@ export function evaluateEnvironmentAxisChanges(
     const start = schedule.seconds[from]!;
     let end = schedule.seconds[to]!;
     for (const cut of cuts) end = Math.min(end, schedule.seconds[cut]!);
-    return end > start ? [{ statement, address, start, end }] : [];
+    if (end <= start) return [];
+    const operand = (side: "a" | "b") => {
+      let frame = statement[side];
+      const path: string[] = [side];
+      while (frame.type === "offset") {
+        frame = frame.from;
+        path.push("from");
+      }
+      return { frame, path };
+    };
+    return [{ statement, address, start, end, a: operand("a"), b: operand("b") }];
   });
   const bodyHasReplacementSupportAt = (
     bodyId: string,
@@ -540,15 +549,15 @@ export function evaluateEnvironmentAxisChanges(
     envBodyId: string,
     changedFrames: ReadonlySet<string>,
   ): boolean => {
-    for (const { statement: stmt, start, end } of relations) {
-      const isA: boolean = stmt.a.type === "body" && stmt.a.body === bodyId;
-      const isB: boolean = stmt.b.type === "body" && stmt.b.body === bodyId;
+    for (const { statement: stmt, start, end, a, b } of relations) {
+      const isA: boolean = a.frame.type === "body" && a.frame.body === bodyId;
+      const isB: boolean = b.frame.type === "body" && b.frame.body === bodyId;
       if (!isA && !isB) continue;
       // Relation must begin at the transition instant (within time tolerance).
       if (Math.abs(start - second) > timeTol || end <= second + timeTol) continue;
       // Relation must actually constrain vertical support (`y` absent means held at 0; `open` means unconstrained).
       if (stmt.hold?.y?.type === "open") continue;
-      const other = isA ? stmt.b : stmt.a;
+      const other = isA ? b.frame : a.frame;
       if (other.type === "world") return true;
       if (other.type === "body") {
         if (other.body === bodyId) continue;
@@ -709,11 +718,74 @@ export function evaluateEnvironmentAxisChanges(
     names = new Map();
     for (const site of sites) {
       const name = site.path.map((part) => part.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
-      names.set(name === "ground" ? "ground#contact" : name, site);
+      names.set(name, site);
     }
     frames.set(layout, names);
     return names;
   };
+
+  // A relation may begin after the cut that removed its frame. Check each
+  // intersecting right-hand state once, even when the first cut is at zero.
+  // The rig also contains links and ground patches, which are not anchors.
+  const uses = new Map<string, {
+    readonly relation: typeof relations[number];
+    readonly path: string[];
+    readonly name: string;
+    readonly site: string;
+    missing: boolean;
+  }[]>();
+  const rigNames = new Map<string, Map<string, string>>();
+  for (const relation of relations) {
+    for (const { frame, path } of [relation.a, relation.b]) {
+      if (frame.type !== "body" || frame.frame === undefined || !envBodies.has(frame.body)) continue;
+      let names = rigNames.get(frame.body);
+      if (!names) {
+        const rig = selected.bodies.find((body) => body.id === frame.body)?.rig.rig;
+        if (!rig) continue;
+        const links = new Set(rig.links.map(({ id }) => id));
+        names = new Map();
+        for (const { id, surface } of rig.sites ?? []) {
+          if (surface.type !== "point") continue;
+          const raw = id.endsWith("#contact") ? id.slice(0, -8) : id;
+          names.set(id, links.has(raw) ? raw : id);
+        }
+        rigNames.set(frame.body, names);
+      }
+      const site = names.get(frame.frame);
+      if (site === undefined) continue;
+      let row = uses.get(frame.body);
+      if (!row) uses.set(frame.body, (row = []));
+      row.push({ relation, path, name: frame.frame, site, missing: false });
+    }
+  }
+  for (let i = 0; i < timeline.length && uses.size > 0; ++i) {
+    const state = timeline[i]!;
+    const until = timeline[i + 1]?.from ?? endSecond;
+    for (const [bodyId, entries] of groupChoicesByBody(state.choices)) {
+      const row = uses.get(bodyId);
+      if (!row) continue;
+      const layout = layoutCache.get(bodyStateKey(bodyId, entries));
+      if (!layout) continue;
+      for (const use of row) {
+        const { statement, address, start, end } = use.relation;
+        if (start >= until || end <= state.from) continue;
+        const names = anchors(layout);
+        if (!names) continue;
+        if (names.has(use.site)) {
+          use.missing = false;
+          continue;
+        }
+        if (use.missing) continue;
+        use.missing = true;
+        const at = AutoMovieKinematicsFindingPlacing.locateStatement(staging.statements, address);
+        findings.push(axisFinding(
+          staging.id, "reference", [...at, ...use.path, "frame"], use.name,
+          `Relation "${statement.id}" refers to frame "${use.name}" absent from "${bodyId}" at ${Math.max(start, state.from)} s.`,
+          "End the relation at the change or name a frame in the new layout.",
+        ));
+      }
+    }
+  }
 
   // Check support loss and piece-starting-beside-ended-matter across each transition.
   for (const tr of transitions) {
@@ -735,29 +807,13 @@ export function evaluateEnvironmentAxisChanges(
 
       const removed = changed(nextLayout, prevLayout);
       const changedFrames = new Set<string>();
-      // A conflicting relation can pull the played pose off its old support.
-      // Its reference must still exist on the right, independently of contact.
-      for (const { statement, address, start, end } of relations) {
-        if (start > tr.second || end <= tr.second) continue;
-        for (const side of ["a", "b"] as const) {
-          const target = statement[side];
-          if (target.type !== "body" || target.body !== bodyId || target.frame === undefined) continue;
-          const prior = anchors(prevLayout)?.get(target.frame);
-          if (!prior) continue;
-          const next = anchors(nextLayout);
-          const active = next?.get(target.frame);
-          if (active && samePlainValue(prior.frame, active.frame)) continue;
-          changedFrames.add(target.frame);
-          if (!next || active) continue;
-          const at = AutoMovieKinematicsFindingPlacing.locateStatement(staging.statements, address);
-          findings.push(axisFinding(
-            staging.id, "reference", [...at, side, "frame"], target.frame,
-            `Relation "${statement.id}" refers to frame "${target.frame}" removed from "${bodyId}" at ${tr.second} s.`,
-            "End the relation at the change or name a frame in the new layout.",
-          ));
-        }
-      }
       if (removed.length === 0) continue;
+      for (const { relation, name, site } of uses.get(bodyId) ?? []) {
+        if (Math.abs(relation.start - tr.second) > timeTol || relation.end <= tr.second) continue;
+        const prior = anchors(prevLayout)?.get(site);
+        const active = anchors(nextLayout)?.get(site);
+        if (!active || (prior && !samePlainValue(prior.frame, active.frame))) changedFrames.add(name);
+      }
 
       // All bodies at this cut share the same pair of environment frames.
       let parent: ReturnType<typeof localFramesAt> | undefined;
@@ -981,7 +1037,8 @@ export function evaluateEnvironmentAxisChanges(
           let hit = false;
           if (rc.moverBodyIndex !== undefined) {
             for (const part of parts.length ? parts : [undefined]) {
-              const status = probe?.(part?.bounds ?? blocker.bounds!, part) ?? "undecided";
+              const bounds = part?.bounds ?? blocker.bounds;
+              const status = bounds && probe ? probe(bounds, part) : "undecided";
               if (status === "absent") spanHadAbsent = true;
               if (status === "undecided") uncertain = true;
               if (status === "missed") {
