@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
 
@@ -215,8 +215,9 @@ test("both rib readers omit the middle calliper only for an open bound", () => {
     near(tapeHumanSkin(at(skin, 1.7)), 820, 0.01);
     return count;
   }));
-  // Inverse box, waist and chest. Only a rising bound needs the fourth level.
-  assert.deepEqual(counts, [[3, 4], [3, 4]]);
+  // The fit binds the mark once. The inverse box, waist and chest each
+  // prepare a deduction, and only a rising bound needs the middle level.
+  assert.deepEqual(counts, [[4, 5], [4, 5]]);
 });
 
 test("rib deductions keep their order across changing radii and a height edit", () => {
@@ -298,7 +299,8 @@ test("rib trials prepare each full angular deduction once besides the inverse bo
     for (const [, , asked, actual] of told) assert.notEqual(actual, asked);
     return count;
   });
-  assert.deepEqual(counts, [2, 4]);
+  // Each mark is bound once for the fit, then read by the inverse box and the chest.
+  assert.deepEqual(counts, [3, 6]);
 });
 
 test("rib readings share only the live marks of one fit across a change and undo", () => {
@@ -443,11 +445,13 @@ describe("the skin of a trunk", (): void => {
   });
 
   test("has every other measure beside one that no skin reaches", (): void => {
-    // A tape of 672 goes round no section that is broader than 336.
-    const { skin, told } = fit({ sections: { 1: [400, undefined] } });
-    assert.ok(told.length > 0 && told.every(([, place]) => place === 1), JSON.stringify(told));
-    near(tapeHumanSkin(at(skin, 0)), 900, 0.01);
-    near(tapeHumanSkin(at(skin, 2)), 840, 0.01);
+    // A tape of 672 goes round no section that is broader or deeper than 336.
+    for (const [size, measure] of [[[400, undefined], "waistBreadth"], [[undefined, 336], "waistDepth"]] as const) {
+      const { skin, told } = fit({ sections: { 1: size } });
+      assert.deepEqual(told.map(([name, place]) => [name, place]), [[measure, 1]], JSON.stringify(told));
+      for (const [place, girth] of [[0, 900], [1, 672], [2, 840]] as const)
+        near(tapeHumanSkin(at(skin, place)), girth, 0.01);
+    }
   });
 
   test("has its back where the median sets it, beside the tape and a breadth, and keeps the share of its front", (): void => {
@@ -545,6 +549,28 @@ describe("the skin of a trunk", (): void => {
     assert.deepEqual(told, []);
     near(tapeHumanSkin(at(skin, 2)), 840, 0.01);
     assert.ok(skin.radius(2, 45) > skin.radius(2, 270) + 10);
+  });
+
+  test("fresh fits follow a changed projection on fixed ribs and recover the original profile", (): void => {
+    const cold = fit();
+    assert.deepEqual(cold.told, []);
+    const ribs: number = cold.skin.ribs!(2);
+    const height: number = cold.skin.mound!.height;
+    // Only the bust tape changes. The rib cage and the separation of the
+    // two points are still those of the original request.
+    for (const girth of [852, 828, 840]) {
+      const measurements = { ...MEASURES, breast: { width: 150, girth } };
+      const fresh = fit(measurements);
+      assert.deepEqual(fresh.told, []);
+      near(fresh.skin.ribs!(2), ribs, 0.1);
+      near(tapeHumanSkin(at(fresh.skin, 2)), girth, 0.01);
+      if (girth !== 840) assert.equal(fresh.skin.mound!.height > height, girth > 840);
+      else {
+        assert.deepEqual(fresh.skin.rest, cold.skin.rest);
+        for (let turn = 0; turn < 360; ++turn)
+          assert.equal(fresh.skin.radius(2, turn), cold.skin.radius(2, turn));
+      }
+    }
   });
 
   test("has the foremost points of the breasts as far apart as they were asked for", (): void => {
@@ -908,48 +934,35 @@ describe("the skin of a trunk", (): void => {
       chest: [265, 225],
       breast: { width: 160, girth: 850 },
     };
-    // Every median offset is zero. A trial may change both axes, yet
-    // a second solve on the same flat knots has nothing new to read.
-    const fast = (() => {
-      // Each spline reads its intervals and fills a diagonal, upper
-      // diagonal, right hand side and curvature vector. Pair the flat
-      // solves with the actual knot vector that supplied the intervals.
-      const intervals = vi.spyOn(Array.prototype, "slice");
-      const buffers = vi.spyOn(Array.prototype, "fill");
-      try {
-        const result = fit(sizes, form);
-        const width = 2 * form.stations.length - 1;
-        const shapes = new Map<unknown[], { level: boolean; solves: number }>();
-        let next = 0;
-        let knots: unknown[] | undefined;
-        for (const [i, order] of buffers.mock.invocationCallOrder.entries()) {
-          const diagonal = buffers.mock.contexts[i];
-          if (buffers.mock.calls[i]![0] !== 1 || !Array.isArray(diagonal) || diagonal.length !== width) continue;
-          const curve = buffers.mock.contexts[i + 3];
-          if (!Array.isArray(curve) || curve.length !== width) continue;
-          while (next < intervals.mock.calls.length && intervals.mock.invocationCallOrder[next]! < order) {
-            const vector = intervals.mock.contexts[next];
-            if (Array.isArray(vector) && vector.length === width && intervals.mock.calls[next]![0] === 1) knots = vector;
-            ++next;
-          }
-          assert.ok(knots);
-          const level = curve.every((value) => value === 0);
-          const prior = shapes.get(knots);
-          // A corner can return to zero after a curved trial. The
-          // unchanged median must never solve twice in succession.
-          if (level) assert.ok(!prior?.level);
-          shapes.set(knots, { level, solves: (prior?.solves ?? 0) + 1 });
+    // Measure the actual mirrored solves. The trial edits its values
+    // in place, so inspect each input before that storage is reused.
+    const measure = (input: IHumanLimbForm) => {
+      const width: number = 2 * input.stations.length - 1;
+      const original = AutoMovieGeometryNaturalSpline.create;
+      let curved: number = 0;
+      let constant: number = 0;
+      const solves = vi.spyOn(AutoMovieGeometryNaturalSpline, "create").mockImplementation((knots, values) => {
+        if (knots.length === width) {
+          if (values.every((value) => value === values[0])) ++constant;
+          else ++curved;
         }
-        const flat = [...shapes.values()].filter(({ level }) => level);
-        assert.ok(flat.length > 0);
-        assert.ok(flat.every(({ solves }) => solves === 1));
-        return result;
+        return original(knots, values);
+      });
+      try {
+        const result = fit(sizes, input);
+        return { ...result, curved, constant };
       } finally {
-        buffers.mockRestore();
-        intervals.mockRestore();
+        solves.mockRestore();
       }
-    })();
-    const full = fit(sizes, { ...form, reach: { ...form.reach, wall: [1000, 1000, 1000, 1000] } });
+    };
+    const fast = measure(form);
+    const full = measure({ ...form, reach: { ...form.reach, wall: [1000, 1000, 1000, 1000] } });
+    // Every median offset is zero. A constant line needs no spline.
+    // Ribs, however, change at each trial. Rebuilding all stations
+    // behind the distant wall must require more curved solves.
+    assert.equal(fast.constant, 0);
+    assert.equal(full.constant, 0);
+    assert.ok(fast.curved > 0 && fast.curved < full.curved, `${fast.curved} vs ${full.curved} solves`);
     assert.deepEqual(fast.told, full.told);
     assert.deepEqual(fast.skin.rest, full.skin.rest);
     assert.deepEqual(fast.skin.mound, full.skin.mound);

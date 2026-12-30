@@ -5,6 +5,10 @@ import { roundHumanTrunkSection } from "./roundHumanTrunkSection";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanSkin } from "./tapeHumanSkin";
 
+const COS: Float64Array = Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ cos }) => cos);
+const SIN: Float64Array = Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ sin }) => sin);
+const TRIAL_RADII: Float64Array = new Float64Array(HUMAN_TAPE_DIRECTIONS.length);
+
 /**
  * Section one step nearer to a breadth, a depth and a tape.
  *
@@ -72,15 +76,26 @@ export function stepHumanSection(
   const most = outline === roundHumanTrunkSection ? Math.SQRT2 - 1 - TRIAL : HUMAN_SQUARE_LIMITS[1];
   const delta = square >= most ? -TRIAL : TRIAL;
   const trial = outline(square + delta);
-  const more: number = tapeHumanSkin(
-    Float64Array.from(HUMAN_TAPE_DIRECTIONS, ({ cos, sin }, i) => {
-      const [x, y]: [number, number] = [
-        cos / across,
-        sin / (sin < 0 ? half : ahead),
-      ];
-      return radii[i]! + trial(x, y) - now(x, y);
-    }),
-  );
+  const invAcross: number = 1 / across;
+  const invHalf: number = 1 / half;
+  const invAhead: number = 1 / ahead;
+  // Marks are asymmetric, but the change to the underlying corner
+  // at a fixed axis pair is shared by both sides of the tape.
+  for (let d: number = 0; d <= 90; ++d) {
+    const x: number = COS[d]! * invAcross;
+    const y: number = SIN[d]! * invAhead;
+    const after: number = trial(x, y);
+    const before: number = now(x, y);
+    TRIAL_RADII[d] = radii[d]! + after - before;
+    TRIAL_RADII[180 - d] = radii[180 - d]! + after - before;
+    if (d === 0) continue;
+    const rear: number = SIN[d]! * invHalf;
+    const backAfter: number = half === ahead ? after : trial(x, rear);
+    const backBefore: number = half === ahead ? before : now(x, rear);
+    TRIAL_RADII[180 + d] = radii[180 + d]! + backAfter - backBefore;
+    TRIAL_RADII[360 - d] = radii[360 - d]! + backAfter - backBefore;
+  }
+  const more: number = tapeHumanSkin(TRIAL_RADII);
   const wanted: number = square +
     (rest -
     (size[0] + size[1] -

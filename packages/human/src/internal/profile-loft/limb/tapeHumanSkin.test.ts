@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { spanHumanSkin } from "./spanHumanSkin";
+import { tapeHumanPoints } from "./tapeHumanPoints";
 import { tapeHumanSkin } from "./tapeHumanSkin";
 
 const near = (actual: number, expected: number, tolerance: number): void =>
@@ -10,6 +11,52 @@ const near = (actual: number, expected: number, tolerance: number): void =>
 
 test("a tape round a circle is its circumference", (): void => {
   near(tapeHumanSkin(() => 100), 200 * Math.PI, 0.01);
+});
+
+test("a second tape read halfway round does not overwrite the first semicircle", (): void => {
+  const perimeter = (radius: number): number => 720 * radius * Math.sin(Math.PI / 360);
+  let reads: number = 0;
+  const outer: number = tapeHumanSkin((direction) => {
+    ++reads;
+    if (direction === 180) near(tapeHumanSkin(() => 50), perimeter(50), 1e-9);
+    return 130;
+  });
+  assert.equal(reads, 360);
+  near(outer, perimeter(130), 1e-9);
+});
+
+test.each(["bare", "raised", "hollow"])("growth of a tape on a %s oval scales only the underlying section", (shape): void => {
+  const starts = new Uint32Array(361);
+  const lifts: number[] = [];
+  const bare: number[] = [];
+  const height: number[] = [];
+  for (let i: number = 0; i < 360; ++i) {
+    const angle: number = i * Math.PI / 180;
+    bare.push(1 / Math.hypot(Math.cos(angle) / 120, Math.sin(angle) / 80));
+    const lift: number = shape === "bare" ? 0 : 4 + 2 * Math.cos(angle);
+    const hollow: number = shape === "hollow" ? -35 * Math.exp(-(((i - 75) / 12) ** 2)) : 0;
+    height.push(lift + hollow);
+    if (lift) lifts.push(lift);
+    if (hollow) lifts.push(hollow);
+    starts[i + 1] = lifts.length;
+  }
+  // Rebuild the general convex hull for both perturbations. In a hollow,
+  // the tape bridges some lifted points and their motion contributes nothing.
+  const length = (scale: number): number => tapeHumanPoints(bare.map((radius, i): [number, number] => {
+    const angle: number = i * Math.PI / 180;
+    const r: number = scale * radius + height[i]!;
+    return [r * Math.cos(angle), r * Math.sin(angle)];
+  }));
+  const terms = lifts.length ? { starts, values: Float64Array.from(lifts) } : undefined;
+  const growth = { terms, value: NaN };
+  const samples = Float64Array.from(bare, (radius, i) => radius + height[i]!);
+  const girth: number = tapeHumanSkin(samples, growth);
+  near(girth, length(1), 1e-9);
+  assert.equal(girth, tapeHumanSkin(samples));
+  if (!terms) assert.equal(growth.value, girth);
+  else assert.ok(growth.value < girth);
+  const step: number = 1e-5;
+  near(growth.value, (length(1 + step) - length(1 - step)) / (2 * step), 1e-5);
 });
 
 test("a tape square to a cylinder reads the same girth from any direction", (): void => {

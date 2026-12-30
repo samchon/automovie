@@ -2,6 +2,56 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IHumanBreastBase } from "./IHumanBreastBase";
 
+const POW_STEPS: number = 128;
+const EXP_STEPS: number = 64;
+const EXP_MAX: number = 16;
+
+function makePowTable(p: number): { readonly f: Float64Array; readonly m: Float64Array } {
+  const f: Float64Array = new Float64Array(POW_STEPS + 1);
+  const m: Float64Array = new Float64Array(POW_STEPS + 1);
+  const invN: number = 1 / POW_STEPS;
+  for (let i: number = 0; i <= POW_STEPS; ++i) {
+    const t: number = i * invN;
+    f[i] = AutoMovieGeometryMath.pow(t, p);
+    // Exact derivative p * t^(p - 1) scaled to grid-index units (invN).
+    m[i] = i === 0 ? 0 : p * AutoMovieGeometryMath.pow(t, p - 1) * invN;
+  }
+  return { f, m };
+}
+
+const POW_21 = makePowTable(2.1);
+const POW_265 = makePowTable(2.65);
+
+function evalPowTable(table: { readonly f: Float64Array; readonly m: Float64Array }, u: number): number {
+  const s: number = u * POW_STEPS;
+  const i: number = s >= POW_STEPS ? POW_STEPS - 1 : s | 0;
+  const t: number = s - i;
+  const t2: number = t * t;
+  const t3: number = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * table.f[i]!
+    + (t3 - 2 * t2 + t) * table.m[i]!
+    + (-2 * t3 + 3 * t2) * table.f[i + 1]!
+    + (t3 - t2) * table.m[i + 1]!;
+}
+
+const EXP_NEG_TABLE: Float64Array = (() => {
+  const n: number = EXP_MAX * EXP_STEPS + 1;
+  const t: Float64Array = new Float64Array(n);
+  const step: number = AutoMovieGeometryMath.exp(-1 / EXP_STEPS);
+  t[0] = 1;
+  for (let i: number = 1; i < n; ++i) t[i] = t[i - 1]! * step;
+  return t;
+})();
+
+function fastExpNeg(x: number): number {
+  if (x <= 0) return 1;
+  if (x >= EXP_MAX) return 0;
+  const s: number = x * EXP_STEPS;
+  const k: number = s | 0;
+  const r: number = (k - s) / EXP_STEPS;
+  return EXP_NEG_TABLE[k]! * (1 + r * (1 + r * (0.5 + r * (1 / 6))));
+}
+
 /**
  * Share of the breast's projection at a point of the chest: 1 at the foremost
  * point and 0 from the edge of the base on.
@@ -11,8 +61,10 @@ import type { IHumanBreastBase } from "./IHumanBreastBase";
  * quadrants share the same horizontal and vertical second derivatives (`-2 cX` and `-2 cY`),
  * giving a C2-smooth apex while keeping the lower pole fuller and the upper pole hollow.
  *
- * ESTIMATE for adult women of every size: the exponents are 2.4 to the side, 2.75 to the
- * median and 3.0 upwards, with lower curvature ceiling `0.85 / fold^2`.
+ * ESTIMATE for adult women of every size: the exponents are 2.1 to the side, 2.65 to the
+ * median and 4.0 upwards, with lower curvature ceiling `1.15 / fold^2`. Fast horizontal
+ * decay keeps close-set breasts from raising a medial crest over the sternum while
+ * preserving matched central curvatures across all quadrants.
  *
  * @param across Way round the chest from the foremost point towards the median, in the unit of `half`.
  * @param up Way up the chest from the foremost point, in the unit of `fold` and `upper`.
@@ -25,22 +77,64 @@ export function moundHumanBreast(
   up: number,
   inner: number = half,
 ): number {
-  const [x, y]: [number, number] = [
-    across / (across > 0 ? inner : half),
-    up / (up < 0 ? fold : upper),
-  ];
+  const xSpan: number = across > 0 ? inner : half;
+  const x: number = across / xSpan;
+  if (up === 0) {
+    const off: number = x * x;
+    if (off >= 1) return 0;
+    if (off === 0) return 1;
+    const medial: boolean = x > 0;
+    const beside: number = medial ? 2.65 : 2.1;
+    const cX: number = 0.5 * (2.1 / (half * half) + 2.65 / (inner * inner));
+    const k: number = beside - cX * xSpan * xSpan;
+    const rest: number = 1 - off;
+    const fx: number = fastExpNeg(14 * off);
+    const fullness: number = 1 + k * off * fx;
+    return evalPowTable(medial ? POW_265 : POW_21, rest) * fullness;
+  }
+  const y: number = up / (up < 0 ? fold : upper);
   const off: number = x * x + y * y;
   if (off >= 1) return 0;
   if (off === 0) return 1;
   /** 1 straight up or down, 0 to the sides. */
   const focus: number = (y * y) / off;
   const focus2: number = focus * focus;
-  const beside: number = x > 0 ? 2.75 : 2.4;
-  const power: number = beside + ((y < 0 ? 2 : 3) - beside) * focus2;
-  const cX: number = Math.min(4.8 / (half * half), 2.75 / (inner * inner));
-  const cY: number = Math.min(0.85 / (fold * fold), 3 / (upper * upper));
+  const beside: number = x > 0 ? 2.65 : 2.1;
+  const power: number = beside + ((y < 0 ? 2 : 4) - beside) * focus2;
+  const cX: number = 0.5 * (2.1 / (half * half) + 2.65 / (inner * inner));
+  const cY: number = Math.min(1.15 / (fold * fold), 4 / (upper * upper));
   const k: number = power - (cX * across * across + cY * up * up) / off;
-  const fade: number = k < 0 ? 1 - off : y < 0 ? 1 - 0.5 * off * (1 - focus2) : 1 - 0.5 * off;
+  const rest: number = 1 - off;
+  const fx: number = fastExpNeg(14 * off);
+  const fy: number = y < 0 ? 1 + 0.4 * off : 1 - 0.5 * off;
+  const fade: number = fx * (1 - focus2) + fy * focus2;
   const fullness: number = 1 + k * off * fade;
-  return AutoMovieGeometryMath.pow(1 - off, power) * fullness;
+  return AutoMovieGeometryMath.pow(rest, power) * fullness;
+}
+
+export namespace moundHumanBreast {
+  /**
+   * Prepare a hoisted `up === 0` evaluator for fixed `(half, inner)` widths, matching
+   * `moundHumanBreast({ half, fold, upper }, across, 0, inner)` bit-identically without
+   * recomputing `cX` or branch parameters per degree.
+   */
+  export function prepareZero(
+    half: number,
+    inner: number = half,
+  ): (across: number) => number {
+    const cX: number = 0.5 * (2.1 / (half * half) + 2.65 / (inner * inner));
+    const kMed: number = 2.65 - cX * inner * inner;
+    const kLat: number = 2.1 - cX * half * half;
+    return (across: number): number => {
+      const medial: boolean = across > 0;
+      const x: number = across / (medial ? inner : half);
+      const off: number = x * x;
+      if (off >= 1) return 0;
+      if (off === 0) return 1;
+      const rest: number = 1 - off;
+      const fx: number = fastExpNeg(14 * off);
+      const fullness: number = 1 + (medial ? kMed : kLat) * off * fx;
+      return evalPowTable(medial ? POW_265 : POW_21, rest) * fullness;
+    };
+  }
 }

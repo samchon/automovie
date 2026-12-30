@@ -37,6 +37,35 @@ test.each([19, 21])("the bracket about %i retains the accepted endpoint without 
   assert.equal(sections, 2);
 });
 
+test.each([19, 21])("only the accepted end near %i draws the far side of a symmetric chest", (from) => {
+  const width = 130;
+  const height = 20;
+  const { direction } = aimHumanBreast(RIBS, BASE, width, height);
+  const mound = { ...BASE, direction, height };
+  for (const asymmetric of [false, true]) {
+    const section = CAGE.slice();
+    // Break symmetry behind the projection, after the symmetry check
+    // has reached 130 degrees. Both endpoints cover that bearing.
+    if (asymmetric) section[250] = 131;
+    const girth = tapeHumanSkin(section.map((radius, d) => raiseHumanBust(radius, mound, d, 0)));
+    let reads = 0;
+    const cage = new Proxy(section, {
+      get(target, key) {
+        if (key === "130") ++reads;
+        if (key === "slice") return target.slice.bind(target);
+        return Reflect.get(target, key, target);
+      },
+    });
+    const result = fillHumanBust(RIBS, cage, BASE, { width, girth }, from);
+    assert.equal(result.mound.height, height);
+    assert.deepEqual(result.full, section.map((radius, d) => raiseHumanBust(radius, result.mound, d, 0)));
+    // One read for symmetry and one for the returned drawing. The
+    // general hull also needs the rejected end's opposite radius.
+    if (asymmetric) assert.ok(reads > 2, String(reads));
+    else assert.ok(reads <= 2, String(reads));
+  }
+});
+
 test.each([800, tapeHumanSkin(CAGE)])("an unfilled tape of %s returns the bare cage and its own direction", (girth) => {
   const { direction, ahead, slant } = aimHumanBreast(RIBS, BASE, 110, 0);
   const filled = fillHumanBust(RIBS, CAGE, BASE, { width: 110, girth }, 20);

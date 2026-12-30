@@ -1,6 +1,6 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { HUMAN_MEDIAN_CORNER } from "./HUMAN_MEDIAN_CORNER";
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
@@ -9,6 +9,125 @@ import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import { shapeHumanLimb } from "./shapeHumanLimb";
 
 const RADIUS: number = 50;
+
+test.each([0, 1, 2])("a tape crossing the end of a mound discards the previously raised section with %i marks", (count): void => {
+  const form: IHumanLimbForm = {
+    stations: [0, 1, 2].map((place) => ({ place, girth: {}, ratio: 1, square: 0, side: 0, front: 0 })),
+    reach: { from: 0, root: 0, to: 2, depth: 0 },
+    swellings: Object.fromEntries(Array.from({ length: count }, (_, i) => [i, {
+      place: 1, direction: 45 + i * 90, height: 0.02, width: 20, above: 0.2, below: 0.2,
+    }])),
+  };
+  const section = (place: number) => shapeHumanLimb(form, [100, 100, 100], { 0: 2, 1: 2 }, {
+    place, direction: 60, height: 15, half: 25, fold: 0.25, upper: 0.5,
+  });
+  const raised = section(1).sample(1);
+  const bare = section(1.25).sample(1);
+  assert.ok(raised.radii[60]! > bare.radii[60]!);
+  const restored = section(1.25).sample(1, raised.terms, raised);
+  assert.equal(restored.radii[60], bare.radii[60]);
+  assert.deepEqual(restored.radii, bare.radii);
+  assert.deepEqual(section(1).sample(1, restored.terms, restored).radii, raised.radii);
+  if (count === 0) return;
+  // The mound changes the radius. Each mark still spans four widths
+  // on either side of its peak, including the two endpoints.
+  assert.equal(raised.terms!.values.length, count * (8 * 20 + 1));
+  assert.equal(restored.terms, raised.terms);
+});
+
+test.each([8, 16])("a supplied tape defers all %i axial marks until the first independent reading", (n) => {
+  const form: IHumanLimbForm = {
+    stations: [0, 1, 2].map((place) => ({ place, girth: {}, ratio: 1, square: 0, side: 0, front: 0 })),
+    reach: { from: 0, root: 0, to: 2, depth: 0 },
+    swellings: Object.fromEntries(Array.from({ length: n }, (_, i) => [i, {
+      place: 1, direction: 12 + i, height: 0.02, width: 24, above: 0.2, below: 0.35,
+      paired: true, besideRibs: true,
+    }])),
+  };
+  const heights = Object.fromEntries(Array.from({ length: n }, (_, i) => [i, 1 + i / n]));
+  for (const wall of [undefined, [43, 43, 43]]) {
+    const shaped = { ...form, reach: { ...form.reach, wall } };
+    for (const place of [0.9, 1, 1.1]) {
+      const reference = shapeHumanLimb(shaped, [50, 49, 50], heights);
+      const sample = reference.sample(place);
+      if (wall) assert.ok(sample.radii[0]! < reference.radiusUnwalled(place, 0));
+      for (const first of ["radius", "radiusUnwalled", "sample"] as const) {
+        const bound = shapeHumanLimb.prepareLifts(form.swellings, heights);
+        assert.equal(bound.count, 2 * n);
+        assert.deepEqual(bound.ribs.map(([mark]) => mark.direction),
+          Array.from({ length: n }, (_, i) => [12 + i, 168 - i]).flat());
+        let visits = 0;
+        let writes = 0;
+        const marks = new Proxy(bound.marks, {
+          get(target, key) {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++visits;
+            return Reflect.get(target, key);
+          },
+        });
+        const columns = new Proxy(bound.columns, {
+          set(target, key, value) {
+            ++writes;
+            return Reflect.set(target, key, value);
+          },
+        });
+        const trial = shapeHumanLimb(shaped, [50, 49, 50], heights, undefined, { ...bound, marks, columns });
+        const work = (axial: number, angular: number): void => {
+          assert.equal(visits, axial, `${first} first at ${place}, axial`);
+          assert.equal(writes, angular, `${first} first at ${place}, angular`);
+        };
+        work(0, 0);
+        assert.deepEqual(trial.sample(place, sample.terms).radii, sample.radii);
+        work(0, 0);
+        if (first === "sample") assert.deepEqual(trial.sample(place).radii, sample.radii);
+        else assert.equal(trial[first](place, 0), reference[first](place, 0));
+        const initial = first === "sample" ? 2 * n : 0;
+        work(n, initial);
+        for (const turn of [0, 17.5, 90, 162.5, 180]) {
+          assert.equal(trial.radius(place, turn), reference.radius(place, turn));
+          work(n, initial);
+          assert.equal(trial.radiusUnwalled(place, turn), reference.radiusUnwalled(place, turn));
+          work(n, initial);
+        }
+        assert.deepEqual(trial.sample(place).radii, sample.radii);
+        work(n, 2 * n);
+        assert.deepEqual(trial.sample(place).radii, sample.radii);
+        work(n, 2 * n);
+      }
+    }
+  }
+});
+
+test.each([4, 8])("a single bearing prepares only the required depth across %i stations", (n) => {
+  const stations = Array.from({ length: n }, (_, i) => ({
+    place: i, girth: {}, ratio: 1, square: -0.04, squareAhead: 0.05, side: 0, front: 0.05 * i, behind: 1 + 0.1 * i,
+  }));
+  for (const wall of [undefined, stations.map(() => 36)]) {
+    const make = () => shapeHumanLimb({
+      stations, reach: { from: 0, root: 0, to: n - 1, depth: 0, wall }, swellings: {},
+    }, stations.map(() => 40), {});
+    const expected = make().sample(0.5).radii;
+    for (const first of [90, 270]) {
+      const solves = vi.spyOn(AutoMovieGeometryNaturalSpline, "create");
+      try {
+        const skin = make();
+        assert.equal(solves.mock.calls.length, 0);
+        assert.equal(skin.radius(0.5, first), expected[first]);
+        // The centre and the requested depth vary. Even a rear ray
+        // needs the front depth if it sets the rounding at a wall.
+        const needed = wall && first === 270 ? 3 : 2;
+        assert.equal(solves.mock.calls.length, needed);
+        skin.middle(1.5);
+        assert.equal(solves.mock.calls.length, needed);
+        assert.equal(skin.radius(0.5, 360 - first), expected[360 - first]);
+        assert.equal(solves.mock.calls.length, 3);
+        assert.deepEqual(skin.sample(0.5).radii, expected);
+        assert.equal(solves.mock.calls.length, 3);
+      } finally {
+        solves.mockRestore();
+      }
+    }
+  }
+});
 
 test("a neck trial changes the upper side without moving the ribs through the shoulder or the reflected seat", () => {
   // Vary only the neck breadth in an upright tube with fixed centre and depth.
