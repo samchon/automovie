@@ -71,42 +71,53 @@ test("the starter's table holds for a short with a brief and for a new productio
   assert.deepEqual(await check({}), { active: 0, missing: [] });
 });
 
-test("the starter's table enforces satisfaction on grouped broad units and rejects false, missing and malformed verdicts across story, screenplay and code", async (): Promise<void> => {
-  // Valid grouped broad units: one screenplay heading cites a whole multi-heading script file,
-  // one code file cites the grouped screenplay file, and an allowed exclusion needs no marker.
-  const grouped: Readonly<Record<string, string>> = {
-    "docs/body/settings/vehicles/crane.md":
-      "# Crane\n\n## Reach {#reach}\n\nForty metres.\n\n## Load {#load}\n\nTen tonnes.\n",
-    "docs/body/settings/vehicles/unused.md":
-      "# Unused\n\n## Note {#note}\n\nBackground only.\n",
-    "docs/body/treatments/010-lift.md":
-      "# Lift\n\n## The crane lifts Mira {#e010}\n\n<!-- @evidence docs/body/settings/vehicles/crane.md Covers reach and load together. (satisfied: true) -->\n<!-- @evidenceExclude docs/body/settings/vehicles/unused.md Not staged in this treatment. -->\n",
-    "docs/body/scripts/002-part/010-episode.md":
-      "# Episode\n\n## Dock {#dock}\n\n<!-- @evidence docs/body/treatments/010-lift.md#e010 Stages the lift. (satisfied: true) -->\n\n## Pier {#pier}\n\nFollow-through.\n",
-    [SCENE]:
-      "# Scene\n\n## Full dock sequence {#s01}\n\n<!-- @evidence docs/body/scripts/002-part/010-episode.md Realizes the whole episode sequence as one grouped unit. (satisfied: true) -->\n",
-    [STAGE]:
-      `/** @evidence ${SCENE} Stages the whole dock scene. (satisfied: true) */\nexport function dockScene(): void {}\n`,
-    "src/entities/props/crane/Crane.ts":
-      "/**\n * @evidence docs/body/settings/vehicles/crane.md Builds crane. (satisfied: true)\n * @evidenceExclude docs/body/settings/vehicles/unused.md Unused background note.\n */\nexport class Crane {}\n",
-  };
-  const valid: ICheckDetail = await analyze(grouped);
+/** One screenplay heading cites both script headings. The unused setting is excluded. */
+const GROUPED: Readonly<Record<string, string>> = {
+  "docs/body/settings/vehicles/crane.md":
+    "# Crane\n\n## Reach {#reach}\n\nForty metres.\n\n## Load {#load}\n\nTen tonnes.\n",
+  "docs/body/settings/vehicles/unused.md":
+    "# Unused\n\n## Note {#note}\n\nBackground only.\n",
+  "docs/body/treatments/010-lift.md":
+    "# Lift\n\n## The crane lifts Mira {#e010}\n\n<!-- @evidence docs/body/settings/vehicles/crane.md Covers reach and load together. (satisfied: true) -->\n<!-- @evidenceExclude docs/body/settings/vehicles/unused.md Not staged in this treatment. -->\n",
+  "docs/body/scripts/002-part/010-episode.md":
+    "# Episode\n\n## Dock {#dock}\n\n<!-- @evidence docs/body/treatments/010-lift.md#e010 Stages the lift. (satisfied: true) -->\n\n## Pier {#pier}\n\nFollow-through.\n",
+  [SCENE]:
+    "# Scene\n\n## Full dock sequence {#s01}\n\n<!-- @evidence docs/body/scripts/002-part/010-episode.md Realizes the whole episode sequence as one grouped unit. (satisfied: true) -->\n",
+  [STAGE]:
+    `/** @evidence ${SCENE} Stages the whole dock scene. (satisfied: true) */\nexport function dockScene(): void {}\n`,
+  "src/entities/props/crane/Crane.ts":
+    "/**\n * @evidence docs/body/settings/vehicles/crane.md Builds crane. (satisfied: true)\n * @evidenceExclude docs/body/settings/vehicles/unused.md Unused background note.\n */\nexport class Crane {}\n",
+};
+
+test("the starter's table enforces satisfaction on grouped broad units and allows exclusions", async (): Promise<void> => {
+  const valid: ICheckDetail = await analyze(GROUPED);
   assert.equal(valid.exitCode, 0, JSON.stringify(valid.entries));
   assert.deepEqual(valid.entries, []);
+});
 
-  // Flipping grouped file citations in screenplay to false and in code to missing must fail independently.
+test("the starter's table rejects a missing verdict on a grouped screenplay citation", async (): Promise<void> => {
+  const missing = await analyze({
+    ...GROUPED,
+    [SCENE]: GROUPED[SCENE]!.replace(" (satisfied: true)", ""),
+  });
+  assert.equal(missing.exitCode, 1);
+  assert.deepEqual(missing.entries, [[SCENE, "graph-missing-satisfaction"]]);
+});
+
+test("the starter's table distinguishes a false grouped screenplay verdict from an omitted code verdict", async (): Promise<void> => {
   const groupedFailed: ICheckDetail = await analyze({
-    ...grouped,
-    [SCENE]: grouped[SCENE]!.replace("(satisfied: true)", "(satisfied: false)"),
-    [STAGE]: grouped[STAGE]!.replace(" (satisfied: true)", ""),
+    ...GROUPED,
+    [SCENE]: GROUPED[SCENE]!.replace("(satisfied: true)", "(satisfied: false)"),
+    [STAGE]: GROUPED[STAGE]!.replace(" (satisfied: true)", ""),
   });
   assert.equal(groupedFailed.exitCode, 1);
   assert.deepEqual(groupedFailed.entries, [
     [SCENE, "graph-unsatisfied"],
     [STAGE, "graph-missing-satisfaction"],
   ]);
+});
 
-  // False and missing verdicts across story, screenplay and code fail with distinct codes.
+test("the starter's table distinguishes false and missing verdicts across story, screenplay and code", async (): Promise<void> => {
   const verdictsFailed: ICheckDetail = await analyze({
     ...FEATURE,
     "docs/body/treatments/010-lift.md": FEATURE["docs/body/treatments/010-lift.md"]!.replace(
@@ -127,8 +138,9 @@ test("the starter's table enforces satisfaction on grouped broad units and rejec
     [STAGE, "graph-unsatisfied"],
     ["src/entities/props/crane/Crane.ts", "graph-missing-satisfaction"],
   ]);
+});
 
-  // Repeated/malformed verdict fails with graph-malformed-satisfaction.
+test("the starter's table rejects a repeated satisfaction marker", async (): Promise<void> => {
   const malformed: ICheckDetail = await analyze({
     ...FEATURE,
     [SCENE]: FEATURE[SCENE]!.replace(

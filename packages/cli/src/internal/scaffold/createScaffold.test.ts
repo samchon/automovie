@@ -37,11 +37,11 @@ describe("createScaffold", (): void => {
   const PACKAGE: Readonly<Record<string, string>> = {
     "package.json": `{"version":"1.2.3"}`,
     "generated/pnpm-workspace.json": `{"automovie":[],"catalogs":{},"allowBuilds":{}}`,
-    "generated/skills/guide.md": "guide {{name}}\n",
+    "generated/skills/guide.md": "<!-- Source: SDK guide. -->\nguide {{name}}\n",
     "generated/skills/prompting/SKILL.md": "prompting\n",
     "generated/skills/prompting/sub/page.md": "page\n",
     "scaffold/instructions/AGENTS.md":
-      "# {{name}}\r\n\r\n<!-- @reference source -->\r\n\r\nSee {{skills}}/guide.md.\r\n",
+      "# {{name}}\r\n\r\n<!-- Source: SDK manual. -->\r\n\r\nSee {{skills}}/guide.md.\r\n",
     "scaffold/instructions/.agents/skills/$guide.md": "",
     "scaffold/instructions/.agents/skills/$prompting": "",
     "scaffold/production/_gitignore": "node_modules\n",
