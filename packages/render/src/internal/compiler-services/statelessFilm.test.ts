@@ -14,6 +14,8 @@ test("statelessFilm answers all pure film operations without opening a compiler 
   assert.equal(Object.isFrozen(first), true);
   assert.strictEqual(Object.getPrototypeOf(first), Object.prototype);
   const direct = AutoMovieCompiler.statelessFilm();
+  assert.strictEqual(first, direct);
+  assert.strictEqual(first.clock, direct.clock);
   assert.deepEqual(first.clock.rate(24), direct.clock.rate(24));
   for (const key of [
     "clock",
