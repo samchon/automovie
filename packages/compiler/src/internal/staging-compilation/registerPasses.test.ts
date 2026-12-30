@@ -217,6 +217,75 @@ const openStaging = (session: ReturnType<typeof open>, angle: number) => {
 };
 
 describe("The recorded passes of a compilation", (): void => {
+  test.each([false, true])("equal supplied digests retain distinct admissions in reverse order %s", (reverse) => {
+    const db = createDatabase();
+    try {
+      const records = AutoMovieCompilerRecording.create({ registry: db });
+      let projections = 0;
+      const prepare = registerPasses({
+        record: (definition) => records.record({
+          ...definition,
+          compute(context, input, before) {
+            const answer = definition.compute(context, input, before);
+            if (definition.name === "stagingCompilation.rig") ++projections;
+            if (definition.name !== "stagingCompilation.canonicalRig" || !answer.success) return answer;
+            return { ...answer, value: Object.assign({}, answer.value, { digest: "same" }) };
+          },
+        }),
+      });
+      const { location: _location, ...arm } = rigAt(1);
+      const changed: IAutoMovieRig = {
+        ...arm,
+        joints: arm.joints!.map((joint) => joint.id === "to-left" && joint.motion.type === "axes"
+          ? { ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) =>
+            ({ ...axis, range: { least: -120, most: 120 } })) } }
+          : joint),
+      };
+      const [a, b] = reverse ? [changed, arm] as const : [arm, changed] as const;
+      const keep = ["left"];
+      const rigs = [a, b, structuredClone(b), a];
+      const direct = rigs.map((rig) => {
+        const result = AutoMovieKinematicsRigAdmission.admit({ rig });
+        assert.ok(result.success);
+        return AutoMovieKinematicsRigAdmission.project({ ...result.value, digest: "same" }, keep);
+      });
+      const actual = rigs.map((rig) => read(db, (context) => prepare(context).admitRig("arm", { rig, keep })));
+      assert.equal(projections, 2);
+      assert.deepEqual(actual, direct);
+      assert.throws(() => assert.deepEqual(actual[0], direct[1]), assert.AssertionError);
+    } finally {
+      db.close();
+    }
+  });
+
+  test.each([false, true])("equal supplied digests retain ordered solids and findings in reverse order %s", (reverse) => {
+    const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: HINGED });
+    assert.ok(admitted.success);
+    const shape = (radius: number): IAutoMovieResolvedRig => ({
+      ...admitted.value, digest: "same",
+      rig: {
+        ...HINGED,
+        links: HINGED.links.map((link) => link.id !== "limb" ? link : {
+          ...link, solids: [{ kind: "sphere", id: "ball", material: "steel", radius, transform: origin }],
+        }),
+      },
+    });
+    const a = shape(reverse ? -1 : 0.125);
+    const b = shape(reverse ? 0.125 : -1);
+    const groups = [[a, b, structuredClone(a)], [b, a, b], [a], [b], [a, b, a]];
+    const direct = groups.map((rigs) => AutoMovieKinematicsClearanceMeasuring.prepare({ rigs }));
+    const session = open();
+    try {
+      const actual = groups.map((rigs) => session.ask((passes) => passes.prepareClearance("arm", { rigs })));
+      assert.equal(session.count("execute", "rigClearance"), 2);
+      assert.equal(session.count("execute", "clearanceAssembly"), 2);
+      assert.deepEqual(actual, direct);
+      assert.throws(() => assert.deepEqual(actual[0], direct[1]), assert.AssertionError);
+    } finally {
+      session.close();
+    }
+  });
+
   test("the session keeps what a pass built, and nobody writes into it afterwards", (): void => {
     const play = (promised: boolean, guarded: boolean) => {
       const built: Set<unknown> = new Set();

@@ -118,7 +118,6 @@ export function registerPasses(
     {
       readonly rig: IAutoMovieRig;
       readonly prepared?: IAutoMovieResolvedRig;
-      readonly digest: string;
       readonly keep: readonly string[];
     },
     IAutoMovieResolvedRig,
@@ -127,7 +126,7 @@ export function registerPasses(
   >({
     name: "stagingCompilation.rig",
     settled: true,
-    key: ({ rig, digest, keep }) => (digest ? [digest, keep] : { rig, keep }),
+    key: ({ rig, prepared, keep }) => prepared ? [prepared, keep] : { rig, keep },
     compute: (_context, { rig, prepared, keep }) =>
       prepared
         ? AutoMovieKinematicsRigAdmission.project(prepared, keep)
@@ -135,8 +134,12 @@ export function registerPasses(
   });
 
   // Per-rig clearance solid BVH preparation shared across all stagings and sessions.
-  type RigKey = string | IAutoMovieResolvedRig;
-  const rigKey = (rig: IAutoMovieResolvedRig): RigKey => rig.digest || rig;
+  // The digest is a lookup hint. Physics consumes declared shapes and relations
+  // in resolved link order, including the parent numbers of those links.
+  const rigKey = ({ digest, rig, links }: IAutoMovieResolvedRig) => ({
+    digest, declared: rig.links, relations: rig.relations, links,
+  });
+  type RigKey = ReturnType<typeof rigKey>;
   const prepareRigClearance = records.record<
     { readonly rig: IAutoMovieResolvedRig; readonly key: RigKey },
     AutoMovieKinematicsClearanceMeasuring.IPrepared,
@@ -188,14 +191,14 @@ export function registerPasses(
     compute: (context, { rigs, keys }) => {
       // Only the single-rig preparation is shared. Joining still needs every
       // occurrence in order, including its offset and its shifted findings.
-      const prepared = new Map<string, ClearancePart>();
+      const prepared = new Map<string, { key: RigKey; part: ClearancePart }>();
       const parts = rigs.map((rig, index) => {
         const key = keys[index]!;
-        if (typeof key !== "string") return prepareRigClearance(context, { rig, key });
-        const known = prepared.get(key);
-        if (known) return known;
+        if (!key.digest) return prepareRigClearance(context, { rig, key });
+        const known = prepared.get(key.digest);
+        if (known && equalValues(known.key, key)) return known.part;
         const part = prepareRigClearance(context, { rig, key });
-        prepared.set(key, part);
+        if (!known) prepared.set(key.digest, { key, part });
         return part;
       });
       const bodies = prepareClearanceBodies(context, { keys, parts });
@@ -422,7 +425,6 @@ export function registerPasses(
         return admitKeep(context, {
           rig: stripped,
           ...(isClean && { prepared: canonical.value }),
-          digest: isClean ? canonical.value.digest : "",
           keep: normalized,
         });
       },
