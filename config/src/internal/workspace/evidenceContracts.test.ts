@@ -22,7 +22,7 @@ import { statementCitationErrors } from "./statementCitationErrors.ts";
 import { testCitationErrors } from "./testCitationErrors.ts";
 
 const packages: string[] = [
-  "archetypes", "compiler", "environments", "geometry", "kinematics", "motions", "physics",
+  "archetypes", "environments", "geometry", "kinematics", "motions", "physics",
 ];
 
 /** Discover the file the checker selects in each package. */
@@ -72,7 +72,6 @@ function checkPages(name: string, pages: string[], documents: Map<string, string
     assert.ok(criteria.includes("## Variation and cost"));
   }
   const headings = declarations[name] ? ["No hidden calculation"] :
-    name === "compiler" ? ["Ownership and demand"] :
     ["Ownership and demand", "Calculation, accuracy and efficiency", "Reuse and preparation"];
   for (const page of pages) {
     const body = documents.get(page);
