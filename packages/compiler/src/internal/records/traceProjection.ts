@@ -1,7 +1,5 @@
 import type { IRecord } from "./IRecord";
-
-/** A private computation whose caller selects one already tracked result. */
-export const TRACE_PROJECTION: unique symbol = Symbol("compiler.traceProjection");
+import { TRACE_PROJECTION } from "./TRACE_PROJECTION";
 
 /**
  * A projection can bypass a wrapper on a warm read. Both paths have the same

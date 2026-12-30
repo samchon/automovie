@@ -867,6 +867,68 @@ test.each([8, 16])("admit %i waiters in order without moving or searching their 
   assert.deepEqual({ moved, searched }, { moved: 0, searched: 0 });
 });
 
+test.each([false, true])("verification copies stay charged until settlement with surviving subscriber %s", async (survives) => {
+  using compiler = new AutoMovieCompiler({ jobs: { concurrency: 1, maximumBytes: 2 } });
+  const storage = createStorage();
+  const entered = createBarrier();
+  const release = createBarrier();
+  const abort = new AbortController();
+  const steps: string[] = [];
+  const job: IAutoMovieCompilerJobRequest = {
+    name: "verify", identity: "a", sdkIdentity: "sdk", maximumBytes: 1, storage,
+    async run() {
+      steps.push("run");
+      return { identity: "a", bytes: Uint8Array.of(1) };
+    },
+    async verify(bytes) {
+      steps.push("first");
+      bytes[0] = 9;
+      entered.release();
+      await release.wait;
+      assert.equal(bytes[0], 9);
+      if (survives) return "refused";
+      throw new Error("late rejection");
+    },
+  };
+  const first = compiler.runJob({ ...job, signal: abort.signal });
+  const shared = survives ? compiler.runJob(job) : undefined;
+  const peer = compiler.runJob({
+    ...job,
+    verify(bytes) {
+      steps.push("peer");
+      assert.deepEqual(bytes, Uint8Array.of(1));
+      return null;
+    },
+  });
+  await entered.wait;
+  const follower = (): ReturnType<AutoMovieCompiler["runJob"]> => compiler.runJob({
+    ...job, identity: "b", maximumBytes: 2,
+    async run() { return { identity: "b", bytes: Uint8Array.of(2, 3) }; },
+    verify() { steps.push("follower"); return null; },
+  });
+  const queued = follower();
+  abort.abort();
+  const cancelled = await first;
+  assert.ok(!cancelled.success && cancelled.errors[0]?.kind === "stale");
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  const before = { steps: steps.slice(), writes: storage.calls.filter((call) => call === "store").length };
+  release.release();
+  const [decision, published, next] = await Promise.all([shared, peer, queued]);
+  assert.deepEqual(before, survives
+    ? { steps: ["run", "first"], writes: 0 }
+    : { steps: ["run", "first", "peer"], writes: 1 });
+  if (survives) assert.ok(decision && !decision.success && decision.errors[0]?.kind === "result");
+  assert.ok(published.success);
+  assert.equal(next.success, survives);
+  if (!next.success) {
+    assert.equal(next.errors[0]?.kind, "result");
+    assert.ok((await follower()).success);
+  }
+  assert.deepEqual(steps, ["run", "first", "peer", "follower"]);
+  assert.deepEqual([...storage.objects.values()].map(({ bytes }) => [...bytes!]), [[1], [2, 3]]);
+  assert.equal(storage.calls.filter((call) => call === "store").length, 2);
+});
+
 test("closing while verifying detaches callers and prevents late publication", async () => {
   using compiler = new AutoMovieCompiler({ jobs: { concurrency: 1, maximumBytes: 1 } });
   const storage = createStorage();

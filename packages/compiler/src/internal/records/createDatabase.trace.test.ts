@@ -10,7 +10,7 @@ import { createSharedStore } from "./createSharedStore";
 import { createUsePlan } from "./createUsePlan";
 import { measureEdges } from "./measureEdges";
 import { releaseRecord } from "./releaseRecord";
-import { TRACE_PROJECTION } from "./traceProjection";
+import { TRACE_PROJECTION } from "./TRACE_PROJECTION";
 
 test("only a repeated source read can disappear behind a report projection", () => {
   function capture(mode: "direct" | "once" | "repeat" | "extra" | "loan", other: string) {

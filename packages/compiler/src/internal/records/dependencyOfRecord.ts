@@ -1,18 +1,16 @@
-import {
-  AutoMovieGeometryPlainContentOperations as Plain,
-  AutoMovieGeometryText,
-} from "@automovie/geometry";
+import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 import type { IAutoMovieCompilerDependency } from "@automovie/interface";
 
 import type { IEdge } from "./IEdge";
 import type { IInputEdge } from "./IInputEdge";
 import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
+import { LOCAL_EDITION } from "./LOCAL_EDITION";
 import { chargeEdges } from "./chargeEdges";
 import type { IRoot } from "./inputs/IRoot";
+import { traceLoans } from "./traceLoans";
 import { traceProjection } from "./traceProjection";
 import { versionOf } from "./versionOf";
-import { LOCAL_EDITION } from "./withLocalEdition";
 
 /** Defense-in-depth check that an installation string carries no process-local token. */
 const EPHEMERAL_TOKEN: RegExp = /(?:^|[,=:])[ro]:\d/u;
@@ -81,7 +79,7 @@ export function dependencyOfRecord(
       }
     }
     if (record.loanTrace === undefined && record.lent.length > 0) {
-      const loans = traceLoans(store, record.lent, active);
+      const loans = traceLoans(record.lent, (child) => dependencyOfRecord(store, child, active));
       if (loans === null) return cache(store, record, false, null);
       record.loanTrace = loans;
       chargeEdges(store, record);
@@ -104,21 +102,6 @@ export function dependencyOfRecord(
   } finally {
     active.delete(record);
   }
-}
-
-/** Capture values only. A planned eviction can give the same loan two addresses. */
-export function traceLoans(
-  store: IStore,
-  children: Iterable<IRecord>,
-  active: Set<IRecord> = new Set(),
-): string | null {
-  const distinct = new Set<string>();
-  for (const child of children) {
-    const dependency = dependencyOfRecord(store, child, active);
-    if (!dependency.complete || dependency.digest === null) return null;
-    distinct.add(dependency.digest);
-  }
-  return Plain.digestPlainContent([...distinct].sort(AutoMovieGeometryText.compareCodeUnits));
 }
 
 function cache(

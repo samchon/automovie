@@ -325,6 +325,9 @@ export declare namespace AutoMovieCompiler {
 
     /**
      * Maximum aggregate reserved `maximumBytes` across active independent job cohorts.
+     * The same limit separately bounds private verification copies until their
+     * verifiers settle, including after cancellation. A copy that cannot fit
+     * is refused with a result finding. Callers own their returned bytes.
      *
      * @minimum 0
      * @multipleOf 1

@@ -8,7 +8,7 @@ import type {
 
 import type { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
-import { TRACE_PROJECTION } from "../records/traceProjection";
+import { TRACE_PROJECTION } from "../records/TRACE_PROJECTION";
 import { readStaging } from "../staging/readStaging";
 import { COMPILATION } from "./COMPILATION";
 import type { ICompilationInput } from "./ICompilationInput";
