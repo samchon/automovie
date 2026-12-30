@@ -97,6 +97,10 @@ interface IAudit {
   components: Record<string, Hashes>;
 }
 
+function byName(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 function ms(value: number): number {
   return Math.round(value * 1000) / 1000;
 }
@@ -133,7 +137,7 @@ export function summarizeProfile(run: IRun, read: (path: string) => string | und
   const audits = new Map<string, IAudit>();
   const meshes = new Map<string, string>();
   let started: number | undefined;
-  for (const name of [...run.cases].sort()) {
+  for (const name of [...run.cases].sort(byName)) {
     lines.push("", "### " + name);
     const fail = (reason: string) => failures.push(name + " " + reason);
     function rows<T>(file: string): T[] {
@@ -143,7 +147,7 @@ export function summarizeProfile(run: IRun, read: (path: string) => string | und
         if (!line.trim()) continue;
         try {
           const row = JSON.parse(line);
-          if (!row || typeof row !== "object" || Array.isArray(row)) throw new Error();
+          if (!row || typeof row !== "object" || Array.isArray(row)) throw new Error("Expected a profile record in " + file);
           result.push(row);
         } catch {
           fail("has an incomplete record in " + file);
@@ -379,7 +383,7 @@ function describeCpu(slices: ISlice[], lines: string[]) {
   if (Object.keys(passes).length) {
     lines.push("", "Shared callees belong to the innermost recognized pass. Unclassified samples appear under other.",
       "", "| Request | Motion pass | Exclusive sampled ms |", "| --- | --- | ---: |");
-    for (const key of Object.keys(passes).sort()) lines.push("| " + key + " | " + ms(passes[key]!) + " |");
+    for (const key of Object.keys(passes).sort(byName)) lines.push("| " + key + " | " + ms(passes[key]!) + " |");
   }
   lines.push("", "| Owner | Sampled self ms |", "| --- | ---: |");
   for (const [key, time] of ranked(members)) lines.push("| " + key + " | " + ms(time) + " |");
@@ -397,7 +401,7 @@ function describeBaselines(casts: Map<string, ICast>, lines: string[], failures:
   for (const [name, cast] of baselines)
     for (const request of ["firstPrepare", "repeatPrepare", "edit", "revert"] as const) {
       const time = cast[request];
-      if (time?.wallMs == null || time.compileMs == null || time.readerMs == null) {
+      if (typeof time?.wallMs !== "number" || typeof time.compileMs !== "number" || typeof time.readerMs !== "number") {
         failures.push(name + " " + request + " missing timing");
         continue;
       }
@@ -408,7 +412,8 @@ function describeBaselines(casts: Map<string, ICast>, lines: string[], failures:
   for (const [name, cast] of baselines) {
     const count = cast.input.count;
     const sample = cast.sample;
-    if (sample?.frames == null || sample.p50Ms == null || sample.p95Ms == null || cast.verify?.wallMs == null)
+    if (typeof sample?.frames !== "number" || typeof sample.p50Ms !== "number" ||
+      typeof sample.p95Ms !== "number" || typeof cast.verify?.wallMs !== "number")
       failures.push(name + " missing playback timing");
     else lines.push("| " + [count, sample.frames, ms(sample.p50Ms), ms(sample.p95Ms), ms(cast.verify.wallMs)].join(" | ") + " |");
     const sampled = casts.get("people-" + count);
