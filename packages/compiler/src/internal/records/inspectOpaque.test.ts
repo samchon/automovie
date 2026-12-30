@@ -154,6 +154,72 @@ test.each([8, 16])("inspects %i shared result and finding rows once and forwards
   assert.equal(db.store.bytes, 0);
 });
 
+test.each([4, 8])("forwarding %i settled warnings keeps their charge until the last answer is released", (size) => {
+  for (const settled of [false, true]) checkForwarding(settled, size);
+});
+
+function checkForwarding(settled: boolean, size: number): void {
+  const db = createDatabase();
+  try {
+    let visits = 0;
+    const detail = new ArrayBuffer(128);
+    const child = db.register<null, object, "range">({
+      name: "test.settledWarnings",
+      opaque: true,
+      borrowable: true,
+      settled,
+      execute: () => ({
+        success: true,
+        value: {},
+        warnings: Array.from({ length: size }, (_, index) => ({
+          domain: "compiler" as const, producer: "test.settledWarnings",
+          kind: "range" as const, severity: "warning" as const, path: "" as const,
+          segments: [index], sources: [] as const, iterations: [] as const,
+          value: new Proxy(Object.defineProperty([index], "detail", { value: detail }), {
+            ownKeys(target) {
+              ++visits;
+              return Reflect.ownKeys(target);
+            },
+          }),
+          expected: "One sample", reason: "Two samples", fix: "Choose one sample",
+        })),
+      }),
+    });
+    const forward = db.register<number, object, "range">({
+      name: "test.forwardWarnings",
+      opaque: true,
+      borrowable: true,
+      execute(context, { input }) {
+        const answer = child(context, { input: null });
+        if (input === 0) return answer;
+        assert.ok(answer.success);
+        const warning = answer.warnings![0]!;
+        return {
+          success: true, value: answer.value,
+          warnings: [{ ...warning, value: Object.defineProperty([input], "hidden", { value: context }) }],
+        };
+      },
+    });
+    const result = read(db, (context) => forward(context, { input: 0 }));
+    assert.ok(result.success);
+    assert.deepEqual(result.warnings?.map(({ segments }) => segments[0]), Array.from({ length: size }, (_, i) => i));
+    assert.equal(visits, settled ? size : 2 * size);
+    assert.throws(() => read(db, (context) => forward(context, { input: 1 })), /A query handle escaped/u);
+    const owners = [...db.store.records.values()].filter((record) => record.answer === result);
+    assert.equal(owners.length, 2);
+    assert.deepEqual(owners[0]!.owners.answer, owners[1]!.owners.answer);
+    assert.equal(db.store.opaqueKept.get(result.value)?.has(detail), false);
+    assert.deepEqual(db.store.charges.get(detail), { bytes: 128, references: 2 });
+    releaseRecord(db.store, owners.find((record) => record.query.name === "test.settledWarnings")!);
+    assert.deepEqual(db.store.charges.get(detail), { bytes: 128, references: 1 });
+    releaseRecord(db.store, owners.find((record) => record.query.name === "test.forwardWarnings")!);
+    assert.equal(db.store.charges.has(detail), false);
+    assert.equal(db.store.opaqueKept.size, 0);
+  } finally {
+    db.close();
+  }
+}
+
 test("a new warning must expose a hidden handle even when the value and detail were inspected before", () => {
   const db = createDatabase({ brands: types });
   try {

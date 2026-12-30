@@ -16,9 +16,58 @@ import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
 import { createRowRig } from "../test/trial/createRowRig";
+import { goalOnHeight } from "../test/trial/goalOnHeight";
 import { momentAt } from "../test/trial/momentAt";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
+
+test.each([2, 4])("undo retains the preview and findings of %i invalid goals without another inspection", (count) => {
+  const rig = createRowRig("shaft", ["axle"]);
+  const stage = (end: number): IAutoMovieStaging => ({
+    ...TRIAL_SETTING, id: "shafts", end: atMoment("end"),
+    bodies: [placeBody("bar", rig, {}, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("end", end),
+      ...Array.from({ length: count }, (_, i) =>
+        goalOnHeight("lift-" + i, atMoment("end"), onBody("bar", "absent-" + i), i)),
+    ],
+  });
+  const seen = new Set<object>();
+  const repeated: object[] = [];
+  const executed: string[] = [];
+  using session = new AutoMovieCompiler({
+    brands: {
+      ...types,
+      isMap(item) {
+        if (Object.hasOwn(item, "severity")) {
+          if (seen.has(item)) repeated.push(item);
+          seen.add(item);
+        }
+        return types.isMap(item);
+      },
+    },
+    observe({ name, type }) {
+      if (type === "execute") executed.push(name);
+    },
+  });
+  const staging = stage(1);
+  const initial = session.staging.compile({ staging });
+  assert.ok(!initial.success && initial.value);
+  assert.ok(initial.errors.length >= count);
+  assert.ok(seen.size >= count);
+  for (const end of [2, 3, 4]) {
+    const edited = session.staging.compile({ staging: stage(end) });
+    assert.ok(!edited.success && edited.value);
+    assert.equal(edited.value.motion.interval.end, end);
+    repeated.length = 0;
+    executed.length = 0;
+    const undo = session.staging.compile({ staging });
+    assert.deepEqual(undo, initial);
+    assert.ok(!executed.includes("stagingCompilation.playedContent"));
+    assert.equal(repeated.length, 0, JSON.stringify({ end, executed, count: repeated.length, first: repeated[0] }));
+  }
+});
 
 test.each([4, 8])("a demand for one of %i independent hinges survives another hinge's edit", (count) => {
   using lay = vi.spyOn(AutoMovieKinematicsBaseLaying, "revise");
