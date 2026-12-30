@@ -46,6 +46,7 @@ jobs:
     timeout-minutes: 35
     env:
       PROFILE_CASE: ${{ matrix.case }}
+      CAPTURE_MINUTES: "25"
       NODE_OPTIONS: --max-old-space-size=4096
       GOMAXPROCS: 2
       ESBUILD_WORKER_THREADS: "0"
@@ -72,8 +73,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Capture ${{ matrix.case }} in one process
-        timeout-minutes: 25
+        timeout-minutes: ${{ fromJSON(env.CAPTURE_MINUTES) }}
         run: |
+          "CAPTURE_STARTED=$([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds())" >> $env:GITHUB_ENV
           if ((git rev-parse HEAD) -ne $env:REVISION) { throw 'Unexpected checkout' }
           $case = $env:PROFILE_CASE
           $folder = $env:MOTION_PROFILE_DIRECTORY
@@ -102,6 +104,19 @@ jobs:
             ConvertTo-Json > (Join-Path $folder 'completion.json')
           Write-Host "Finished $case with exit $code"
           exit $code
+      - name: Report this case before uploading it
+        if: ${{ always() }}
+        env:
+          PROFILE_ROOT: ${{ runner.temp }}/motion-profile
+        run: |
+          $folder = $env:MOTION_PROFILE_DIRECTORY
+          if ($env:CAPTURE_STARTED -and !(Test-Path -LiteralPath (Join-Path $folder 'completion.json'))) {
+            @{
+              elapsedMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - [long]$env:CAPTURE_STARTED
+              limitMs = [int]$env:CAPTURE_MINUTES * 60000
+            } | ConvertTo-Json > (Join-Path $folder 'interruption.json')
+          }
+          node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/src/benchmarks/motion/profile.ts
       - name: Save this case even after interruption
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -121,310 +136,22 @@ jobs:
           pattern: profile-case-${{ env.REVISION }}-${{ github.run_attempt }}-*
           path: ${{ runner.temp }}/motion-profile
           merge-multiple: true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ always() }}
+        with:
+          ref: ${{ env.REVISION }}
+          persist-credentials: false
+          sparse-checkout: test/src/benchmarks/motion
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        if: ${{ always() }}
+        with:
+          node-version: 22.x
       - name: Summarize completed phases and partial stacks
         if: ${{ always() }}
         env:
           PROFILE_CASES: ${{ needs.cases.outputs.names }}
           PROFILE_ROOT: ${{ runner.temp }}/motion-profile
-        run: |
-          New-Item -ItemType Directory -Path $env:PROFILE_ROOT -Force | Out-Null
-          $cases = ConvertFrom-Json -InputObject $env:PROFILE_CASES
-          $failed = [System.Collections.Generic.List[string]]::new()
-          $run = @{
-            revision = $env:REVISION
-            run = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID/attempts/$env:GITHUB_RUN_ATTEMPT"
-            cases = $cases
-          }
-          $casts = @{}
-          $auditInputs = @{}
-          $auditOutputs = @{}
-          function Read-ProfileMetadata($file) {
-            if (!(Test-Path -LiteralPath $file)) { return }
-            try { Get-Content -Raw -LiteralPath $file | ConvertFrom-Json -ErrorAction Stop }
-            catch { $failed.Add("$case has invalid $(Split-Path -Leaf $file)") }
-          }
-          function Read-ProfileRows($file) {
-            if (!(Test-Path -LiteralPath $file)) { return }
-            foreach ($line in [IO.File]::ReadLines($file)) {
-              if (!$line) { continue }
-              try { ConvertFrom-Json -InputObject $line -AsHashtable -ErrorAction Stop }
-              catch { $failed.Add("$case has an incomplete record in $(Split-Path -Leaf $file)") }
-            }
-          }
-          $lines = @(
-            "## Human construction and walking at $($run.revision)"
-            "[Job durations and logs]($($run.run)). Each case starts a fresh Node process. Compare runner settings before comparing timings."
-            "Only human-first and wall runs supply baseline timings. Human-stacks and people sample the CPU. Audit counts and stacks are diagnostic. Partial counts are cumulative within a request."
-            "Audit compile phases include reader preparation. Read phases verify playback. Work counters retain the actor or pair responsible for each count."
-            "For two walkers, audit-2 keeps the editing session and retained reader together. audit-2-fresh opens a new session for each control."
-            "Each walker takes four steps over 1.25 m. Only the last changes to 1.30 m. Verification includes hashing. Package self time, nearest operation and nearest motion pass describe the same samples."
-            $firstMesh = $null
-            foreach ($case in $cases | Sort-Object) {
-              ''
-              "### $case"
-              $folder = Get-Item -LiteralPath (Join-Path $env:PROFILE_ROOT $case) -ErrorAction SilentlyContinue
-              if (!$folder) { $failed.Add("$case missing"); 'No artifact.'; continue }
-              $meta = Join-Path $folder.FullName 'run.json'
-              $info = Read-ProfileMetadata $meta
-              if ($info.revision -ne $run.revision -or $info.case -ne $case -or $info.run -ne $run.run) {
-                $failed.Add("$case missing or mismatched run metadata")
-                'Cannot verify capture origin.'
-                continue
-              }
-              if (!$run.started -or $info.started -lt $run.started) { $run.started = $info.started }
-              $end = Join-Path $folder.FullName 'completion.json'
-              $done = Read-ProfileMetadata $end
-              if ($done) {
-                "Process wall: $($done.wallMs) ms. Exit: $($done.exit)."
-                if ($done.exit -ne 0) { $failed.Add("$case exit $($done.exit)") }
-              } else {
-                $failed.Add("$case interrupted")
-                'Interrupted. Only completed records are available.'
-              }
-              $rows = @(Read-ProfileRows (Join-Path $folder.FullName 'result.jsonl'))
-              $load = $rows | Where-Object { $_.stage -eq 'module-load' }
-              if ($load) { "Runner: $($load.cpu), $($load.threads) logical CPUs, Node $($load.node), seed $($load.seed)." }
-              $measured = @($rows | Where-Object { $_.stage -eq 'row' })
-              if ($case -match '^(wall|people)-([0-9]+)$') {
-                # The compiled bodies also include the floor. Read walkers from the cast input.
-                $row = $measured[0]
-                if ($measured.Count -eq 1 -and $row.outcome -eq 'measured' -and $row.workload -eq 'cast' -and
-                    $row.input.subjects -eq 'person' -and $row.input['count'] -eq $Matches[2] -and $load.seed -eq 307) {
-                  $casts[$case] = $row
-                } else { $failed.Add("$case has no matching measured cast") }
-                if ($case.StartsWith('wall-')) { continue }
-              }
-              $file = Join-Path $folder.FullName 'phases.jsonl'
-              $phases = @(Read-ProfileRows $file)
-              if (!$phases.Count) { $failed.Add("$case has no phase records"); 'No request began.'; continue }
-              if ($folder.Name.StartsWith('human-')) {
-                $boot = $rows | Where-Object { $_.stage -eq 'bootstrap' }
-                if ($boot) {
-                  "Runner: $env:RUNNER_OS $($boot.arch) $($boot.release), $($boot.cpu), $($boot.threads) logical CPUs, $([Math]::Round($boot.memoryBytes / 1MB)) MiB, Node $($boot.node)."
-                  "Input: $($boot.fixture), $($boot.detail). Process start through module load and setup: $([Math]::Round($boot.uptimeMs, 1)) ms."
-                }
-                $mesh = $rows | Where-Object { $_.stage -eq 'mesh' }
-                $start = $phases | Where-Object { $_.phase -eq 'preparation' }
-                $endMesh = $phases | Where-Object { $_.phase -eq 'materialized' }
-                if ($mesh) {
-                  "Consumed $($mesh.vertices) vertices, $($mesh.triangles) triangles and $($mesh.normals) normals. SHA-256 $($mesh.digest)."
-                  if ($folder.Name -eq 'human-first') { $firstMesh = $mesh.digest }
-                  elseif ($firstMesh) {
-                    "Same geometry as the timed build: $($mesh.digest -eq $firstMesh)."
-                    if ($mesh.digest -ne $firstMesh) { $failed.Add('Human geometry differs') }
-                  }
-                } else { $failed.Add("$case has no mesh") }
-                if ($folder.Name -eq 'human-first') {
-                  if ($start -and $endMesh -and $mesh -and $done.exit -eq 0) {
-                    $us = $endMesh.atUs - $start.atUs
-                    "**First construction: $($us / 1000) ms.**"
-                    foreach ($target in 1000, 250) {
-                      $verdict = if ($us -le $target * 1000) { 'met' } else { 'missed' }
-                      "Target of $target ms $verdict."
-                    }
-                  } else { 'First construction unverified. No target verdict.' }
-                  'Includes compiler preparation, lofts, joins, cuts, sealing, registration, trimming and normals. Cleanup and full mesh consumption follow materialization.'
-                }
-                foreach ($loft in $rows | Where-Object { $_.stage -eq 'lofts' }) {
-                  "Assembly: $($loft.union) unions, $($loft.difference) differences, $($loft.parts) parts, $($loft.built) distinct lofts built, $($loft.placements) placements."
-                }
-              }
-              ''
-              '| Phase | Wall ms | Process CPU ms | Heap at end MiB | External at end MiB | Peak RSS so far MiB |'
-              '| --- | ---: | ---: | ---: | ---: | ---: |'
-              for ($i = 1; $i -lt $phases.Count; ++$i) {
-                $a = $phases[$i - 1]
-                $b = $phases[$i]
-                $wall = [Math]::Round(($b.atUs - $a.atUs) / 1000, 3)
-                $cpu = [Math]::Round(($b.cpuUs.user + $b.cpuUs.system - $a.cpuUs.user - $a.cpuUs.system) / 1000, 3)
-                "| $($a.phase) $($a.label) | $wall | $cpu | $([Math]::Round($b.heapBytes / 1MB, 1)) | $([Math]::Round($b.externalBytes / 1MB, 1)) | $([Math]::Round($b.maxRssKiB / 1024, 1)) |"
-              }
-              ''
-              if ($phases.Count) {
-                "Last boundary: $($phases[-1].phase)."
-                Write-Host "$case last boundary $($phases[-1].phase)"
-              }
-              $records = Join-Path $folder.FullName 'observations.jsonl'
-              $audited = $false
-              $split = $case -in 'audit-2', 'audit-2-fresh'
-              if ($split) { $auditOutputs[$case] = @{} }
-              if (Test-Path -LiteralPath $records) {
-                $last = $phases[-1]
-                $previous = $partial = $null
-                foreach ($row in Read-ProfileRows $records) {
-                  $v = $row.value
-                  if ($split -and $row.phase -eq 'declare.observed') {
-                    $expected = if ($case -eq 'audit-2') { 'retained' } else { 'fresh' }
-                    if ($v.sessions -eq $expected -and $v.seed -eq 307 -and $v['count'] -eq 2) {
-                      $auditInputs[$case] = $v.inputHash
-                    }
-                  }
-                  if ($split -and $row.phase -match '^(.+)\.read\.observed$') {
-                    $auditOutputs[$case][$Matches[1]] = $v.hash
-                  }
-                  if ($row.phase -eq "$($last.phase).partial.observed") {
-                    $previous = $partial
-                    $partial = $v
-                  }
-                  if ($row.phase -eq "$($last.phase).observed") { $partial = $null }
-                  if ($row.phase.EndsWith('.findings')) { "$($row.phase) — $($v.Count) findings." }
-                  if ($row.phase.EndsWith('.compile.observed')) {
-                    "- $($row.phase) — $($v.findings.errors.Count) errors, $($v.findings.warnings.Count) warnings, $($v.findings.reader.Count) reader errors."
-                  }
-                  if ($row.phase.EndsWith('.read.observed') -and $v.misses.Count) {
-                    "- $($row.phase) — $($v.misses.Count) misses."
-                  }
-                  if ($row.phase -eq 'complete.observed') {
-                    $audited = $true
-                    if ($split) { $auditOutputs[$case] = $v.outputs }
-                    ''
-                    "Audit discrepancies: $($v.parity.Count)."
-                    foreach ($group in $v.parity | Group-Object { ($_ -split ' ', 2)[1] } | Sort-Object Name) {
-                      $reason = if ($group.Name -eq 'failed') { 'compilation or reader preparation failed' } else { $group.Name }
-                      "- $($group.Count) × $reason"
-                    }
-                    if ($v.parity.Count) { $failed.Add("$case audit discrepancies") }
-                  }
-                  if ($row.phase -match '\.(compile|read)\.observed$') {
-                    $probes = foreach ($key in $v.work.Keys | Sort-Object) {
-                      if ($key -match '^walk\.(poseSearch|poseCheck|reserveProbe|pairProof|opaqueRevisit)(\.|$)' -or
-                          $key -match '^stagingCompilation\.pose\.(execute|reuse)$') {
-                        "$key × $($v.work[$key])"
-                      }
-                    }
-                    $top = $v.calls.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 3
-                    $counts = foreach ($call in $top) { "$($call.Key) × $($call.Value)" }
-                    if ($probes) { "- $($row.phase) work — $($probes -join ', ')" }
-                    if ($counts) { "- $($row.phase) most frequent entries — $($counts -join ', ')" }
-                  }
-                }
-                if ($partial) {
-                  $wall = ($partial.atUs - $last.atUs) / 1000
-                  $cpu = ($partial.cpuUs.user + $partial.cpuUs.system - $last.cpuUs.user - $last.cpuUs.system) / 1000
-                  ''
-                  "**$($last.phase) incomplete.** Last checkpoint at $wall ms wall and $cpu ms process CPU into the phase, $(($partial.atUs - $phases[0].atUs) / 1000) ms after the first boundary."
-                  'The stack shows one instant. Time after this checkpoint is unobserved.'
-                  if ($partial.stack) {
-                    '~~~text'
-                    $partial.stack
-                    '~~~'
-                  }
-                  'Most frequent entries since the phase began.'
-                  if ($previous) { "Changes in parentheses cover the last $(($partial.atUs - $previous.atUs) / 1000) ms between checkpoints." }
-                  foreach ($call in $partial.calls.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 8) {
-                    $change = if ($previous) { " (+$($call.Value - $previous.calls[$call.Key]))" }
-                    "- $($call.Key) — $($call.Value)$change"
-                  }
-                }
-              }
-              if ($case.StartsWith('audit-')) {
-                if (!$audited) { $failed.Add("$case has no final audit") }
-                continue
-              }
-              if ($case -eq 'human-first') { continue }
-              $file = Join-Path $folder.FullName 'cpu-slices.jsonl'
-              $totals = @{}
-              $operations = @{}
-              $passes = @{}
-              foreach ($slice in Read-ProfileRows $file) {
-                foreach ($owner in $slice.members.Keys) { $totals[$owner] += $slice.members[$owner] }
-                foreach ($op in $slice.operations.Keys) {
-                  $operations["$($slice.phase) | $op"] += $slice.operations[$op]
-                }
-                if ($slice.phase.EndsWith('.compile')) {
-                  foreach ($pass in $slice.passes.Keys) {
-                    $passes["$($slice.phase) | $pass"] += $slice.passes[$pass]
-                  }
-                }
-              }
-              if (!$totals.Count) { $failed.Add("$case has no CPU intervals"); 'No complete CPU interval.'; continue }
-              if ($passes.Count) {
-                ''
-                'Reading resolves staging declarations. Planning tracks demand and scheduling. Solving covers pose and target searches. Validation includes movement checks, clearance and reporting. Shared calls belong to the innermost recognized pass. Unclassified samples appear under other.'
-                ''
-                '| Request | Motion pass | Exclusive sampled ms |'
-                '| --- | --- | ---: |'
-                foreach ($entry in $passes.GetEnumerator() | Sort-Object Key) {
-                  "| $($entry.Key) | $([Math]::Round($entry.Value, 3)) |"
-                }
-              }
-              ''
-              '| Owner | Sampled self ms |'
-              '| --- | ---: |'
-              foreach ($row in $totals.GetEnumerator() | Sort-Object Value -Descending) {
-                "| $($row.Key) | $([Math]::Round($row.Value, 1)) |"
-              }
-              ''
-              '| Phase | Nearest operation | Exclusive sampled ms |'
-              '| --- | --- | ---: |'
-              foreach ($row in $operations.GetEnumerator() | Sort-Object Value -Descending) {
-                "| $($row.Key) | $([Math]::Round($row.Value, 3)) |"
-              }
-            }
-            ''
-            '### Two-walker audit against fresh sessions'
-            if (!$auditInputs['audit-2'] -or $auditInputs['audit-2'] -cne $auditInputs['audit-2-fresh']) {
-              $failed.Add('Two-walker audit inputs missing or different')
-              'Cannot compare these captures.'
-            } else {
-              foreach ($edit in 'original', 'distance', 'mark', 'insert', 'reverse') {
-                $retained = $auditOutputs['audit-2'][$edit]
-                $fresh = $auditOutputs['audit-2-fresh']["fresh.$edit"]
-                if (!$retained -or !$fresh) {
-                  $failed.Add("$edit missing audit output")
-                  "- $edit unverified"
-                } elseif ($retained -cne $fresh) {
-                  $failed.Add("$edit differs from fresh")
-                  "- $edit differs"
-                } else { "- $edit matches" }
-              }
-            }
-            ''
-            '### Walking without sampling or counters'
-            'The first request compiles a new staging in the session that registered its declarations. Each request includes compilation and reader preparation. Seek verification includes hashing.'
-            ''
-            '| Walkers | Request | Full request ms | Compile ms | Reader ms |'
-            '| ---: | --- | ---: | ---: | ---: |'
-            $baselines = $cases | Where-Object { $_.StartsWith('wall-') } | Sort-Object
-            foreach ($case in $baselines) {
-              $cast = $casts[$case]
-              if (!$cast) { continue }
-              foreach ($name in 'firstPrepare', 'repeatPrepare', 'edit', 'revert') {
-                $time = $cast[$name]
-                if ($null -eq $time.compileMs -or $null -eq $time.readerMs) {
-                  $failed.Add("$case $name missing timing")
-                  continue
-                }
-                "| $($cast.input['count']) | $name | $([Math]::Round($time.wallMs, 3)) | $([Math]::Round($time.compileMs, 3)) | $([Math]::Round($time.readerMs, 3)) |"
-              }
-            }
-            ''
-            '| Walkers | Frames | Playback p50 ms | Playback p95 ms | Forward, shuffled and repeated reverse verification ms |'
-            '| ---: | ---: | ---: | ---: | ---: |'
-            foreach ($case in $baselines) {
-              $cast = $casts[$case]
-              if (!$cast) { continue }
-              $count = $cast.input['count']
-              "| $count | $($cast.sample.frames) | $([Math]::Round($cast.sample.p50Ms, 3)) | $([Math]::Round($cast.sample.p95Ms, 3)) | $([Math]::Round($cast.verify.wallMs, 3)) |"
-              $sampled = $casts["people-$count"]
-              if ($sampled) {
-                foreach ($field in 'inputHash', 'outputHash', 'editHash', 'findingsHash') {
-                  if (!$cast[$field] -or $cast[$field] -cne $sampled[$field]) {
-                    $failed.Add("$case $field differs from the sampled run")
-                  }
-                }
-              }
-            }
-            if ($failed.Count) {
-              ''
-              '### Incomplete or inconsistent captures'
-              foreach ($issue in $failed) { "- $issue" }
-            }
-          )
-          $run | ConvertTo-Json > (Join-Path $env:PROFILE_ROOT 'run.json')
-          $lines > (Join-Path $env:PROFILE_ROOT 'summary.md')
-          $lines >> $env:GITHUB_STEP_SUMMARY
-          if ($failed.Count) { throw ($failed -join ', ') }
+        run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON test/src/benchmarks/motion/profile.ts
       - name: Save phase records, CPU stacks and resource use
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -58,32 +58,36 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
       }
       return work;
     };
-    function capture(owner: AutoMovieCompiler, staging: IAutoMovieStaging) {
-      const result = owner.staging.compile({ staging });
-      const findings = { errors: result.success ? [] : result.errors, warnings: result.warnings ?? [] };
-      const value = result.value;
-      if (!value) return { findings, play: null };
-      const { motion, report } = value;
-      const reader = source.kinematics.AutoMovieKinematicsMotionPlaying.prepare({ motion });
-      if (!reader.success) return { findings: { ...findings, reader: reader.errors }, play: null };
-      return { findings, play: { motion, report, reader: reader.value } };
-    }
     const request = async (name: string, owner: AutoMovieCompiler, staging: IAutoMovieStaging) => {
       progress(name + ".compile");
-      const { value: { findings, play }, calls } = measureCalls(name + ".compile", () => capture(owner, staging));
-      record(name + ".compile", { findings, calls, work: workFor(name), digest: play?.motion.digest,
-        rounds: play?.report.rounds, limits: play?.report.limits, simulated: play?.report.simulated });
-      if (findings.errors.length || !play) parity.push(name + " failed");
-      if (!play) {
+      const { value: result, calls } = measureCalls(name + ".compile", () => owner.staging.compile({ staging }));
+      const findings = { errors: result.success ? [] : result.errors, warnings: result.warnings ?? [] };
+      const value = result.value;
+      record(name + ".compile", { findings, calls, work: workFor(name), digest: value?.motion.digest,
+        rounds: value?.report.rounds, limits: value?.report.limits, simulated: value?.report.simulated });
+      if (!value) {
+        parity.push(name + " failed");
         outputs[name] = digestValue(findings);
         return;
       }
-      const { motion, reader, report } = play;
+      const { motion, report } = value;
+      progress(name + ".reader");
+      const prepared = measureCalls(name + ".reader", () =>
+        source.kinematics.AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+      record(name + ".reader", { calls: prepared.calls, work: workFor(name),
+        errors: prepared.value.success ? [] : prepared.value.errors });
+      if (findings.errors.length || !prepared.value.success) parity.push(name + " failed");
+      if (!prepared.value.success) {
+        outputs[name] = digestValue({ ...findings, reader: prepared.value.errors });
+        return;
+      }
+      const reader = prepared.value.value;
       const seek = () => readWalk(motion, (at) => reader.read(at),
         source.geometry.AutoMovieGeometryRigidTransform, seed, name.endsWith("distance"));
       progress(name + ".read");
       const sample = measureCalls(name + ".read", seek);
       const measure = sample.value;
+      progress(name + ".hash");
       if (measure.metrics.length !== count) parity.push(name + " actor count");
       for (const { id, poses } of measure.metrics) {
         if (name === (sessions === "fresh" ? "fresh.original" : "original")) original.set(id, poses);
@@ -93,7 +97,14 @@ export const walkAudit: IMotionWorkload<loadCast.ISource & { geometry: typeof Ge
       // A retained answer may share objects that a fresh session builds apart.
       const hash = digestValue([motion.digest, report, motion.instants, motion.relations, motion.events, findings, measure.hash]);
       outputs[name] = hash;
-      record(name + ".read", { ...measure, hash, calls: sample.calls, work: workFor(name + ".read") });
+      // Keep the comparison digest intact. Independent digests localize a failed comparison.
+      const components = sessions === "all" || name.endsWith("undo") ? undefined : {
+        motion: motion.digest, report: digestValue(report), instants: digestValue(motion.instants),
+        relations: digestValue(motion.relations), events: digestValue(motion.events),
+        findings: digestValue(findings), playback: measure.hash,
+        ...Object.fromEntries(measure.metrics.map(({ id, poses }) => [id, poses])),
+      };
+      record(name + ".read", { ...measure, hash, components, calls: sample.calls, work: workFor(name + ".read") });
       for (const miss of measure.misses) parity.push(name + " " + miss);
       return { seek, hash: measure.hash };
     };
