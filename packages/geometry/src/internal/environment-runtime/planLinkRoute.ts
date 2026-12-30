@@ -33,10 +33,15 @@ import { sectionSupport } from "./sectionSupport";
  */
 export function planLinkRoute(
   props: planLinkRoute.IProps,
-  prepared: ReturnType<typeof prepareLinkRouteGraph> = prepareLinkRouteGraph(props.graph),
+  prepared?: ReturnType<typeof prepareLinkRouteGraph>,
 ): IAutoMovieResult<planLinkRoute.IRoute, planLinkRoute.IError, planLinkRoute.IRoute | null> {
   const { graph, from, to, body, resolveSite, fluidDepth, onLinkOpened } = props;
-  const { portalIndex, spacePortals } = prepared;
+  const candidate = prepared ?? props.prepared;
+  const activePrepared: ReturnType<typeof prepareLinkRouteGraph> =
+    candidate?.graph === graph && isPreparedLinkRouteGraph(candidate)
+      ? candidate
+      : prepareLinkRouteGraph(graph);
+  const { portalIndex, spacePortals } = activePrepared;
 
   const startIds: readonly number[] = resolveEndpoint(from, portalIndex, spacePortals);
   const goalSet = new Set<number>(resolveEndpoint(to, portalIndex, spacePortals));
@@ -66,7 +71,7 @@ export function planLinkRoute(
   const supports: IAutoMovieRouteManner.Support[] = ["floor"];
   for (const support of candidatesBySupport.keys())
     if (support !== "floor") supports.push(support);
-  const outgoing = prepared.outgoing();
+  const outgoing = activePrepared.outgoing();
   const trials = new Map<IAutoMovieEnvironmentRouteGraph.ILink, ILinkTrial>();
   const trackSpan: boolean = body.manners?.some((manner) =>
     manner.support !== "floor" && manner.maxUnsupportedSpan !== undefined,
@@ -79,6 +84,8 @@ export function planLinkRoute(
     const goal = searchWithHistory();
     if (!goal) return disconnected();
     if (goal.error) return { success: false, value: null, errors: [goal.error] };
+    // The sum of individually representable links and transfers can overflow.
+    if (goal.distance === Infinity) return excessiveLength();
     const pieces: planLinkRoute.IPiece[] = [];
     for (let step: ISpanLabel | undefined = goal; step; step = step.prev)
       if (step.piece) appendReversed(pieces, step.piece, step.selected);
@@ -96,6 +103,7 @@ export function planLinkRoute(
   }
   const strict: number | undefined = shortest();
   if (strict !== undefined) {
+    if (dist[strict] === Infinity) return excessiveLength();
     const pieces: planLinkRoute.IPiece[] = [];
     for (let v: number = strict; prevPortal[v] !== -1; v = prevPortal[v]!) {
       const trial = prevTrial[v];
@@ -113,7 +121,7 @@ export function planLinkRoute(
     for (const [link, trial] of trials) {
       if (trial.ok || trial.excess > limit) continue;
       const u: number = portalIndex.get(link.from)!;
-      if (dist[u]! < Infinity) relax(u, link, trial);
+      if (reached(u)) relax(u, link, trial);
     }
     const goal: number | undefined = shortest(limit);
     if (goal !== undefined) {
@@ -125,6 +133,19 @@ export function planLinkRoute(
     }
   }
   return disconnected();
+
+  function excessiveLength(): ReturnType<typeof planLinkRoute> {
+    return {
+      success: false,
+      value: null,
+      errors: [linkError(
+        "length", null, null, null, null, Number.MAX_VALUE,
+        "A route length representable in binary64 metres",
+        `Travel from ${from} to ${to} exceeds the representable length.`,
+        "Shorten the route or split it into separately planned trips.",
+      )],
+    };
+  }
 
   function disconnected(): ReturnType<typeof planLinkRoute> {
     return {
@@ -248,10 +269,15 @@ export function planLinkRoute(
     return trial;
   }
 
+  // A reached portal with overflowing distance has a predecessor. Start portals have distance zero.
+  function reached(v: number): boolean {
+    return dist[v]! < Infinity || prevPortal[v] !== -1;
+  }
+
   function relax(u: number, link: IAutoMovieEnvironmentRouteGraph.ILink, trial: ILinkTrial): void {
     const v: number = portalIndex.get(link.to)!;
     const candidate: number = dist[u]! + (trial.piece?.length ?? trial.failedLength ?? link.length);
-    if (candidate < dist[v]!) {
+    if (candidate < dist[v]! || !reached(v)) {
       dist[v] = candidate;
       prevPortal[v] = u;
       prevTrial[v] = trial;
@@ -290,11 +316,11 @@ export function planLinkRoute(
       if (prevPortal[u] !== -1 && !prevTrial[u]) continue;
       const portal = graph.portals[u]!;
       for (const v of spacePortals.get(portal.spaceId)!) {
-        if (dist[v]! <= dist[u]!) continue;
+        if (dist[v]! <= dist[u]! && reached(v)) continue;
         const next: number = dist[u]! + distanceBetween(
           portal.frame.position, graph.portals[v]!.frame.position,
         );
-        if (next < dist[v]!) {
+        if (next < dist[v]! || !reached(v)) {
           dist[v] = next;
           prevPortal[v] = u;
           prevTrial[v] = undefined;
@@ -475,7 +501,14 @@ export function planLinkRoute(
       const readDepth = (): number | null | UnresolvedWaterDepth => {
         if (depth === undefined) {
           try {
-            depth = fluidDepth?.(pts === section.points ? section : { ...section, points: pts }, link) ?? null;
+            const raw = fluidDepth?.(pts === section.points ? section : { ...section, points: pts }, link) ?? null;
+            if (raw !== null && typeof raw === "object") {
+              depth = raw.lower <= raw.upper
+                ? new UnresolvedWaterDepth(raw.lower, raw.upper)
+                : new UnresolvedWaterDepth(0, Infinity);
+            } else {
+              depth = raw;
+            }
           } catch (error) {
             if (!(error instanceof UnresolvedWaterDepth)) throw error;
             depth = error;
@@ -762,10 +795,37 @@ function distanceBetween(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
   return hypotBinary64(b.x - a.x, b.y - a.y, b.z - a.z);
 }
 
+function isPreparedLinkRouteGraph(
+  candidate: planLinkRoute.IPreparedGraph,
+): candidate is ReturnType<typeof prepareLinkRouteGraph> {
+  return (
+    "portalIndex" in candidate &&
+    "spacePortals" in candidate &&
+    "outgoing" in candidate &&
+    typeof (candidate as { readonly outgoing?: unknown }).outgoing === "function"
+  );
+}
+
 export namespace planLinkRoute {
+  /** Certified lower and upper water depth bounds in metres across a section or time interval. */
+  export interface IFluidDepthBounds {
+    readonly lower: number;
+    readonly upper: number;
+  }
+
+  /** Scalar or interval-bounded water depth reading returned by a caller-supplied callback. */
+  export type FluidDepthReading = number | IFluidDepthBounds | null;
+
+  /** Opaque handle produced by `prepareLinkRouteGraph` for zero-rebuild repeated routing. */
+  export interface IPreparedGraph {
+    readonly graph: IAutoMovieEnvironmentRouteGraph;
+  }
+
   /** Request to route a body over a compiled environment route graph using its physical travel manners. */
   export interface IProps {
     readonly graph: IAutoMovieEnvironmentRouteGraph;
+    /** Optional once-prepared route-graph handle from `prepareLinkRouteGraph(graph)`. */
+    readonly prepared?: IPreparedGraph;
     /** Starting portal id or space id. */
     readonly from: string;
     /** Target portal id or space id. */
@@ -777,11 +837,11 @@ export namespace planLinkRoute {
      * returning the site's current world position in metres.
      */
     readonly resolveSite?: (ref: IAutoMovieRouteManner.ISiteRef) => IAutoMovieVector3 | null;
-    /** Optional fluid depth lookup in metres for `"fluid"` sections. */
+    /** Optional fluid depth lookup in metres (scalar or certified `[lower, upper]` interval) for route sections. */
     readonly fluidDepth?: (
       section: IAutoMovieEnvironmentRouteGraph.ISection,
       link: IAutoMovieEnvironmentRouteGraph.ILink,
-    ) => number | null;
+    ) => FluidDepthReading;
     /** Optional callback invoked whenever the strict search inspects a link. */
     readonly onLinkOpened?: (link: IAutoMovieEnvironmentRouteGraph.ILink) => void;
   }
@@ -818,6 +878,7 @@ export namespace planLinkRoute {
     | "unsupported-span"
     | "depth"
     | "missing-site"
+    | "length"
     | "disconnected";
 
   /** Physical limit or missing capability that blocked a graph route. */

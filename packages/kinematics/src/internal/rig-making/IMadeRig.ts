@@ -1,4 +1,4 @@
-import type { IAutoMovieRig, IAutoMovieStagingBody } from "@automovie/interface";
+import type { IAutoMovieRig, IAutoMovieRigMass, IAutoMovieStagingBody } from "@automovie/interface";
 
 /**
  * A rig without the place in a file from which it is asked.
@@ -6,6 +6,9 @@ import type { IAutoMovieRig, IAutoMovieStagingBody } from "@automovie/interface"
  * One rig serves everyone who names its declaration, so it holds no place of theirs.
  */
 export interface IMadeRig extends Omit<IAutoMovieRig, "location"> {
+  /** Intrinsic mass in each releasable placement's axes, independent of the fixed ground link. */
+  readonly releases?: readonly { placement: IAutoMovieStagingBody.IPlacement; mass: IAutoMovieRigMass }[];
+
   /** For an environment, the placement of each solid of its ground link, or null for unplaced terrain. */
   readonly obstacles?: readonly (IAutoMovieStagingBody.IPlacement | null)[];
 

@@ -109,7 +109,7 @@ export namespace AutoMovieKinematicsRigMaking {
     id: string,
     world: IAutoMovieEnvironmentCollisionWorld,
     anchors: readonly IAutoMovieEnvironmentAnchor[],
-    placements: readonly Pick<IAutoMovieEnvironment.IPlacement, "id" | "path" | "iterations">[] = [],
+    placements: readonly Pick<IAutoMovieEnvironment.IPlacement, "id" | "path" | "iterations" | "release">[] = [],
     ridingPlaces: readonly IRidingPlace[] = [],
   ): IMade {
     return environmentRig(id, world, anchors, placements, ridingPlaces);

@@ -16,9 +16,11 @@ import { add, scale } from "../vectors/vector3";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { collisionIndex } from "./collisionIndex";
 import { environmentFaults } from "./environmentFaults";
 import { erodePlan } from "./erodePlan";
 import { isUprightFrame } from "./isUprightFrame";
+import { planBounds } from "./planBounds";
 import { planPieces } from "./planPieces";
 import { walkableGroups } from "./walkableGroups";
 import { walkableSection } from "./walkableSection";
@@ -93,6 +95,11 @@ export function walkableRegions(
   const regions: IAutoMovieEnvironmentWalkable.IRegion[] = [];
   const eligible = state.patches.filter((patch) => patch.support.spaceId === spaceId &&
     patch.walkable && (patch.headroom ?? Infinity) >= height);
+  const eligiblePortals = state.portals.filter((portal) =>
+    portal.spaceId === spaceId &&
+    portal.width >= 2 * radius &&
+    (portal.height ?? Infinity) >= height,
+  );
   const eps = placeWeldDistance(
     eligible.flatMap(({ support }) => support.boundary),
   );
@@ -105,69 +112,111 @@ export function walkableRegions(
   }
   return { spaceId, regions };
 
+  function areaOf(ring: readonly IAutoMovieVector3[]): number {
+    return ring.length < 3
+      ? 0
+      : measurePlanarArea(ring.map((p) => ({ x: p.x, y: p.z })));
+  }
+
   function region(group: ReturnType<typeof walkableGroups>[number]): void {
     const lift = (
       ring: readonly IAutoMovieEnvironmentPlanPoint[],
     ): IAutoMovieVector3[] =>
       ring.map(({ x, z }) => ({ x, y: group.height(x, z), z }));
-    if (!radius) part(group, group.boundary, group.holes, 0);
+    // Precompute group-level portal containment and ring edge normals ONCE per group
+    // instead of repeating them for every eroded sub-component and portal.
+    const contains = prepareSurfaceContainsPoint(group.boundary);
+    const voids = group.holes.map((h) => prepareSurfaceContainsPoint(h, false));
+    interface IRingEdge {
+      readonly ax: number;
+      readonly az: number;
+      readonly length: number;
+      readonly nx: number;
+      readonly nz: number;
+      readonly winding: number;
+    }
+    const groupPortals: {
+      readonly id: string;
+      readonly from: IAutoMovieVector3;
+      readonly to: IAutoMovieVector3;
+    }[] = [];
+    if (eligiblePortals.length > 0) {
+      let ringEdges: IRingEdge[] | undefined;
+      for (const portal of eligiblePortals) {
+        const p = portal.frame.position;
+        if (
+          !contains(p) ||
+          voids.some((test) => test(p)) ||
+          Math.abs(group.height(p.x, p.z) - p.y) > eps
+        )
+          continue;
+        if (!ringEdges) {
+          ringEdges = [];
+          for (const ring of [group.boundary, ...group.holes]) {
+            const winding = Math.sign(areaOf(ring)) * (ring === group.boundary ? 1 : -1);
+            for (let i: number = 0; i < ring.length; ++i) {
+              const a = ring[i]!;
+              const b = ring[(i + 1) % ring.length]!;
+              const length = hypotBinary64(b.x - a.x, b.z - a.z);
+              ringEdges.push({
+                ax: a.x,
+                az: a.z,
+                length,
+                nx: (a.z - b.z) / length,
+                nz: (b.x - a.x) / length,
+                winding,
+              });
+            }
+          }
+        }
+        const shift = rotateVector(portal.frame.rotation, {
+          x: portal.width / 2 - radius,
+          y: 0,
+          z: 0,
+        });
+        let center = p;
+        for (const edge of ringEdges) {
+          const along = (p.x - edge.ax) * edge.nz - (p.z - edge.az) * edge.nx;
+          if (
+            along < -eps || along > edge.length + eps ||
+            Math.abs((p.x - edge.ax) * edge.nx + (p.z - edge.az) * edge.nz) > eps ||
+            Math.abs(shift.x * edge.nx + shift.z * edge.nz) > eps
+          ) continue;
+          center = {
+            x: p.x + edge.winding * radius * edge.nx,
+            y: p.y,
+            z: p.z + edge.winding * radius * edge.nz,
+          };
+        }
+        groupPortals.push({
+          id: portal.id,
+          from: add(center, scale(shift, -1)),
+          to: add(center, shift),
+        });
+      }
+    }
+    if (!radius) part(group, group.boundary, group.holes, 0, groupPortals);
     else for (
       const [i, { boundary, holes }] of
       erodePlan(group.boundary, group.holes, radius).entries()
     )
-      part(group, lift(boundary), holes.map(lift), i);
+      part(group, lift(boundary), holes.map(lift), i, groupPortals);
   }
 
   /** One connected part of a floor. The second and every further one is counted in its id. */
   function part(
-    group: ReturnType<typeof walkableGroups>[number], boundary: IAutoMovieVector3[], holes: IAutoMovieVector3[][], index: number,
+    group: ReturnType<typeof walkableGroups>[number],
+    boundary: IAutoMovieVector3[],
+    holes: IAutoMovieVector3[][],
+    index: number,
+    groupPortals: readonly { readonly id: string; readonly from: IAutoMovieVector3; readonly to: IAutoMovieVector3 }[],
   ): void {
     const id = group.rows[0]!.support.surfaceId;
     const pieces = planPieces(boundary, holes, id);
     const section = walkableSection(pieces, group.height);
-    const contains = prepareSurfaceContainsPoint(group.boundary);
-    const voids = group.holes.map((h) => prepareSurfaceContainsPoint(h, false));
     const openings: IAutoMovieEnvironmentWalkable.IOpening[] = [];
-    for (const portal of state.portals) {
-      if (
-        portal.spaceId !== spaceId ||
-        portal.width < 2 * radius ||
-        (portal.height ??
-        Infinity) < height
-      )
-        continue;
-      const p = portal.frame.position;
-      if (
-        !contains(p) ||
-        voids.some((test) => test(p)) ||
-        Math.abs(group.height(p.x, p.z) - p.y) > eps
-      )
-        continue;
-      const shift = rotateVector(portal.frame.rotation, {
-        x: portal.width / 2 - radius,
-        y: 0,
-        z: 0,
-      });
-      let center = p;
-      for (const ring of [group.boundary, ...group.holes]) {
-        const winding = Math.sign(area(ring)) *
-          (ring === group.boundary ? 1 : -1);
-        for (const [i, a] of ring.entries()) {
-          const b = ring[(i + 1) % ring.length]!;
-          const length = hypotBinary64(b.x - a.x, b.z - a.z);
-          const nx = (a.z - b.z) / length;
-          const nz = (b.x - a.x) / length;
-          const along = (p.x - a.x) * nz - (p.z - a.z) * nx;
-          if (along < -eps || along > length + eps || Math.abs((p.x - a.x) * nx + (p.z - a.z) * nz) > eps ||
-            Math.abs(shift.x * nx + shift.z * nz) > eps) continue;
-          center =
-            { x: p.x + winding * radius * nx, y: p.y, z: p.z + winding * radius * nz };
-        }
-      }
-      for (
-        const [from, to] of
-        section(add(center, scale(shift, -1)), add(center, shift))
-      )
+    for (const portal of groupPortals) {
+      for (const [from, to] of section(portal.from, portal.to))
         openings.push({ portalId: portal.id, from, to });
     }
     const seams = group.seams.flatMap(({ surfaces, points }) =>
@@ -176,7 +225,11 @@ export function walkableRegions(
       ),
     );
     const patches: IAutoMovieEnvironmentWalkable.IPatch[] = [];
-    const clips = pieces.map(prepareClipConvexPlan);
+    const clips = pieces.map((piece) => ({
+      clip: prepareClipConvexPlan(piece),
+      bounds: planBounds(piece, 0),
+    }));
+    const clipIndex = clips.length > 4 ? collisionIndex(clips) : null;
     for (const { support } of group.rows) {
       const { surfaceId, availableStart } = support;
       if (!radius)
@@ -191,16 +244,25 @@ export function walkableRegions(
         planPieces([...support.boundary], support.holes.map((
         h,
       ) => [...h]), surfaceId)
-      )
-        for (const clip of clips) {
-          const polygon = clip(ring);
-          if (2 * Math.abs(area(polygon)) <= flatDoubledArea(polygon, "x", "z"))
+      ) {
+        const ringBounds = planBounds(ring, 0);
+        const candidates = clipIndex ? clipIndex(ringBounds) : clips;
+        for (const entry of candidates) {
+          if (
+            !clipIndex && (
+              entry.bounds.max.x < ringBounds.min.x || entry.bounds.min.x > ringBounds.max.x ||
+              entry.bounds.max.z < ringBounds.min.z || entry.bounds.min.z > ringBounds.max.z
+            )
+          ) continue;
+          const polygon = entry.clip(ring);
+          if (2 * Math.abs(areaOf(polygon)) <= flatDoubledArea(polygon, "x", "z"))
             continue;
           patches.push({ surfaceId, availableStart, holes: [], boundary: polygon.map((
             { x, z },
           ) =>
             ({ x, y: group.height(x, z), z })) });
         }
+      }
     }
     regions.push({
       id: index ? `${id}#${index + 1}` : id,
@@ -210,11 +272,5 @@ export function walkableRegions(
       seams,
       patches,
     });
-
-    function area(ring: readonly IAutoMovieVector3[]): number {
-      return ring.length < 3
-        ? 0
-        : measurePlanarArea(ring.map((p) => ({ x: p.x, y: p.z })));
-    }
   }
 }

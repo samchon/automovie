@@ -1,4 +1,6 @@
 import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieQuaternion,
@@ -9,6 +11,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
 import { cosBinary64, hypotBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { pathNode } from "../path-tree/pathNode";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -465,5 +468,184 @@ describe("turnedLayer B4", () => {
       } as unknown as IAutoMovieSurface, tiltedFrame, true, false, undefined, tiltedFrame),
       /world coordinates/,
     );
+  });
+
+  it("reuses layer transforms across repeated prepareGround probes and plans 90-degree bridge routes", () => {
+    // 1. Repeated layerQuery.prepareGround probes reuse cached inverse/world transforms.
+    const { state, frames } = buildRingState(30, 60);
+    const wallSpaceId = "ring/seg_15/deck/floor";
+    let rotationReads: number = 0;
+    const rawFrame = frames[15]!;
+    const spiedFrame: IAutoMovieRigidTransform = {
+      position: rawFrame.position,
+      get rotation() {
+        ++rotationReads;
+        return rawFrame.rotation;
+      },
+    };
+    const spiedState: IEnvironmentState = {
+      ...state,
+      layout: {
+        ...state.layout,
+        spaces: state.layout.spaces.map((s) =>
+          s.id === wallSpaceId ? { ...s, frame: spiedFrame } : s,
+        ),
+      },
+    };
+    const layerGround = layerQuery.prepareGround(spiedState);
+    const wallCenter = preparePoint(rawFrame)({ x: 0, y: 0, z: 0 });
+    rotationReads = 0;
+    const probes: number = 16;
+    for (let i: number = 0; i < probes; ++i) {
+      const hit = layerGround({ spaceId: wallSpaceId, position: wallCenter });
+      assert.ok(hit !== null);
+    }
+    // Cached toLocal/toWorld/layerUp: at most 1 rotation read per probe (for rotateVector on normal) + setup reads.
+    assert.ok(rotationReads <= probes + 6, `expected <= ${probes + 6} rotation reads across ${probes} probes, got ${rotationReads}`);
+
+    // 2. End-to-end 90-degree turned bridge through AutoMovieGeometryEnvironment.install
+    //    with env.ground, env.prepare, env.walkable, and layerQuery.planTurnedRoute on a non-round articulated body.
+    const bridgeFrame: IAutoMovieRigidTransform = {
+      position: { x: 0, y: 5, z: 0 },
+      rotation: prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
+    };
+    const bridgeEntries: IAutoMovieEnvironmentDeclaration["entries"] = [
+      {
+        type: "place",
+        id: "west",
+        place: { offset: { x: -4, y: 0, z: 0 } },
+        content: {
+          type: "mass",
+          height: 0.2,
+          finish: { color: "#888888" },
+          outline: { type: "rectangle", x: -1, z: -1.5, width: 2, depth: 3 },
+        },
+      },
+      {
+        type: "place",
+        id: "east",
+        place: { offset: { x: 4, y: 0, z: 0 } },
+        content: {
+          type: "mass",
+          height: 0.2,
+          finish: { color: "#888888" },
+          outline: { type: "rectangle", x: -1, z: -1.5, width: 2, depth: 3 },
+        },
+      },
+      {
+        type: "connect",
+        id: "span",
+        content: {
+          type: "passage",
+          from: ["west"],
+          to: ["east"],
+          width: 2.4,
+          form: { type: "bridge", thickness: 0.2 },
+          finish: { color: "#999999" },
+        },
+      },
+    ];
+    let capturedBridgeState: IEnvironmentState | undefined;
+    const ctx = {
+      digest: digestTestContent,
+      member: () => ({
+        id: "bridge90",
+        field: (name: string) =>
+          name === "entries"
+            ? { value: bridgeEntries }
+            : name === "frame"
+              ? { value: bridgeFrame }
+              : undefined,
+      }),
+    };
+    type Def = { name: string; execute: (c: unknown, a: unknown) => unknown };
+    const env = AutoMovieGeometryEnvironment.install({
+      register: (def: Def) => (_: unknown, asked: unknown) => {
+        const res = def.execute(ctx, asked) as { readonly value?: unknown };
+        if (def.name === "environment.layout" && res?.value) {
+          capturedBridgeState = res.value as IEnvironmentState;
+        }
+        return res;
+      },
+    } as unknown as IAutoMovieCompilerRegistry)({
+      run: (_: unknown, ask: (c: unknown) => unknown) => ask(ctx),
+    } as unknown as IAutoMovieCompilerRequest);
+
+    const compiled = env.compile("bridge90");
+    assert.equal(compiled.success, true, JSON.stringify(compiled.success ? null : compiled.errors));
+    assert.ok(capturedBridgeState !== undefined);
+    const bridgeSpaceId = "bridge90/span";
+    const toWorld = preparePoint(bridgeFrame);
+    const startWorld = toWorld({ x: -2.5, y: 0, z: 0 });
+    const goalWorld = toWorld({ x: 2.5, y: 0, z: 0 });
+
+    // Prepared reader matches env.ground on the 90-degree bridge.
+    const preparedReader = env.prepare({
+      environment: compiled.value,
+      spaces: [bridgeSpaceId],
+      anchors: [],
+    });
+    assert.equal(preparedReader.success, true);
+    const preparedHit = preparedReader.value.read({
+      spaceId: bridgeSpaceId,
+      x: startWorld.x,
+      z: startWorld.z,
+      below: startWorld.y,
+    });
+    const directHit = env.ground({
+      environment: compiled.value,
+      spaceId: bridgeSpaceId,
+      x: startWorld.x,
+      z: startWorld.z,
+      below: startWorld.y,
+    });
+    assert.equal(preparedHit.success, true);
+    assert.equal(directHit.success, true);
+    assert.deepEqual(preparedHit.value, directHit.value);
+
+    // Multi-shape non-round articulated rig body routes along the 90-degree bridge.
+    const articulatedBody: IAutoMovieRoutePlan.IBody = {
+      shapes: [
+        {
+          id: "pelvis",
+          kind: "box",
+          material: "body",
+          halfExtents: { x: 0.22, y: 0.35, z: 0.16 },
+          transform: { position: { x: 0, y: 0.9, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+        {
+          id: "torso",
+          kind: "capsule",
+          material: "body",
+          radius: 0.2,
+          halfLength: 0.3,
+          transform: { position: { x: 0, y: 1.45, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+      ],
+      contacts: [{ x: -0.1, z: 0 }, { x: 0.1, z: 0 }],
+      turning: { radius: 0, courses: [0] },
+      slope: 0.4,
+      step: 0.2,
+      gap: 0.2,
+    };
+    const bridgePlan = layerQuery.planTurnedRoute({
+      state: capturedBridgeState,
+      spaceId: bridgeSpaceId,
+      from: { position: startWorld },
+      to: { position: goalWorld },
+      body: articulatedBody,
+      spacing: 0.4,
+      most: 128,
+      gravity: { x: 0, y: -9.81, z: 0 },
+      digest: digestTestContent,
+    });
+    assert.equal(bridgePlan.result.success, true);
+    const arrival = bridgePlan.result.value.pieces.at(-1)!.to;
+    assert.ok(Math.abs(arrival.position.x - goalWorld.x) < 1e-6);
+    assert.ok(Math.abs(arrival.position.y - goalWorld.y) < 1e-6);
+    const up = rotateVector(arrival.rotation, { x: 0, y: 1, z: 0 });
+    assert.ok(Math.abs(up.x - (-1)) < 1e-9 && Math.abs(up.y) < 1e-9);
+    assert.ok(bridgePlan.gravityFinding !== null && Math.abs(bridgePlan.gravityFinding.angleDeg - 90) < 1e-9);
+    assert.equal(layerQuery.checkGravitySlope(bridgePlan.layerUp, { x: 9.81, y: 0, z: 0 }, articulatedBody.slope), null);
   });
 });

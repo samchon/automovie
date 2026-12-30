@@ -187,10 +187,9 @@ export function cutHostOpening(props: {
     return { applied: false, hostId: host.id, frame: null, width, height, clear, passage: null,
       sight: null, leaves, missingDepth: 0, genusDelta: 0, openEdges: 0, removedVolume: 0, hostsTested, faults };
   }
-  const genusDelta = host.outline ? measureSlabCuts(host.outline, host.thickness,
-    [{ id: props.opening.id, ring: cutRing, cutDepth }], basePath).genusDelta : 1;
   const openEdges = 0;
   const removedVolume = area * thickness;
+  let cachedGenusDelta: number | undefined;
 
   // Separate sight vs walkable passage: a window/skylight admits sight without passage.
   const sight: IAutoMovieVector3 | null = clear;
@@ -211,7 +210,19 @@ export function cutHostOpening(props: {
     sight,
     leaves,
     missingDepth: 0,
-    genusDelta,
+    get genusDelta(): number {
+      if (cachedGenusDelta === undefined) {
+        cachedGenusDelta = host.outline
+          ? measureSlabCuts(
+              host.outline,
+              host.thickness,
+              [{ id: props.opening.id, ring: cutRing, cutDepth }],
+              basePath,
+            ).genusDelta
+          : 1;
+      }
+      return cachedGenusDelta;
+    },
     openEdges,
     removedVolume,
     hostsTested,

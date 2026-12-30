@@ -626,6 +626,7 @@ function measureRegionSeparation(
 
   for (const ea of coarseA.tris) {
     if (bestDist === 0) break;
+    if (measureBoundsSeparation(ea.bounds, b.bounds).distance >= bestDist) continue;
     const nearB: readonly IBoundedTriangle[] = coarseB.index
       ? coarseB.index({
           min: {

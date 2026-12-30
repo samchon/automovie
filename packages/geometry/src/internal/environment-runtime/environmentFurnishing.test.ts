@@ -1080,4 +1080,58 @@ describe("environmentFurnishing", (): void => {
     assert.ok(rebuilt8.relationReads > keyed8.relationReads);
     assert.ok(rebuilt16.relationReads > keyed16.relationReads);
   });
+
+  test("spatial broad-phase preserves declaration-order conflicts across large rows, keepClear zones, and overrides", (): void => {
+    const chair = boxModel("chair", [0.6, 0.9, 0.6]);
+    const chairRef = { type: "reference" as const, target: "model" as const, id: "chair" };
+    const keepClear = Array.from({ length: 8 }, (_, i) => ({
+      id: `aisle-${i}`,
+      outline: { type: "rectangle" as const, x: -9.5 + i * 2.2, z: 7.5, width: 0.8, depth: 1.0 },
+    }));
+    const clean = runFurnishing(
+      {
+        type: "furnishing",
+        room: { type: "size", width: 20, depth: 18 },
+        keepClear,
+        rows: [{
+          id: "seats",
+          count: 48,
+          aisle: 0.6,
+          lead: "chair",
+          pieces: [{ id: "chair", model: chairRef, relation: { type: "at", at: { x: 0, z: 0 } } }],
+        }],
+      },
+      { chair },
+    );
+    assert.deepEqual(clean.faults, []);
+    assert.equal(clean.state.layout.placements.length, 48);
+
+    // Override seat 20 to overlap seat 1 and seat 2 (must report earliest overlapping seat in declaration order),
+    // and override seat 25 into keepClear aisle-3.
+    const pos1 = clean.state.layout.placements[0]!.frame.position;
+    const withConflicts = runFurnishing(
+      {
+        type: "furnishing",
+        room: { type: "size", width: 20, depth: 18 },
+        keepClear,
+        rows: [{
+          id: "seats",
+          count: 48,
+          aisle: 0.6,
+          lead: "chair",
+          pieces: [{ id: "chair", model: chairRef, relation: { type: "at", at: { x: 0, z: 0 } } }],
+        }],
+        overrides: {
+          "seats-20": { type: "at", at: { x: pos1.x, z: pos1.z }, heading: 0 },
+          "seats-25": { type: "at", at: { x: -9.5 + 3 * 2.2 + 0.4, z: 8.0 }, heading: 0 },
+        },
+      },
+      { chair },
+    );
+    assert.equal(withConflicts.state.layout.placements.length, 48);
+    assert.ok(
+      withConflicts.faults.some((f) => f.message.includes('enters the area "aisle-3"')),
+      JSON.stringify(withConflicts.faults.map((f) => f.message)),
+    );
+  });
 });

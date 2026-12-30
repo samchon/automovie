@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
+  IAutoMovieRigMass,
   IAutoMovieStagedState,
   IAutoMovieStaging,
   IAutoMovieStagingBody,
@@ -15,6 +16,7 @@ import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinemat
 import { findingsOf } from "../finding-placing/findingsOf";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IMadeRig } from "../rig-making/IMadeRig";
+import { stagedFinding } from "../staged-motion/stagedFinding";
 import { goingOn } from "./goingOn";
 
 /**
@@ -43,8 +45,24 @@ export function readDeclaration(props: {
   const findings: IPasses.IFinding[] = [];
   const rigs: Record<string, IAutoMovieResolvedRig | null> = {};
   const replaced = new Set<string>();
-  for (const { replaces } of props.staging.bodies)
-    if (replaces && replaces.from === undefined) replaced.add(placementKey(replaces));
+  let pickup = false;
+  for (const { replaces } of props.staging.bodies) if (replaces) {
+    pickup = true;
+    if (replaces.from === undefined) replaced.add(placementKey(replaces));
+  }
+  // Collect the environment once even if a panel precedes it. Findings still follow the bodies.
+  const environments = new Map<number, ReturnType<typeof props.rig>>();
+  const masses = new Map<string, IAutoMovieRigMass | null>();
+  if (pickup) for (const [index, { rig }] of props.staging.bodies.entries()) {
+    if (rig.type !== "reference" || rig.target !== "environment") continue;
+    const found = props.rig(rig);
+    environments.set(index, found);
+    const world: IMadeRig | null = found.value;
+    for (const { placement, mass } of world?.releases ?? []) {
+      const key = placementKey(placement);
+      masses.set(key, masses.has(key) ? null : mass);
+    }
+  }
   const named: ReturnType<typeof AutoMovieKinematicsRigAdmission.named> = AutoMovieKinematicsRigAdmission.named(
     props.staging,
   );
@@ -66,12 +84,26 @@ export function readDeclaration(props: {
         ? { ...finding, segments: [...here, ...finding.segments] }
         : { ...finding, segments: here, causes: [{ ...finding, via: [{ segments: here }, ...(finding.via ?? [])] }] };
     const found: IAutoMovieStagingResult<IAutoMovieRig, IAutoMovieRig | null> =
-      body.rig.type === "rig" ? { success: true, value: body.rig } : props.rig(body.rig);
+      body.rig.type === "rig" ? { success: true, value: body.rig } : environments.get(index) ?? props.rig(body.rig);
     findings.push(...findingsOf(found).map(place));
     if (found.value === null) return;
-    const rig = body.rig.type === "reference" && body.rig.target === "environment" && replaced.size
+    let rig = body.rig.type === "reference" && body.rig.target === "environment" && replaced.size
       ? remainingObstacles(found.value, replaced)
       : found.value;
+    const mass = body.replaces && masses.size ? masses.get(placementKey(body.replaces)) : undefined;
+    if (mass !== undefined) {
+      const link = rig.links.length === 1 ? rig.links[0] : undefined;
+      if (mass && link && link.mass === null) rig = { ...rig, links: [{ ...link, mass }] };
+      else if (!mass || !link || link.mass?.mass !== mass.mass) {
+        findings.push(stagedFinding("readDeclaration", {
+          kind: mass ? "conflict" : "ambiguous", value: body.id, segments: ["bodies", index, "replaces"],
+          expected: mass ? "One rigid piece of " + mass.mass + " kg" : "One environment containing the piece",
+          reason: mass ? "The replacement does not carry the mass of its released piece." :
+            "Several environments supply the same piece.",
+          fix: "Name a unique piece and give it a single link with its mass or with mass left unknown.",
+        }));
+      }
+    }
     const admitted: IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> = passes.admitRig(
       `${props.staging.id}/${body.id}`,
       {
@@ -116,7 +148,16 @@ export function readDeclaration(props: {
 }
 
 function placementKey({ path, iterations }: IAutoMovieStagingBody.IPlacement): string {
-  return JSON.stringify([path, iterations]);
+  let key = `${path.length}`;
+  for (let i = 0; i < path.length; ++i) {
+    const part = path[i]!;
+    key += `:${part.length}:${part}`;
+  }
+  if (iterations !== undefined) {
+    key += `|${iterations.length}`;
+    for (let i = 0; i < iterations.length; ++i) key += `,${iterations[i]!}`;
+  }
+  return key;
 }
 
 /** Keep the shared environment intact. Only this staging admits the remaining solids across all links. */

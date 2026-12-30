@@ -49,11 +49,10 @@ export function roomViews(
   const indices: number[] = [];
   /** The face of each triangle that has to be read, which stand first. */
   const owners: string[] = [];
-  const add = (triangle: readonly V[]): void => {
-    for (const { x, y, z } of triangle) {
-      indices.push(positions.length / 3);
-      positions.push(x, y, z);
-    }
+  const addTri = (a: V, b: V, c: V): void => {
+    const base: number = positions.length / 3;
+    indices.push(base, base + 1, base + 2);
+    positions.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
   };
   for (const { id, normal, outline, holes, openings } of room.faces) {
     const origin: V = outline[0]!;
@@ -106,7 +105,11 @@ export function roomViews(
       }
       const { points, triangles }: IAutoMovieRegionTriangulation = filled.value;
       for (let i: number = 0; i < triangles.length; i += 3) {
-        add([0, 1, 2].map((corner) => world(points[triangles[i + corner]!]!)));
+        addTri(
+          world(points[triangles[i]!]!),
+          world(points[triangles[i + 1]!]!),
+          world(points[triangles[i + 2]!]!),
+        );
         owners.push(id);
       }
     }
@@ -156,8 +159,8 @@ export function roomViews(
       continue;
     const prepared = prepareOnce(scene, id);
     const point = preparePoint(frame);
-    for (const triangle of prepared.triangles)
-      add(triangle.map(point));
+    for (const [a, b, c] of prepared.triangles)
+      addTri(point(a), point(b), point(c));
     if (prepared.hasSolids) {
       const toModel = preparePoint(inverse(frame));
       occupancyEntries.push({
@@ -216,11 +219,11 @@ export function roomViews(
         const prepared = prepareOnce(scene, fullPath);
         const point = preparePoint(worldFrame);
         for (const [a, b, c] of prepared.triangles) {
-          add([
+          addTri(
             point({ x: a.x * sx, y: a.y * sy, z: a.z * sz }),
             point({ x: b.x * sx, y: b.y * sy, z: b.z * sz }),
             point({ x: c.x * sx, y: c.y * sy, z: c.z * sz }),
-          ]);
+          );
         }
         if (prepared.hasSolids && sx !== 0 && sy !== 0 && sz !== 0) {
           const toOccurrence = preparePoint(inverse(worldFrame));
@@ -269,9 +272,21 @@ export function roomViews(
     const surfaces = room!.faces.flatMap((face) => {
       if (face.kind === "wall") return [];
       const outer = face.outline.map(plan);
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const q of outer) {
+        if (q.x < minX) minX = q.x;
+        if (q.y < minY) minY = q.y;
+        if (q.x > maxX) maxX = q.x;
+        if (q.y > maxY) maxY = q.y;
+      }
       const holes = [...face.holes, ...face.openings.map((opening) => opening.outline)].map((ring) => ring.map(plan));
-      return [{ face, contains: (p: IAutoMovieVector2, strict: boolean): boolean =>
-        placeInRing(p, outer) >= (strict ? 1 : 0) && holes.every((ring) => placeInRing(p, ring) < 0) }];
+      return [{
+        face,
+        contains: (p: IAutoMovieVector2, strict: boolean): boolean =>
+          p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY &&
+          placeInRing(p, outer) >= (strict ? 1 : 0) &&
+          holes.every((ring) => placeInRing(p, ring) < 0),
+      }];
     });
     const floors = surfaces.filter(({ face }) => face.kind === "floor");
     const ceilings = surfaces.filter(({ face }) => face.kind === "ceiling");

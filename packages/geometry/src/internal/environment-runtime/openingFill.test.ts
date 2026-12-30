@@ -1239,4 +1239,127 @@ describe("openingFill", () => {
     assert.equal(sample(11.25), null);
     assert.equal(sample(11.75)?.height, 1);
   });
+
+  it("reuses cached rest extents for unmoved door leaves and defers genusDelta in cutHostOpening", () => {
+    // 1. Closed/unmoved door leaf reuses boxOf(part) without recomputing restExtent on part.geometry.
+    let geometryReads: number = 0;
+    const baseModel = door(whole);
+    const panel = baseModel.scene.parts.find((p) => p.id === "panel")!;
+    const rawGeom = panel.geometry;
+    const spiedPanel: IAutoMovieModelPart = {
+      ...panel,
+      get geometry() {
+        ++geometryReads;
+        return rawGeom;
+      },
+    };
+    const spiedModel: IEnvironmentInput.IModel = {
+      ...baseModel,
+      scene: {
+        ...baseModel.scene,
+        parts: baseModel.scene.parts.map((p) => (p.id === "panel" ? spiedPanel : p)),
+      },
+    };
+    const closedFill = openingFill(
+      placing(spiedModel),
+      "set",
+      { type: "model", model: DOOR, aperture: "way", joints: ["leaf"] },
+      ["fill"],
+    );
+    assert.equal(closedFill.passage, null);
+    // Unmoved leaf reads panel.geometry ONCE inside boxOf(part), zero extra restExtent reads!
+    assert.equal(geometryReads, 1);
+
+    // Opened leaf must still recompute transformed cover extent and admit passage.
+    geometryReads = 0;
+    const openFill = openingFill(
+      placing(spiedModel),
+      "set",
+      { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf: 90 } },
+      ["fill"],
+    );
+    assert.ok(openFill.passage !== null && openFill.passage.x > 0.7);
+    assert.equal(geometryReads, 2);
+
+    // 2. cutHostOpening defers measureSlabCuts until genusDelta is actually read.
+    let slabVertexReads: number = 0;
+    const slabOutline = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 6 },
+      { x: 0, y: 6 },
+    ].map(({ x, y }) => ({
+      get x() {
+        ++slabVertexReads;
+        return x;
+      },
+      y,
+    }));
+    const host: IHostMatter = {
+      id: "wall",
+      type: "wall",
+      frame: environmentFrame(),
+      thickness: 0.2,
+      outline: slabOutline,
+    };
+    const cutRes = cutHostOpening({
+      builder: placing(baseModel),
+      entryId: "set",
+      hosts: [host],
+      opening: {
+        id: "win",
+        hostId: "wall",
+        kind: "window",
+        from: null,
+        to: null,
+        fill: { type: "void", width: 1, height: 1 },
+        outline: [
+          { x: 2, y: 1 },
+          { x: 3, y: 1 },
+          { x: 3, y: 2 },
+          { x: 2, y: 2 },
+        ],
+      },
+    });
+    assert.equal(cutRes.applied, true);
+    const readsBeforeGenus = slabVertexReads;
+    assert.equal(cutRes.genusDelta, 1);
+    const readsAfterFirstGenus = slabVertexReads;
+    assert.ok(readsAfterFirstGenus > readsBeforeGenus, "expected lazy genusDelta computation on first read");
+    assert.equal(cutRes.genusDelta, 1);
+    assert.equal(slabVertexReads, readsAfterFirstGenus);
+
+    // 3. measureSlabCuts skips pairwise boolean intersections on disjoint cuts via AABB pre-rejection.
+    const counts: number[] = [];
+    for (const n of [8, 16]) {
+      let cutReads: number = 0;
+      const cuts = Array.from({ length: n }, (_, i) => ({
+        id: `c${i}`,
+        ring: [
+          { x: i * 3 + 0.5, y: 1 },
+          { x: i * 3 + 1.5, y: 1 },
+          { x: i * 3 + 1.5, y: 2 },
+          { x: i * 3 + 0.5, y: 2 },
+        ].map(({ x, y }) => ({
+          get x() {
+            ++cutReads;
+            return x;
+          },
+          y,
+        })),
+      }));
+      const slab = [
+        { x: 0, y: 0 },
+        { x: n * 3 + 2, y: 0 },
+        { x: n * 3 + 2, y: 4 },
+        { x: 0, y: 4 },
+      ];
+      const res = measureSlabCuts(slab, 0.2, cuts);
+      assert.equal(res.genusDelta, n);
+      assert.deepEqual(res.faults, []);
+      counts.push(cutReads);
+    }
+    // Linear growth O(N) vs quadratic O(N^2): doubling N from 8 to 16 must stay well below 2.5x reads.
+    assert.ok(counts[1]! <= counts[0]! * 2.5, `expected linear scaling on disjoint cuts, got N=8: ${counts[0]}, N=16: ${counts[1]}`);
+  });
 });

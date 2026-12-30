@@ -1,6 +1,7 @@
 import type {
   IAutoMovieEnvironmentFinish,
   IAutoMoviePlanarRegion,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -12,10 +13,15 @@ import { environmentFrame } from "./environmentFrame";
 import { environmentSolid } from "./environmentSolid";
 import { wallCorner } from "./wallCorner";
 
-/** One piece of a wall in the wall's own frame: the prism over a region of its face, cut where the wall ends. */
+/**
+ * One piece of a wall: the prism over a region of its face, cut where the wall ends.
+ *
+ * @param center The point of the face at the piece's own origin. Absent, the piece keeps the wall's origin.
+ */
 export function environmentWall(
   id: string, finish: IAutoMovieEnvironmentFinish,
   run: Pick<IWallRun, "a" | "b" | "ends" | "length" | "thickness">, { outer, holes = [] }: IAutoMoviePlanarRegion,
+  center: IAutoMovieVector2 = { x: 0, y: 0 },
 ): ReturnType<typeof environmentSolid> {
   const forms: IModelForm[] = extrudedForms({
     type: "extrusion", depth: run.thickness, outer: [...outer], holes: holes.map((
@@ -30,5 +36,5 @@ export function environmentWall(
   });
   if (!forms.length)
     throw new RangeError("The corner of two walls leaves nothing of this piece");
-  return environmentSolid(id, finish, forms, environmentFrame());
+  return environmentSolid(id, finish, forms, environmentFrame({ x: 0 - center.x, y: 0 - center.y, z: 0 }));
 }

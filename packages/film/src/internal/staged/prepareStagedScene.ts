@@ -5,8 +5,6 @@ import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieFrameReference,
-  IAutoMovieInstantReference,
-  IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -132,23 +130,26 @@ export function prepareStagedScene(
     string,
     { readonly body: number; readonly from: number }
   > = new Map();
+  const pickups = new Map<number, number | null>();
   for (const [body, { path, iterations, from }] of replaces) {
     const found: IAutoMovieEnvironment.IPlacement | undefined =
       placements.find((item): boolean =>
         placementMatches(item, { path, iterations }),
       );
     if (found) {
-      placed.set(body, found);
       if (from === undefined) {
         unconditionalPlaced.set(body, found);
       } else {
         const bodyIndex: number | undefined = names.bodies.get(body);
-        const resolvedFrom: number = resolveReplacementTakeover(
-          motion,
-          bodyIndex,
-          from,
-        );
-        if (bodyIndex !== undefined && resolvedFrom < Infinity) {
+        const resolvedFrom = bodyIndex === undefined ? undefined : motion.bodies[bodyIndex]?.pickup;
+        if (bodyIndex !== undefined) pickups.set(bodyIndex, resolvedFrom ?? null);
+        if (bodyIndex === undefined || resolvedFrom === undefined) {
+          told.errors.push(filmFinding("film.prepare", "edit", ["scene", "staging"], body,
+            "A pickup second resolved on the staging clock",
+            "The motion has no solved pickup for this placement. Its rest shape remains.",
+            "Resolve the body's replaces.from in this staging."));
+          continue;
+        } else {
           timedReplaces.set(found.id, {
             placement: found,
             bodyId: body,
@@ -158,6 +159,7 @@ export function prepareStagedScene(
           timedObstacles.set(found.id, { body: bodyIndex, from: resolvedFrom });
         }
       }
+      placed.set(body, found);
     }
     else told.errors.push(filmFinding("film.prepare", "edit", ["scene", "staging"], [...path, ...iterations].join("/"),
       "A placement of the environment of the scene",
@@ -222,12 +224,22 @@ export function prepareStagedScene(
       ...(timedReplaces.size > 0 ? { timedReplaces } : {}),
       links,
       follow,
-      read: (second, side, rates): IAutoMovieStagedSample =>
-        player.read({
+      read: (second, side, rates): IAutoMovieStagedSample => {
+        const sample = player.read({
           second,
           ...(side ? { side } : {}),
           ...(rates ? { rates } : {}),
-        }),
+        });
+        // The solver may need a body's trajectory before its placement changes hands.
+        let bodies: IAutoMovieStagedSample["bodies"][number][] | undefined;
+        for (const [index, pickup] of pickups) {
+          if (pickup !== null && (side === "left" ? second > pickup : second >= pickup)) continue;
+          if (sample.bodies[index]?.type !== "present") continue;
+          bodies ??= [...sample.bodies];
+          bodies[index] = { type: "absent" };
+        }
+        return bodies ? { ...sample, bodies } : sample;
+      },
       loads: (second, side): ReturnType<IStagedScene["loads"]> => {
         borne ??= request.staging.prepareLoads(played);
         return borne.success
@@ -240,71 +252,4 @@ export function prepareStagedScene(
     },
     told,
   );
-}
-
-function resolveInstantRefSeconds(
-  motion: Pick<IAutoMovieStagedMotion, "instants" | "events">,
-  ref: IAutoMovieInstantReference,
-): number | null {
-  if (ref.type === "instant") {
-    const cleanId: string = ref.id.replace(/^(?:\.\.\/)+/u, "");
-    const matches = motion.instants.filter(
-      (item): boolean => item.statement.path.at(-1) === cleanId,
-    );
-    const chosen =
-      ref.pass !== undefined
-        ? matches.find(
-            (item): boolean =>
-              item.statement.passes.at(-1) === ref.pass ||
-              (ref.pass! < 0 &&
-                item.statement.passes.at(-1) ===
-                  matches.length + ref.pass!),
-          )
-        : matches[0];
-    if (chosen === undefined || chosen.second === null) return null;
-    const offset: number = typeof ref.offset === "number" ? ref.offset : 0;
-    return chosen.second + offset;
-  }
-  if (ref.type === "edge") {
-    const cleanId: string = ref.statement.replace(/^(?:\.\.\/)+/u, "");
-    const matches = motion.events.filter(
-      (item): boolean =>
-        item.kind === ref.side && item.statement.path.at(-1) === cleanId,
-    );
-    const chosen =
-      ref.pass !== undefined
-        ? matches.find(
-            (item): boolean => item.statement.passes.at(-1) === ref.pass,
-          )
-        : matches[0];
-    if (chosen === undefined || chosen.second === null) return null;
-    const offset: number = typeof ref.offset === "number" ? ref.offset : 0;
-    return chosen.second + offset;
-  }
-  // ref.type === "between"
-  const a: number | null = resolveInstantRefSeconds(motion, ref.from);
-  const b: number | null = resolveInstantRefSeconds(motion, ref.to);
-  if (a === null || b === null || typeof ref.share !== "number") return null;
-  const denom: number = typeof ref.of === "number" && ref.of > 0 ? ref.of : 1;
-  return a + ((b - a) * ref.share) / denom;
-}
-
-/**
- * Resolve one takeover instant on the staging clock for a timed replacement
- * (`replaces.from`), preferring the declared instant reference and falling back
- * to the replacing body's first `exists` start (#9052).
- */
-function resolveReplacementTakeover(
-  motion: Pick<IAutoMovieStagedMotion, "instants" | "events" | "bodies">,
-  bodyIndex: number | undefined,
-  from: IAutoMovieInstantReference,
-): number {
-  const byRef: number | null = resolveInstantRefSeconds(motion, from);
-  if (byRef !== null) return byRef;
-  if (bodyIndex !== undefined) {
-    const body = motion.bodies[bodyIndex];
-    const start: number | undefined = body?.exists?.[0]?.start;
-    if (typeof start === "number") return start;
-  }
-  return Infinity;
 }

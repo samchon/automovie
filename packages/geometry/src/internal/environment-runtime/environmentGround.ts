@@ -136,7 +136,13 @@ export function environmentGround(
     // Grading yields height and slope together. Ground and finish patches
     // over the same parcel use one sample, local to this read.
     let samples: Map<IAutoMovieHeightRule.IGraded, IGroundSlope> | undefined;
-    for (const row of layer.near(planBounds([{ x, y: 0, z }], placeWeldDistance([queryPoint])))) {
+    const qy: number = "y" in queryPoint ? Math.abs((queryPoint as IAutoMovieVector3).y) : 0;
+    const queryPad: number = weldDistance(Math.max(Math.abs(queryPoint.x), qy, Math.abs(queryPoint.z)));
+    const queryBox: IAutoMovieWorldBounds = {
+      min: { x: x - queryPad, y: 0, z: z - queryPad },
+      max: { x: x + queryPad, y: 0, z: z + queryPad },
+    };
+    for (const row of layer.near(queryBox)) {
       if (surfaceId !== undefined && surfaceId !== row.support.surfaceId)
         continue;
       if (!row.contains(queryPoint) || row.holes.some((hole) => hole(queryPoint)))
@@ -155,26 +161,45 @@ export function environmentGround(
       // What stands on a patch may state its height with another rounding.
       if (
         below !== undefined &&
-        height > below + placeWeldDistance([{ x, y: height, z }])
+        height > below + weldDistance(Math.max(Math.abs(x), Math.abs(height), Math.abs(z)))
       )
         continue;
-      highest = Math.max(highest, height);
+      if (height > highest) highest = height;
       under.push({ row, height });
     }
     if (!under.length) return null;
-    // Two frames give one height with different rounding, so the surfaces that share it are level.
-    const level: number = placeWeldDistance([{ x, y: highest, z }]);
-    const hits = under.filter(({ height }) => highest - height <= level).map(
-      ({ row }) => row,
-    );
-    const finished = hits.filter((r) => r.finish);
-    const owners = finished.length ? finished : hits;
-    const differs = (key: "material" | "acoustic"): boolean => owners.some((
-      { support },
-    ) =>
-      support[key] !== owners[0]!.support[key] && canonicalize(support[key]) !== canonicalize(owners[0]!.support[key]));
-    if (differs("material") || differs("acoustic"))
-      tell(new EnvironmentFault([], `Ambiguous ground finish of ${owners.map(({ support }) => support.surfaceId).join(", ")}, so the first one is taken`));
+    let owners: Row[];
+    if (under.length === 1) {
+      owners = [under[0]!.row];
+    } else {
+      // Two frames give one height with different rounding, so the surfaces that share it are level.
+      const level: number = weldDistance(Math.max(Math.abs(x), Math.abs(highest), Math.abs(z)));
+      const hits: Row[] = [];
+      const finished: Row[] = [];
+      for (let i: number = 0; i < under.length; ++i) {
+        const entry = under[i]!;
+        if (highest - entry.height <= level) {
+          hits.push(entry.row);
+          if (entry.row.finish) finished.push(entry.row);
+        }
+      }
+      owners = finished.length ? finished : hits;
+      if (owners.length > 1) {
+        const firstSupport = owners[0]!.support;
+        const differs = (key: "material" | "acoustic"): boolean => {
+          let firstCanon: string | undefined;
+          for (let i: number = 1; i < owners.length; ++i) {
+            const val = owners[i]!.support[key];
+            if (val === firstSupport[key]) continue;
+            firstCanon ??= canonicalize(firstSupport[key]);
+            if (canonicalize(val) !== firstCanon) return true;
+          }
+          return false;
+        };
+        if (differs("material") || differs("acoustic"))
+          tell(new EnvironmentFault([], `Ambiguous ground finish of ${owners.map(({ support }) => support.surfaceId).join(", ")}, so the first one is taken`));
+      }
+    }
     const { support } = owners[0]!;
     const facets: IAutoMovieEnvironmentGround.IFacet[] = [];
     for (const hit of owners) {
@@ -217,12 +242,16 @@ export function environmentGround(
     }
     const first = facets[0];
     if (!first) throw new RangeError("Point outside the heightfield samples");
-    const shared = (key: "risePerX" | "risePerZ"): number | null =>
-      facets.every(
-        (f) => Math.abs(f[key] - first[key]) <= weldDistance(Math.max(Math.abs(f[key]), Math.abs(first[key]))),
-      )
-        ? first[key]
-        : null;
+    const shared = (key: "risePerX" | "risePerZ"): number | null => {
+      if (facets.length === 1) return first[key];
+      const baseVal: number = first[key];
+      const absBase: number = Math.abs(baseVal);
+      for (let i: number = 1; i < facets.length; ++i) {
+        const v: number = facets[i]![key];
+        if (Math.abs(v - baseVal) > weldDistance(Math.max(Math.abs(v), absBase))) return null;
+      }
+      return baseVal;
+    };
     return {
       spaceId,
       surfaceId: support.surfaceId,

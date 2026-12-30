@@ -137,7 +137,7 @@ export function prepareStages(
         : "key" in env ? env : JSON.stringify(eachOwner(env));
       // Numeric positions in a pose have a fixed schema. Encode their exact
       // values before JSON can collapse negative zero into positive zero.
-      const state = JSON.stringify([input.at ?? 0, input.states ?? []],
+      const state = JSON.stringify([input.at ?? 0, input.states ?? [], input.released ?? []],
         (_, value: unknown) => typeof value === "number"
           ? Object.is(value, -0) ? "-0" : String(value)
           : value);

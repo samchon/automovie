@@ -10,8 +10,15 @@ import { digestPlainContent } from "../plain-content/digestPlainContent";
 export function placedModelPath(
   entry: string, model: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>,
 ): string[] {
+  if (model === null || typeof model !== "object")
+    return [entry, "invalid-model", String(model)];
   if ("part" in model) {
-    if (model.part.type === "reference" && isPlainPartReference(model)) {
+    if (
+      model.part !== null &&
+      typeof model.part === "object" &&
+      model.part.type === "reference" &&
+      isPlainPartReference(model)
+    ) {
       return [
         entry,
         "part-model",

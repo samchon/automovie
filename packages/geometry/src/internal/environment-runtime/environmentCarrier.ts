@@ -5,6 +5,7 @@ import type {
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentMechanism,
   IAutoMovieEnvironmentRouteGraph,
+  IAutoMovieEnvironmentTrack,
   IAutoMovieModelProducts,
   IAutoMoviePhysicalShape,
   IAutoMovieRigidTransform,
@@ -33,6 +34,7 @@ import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IStandingBody } from "./IStandingBody";
 import { carrierBends } from "./carrierBends";
 import { carrierBoxes } from "./carrierBoxes";
+import { carrierPairOutlines } from "./carrierPairOutlines";
 import { carrierRun } from "./carrierRun";
 import { carrierWalls } from "./carrierWalls";
 import { environmentDimension } from "./environmentDimension";
@@ -46,6 +48,7 @@ import { openingFill } from "./openingFill";
 import { placedJoints } from "./placedJoints";
 import { readCarrier } from "./readCarrier";
 import { renameCoupling } from "./renameCoupling";
+import { resolveEnvironmentCoupling } from "./resolveEnvironmentCoupling";
 import { resolveModelControls } from "./resolveModelControls";
 import { routeLink } from "./routeLink";
 import { uprightFrame } from "./uprightFrame";
@@ -126,14 +129,6 @@ export function environmentCarrier(
   if (lead)
     pathNode(state.fixtures, [id]).value =
       { ...fixture([id, lead.car.id], fixed.get(lead)!, cars, lead), id: owner };
-  pathNode(state.tracks, [id]).value = {
-    id: owner,
-    frame,
-    path,
-    length,
-    rest: Object.fromEntries(cars.map((row) => [row.car.id, along(rests.get(row)!.at)])),
-    stops: Object.fromEntries(stands.map(({ stop, at }) => [stop.id, along(at)])),
-  };
   // Ways are scoped by the unique carrier entry. Their first serving car publishes them.
   const namedWays = new Set<IStand | null>();
   for (const row of cars) if (fixed.has(row)) slide(row);
@@ -141,21 +136,70 @@ export function environmentCarrier(
     joint: IAutoMovieEnvironmentCoupling.IJoint,
   ): IAutoMovieEnvironmentCoupling.IJoint =>
     ({ thing: [id, ...joint.thing], joint: joint.joint });
-  for (const [i, coupling] of (body.couplings ?? []).entries()) builder.couplings.push({
-    coupling: renameCoupling(coupling, owned), segments: [...field, "couplings", i] });
+  const trackCouplings: IAutoMovieEnvironmentCoupling.IResolved[] = [];
+  for (const [i, coupling] of (body.couplings ?? []).entries()) {
+    const lowered = resolveEnvironmentCoupling(coupling);
+    if (!lowered.success) {
+      for (const err of lowered.errors) {
+        report(
+          new EnvironmentFault(
+            [...field, "couplings", i, ...couplingPathSegments(err.path)],
+            err.reason,
+          ),
+        );
+      }
+      continue;
+    }
+    trackCouplings.push(lowered.value);
+    builder.couplings.push({
+      coupling: renameCoupling(lowered.value, owned),
+      segments: [...field, "couplings", i],
+    });
+  }
+  const baseTrack: IAutoMovieEnvironmentTrack = {
+    id: owner,
+    frame,
+    path,
+    length,
+    rest: Object.fromEntries(cars.map((row) => [row.car.id, along(rests.get(row)!.at)])),
+    stops: Object.fromEntries(stands.map(({ stop, at }) => [stop.id, along(at)])),
+    ...(trackCouplings.length > 0 ? { couplings: trackCouplings } : {}),
+  };
+  pathNode(state.tracks, [id]).value = baseTrack;
 
   return () => {
     const rails: IAutoMoviePhysicalShape[] = [];
+    const trackSections: IAutoMovieEnvironmentTrack.ISection[] = [];
     for (const section of body.sections ??
       []) builder.attempt([...field, "sections", section.id], () => {
       if (!section.id.trim() || names.has(section.id))
         throw new RangeError("Repeated, blank or reserved id of a section");
       names.add(section.id);
+      const sectionId: string = section.id;
       const { segments } = section;
       const counted: boolean = segments === undefined || Number.isSafeInteger(segments) && segments > 0 && segments <= 0xffffffff;
       if (!counted)
-        report(new EnvironmentFault([...field, "sections", section.id, "segments"], "Expected a positive whole count"));
-      const shapes = build([id, section.id], section.finish, section.outlines.flatMap((
+        report(new EnvironmentFault([...field, "sections", sectionId, "segments"], "Expected a positive whole count"));
+      if (section.pair !== undefined && section.outlines !== undefined) {
+        report(
+          new EnvironmentFault(
+            [...field, "sections", sectionId, "pair"],
+            "A carrier section cannot declare both outlines and pair.",
+          ),
+        );
+        return;
+      }
+      const sourceOutlines = section.pair !== undefined
+        ? carrierPairOutlines(section.pair, (key, reason) =>
+            report(new EnvironmentFault([...field, "sections", sectionId, "pair", key], reason)),
+          )
+        : (section.outlines ?? null);
+      if (sourceOutlines === null) {
+        if (section.pair === undefined)
+          report(new EnvironmentFault([...field, "sections", sectionId, "outlines"], "A carrier section must declare either outlines or pair."));
+        return;
+      }
+      const shapes = build([id, section.id], section.finish, sourceOutlines.flatMap((
         outline,
         i,
       ) =>
@@ -164,7 +208,15 @@ export function environmentCarrier(
         ) =>
           fail(["sections", section.id, "outlines", i], reason))));
       for (const shape of shapes) rails.push(shape);
+      if (shapes.length > 0)
+        trackSections.push({ id: section.id, outlines: sourceOutlines });
     });
+    if (trackSections.length > 0) {
+      pathNode(state.tracks, [id]).value = {
+        ...baseTrack,
+        sections: trackSections,
+      };
+    }
     separate(rails);
     if (casing) builder.attempt([...field, "casing"], () =>
       build([id, "walls"], body.casing!.finish, carrierWalls(body.casing!, casing.inner, casing.holes, 0, length)
@@ -805,4 +857,15 @@ export function environmentCarrier(
     builder.built(key, frame, scene, shapes, finish.material);
     return shapes;
   }
+}
+
+function couplingPathSegments(path: string): (string | number)[] {
+  const out: (string | number)[] = [];
+  const trimmed: string = path.replace(/^\$input\.?/, "");
+  if (!trimmed) return out;
+  for (const match of trimmed.matchAll(/([^.[\]]+)|\[(\d+)\]/g)) {
+    if (match[1] !== undefined) out.push(match[1]);
+    else if (match[2] !== undefined) out.push(Number(match[2]));
+  }
+  return out;
 }

@@ -109,6 +109,7 @@ export function writeCurves(
       id: body.id,
       rig: body.rig,
       exists: spans[number]!,
+      ...(body.pickup === undefined ? {} : { pickup: schedule.seconds[body.pickup]! }),
       loose: parts[number]!,
       ...numberCoordinates(number),
       placements: writePlacements(

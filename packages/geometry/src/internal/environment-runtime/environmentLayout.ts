@@ -31,11 +31,13 @@ import { of } from "../rigid-transforms/transform/of";
 import { prepareAxisAngle } from "../rotation/quaternion";
 import { scale } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
+import type { IEntryFinding } from "./IEntryFinding";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import type { IModelBoxes } from "./IModelBoxes";
 import { appendSpaceLayout } from "./appendSpaceLayout";
+import { checkOpenRegionWaterLevels } from "./checkOpenRegionWaterLevels";
 import { checkRegionOverlaps } from "./checkRegionOverlaps";
 import { environmentCouplings } from "./environmentCouplings";
 import { environmentFaults } from "./environmentFaults";
@@ -54,8 +56,8 @@ import { placedModelPath } from "./placedModelPath";
 import { lowerHostOpenings } from "./lowerHostOpenings";
 import { prepareModelBoxes } from "./prepareModelBoxes";
 import { prepareTerrainCuts } from "./prepareTerrainCuts";
-import { prepareWaterQuery } from "./prepareWaterQuery";
 import { reconcileTerrainBorders } from "./reconcileTerrainBorders";
+import { resolveEnvironmentCoupling } from "./resolveEnvironmentCoupling";
 import { resolveEnvironmentKind } from "./resolveEnvironmentKind";
 import { resolveModelControl } from "./resolveModelControl";
 import { resolveSpaceStations } from "./resolveSpaceStations";
@@ -71,6 +73,10 @@ import { routeSites } from "./routeSites";
  *
  * With `framesOnly` it ends once every entry has its anchors. It then builds no solid,
  * light, prop or coupling and digests nothing.
+ *
+ * `prepared` holds child layouts already laid out at their place in this environment.
+ * `watch` hears of every entry's faults with the step that met them, those already told
+ * included.
  *
  * @reference [SDFormat](https://github.com/gazebosim/sdformat): the resolution of
  * frames before their poses
@@ -100,9 +106,12 @@ export function environmentLayout(
     readonly installations?: Map<string, readonly string[]>;
     readonly actuators?: Map<string, { model: IEnvironmentInput.IModel; frame: IAutoMovieRigidTransform }>;
   },
+  prepared?: ReadonlyMap<IEnvironmentInput.ILayout, environmentLayout.IPrepared>,
+  watch?: (finding: IEntryFinding) => void,
 ): IEnvironmentState {
   type Frame = IAutoMovieRigidTransform;
   type Path = IAutoMovieEnvironmentAnchor["path"];
+  let step: IEntryFinding["step"] = "shape";
   const entries: Map<string, IAutoMovieEnvironmentEntry> = new Map();
   const pending: Set<string> = new Set();
   /** Why each entry that is left out is. */
@@ -114,9 +123,11 @@ export function environmentLayout(
   const spaces: IAutoMovieEnvironment.ISpace[] = [];
   const spaceIds = new Set<string>();
   const landings = new Map<string, string>();
+  const extents: NonNullable<IEnvironmentState["extents"]> = new Map();
   const propPaths = new Map<string, readonly string[]>();
   const state: IEnvironmentState = {
     landings,
+    extents,
     layout: { id: source.id, scope, placements, spaces, key: "" },
     anchors: [],
     patches: [],
@@ -140,7 +151,6 @@ export function environmentLayout(
     regions: [],
     spaceLinks: [],
     waters: [],
-    releasedPieces: [],
     hollows: [],
     borderContinuations: [],
     mounts: [],
@@ -217,19 +227,25 @@ export function environmentLayout(
       node.value = frame;
       anchors.push({ path, frame });
     };
-    for (const { path, frame, input } of layouts ?? []) {
-      const accepted = input.source.entries.filter((entry) => {
-        const full: Path = path.length ? [path[0]!, ...path.slice(1), entry.id] : [entry.id];
-        if (!pathValue(frames, full) && (full.length !== 1 || !entries.has(full[0]))) return true;
-        duplicate(full);
-        return false;
-      });
-      const child = environmentLayout({
-        ...input, postures, source: { ...input.source, entries: accepted, frame: frame ? world(frame) : root },
-      }, digest, (fault) => report(new EnvironmentFault(
-        ["space", ...path, "layout", ...fault.segments], fault.message, fault.feasible, fault.fix,
-        fault.measured, fault.origin, fault.told,
-      )), false, { id: source.id, path, installations, actuators });
+    for (const layout of layouts ?? []) {
+      const { path, frame, input } = layout;
+      const ready = prepared?.get(layout);
+      let child = ready?.state;
+      if (ready) ready.faults.forEach((fault) => { report(fault); });
+      if (!child) {
+        const accepted = input.source.entries.filter((entry) => {
+          const full: Path = path.length ? [path[0]!, ...path.slice(1), entry.id] : [entry.id];
+          if (!pathValue(frames, full) && (full.length !== 1 || !entries.has(full[0]))) return true;
+          duplicate(full);
+          return false;
+        });
+        child = environmentLayout({
+          ...input, postures, source: { ...input.source, entries: accepted, frame: frame ? world(frame) : root },
+        }, digest, (fault) => report(new EnvironmentFault(
+          ["space", ...path, "layout", ...fault.segments], fault.message, fault.feasible, fault.fix,
+          fault.measured, fault.origin, fault.told,
+        )), false, { id: source.id, path, installations, actuators });
+      }
       children.push(child);
       for (const prop of child.props)
         propPaths.set(prop.node, ["space", ...path, "layout"]);
@@ -277,11 +293,12 @@ export function environmentLayout(
         located.add(id);
         let extent = measured!.get(scene);
         if (!extent) measured!.set(scene, extent = restExtent(scene.parts));
-        built(key, frame, scene, shapes, section.finish.material, extent);
+        built(key, frame, scene, shapes, section.finish.material, undefined, extent);
       }
     }
   }
   for (const id of entries.keys()) resolve(id);
+  step = "content";
   for (const id of entries.keys()) {
     if (failures.has(id)) continue;
     if (!framesOnly)
@@ -289,8 +306,22 @@ export function environmentLayout(
     state.anchors.push(...names.get(id)!);
   }
   if (framesOnly) return state;
-  builder.couplings.push(...detachModelData<IAutoMovieEnvironmentCoupling[]>(source.couplings ?? [])
-    .map((coupling, i) => ({ coupling, segments: ["couplings", i] })));
+  step = "whole";
+  for (const [i, coupling] of detachModelData<IAutoMovieEnvironmentCoupling[]>(source.couplings ?? []).entries()) {
+    const lowered = resolveEnvironmentCoupling(coupling);
+    if (!lowered.success) {
+      for (const err of lowered.errors) {
+        report(
+          new EnvironmentFault(
+            ["couplings", i, ...layoutCouplingPathSegments(err.path)],
+            err.reason,
+          ),
+        );
+      }
+      continue;
+    }
+    builder.couplings.push({ coupling: lowered.value, segments: ["couplings", i] });
+  }
   environmentCouplings(builder, things);
   environmentLights(source, state, report, namespace ? (id) => qualify([id]) : undefined, 1,
     (id, part) => things.get(id)?.model.fixed.includes(part) ?? false);
@@ -466,12 +497,9 @@ export function environmentLayout(
       }
     }
     if (openPairs.length > 0) {
-      const waterCheck = prepareWaterQuery({
-        waters: state.waters,
-        regions: state.regions,
-        openPortals: openPairs,
-      });
-      for (const fault of waterCheck.faults) report(fault);
+      for (const fault of checkOpenRegionWaterLevels(state.waters, state.regions, openPairs)) {
+        report(fault);
+      }
     }
   }
   const worldKey: string = digest(state.collisions);
@@ -512,6 +540,11 @@ export function environmentLayout(
   };
 
   function report(fault: EnvironmentFault): void {
+    hear(fault, false);
+  }
+
+  function hear(fault: EnvironmentFault, fatal: boolean): void {
+    watch?.({ fault, step, fatal });
     if (!fault.told) tell(fault);
   }
 
@@ -633,13 +666,17 @@ export function environmentLayout(
     if (!entry || names.has(id)) return;
     pending.add(id);
     names.set(id, []);
+    // The entry that waits for this one goes on at its own step.
+    const waiting = step;
+    step = "shape";
     try {
       draft(id, entry);
     } catch (error) {
       const faults = environmentFaults(error, ["entries", id, "content"]);
       failures.set(id, faults[0]!);
-      for (const fault of faults) report(fault);
+      for (const fault of faults) hear(fault, true);
     } finally {
+      step = waiting;
       pending.delete(id);
     }
   }
@@ -673,6 +710,7 @@ export function environmentLayout(
     let request = entry.place;
     const local: ReadonlyMap<string, Frame> = kind.anchors?.(builder, id, body, request?.by !== undefined) ??
       new Map();
+    step = "place";
     let room: Path | undefined;
     const rooms = kind.rooms?.(body, entries.values());
     if (rooms) {
@@ -802,6 +840,7 @@ export function environmentLayout(
     const fixedSet: ReadonlySet<string> | undefined = anchored ? fixedParts(model) : undefined;
     const transform: IAutoMovieTransform = of(frame.position, frame.rotation);
     const extent = model.scene.parts.length ? boxes.extent(model) : null;
+    if (extent) extents.set(id, extent);
     const bounds: IAutoMovieWorldBounds | null = extent
       ? placedExtent(extent, transform)
       : null;
@@ -873,9 +912,11 @@ export function environmentLayout(
   function built(
     path: Path, frame: Frame, scene: IAutoMovieModel, shapes: readonly IAutoMoviePhysicalShape[],
     material?: AutoMovieModelMaterial,
+    release?: IAutoMovieEnvironment.IPlacement["release"],
     extent = restExtent(scene.parts),
   ): void {
     const id: string = qualify(path);
+    extents.set(id, extent);
     const bounds: IAutoMovieWorldBounds = placedExtent(
       extent,
       of(frame.position, frame.rotation),
@@ -890,6 +931,7 @@ export function environmentLayout(
       bounds,
       anchored: true,
       anchoredParts: scene.parts.map((part) => part.id),
+      ...(release && { release }),
     });
     for (const shape of shapes) {
       const solid = environmentShape(
@@ -910,4 +952,25 @@ export function environmentLayout(
     }
     state.drawings.push({ placement: id, model: scene });
   }
+}
+
+export namespace environmentLayout {
+  /** A child laid out in the world before the whole, with its paths still its own. */
+  export interface IPrepared {
+    readonly state: IEnvironmentState;
+
+    /** Its findings in their order, each at its place in the enclosing declaration. */
+    readonly faults: readonly EnvironmentFault[];
+  }
+}
+
+function layoutCouplingPathSegments(path: string): (string | number)[] {
+  const out: (string | number)[] = [];
+  const trimmed: string = path.replace(/^\$input\.?/, "");
+  if (!trimmed) return out;
+  for (const match of trimmed.matchAll(/([^.[\]]+)|\[(\d+)\]/g)) {
+    if (match[1] !== undefined) out.push(match[1]);
+    else if (match[2] !== undefined) out.push(Number(match[2]));
+  }
+  return out;
 }

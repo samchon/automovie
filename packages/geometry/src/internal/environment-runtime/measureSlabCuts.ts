@@ -50,6 +50,10 @@ export function measureSlabCuts(
   const throughCuts: {
     readonly id: string;
     readonly region: IAutoMoviePlanarRegion;
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly maxY: number;
   }[] = [];
 
   for (let i = 0; i < cuts.length; ++i) {
@@ -68,7 +72,17 @@ export function measureSlabCuts(
     const normRing: readonly IAutoMovieVector2[] =
       measurePlanarArea(cut.ring) >= 0 ? cut.ring : [...cut.ring].reverse();
     if (Math.abs(measurePlanarArea(normRing)) === 0) continue;
-    throughCuts.push({ id: cut.id, region: { outer: normRing } });
+    let minX: number = Infinity;
+    let maxX: number = -Infinity;
+    let minY: number = Infinity;
+    let maxY: number = -Infinity;
+    for (const pt of normRing) {
+      if (pt.x < minX) minX = pt.x;
+      if (pt.x > maxX) maxX = pt.x;
+      if (pt.y < minY) minY = pt.y;
+      if (pt.y > maxY) maxY = pt.y;
+    }
+    throughCuts.push({ id: cut.id, region: { outer: normRing }, minX, maxX, minY, maxY });
   }
 
   if (throughCuts.length === 0) {
@@ -84,10 +98,15 @@ export function measureSlabCuts(
 
   // Detect overlapping through-cut pairs (report one finding per overlapping pair, keep both cuts).
   for (let i = 0; i < throughCuts.length; ++i) {
+    const a = throughCuts[i]!;
     for (let j = i + 1; j < throughCuts.length; ++j) {
+      const b = throughCuts[j]!;
+      if (a.maxX < b.minX || b.maxX < a.minX || a.maxY < b.minY || b.maxY < a.minY) {
+        continue;
+      }
       const inter = combineHostPlans(
-        [throughCuts[i]!.region],
-        [throughCuts[j]!.region],
+        [a.region],
+        [b.region],
         "intersection",
       );
       const common = inter.value?.length
@@ -96,8 +115,8 @@ export function measureSlabCuts(
       if (interArea > 0) {
         faults.push(
           new EnvironmentFault(
-            [...basePath, throughCuts[j]!.id],
-            `Opening "${throughCuts[j]!.id}" overlaps "${throughCuts[i]!.id}" by ${interArea} m²; merged into one hole`,
+            [...basePath, b.id],
+            `Opening "${b.id}" overlaps "${a.id}" by ${interArea} m²; merged into one hole`,
           ),
         );
       }

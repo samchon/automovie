@@ -52,5 +52,5 @@ export function prepareLinkRouteGraph(graph: IAutoMovieEnvironmentRouteGraph): {
     return prepared;
   }
 
-  return { graph, portalIndex, spacePortals, outgoing };
+  return Object.freeze({ graph, portalIndex, spacePortals, outgoing });
 }

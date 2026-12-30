@@ -165,6 +165,7 @@ export function openingFill(
   }
   /** How each leaf has moved from its rest, with every leaf that carries it. */
   const moved: Map<string, IAutoMovieTransform> = new Map();
+  const movedFromRest: Map<string, boolean> = new Map();
   for (const joint of model.joints) {
     if (!selected.has(joint.id)) continue;
     const channel = joint.axes[0]!;
@@ -207,20 +208,32 @@ export function openingFill(
       pivot: channel.unit === "deg" ? subtract(translation, origin) : null,
     });
     if (!clear) continue;
-    const move: IAutoMovieTransform = moveOf(channel, stop(asked ?? home) - home, translation, axis);
-    const whole: IAutoMovieTransform = carrier === undefined
-      ? move
-      : compose(moved.get(carrier)!, move);
+    const delta: number = stop(asked ?? home) - home;
+    const leafMoved: boolean =
+      delta !== 0 || (carrier !== undefined && movedFromRest.get(carrier) === true);
+    movedFromRest.set(joint.id, leafMoved);
+    const move: IAutoMovieTransform = leafMoved
+      ? moveOf(channel, delta, translation, axis)
+      : identity();
+    const whole: IAutoMovieTransform =
+      carrier === undefined
+        ? move
+        : leafMoved
+          ? compose(moved.get(carrier)!, move)
+          : identity();
     moved.set(joint.id, whole);
     for (const part of leafCovers(own ?? [], boxOf)) {
-      closed.push(boxOf(part));
+      const restBox = boxOf(part);
+      closed.push(restBox);
       covers.push(
-        restExtent([
-          {
-            geometry: part.geometry,
-            transform: compose(whole, part.transform ?? identity()),
-          },
-        ]),
+        leafMoved
+          ? restExtent([
+              {
+                geometry: part.geometry,
+                transform: compose(whole, part.transform ?? identity()),
+              },
+            ])
+          : restBox,
       );
     }
   }

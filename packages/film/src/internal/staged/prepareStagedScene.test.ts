@@ -73,6 +73,17 @@ test("every name that does not exist is reported at once, where it was written",
   assert.deepEqual(scene.errors.map(({ value }) => value), ["lamp", "cart", "gate/1"]);
 });
 
+test("a missing pickup keeps its rest placement beside the finding and never falls back to existence", () => {
+  const scene = prepareTestScene(moving(), {
+    replaces: new Map([["post", { path: ["gate"], iterations: [], from: { type: "instant", id: "missing" } }]]),
+    placements: [{ id: "gate", path: ["gate"], iterations: [], frame: FRAME }],
+  });
+  assert.ok(!scene.success && scene.value);
+  assert.deepEqual(scene.errors.map(({ value, segments }) => [value, segments]), [["post", ["scene", "staging"]]]);
+  assert.equal(scene.value.placed.size, 0);
+  assert.equal(scene.value.read(1).bodies[0]!.type, "absent");
+});
+
 test("the loads of a scene are prepared once, when first asked, and answer for its motion after the session is closed", (): void => {
   const error: IFinding = {
     domain: "compiler", producer: "staging.motion", kind: "missed", severity: "error", path: "$.steps[0]",

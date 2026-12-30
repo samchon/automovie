@@ -45,6 +45,12 @@ export namespace IAutoMovieRigCouplingSum {
     /** Its factor, not 0. */
     readonly factor: number;
 
+    /**
+     * The stated factor counts equal units and must be a positive safe integer
+     * before conversion of coordinate units. Omit for any nonzero signed factor.
+     */
+    readonly count?: true;
+
     /** A table that is read at the coordinate, in place of its own value. */
     readonly table?: ITable;
 

@@ -15,6 +15,11 @@ import type {
 
 import type { ISceneReader } from "./ISceneReader";
 
+/** Match the staged link id without treating slashes in a child name as separators. */
+function ridingPathId(path: readonly string[]): string {
+  return path.map((name) => name.replaceAll("%", "%25").replaceAll("/", "%2F")).join("/");
+}
+
 const IDENTITY_FRAME: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -173,10 +178,10 @@ export function prepareRidingPlaces(
   // before computing `ride.restOffset`, so a stationary translated/rotated port yields
   // zero shift at rest.
   const occurrenceByKey = new Map(
-    compiled.occurrences.map((occ) => [occ.path.join("/"), occ] as const),
+    compiled.occurrences.map((occ) => [JSON.stringify(occ.path), occ] as const),
   );
   const replacedKeys: Set<string> = new Set(
-    replacedPaths.map((p) => p.join("/")),
+    replacedPaths.map((p) => JSON.stringify(p)),
   );
   const nodes: AutoMovieGeometryEnvironment.IRidingPlaceNode[] = [];
   const restCarrierWorldById: Map<string, IAutoMovieRigidTransform> = new Map();
@@ -185,10 +190,10 @@ export function prepareRidingPlaces(
   const ridePathById: Map<string, readonly [string, ...string[]]> = new Map();
 
   for (const ride of compiledRides) {
-    const id: string = ride.path.join("/");
+    const id: string = ridingPathId(ride.path);
     const parentId: string | null =
-      ride.parentPath !== null ? ride.parentPath.join("/") : null;
-    const carrierKey: string = ride.part.join("/");
+      ride.parentPath !== null ? ridingPathId(ride.parentPath) : null;
+    const carrierKey: string = JSON.stringify(ride.part);
     const occ = occurrenceByKey.get(carrierKey);
     const rawRoot: IAutoMovieRigidTransform =
       occ !== undefined ? toRigidFrame(occ.worldFrame) : IDENTITY_FRAME;
@@ -223,7 +228,7 @@ export function prepareRidingPlaces(
   const orderedIds: Set<string> = new Set(nodes.map((n) => n.id));
   function deepestRidingOwner(path: readonly string[]): string | null {
     for (let len: number = path.length; len >= 1; --len) {
-      const candidate: string = path.slice(0, len).join("/");
+      const candidate: string = ridingPathId(path.slice(0, len));
       if (orderedIds.has(candidate)) return candidate;
     }
     return null;
@@ -237,7 +242,7 @@ export function prepareRidingPlaces(
   > = new Map();
   for (let i: number = 0; i < stage.placements.length; ++i) {
     const placement = stage.placements[i]!;
-    const pathKey: string = placement.path.join("/");
+    const pathKey: string = JSON.stringify(placement.path);
     if (replacedKeys.has(pathKey)) continue;
     const owner: string | null = deepestRidingOwner(placement.path);
     if (owner === null) continue;
@@ -290,7 +295,7 @@ export function prepareRidingPlaces(
       id: node.id,
       path: ridePathById.get(node.id)!,
       node,
-      carrierKey: node.part?.join("/") ?? "",
+      carrierKey: node.part ? JSON.stringify(node.part) : "",
       restWorld,
       restWorldInverse: AutoMovieGeometryRigidTransform.inverse(restWorld),
       restCarrierWorld,
@@ -320,7 +325,7 @@ export function prepareRidingPlaces(
     }
     const movedByKey: Map<string, ISceneReader.IMoved> = new Map();
     for (const item of moved) {
-      movedByKey.set(item.placement.path.join("/"), item);
+      movedByKey.set(JSON.stringify(item.placement.path), item);
     }
 
     // Read each staged carrier once at this instant and skip composition completely
@@ -464,16 +469,22 @@ export function prepareRidingPlaces(
         baseStage.placements.slice();
       const nextSpaces: IAutoMovieEnvironment.ISpace[] =
         baseStage.spaces.slice();
+      let remaining: Map<string, number> | undefined;
       for (const [rideId, delta] of deltas) {
         const binding: IRidingPlaceBinding = bindingById.get(rideId)!;
         const applyDelta =
           AutoMovieGeometryRigidTransform.prepareCompose(delta);
         for (const entry of binding.placementEntries) {
           if (movedByKey.has(entry.pathKey)) continue;
-          const prev: IAutoMovieEnvironment.IPlacement | undefined =
-            nextPlacements[entry.index];
-          if (prev === undefined) continue;
-          nextPlacements[entry.index] = {
+          // A release can remove an earlier placement from the retained pose.
+          let index: number | undefined = entry.index;
+          if (nextPlacements[index]?.id !== entry.id) {
+            remaining ??= new Map(nextPlacements.map(({ id }, i) => [id, i]));
+            index = remaining.get(entry.id);
+            if (index === undefined) continue;
+          }
+          const prev = nextPlacements[index]!;
+          nextPlacements[index] = {
             ...prev,
             frame: applyDelta(prev.frame),
           };
@@ -631,7 +642,9 @@ function createPosedTable(
       const direct: IAutoMovieRigidTransform | undefined =
         deltas.get(occurrenceId);
       const delta: IAutoMovieRigidTransform | undefined =
-        direct ?? ownerDelta(occurrenceId.split("/"))?.delta;
+        direct ?? ownerDelta(occurrenceId.split("/").map((name) =>
+          name.replaceAll("%2F", "/").replaceAll("%25", "%"),
+        ))?.delta;
       if (delta === undefined) return restPortFrame;
       return AutoMovieGeometryRigidTransform.prepareCompose(delta)(restPortFrame);
     },

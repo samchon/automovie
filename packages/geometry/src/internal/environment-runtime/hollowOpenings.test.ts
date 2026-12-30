@@ -147,3 +147,52 @@ test("joins only the named matching cuts in an atrium and retains the third deck
   assert.ok(ground({ spaceId: "wing/house/deck/bay", x: 0, z: 0.5 }));
   assert.deepEqual(read(house(false), two).links, one.links);
 });
+
+test("skips boolean intersection on disjoint host openings in lowerHostOpenings", () => {
+  const readsByN: number[] = [];
+  for (const n of [8, 16]) {
+    let ringReads: number = 0;
+    const openings: IAutoMovieEnvironmentHostOpening[] = Array.from({ length: n }, (_, i) => {
+      const x0 = i * 3 + 0.5;
+      return {
+        id: `h${i}`,
+        host: {
+          type: "wall",
+          thickness: 0.2,
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+        kind: "window",
+        from: null,
+        to: null,
+        fill: { type: "void", width: 1, height: 1 },
+        outline: [
+          { x: x0, y: 0.5 },
+          { x: x0 + 1, y: 0.5 },
+          { x: x0 + 1, y: 1.5 },
+          { x: x0, y: 1.5 },
+        ].map(({ x, y }) => ({
+          get x() {
+            ++ringReads;
+            return x;
+          },
+          y,
+        })),
+      };
+    });
+    const input: IEnvironmentInput = {
+      scope: [],
+      models: { next: new Map() },
+      source: {
+        type: "environment",
+        id: "set",
+        openings,
+        entries: [],
+      },
+    };
+    const snap = environmentElementResults.evaluate(input, digestTestContent);
+    assert.deepEqual(snap.faults, []);
+    readsByN.push(ringReads);
+  }
+  // Linear O(N) vs quadratic O(N^2) overlap checks: doubling N from 8 to 16 stays well below 2.5x.
+  assert.ok(readsByN[1]! <= readsByN[0]! * 2.5, `expected linear scaling on disjoint host openings, got N=8: ${readsByN[0]}, N=16: ${readsByN[1]}`);
+});

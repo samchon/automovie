@@ -72,6 +72,78 @@ export function collisionIndex<T extends Pick<IAutoMovieEnvironmentCollisionShap
     };
   }
 
+  const find = hierarchy(shapes);
+  return (query) => collect(shapes, find(query));
+}
+
+type Bounded = Pick<IAutoMovieEnvironmentCollisionShape, "bounds">;
+type Find = (query: IAutoMovieWorldBounds) => readonly number[];
+
+function collect<T>(shapes: readonly T[], hits: readonly number[]): readonly T[] {
+  if (!hits.length) return EMPTY;
+  const out: T[] = new Array<T>(hits.length);
+  for (let i = 0; i < hits.length; ++i) out[i] = shapes[hits[i]!]!;
+  return out;
+}
+
+export namespace collisionIndex {
+  /** A posed layout can share an already queried rest tree. Never chain edited indexes. */
+  export function retained<T extends Bounded>(read: () => readonly T[]) {
+    type Base = { readonly shapes: readonly T[]; readonly find: Find };
+    let base: Base | undefined;
+    let selected: ((query: IAutoMovieWorldBounds) => readonly T[]) | undefined;
+    return {
+      base: () => base,
+      within(query: IAutoMovieWorldBounds, original?: Base): readonly T[] {
+        if (!selected) {
+          assertOrderedBounds(query.min, query.max);
+          const shapes = read();
+          if (shapes.length <= MESH_LEAF_SIZE) selected = collisionIndex(shapes);
+          else {
+            if (original && original.shapes.length === shapes.length)
+              selected = replace(original.shapes, shapes, original.find);
+            if (!selected) {
+              const find = hierarchy(shapes);
+              base = { shapes, find };
+              selected = (bound) => collect(shapes, find(bound));
+            }
+          }
+        }
+        return selected(query);
+      },
+    };
+  }
+}
+
+/** Replace at most one leaf's worth of ordinals, retaining the rest tree unchanged. */
+function replace<T extends Bounded>(
+  prior: readonly T[], shapes: readonly T[], find: Find,
+): ((query: IAutoMovieWorldBounds) => readonly T[]) | undefined {
+  const removed = new Set<number>();
+  for (let i = 0; i < shapes.length; ++i) {
+    if (prior[i] === shapes[i]) continue;
+    removed.add(i);
+    if (removed.size > MESH_LEAF_SIZE || removed.size * 2 >= shapes.length) return undefined;
+  }
+  if (!removed.size) return (bound) => collect(shapes, find(bound));
+  const replacements = collisionIndex(Array.from(removed, (index) => ({ index, bounds: shapes[index]!.bounds })));
+  return (bound) => {
+    const old = find(bound);
+    const added = replacements(bound);
+    const out: T[] = [];
+    let next = 0;
+    for (const i of old) {
+      if (removed.has(i)) continue;
+      while (next < added.length && added[next]!.index < i) out.push(shapes[added[next++]!.index]!);
+      out.push(shapes[i]!);
+    }
+    while (next < added.length) out.push(shapes[added[next++]!.index]!);
+    return out;
+  };
+}
+
+function hierarchy(shapes: readonly Bounded[]): Find {
+  const n = shapes.length;
   // At the last full level every group has MESH_LEAF_SIZE to twice that many entries.
   // Stable median splits differ by at most one entry, so each excess entry
   // forces one further split until all groups split. A full binary tree has 2L-1 nodes.
@@ -128,7 +200,7 @@ export function collisionIndex<T extends Pick<IAutoMovieEnvironmentCollisionShap
   );
   const base: number = root * 6;
 
-  return ({ min, max }: IAutoMovieWorldBounds): readonly T[] => {
+  return ({ min, max }: IAutoMovieWorldBounds): readonly number[] => {
     assertOrderedBounds(min, max);
     const qMinX: number = min.x;
     const qMinY: number = min.y;
@@ -196,9 +268,6 @@ export function collisionIndex<T extends Pick<IAutoMovieEnvironmentCollisionShap
 
     if (hits === undefined) return EMPTY;
     if (!ordered) hits.sort((a: number, b: number): number => a - b);
-    const len: number = hits.length;
-    const out: T[] = new Array<T>(len);
-    for (let i: number = 0; i < len; ++i) out[i] = shapes[hits[i]!]!;
-    return out;
+    return hits;
   };
 }

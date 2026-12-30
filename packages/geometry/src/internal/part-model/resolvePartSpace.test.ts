@@ -1,6 +1,8 @@
 import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMoviePartDeclaredFrame,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartPort,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
 } from "@automovie/interface";
@@ -440,6 +442,67 @@ describe("resolvePartSpace", () => {
     assert.ok(result.success);
     assert.deepEqual(copies, [["a/b"], ["a", "b"]]);
     assert.deepEqual(references, copies);
+  });
+
+  it("keeps the requested mass products through placement-only edits and undo", () => {
+    for (const count of [8, 16]) {
+      const space = row(Array.from({ length: count }, () => unit));
+      let builds = 0;
+      const formsOf = (request: Parameters<typeof AutoMovieGeometryModel.buildForms>[0]) => {
+        ++builds;
+        return AutoMovieGeometryModel.buildForms(request);
+      };
+      const omitted = AutoMovieGeometryModel.resolvePartSpace({ space, formsOf, mass: "omit" });
+      assert.ok(omitted.success && builds > 0);
+      const full = AutoMovieGeometryModel.resolvePartSpace({ space });
+      assert.ok(full.success);
+      assert.ok(Object.keys(full.value.occurrences[0]!.compiled.moments).length > 0);
+      builds = 0;
+      const physical = AutoMovieGeometryModel.resolvePartSpace({ space, formsOf, previous: omitted.value });
+      assert.ok(physical.success);
+      assert.deepEqual(physical, full);
+      const restored = AutoMovieGeometryModel.resolvePartSpace({
+        space, formsOf, mass: "omit", previous: physical.value,
+      });
+      assert.deepEqual(restored, omitted);
+      assert.equal(builds, 0);
+    }
+  });
+
+  it("rebuilds assemblies when formsOf changes across a previous compiled space", () => {
+    const space = row([unit, unit]);
+    let callsA = 0;
+    let callsB = 0;
+    const formsA = (request: Parameters<typeof AutoMovieGeometryModel.buildForms>[0]) => {
+      ++callsA;
+      return AutoMovieGeometryModel.buildForms(request);
+    };
+    const formsB = (request: Parameters<typeof AutoMovieGeometryModel.buildForms>[0]) => {
+      ++callsB;
+      return AutoMovieGeometryModel.buildForms({
+        ...request,
+        shape: { type: "box", width: 0.6, height: 0.6, depth: 0.6 },
+      });
+    };
+    const first = AutoMovieGeometryModel.resolvePartSpace({ space, formsOf: formsA });
+    assert.ok(first.success && callsA > 0);
+    const swapped = AutoMovieGeometryModel.resolvePartSpace({
+      space,
+      formsOf: formsB,
+      previous: first.value,
+    });
+    const freshB = AutoMovieGeometryModel.resolvePartSpace({ space, formsOf: formsB });
+    assert.ok(swapped.success && freshB.success);
+    assert.ok(callsB > 0);
+    assert.deepEqual(swapped, freshB);
+    assert.notDeepEqual(swapped.value.staticParts, first.value.staticParts);
+    const resetDefault = AutoMovieGeometryModel.resolvePartSpace({
+      space,
+      previous: swapped.value,
+    });
+    const freshDefault = AutoMovieGeometryModel.resolvePartSpace({ space });
+    assert.ok(resetDefault.success && freshDefault.success);
+    assert.deepEqual(resetDefault, freshDefault);
   });
 
   it("defers mass only on request across repeated and distinct space placements", () => {
@@ -1658,6 +1721,38 @@ describe("resolvePartSpace", () => {
     assert.ok(!badRide.success && badRide.value);
     assert.ok(badRide.errors.some((e) => e.kind === "reference" && e.reason.includes("missing-port")));
     assert.equal(badRide.value.ridingPlaces?.length, 2);
+
+    // A substitution changes the source of the space, while the ride still belongs to the group.
+    const cabins = (part: string, port: string): IAutoMoviePartSpace => ({
+      ...rootSpace, children: [rootSpace.children![0]!, {
+        name: "row", space: cabinSpace, ride: { part: [part], port },
+        repeat: {
+          keys: ["fore", "aft"], relation: { type: "grid", columns: 2, stepX: 3, stepZ: 1 },
+          byKey: { aft: { space: stationTemplate } },
+        },
+      }],
+    });
+    for (const field of ["part", "port"] as const) {
+      const broken = field === "port" ? cabins("ferryHull", "missing") : cabins("missing", "deck");
+      const failed = AutoMovieGeometryModel.resolvePartSpace({ space: broken });
+      assert.ok(!failed.success && failed.value);
+      assert.deepEqual(failed.value.ridingPlaces, badRide.value.ridingPlaces);
+      assert.deepEqual(failed.errors.map(({ kind, segments }) => [kind, segments]), [
+        ["reference", ["children", 1, "ride", field]],
+        ["reference", ["children", 1, "ride", field]],
+      ]);
+      if (field === "part") {
+        assert.match(failed.errors[0]!.reason, /row\/fore/);
+        assert.match(failed.errors[1]!.reason, /row\/aft/);
+      } else assert.deepEqual(failed.errors[0], failed.errors[1]);
+      const space = cabins("ferryHull", "deck");
+      const fixed = AutoMovieGeometryModel.resolvePartSpace({ space, previous: failed.value });
+      assert.ok(fixed.success);
+      assert.deepEqual(fixed.value.ridingPlaces?.filter(({ path }) => path[0] === "row").map(({ path }) => path),
+        [["row", "fore"], ["row", "aft"]]);
+      assert.deepEqual(fixed, AutoMovieGeometryModel.resolvePartSpace({ space }));
+      assert.deepEqual(AutoMovieGeometryModel.resolvePartSpace({ space: broken, previous: fixed.value }), failed);
+    }
   });
 
   it("resolves space stations with focus orientation, published site anchors and clear-area solid overlaps (#8809)", () => {
@@ -2602,5 +2697,451 @@ describe("resolvePartSpace", () => {
     near(overrides.w!.at.z, -2);
     assert.equal(overrides.w!.heading, 30);
     near(overrides.w!.elevation!, 1.0);
+  });
+
+  it("reports unsupported space placement use.course while preserving sibling placements and copies", () => {
+    const unitLeaf = {
+      type: "leaf" as const,
+      element: {
+        shape: { type: "box" as const, width: 0.4, height: 0.4, depth: 0.4 },
+        color: "#808080",
+        roughness: 0.6,
+        weight: { type: "density" as const, kgPerM3: 600 },
+      },
+      ports: {
+        base: {
+          frame: { xyz: [0, 0, 0] as [number, number, number], xyzw: [0, 0, 0, 1] as [number, number, number, number] },
+          accepts: "both" as const,
+        },
+      },
+    };
+    const course = { shape: { type: "line" as const, along: "x" as const, align: "min" as const, length: 2 }, count: 2 };
+    const baseSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "gate-space",
+      places: [
+        {
+          name: "pair",
+          frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+          use: { part: unitLeaf },
+        },
+        {
+          name: "side",
+          frame: { xyz: [4, 0, 0], xyzw: [0, 0, 0, 1] },
+          use: {
+            part: unitLeaf,
+            copies: [
+              { key: "a", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } },
+              { key: "b", frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] } },
+            ],
+          },
+        },
+      ],
+    };
+    const clean = resolvePartSpace({ space: baseSpace });
+    assert.equal(clean.success, true);
+    assert.ok(clean.value !== null);
+    assert.deepEqual(
+      clean.value.occurrences.map((o) => o.path),
+      [["pair"], ["side", "a"], ["side", "b"]],
+    );
+
+    const invalidSpace: IAutoMoviePartSpace = {
+      ...baseSpace,
+      places: [
+        {
+          ...baseSpace.places[0]!,
+          use: { part: unitLeaf, course },
+        },
+        baseSpace.places[1]!,
+      ],
+    };
+    const invalid = resolvePartSpace({ space: invalidSpace, previous: clean.value });
+    assert.equal(invalid.success, false);
+    assert.ok(invalid.value !== null);
+    assert.ok(
+      invalid.errors.some((e) => e.segments.includes("course")),
+      JSON.stringify(invalid.errors),
+    );
+    assert.deepEqual(
+      invalid.value.occurrences.map((o) => o.path),
+      [["side", "a"], ["side", "b"]],
+    );
+    const recovered = resolvePartSpace({ space: baseSpace, previous: invalid.value });
+    assert.equal(recovered.success, true);
+    assert.ok(recovered.value !== null);
+    assert.deepEqual(
+      recovered.value.occurrences.map((o) => o.path),
+      [["pair"], ["side", "a"], ["side", "b"]],
+    );
+  });
+
+  it("validates, lowers, and scales carrier section pair dimensions while preserving siblings", () => {
+    const baseFinish = { color: "#666666", metallic: 0.5, roughness: 0.4 };
+    const plainOutline = [
+      { x: -0.05, y: -0.1 },
+      { x: 0.05, y: -0.1 },
+      { x: 0.05, y: 0 },
+      { x: -0.05, y: 0 },
+    ] as const;
+    const makeWaySpace = (
+      pair: { readonly gauge: number; readonly width: number; readonly height: number },
+    ): IAutoMoviePartSpace => ({
+      type: "space",
+      id: "rail-space",
+      places: [],
+      ways: [
+        {
+          id: "track",
+          way: {
+            direction: { x: 0, y: 0, z: 1 },
+            before: 0,
+            after: 2,
+          },
+          sections: [
+            {
+              id: "rails",
+              pair,
+              finish: baseFinish,
+            },
+            {
+              id: "beam",
+              outlines: [plainOutline],
+              finish: baseFinish,
+            },
+          ],
+        },
+      ],
+    });
+
+    const ok = resolvePartSpace({
+      space: makeWaySpace({ gauge: 1.0, width: 0.2, height: 0.15 }),
+    });
+    assert.equal(ok.success, true);
+    assert.ok(ok.value !== null);
+    assert.equal(ok.value.ways?.[0]?.sections.length, 2);
+    // Pair lowers to 2 distinct rail solids on section "rails" and publishes track.sections.
+    assert.equal(ok.value.ways?.[0]?.sections[0]?.scene.parts.length, 2);
+    assert.deepEqual(
+      ok.value.ways?.[0]?.track.sections?.map((s) => [s.id, s.outlines.length]),
+      [["rails", 2], ["beam", 1]],
+    );
+    assert.deepEqual(ok.value.ways?.[0]?.track.sections?.[0]?.outlines, [
+      [
+        { x: -0.6, y: -0.15 },
+        { x: -0.4, y: -0.15 },
+        { x: -0.4, y: 0 },
+        { x: -0.6, y: 0 },
+      ],
+      [
+        { x: 0.4, y: -0.15 },
+        { x: 0.6, y: -0.15 },
+        { x: 0.6, y: 0 },
+        { x: 0.4, y: 0 },
+      ],
+    ]);
+
+    // Invalid gauge === width (equality), gauge < width (overlap), and nonpositive width/height.
+    for (const [badPair, expectedField] of [
+      [{ gauge: 0.2, width: 0.2, height: 0.15 }, "gauge"],
+      [{ gauge: 0.1, width: 0.2, height: 0.15 }, "gauge"],
+      [{ gauge: 1.0, width: 0, height: 0.15 }, "width"],
+      [{ gauge: 1.0, width: 0.2, height: -0.1 }, "height"],
+    ] as const) {
+      const bad = resolvePartSpace({ space: makeWaySpace(badPair) });
+      assert.equal(bad.success, false);
+      assert.ok(bad.value !== null);
+      assert.ok(
+        bad.errors.some(
+          (e) =>
+            e.kind === "range" &&
+            e.segments.at(-2) === "pair" &&
+            e.segments.at(-1) === expectedField,
+        ),
+        JSON.stringify(bad.errors),
+      );
+      // Sibling plain section "beam" survives cleanly.
+      assert.deepEqual(
+        bad.value.ways?.[0]?.sections.map((s) => s.source.id),
+        ["beam"],
+      );
+    }
+
+    // Dual { pair, outlines } and absent {} (neither) are rejected while sibling "beam" survives and undo recovers.
+    const validSpace = makeWaySpace({ gauge: 1.0, width: 0.2, height: 0.15 });
+    const dualSpace: IAutoMoviePartSpace = {
+      ...validSpace,
+      ways: [
+        {
+          ...validSpace.ways![0]!,
+          sections: [
+            {
+              id: "rails",
+              pair: { gauge: 1.0, width: 0.2, height: 0.15 },
+              outlines: [plainOutline],
+              finish: baseFinish,
+            } as unknown as IAutoMoviePartSpace.IWay["sections"] extends readonly (infer S)[] | undefined ? S : never,
+            validSpace.ways![0]!.sections![1]!,
+          ],
+        },
+      ],
+    };
+    const dual = resolvePartSpace({ space: dualSpace, previous: ok.value });
+    assert.equal(dual.success, false);
+    assert.ok(dual.value !== null);
+    assert.ok(
+      dual.errors.some((e) => e.kind === "conflict" && e.segments.at(-1) === "pair"),
+      JSON.stringify(dual.errors),
+    );
+    assert.deepEqual(dual.value.ways?.[0]?.sections.map((s) => s.source.id), ["beam"]);
+
+    const absentSpace: IAutoMoviePartSpace = {
+      ...validSpace,
+      ways: [
+        {
+          ...validSpace.ways![0]!,
+          sections: [
+            {
+              id: "rails",
+              finish: baseFinish,
+            } as unknown as IAutoMoviePartSpace.IWay["sections"] extends readonly (infer S)[] | undefined ? S : never,
+            validSpace.ways![0]!.sections![1]!,
+          ],
+        },
+      ],
+    };
+    const absent = resolvePartSpace({ space: absentSpace, previous: dual.value });
+    assert.equal(absent.success, false);
+    assert.ok(absent.value !== null);
+    assert.ok(
+      absent.errors.some((e) => e.kind === "missing" && e.segments.at(-1) === "outlines"),
+      JSON.stringify(absent.errors),
+    );
+    assert.deepEqual(absent.value.ways?.[0]?.sections.map((s) => s.source.id), ["beam"]);
+
+    const undone = resolvePartSpace({ space: validSpace, previous: absent.value });
+    assert.equal(undone.success, true);
+    assert.deepEqual(
+      undone.value?.ways?.[0]?.sections.map((s) => s.source.id),
+      ["rails", "beam"],
+    );
+  });
+
+  it("emits enclosing-space localRotation on nested slot-bounded plain and copied placements", () => {
+    const baseUse = saloonSpace("slot").places[0]!.use;
+    const boundedUse: IAutoMoviePartUse = {
+      ...baseUse,
+      slot: { demand: { maxSize: { x: 1, y: 1, z: 1 } } },
+    };
+    const projectedTurn = (sense: "positive" | "negative"): IAutoMoviePartDeclaredFrame => ({
+      type: "turns",
+      xyz: [0, 0, 0],
+      turns: [{ axis: "y", length: 1, projection: 0.6, sense }],
+    });
+    const childSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "child",
+      places: [
+        { name: "plain", frame: projectedTurn("positive"), use: boundedUse },
+        {
+          name: "copied",
+          frame: frameAt(0),
+          use: {
+            ...boundedUse,
+            copies: [{ key: "a", frame: projectedTurn("negative") }],
+          },
+        },
+        { name: "unbounded", frame: projectedTurn("positive"), use: baseUse },
+      ],
+    };
+    const rootSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "root",
+      places: [
+        { name: "rootBounded", frame: projectedTurn("positive"), use: boundedUse },
+      ],
+      children: [
+        {
+          name: "nested",
+          frame: { type: "turns", xyz: [0, 0, 0], turns: [{ axis: "y", degrees: 90 }] },
+          space: childSpace,
+        },
+      ],
+    };
+    const result = AutoMovieGeometryModel.resolvePartSpace({ space: rootSpace });
+    assert.equal(result.success, true, result.success ? "" : JSON.stringify(result.errors));
+    const byPath = new Map(result.value.occurrences.map((o) => [o.path.join("/"), o]));
+
+    // Root placement and non-maxSize nested placement omit localRotation.
+    assert.equal(byPath.get("rootBounded")!.localRotation, undefined);
+    assert.equal(byPath.get("nested/unbounded")!.localRotation, undefined);
+
+    // Nested plain and copied maxSize placements expose enclosing-space localRotation (not rotated by parent +90 deg).
+    const plain = byPath.get("nested/plain")!;
+    const copied = byPath.get("nested/copied/a")!;
+    assert.ok(plain.localRotation !== undefined);
+    assert.ok(copied.localRotation !== undefined);
+    near(Math.abs(plain.localRotation.y), Math.sqrt(0.2));
+    near(Math.abs(plain.localRotation.w), Math.sqrt(0.8));
+    near(plain.localRotation.y * plain.localRotation.w, 0.4);
+    near(copied.localRotation.y * copied.localRotation.w, -0.4);
+    // World rotation differs from localRotation because the enclosing child space rotated +90 deg about Y.
+    assert.ok(
+      Math.abs(plain.worldFrame.rotation.w - plain.localRotation.w) > 0.1,
+      "world rotation should include parent space turn while localRotation stays in child space",
+    );
+    // The receiving placement owns its slot even when a supplier replaces the filling.
+    const supplied = resolvePartSpace({ space: rootSpace, resolveCopy: () => baseUse });
+    assert.ok(supplied.success);
+    assert.deepEqual(
+      supplied.value.occurrences.find(({ path }) => path[1] === "copied")!.localRotation,
+      copied.localRotation,
+    );
+  });
+
+  it("assembles an aimed copy once for all its port readers and its placement", () => {
+    for (const count of [4, 8]) {
+      const targets = Array.from({ length: count }, (_, i) => sign("look" + i, ["row", "a", "base"]));
+      const space: IAutoMoviePartSpace = {
+        type: "space", id: "room", places: [
+          ...targets,
+          { name: "row", frame: frameAt(0), use: {
+            ...unit.places[0].use, copies: [
+              { key: "a", frame: frameAt(2), seed: 4 },
+              { key: "b", frame: frameAt(3), seed: 6 },
+            ],
+          } },
+        ],
+      };
+      const reads: string[] = [];
+      const builds: string[] = [];
+      const result = resolvePartSpace({
+        space,
+        resolveCopy: (_, path) => { reads.push(path.join("/")); return null; },
+        assembleUse: (use, path) => {
+          if (path[0] === "row") builds.push(path.join("/") + "=" + use.seed);
+          return undefined;
+        },
+      });
+      assert.ok(result.success);
+      assert.deepEqual(result, resolvePartSpace({ space }));
+      assert.deepEqual(reads, ["row/a", "row/b"]);
+      assert.deepEqual(builds, ["row/a=4", "row/b=6"]);
+    }
+  });
+
+  it("shares overridden copy bindings across rooms while preserving edits, paths and detail", () => {
+    for (const rooms of [4, 8]) {
+      let reads: number = 0;
+      const leaf: IAutoMoviePartLeaf = {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 1, height: 1, depth: 1 },
+          weight: { type: "measured", kg: 1 }, color: "#888888", roughness: 0.5,
+        },
+        ports: {
+          get base() {
+            ++reads;
+            return { frame: frameAt(0), accepts: "base" as const };
+          },
+        },
+      };
+      const room: IAutoMoviePartSpace = {
+        type: "space", id: "bay", places: [{
+          name: "desk", frame: frameAt(0), use: { part: leaf, copies: [
+            { key: "left", frame: frameAt(-1), seed: 0, detail: "high" },
+            { key: "right", frame: frameAt(1), seed: 1, detail: "low" },
+          ] },
+        }],
+      };
+      const space = row(Array.from({ length: rooms }, () => room));
+      const first = resolvePartSpace({ space });
+      assert.ok(first.success);
+      assert.deepEqual(first.value.occurrences.map((o) => o.compiled.occurrences[0]!.detail),
+        Array.from({ length: rooms }, () => ["high", "low"]).flat());
+      const initial = reads;
+      const edit = { ...space, children: space.children!.slice().reverse() };
+      const warm = resolvePartSpace({ space: edit, previous: first.value });
+      const again = reads;
+      assert.deepEqual(warm, resolvePartSpace({ space: edit }));
+      assert.ok(initial > 0 && initial <= 4, `read ${initial} ports for two distinct bindings`);
+      assert.equal(again, initial);
+    }
+  });
+
+  it("reuses keyed-copy assemblies O(1) across N vs 2N repeated rooms and incremental re-resolves", () => {
+    for (const rooms of [6, 12]) {
+      let leafReads = 0;
+      const sharedLeaf: IAutoMoviePartLeaf = {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.4, height: 0.8, depth: 0.4 },
+          material: "wood",
+          color: "#886644",
+          roughness: 0.6,
+          weight: { type: "measured", kg: 5 },
+        },
+        ports: {
+          get base(): IAutoMoviePartPort {
+            ++leafReads;
+            return { frame: frameAt(0), accepts: "base" };
+          },
+        },
+      };
+      const sharedRoom: IAutoMoviePartSpace = {
+        type: "space",
+        id: "bay",
+        places: [
+          {
+            name: "stools",
+            frame: frameAt(0),
+            use: {
+              part: sharedLeaf,
+              copies: [
+                { key: "left", frame: frameAt(-1, 0) },
+                { key: "right", frame: frameAt(1, 0) },
+              ],
+            },
+          },
+        ],
+      };
+      const children: IAutoMoviePartSpace.IChildFramed[] = Array.from({ length: rooms }, (_, i) => ({
+        name: `room${i}`,
+        frame: frameAt(0, i * 3),
+        space: sharedRoom,
+      }));
+      const rootSpace: IAutoMoviePartSpace = {
+        type: "space",
+        id: `corridor-${rooms}`,
+        places: [],
+        children,
+      };
+      const first = AutoMovieGeometryModel.resolvePartSpace({ space: rootSpace });
+      assert.equal(first.success, true, first.success ? "" : JSON.stringify(first.errors));
+      assert.equal(first.value.occurrences.length, rooms * 2);
+      // Keyed-copy common use is interned across all rooms: built once total regardless of room count N vs 2N.
+      assert.ok(leafReads <= 2, `expected O(1) keyed-copy assembly across ${rooms} rooms, got ${leafReads}`);
+      const readsAfterFirst = leafReads;
+
+      // Incremental re-resolve with one moved room must hit cached commonUse and do 0 new assemblies.
+      const editedRoot: IAutoMoviePartSpace = {
+        ...rootSpace,
+        children: children.map((c, i) =>
+          i === rooms - 1 ? { ...c, frame: frameAt(0, i * 3 + 0.5) } : c,
+        ),
+      };
+      const second = AutoMovieGeometryModel.resolvePartSpace({
+        space: editedRoot,
+        previous: first.value,
+      });
+      assert.equal(second.success, true, second.success ? "" : JSON.stringify(second.errors));
+      assert.equal(second.value.occurrences.length, rooms * 2);
+      assert.equal(leafReads, readsAfterFirst, "incremental re-resolve must not re-assemble cached keyed-copy use");
+      const movedOcc = second.value.occurrences.find(
+        (o) => o.path.join("/") === `room${rooms - 1}/stools/right`,
+      )!;
+      near(movedOcc.worldFrame.translation.x, 1);
+      near(movedOcc.worldFrame.translation.z, (rooms - 1) * 3 + 0.5);
+    }
   });
 });

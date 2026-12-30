@@ -237,6 +237,31 @@ export function environmentInput(
       if ("part" in ref) {
         const partUse = detachModelData<IAutoMoviePartUse>(ref);
         let partScope: readonly IAutoMovieCompilerOwner[] = owners;
+        if (partUse.part === null || typeof partUse.part !== "object") {
+          const invalid = request.run<never, "reference">(
+            { selection },
+            () => ({
+              success: false,
+              value: null,
+              errors: modelPaths().map((segments) =>
+                familyFinding(
+                  "environment.model",
+                  "reference",
+                  segments,
+                  null,
+                  "Missing placed model.",
+                  "Select a part-model in lexical scope.",
+                ),
+              ),
+            }),
+          );
+          if (!invalid.success) {
+            for (const e of invalid.errors)
+              if (!hasFinding(errors, e)) errors.push(e);
+          }
+          missing = true;
+          continue;
+        }
         if (partUse.part.type === "reference") {
           const refPart = partUse.part;
           const address = request.run<readonly IAutoMovieCompilerOwner[], "reference">(

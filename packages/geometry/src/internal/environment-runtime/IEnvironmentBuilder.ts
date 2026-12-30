@@ -40,7 +40,7 @@ export interface IEnvironmentBuilder extends IModelBoxes {
     id: string, frame: IAutoMovieRigidTransform,
   ) => readonly (readonly IAutoMovieVector3[])[];
   /** What the contents tie together, by paths from the entries, and where each states it. */
-  readonly couplings: { readonly coupling: IAutoMovieEnvironmentCoupling; readonly segments: readonly (string | number)[] }[];
+  readonly couplings: { readonly coupling: IAutoMovieEnvironmentCoupling.IResolved; readonly segments: readonly (string | number)[] }[];
   /** Tell what is drawn otherwise than declared, and go on. */
   report(fault: EnvironmentFault): void;
   /** Leave out what `operation` cannot finish and report why, at `segments` where it names no place. */
@@ -75,7 +75,8 @@ export interface IEnvironmentBuilder extends IModelBoxes {
     frame?: IAutoMovieRigidTransform | null,
   ): void;
   built(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform, model: IAutoMovieModel,
-    shapes: readonly IAutoMoviePhysicalShape[], material?: AutoMovieModelMaterial): void;
+    shapes: readonly IAutoMoviePhysicalShape[], material?: AutoMovieModelMaterial,
+    release?: IAutoMovieEnvironment.IPlacement["release"]): void;
   place(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform, model: IEnvironmentInput.IModel,
     prop?: IAutoMovieEnvironmentObject["prop"], iterations?: readonly number[], moving?: boolean, part?: boolean): void;
 }

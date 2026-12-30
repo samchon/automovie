@@ -120,7 +120,7 @@ describe("roomFaces", () => {
         { x: 1, y: 0.5 }, { x: 2, y: 0.5 }, { x: 2, y: 1.5 }, { x: 1, y: 1.5 },
       ] }],
     }] }] });
-    assert.equal(state.releasedPieces?.length, 1);
+    assert.equal(state.drawings.filter((d) => d.placement.endsWith("/releases/panel")).length, 1);
     assert.equal(state.rooms[0]!.faces.flatMap((face) => face.openings).length, 0);
   });
 
