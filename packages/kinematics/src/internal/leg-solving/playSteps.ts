@@ -212,24 +212,25 @@ export function playSteps(
   }
   // Independent keyed bases already have their curves on the common clock.
   // Check their full movement once. A demand or a resumed leg can select
-  // only some stretches, so it keeps their separate steps.
-  if (
-    timed.steps.length > 1 && !isResumed && timed.demand === undefined &&
+  // only some stretches, so it keeps their separate steps. The joined step
+  // stays in here. A later leg reads from the steps which bodies depend on
+  // each other, and these do not.
+  const isJoined: boolean = timed.steps.length > 1 && !isResumed && timed.demand === undefined &&
     timed.begin === 0 && timed.cut === null && timed.staging.staging.clearance === null &&
-    timed.steps.every(({ after, runs, stretches }) => after.length === 0 && runs.length === 0 &&
-      stretches.every(({ from, to }) => from === 0 && to === 1)) &&
     timed.staging.bodies.every(({ fixed }) => fixed) &&
     timed.staging.statements.every(({ statement }) =>
-      statement.type === "instant" || (statement.type === "base" && statement.pace.type === "keyed"))
-  ) {
-    const steps: ITimed["steps"] = [{
+      statement.type === "instant" || (statement.type === "base" && statement.pace.type === "keyed")) &&
+    timed.steps.every(({ after, runs, stretches }) => after.length === 0 && runs.length === 0 &&
+      stretches.every(({ from, to }) => from === 0 && to === 1));
+  if (isJoined)
+    timed = { ...timed, steps: [{
       stretches: timed.steps.flatMap((step) => step.stretches),
       runs: [],
       after: new Int32Array(),
-    }];
-    timed = { ...timed, steps };
-    begun = { ...begun, steps };
-  }
+    }] };
+  /** Finished steps in the numbers of the plan that is given out. */
+  const doneOf = (done: ReadonlySet<number>): ReadonlySet<number> =>
+    isJoined && done.size > 0 ? new Set(begun.steps.keys()) : done;
   timed = settleKept(
     timed,
     movement,
@@ -381,7 +382,7 @@ export function playSteps(
         timed: begun.tracks === timed.tracks ? begun : { ...begun, tracks: timed.tracks },
         movement,
         loose: legsOfRuns(timed, movement.runs, leg),
-        done,
+        done: doneOf(done),
       }) ?? Infinity;
     }
     let end: number = endOf();
@@ -707,7 +708,7 @@ export function playSteps(
       ),
       rounds,
       assumed,
-      done,
+      done: doneOf(done),
       loose: legsOfRuns(timed, movement.runs, leg),
       distances,
       looked,

@@ -104,34 +104,45 @@ interface IReturn {
   readonly second: number;
   /** Seconds stated for a new base, or null when returning to the same base. */
   readonly ramp: number | null;
+
+  /**
+   * The base alone, where it already ran before the second. A jump that it states there is its own, so
+   * only what the way has beside it on the left runs out. Absent, the difference is read over the second.
+   */
+  readonly base?: IAutoMovieResolvedPieces;
 }
 
 /** The difference left by one way, before any curve of the body is folded. */
 function returnToBase(
   { passes, staging }: Pick<ITimed, "passes" | "staging">,
   pieces: IAutoMovieResolvedPieces,
-  { freedom, second, ramp }: IReturn,
+  { freedom, second, ramp, base }: IReturn,
 ): { until: number; faded: readonly IAutoMovieStagedCurve[] } | null {
   const { tolerance } = staging.staging;
   const { id, rig } = staging.bodies[pieces.body]!;
   const { start, end }: IAutoMovieMotionInterval = pieces.interval;
   if (second <= start || end <= second) return null;
-  const curves: readonly (readonly [IAutoMovieStagedCurve, number])[] = (
+  const curves: readonly (readonly [IAutoMovieStagedCurve, number, ReturnType<typeof awayAt>])[] = (
     freedom === "root"
       ? ([
-          [pieces.place, tolerance.distance],
-          [pieces.attitude, AutoMovieGeometryMath.radians(tolerance.angle) / 2],
+          [pieces.place, tolerance.distance, base?.place],
+          [pieces.attitude, AutoMovieGeometryMath.radians(tolerance.angle) / 2, base?.attitude],
         ] as const)
-      : ([[pieces.coordinates[freedom]!, AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate: freedom, tolerance })]] as const)
-  ).flatMap(([curve, most]) => (curve === null ? [] : [[curve, most] as const]));
+      : ([[
+          pieces.coordinates[freedom]!,
+          AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate: freedom, tolerance }),
+          base?.coordinates[freedom],
+        ]] as const)
+  ).flatMap(([curve, most, own]) => (curve === null
+    ? []
+    : [[curve, most, own ? awayAt(curve, own, second, "left") : awayAt(curve, curve, second)] as const]));
 
   const faded: IAutoMovieStagedCurve[] = [];
   let isTold: boolean = ramp !== 0;
   const until: number = ramp !== null && ramp > 0
     ? Math.min(end, second + ramp)
     : untilOfReturn();
-  for (const [curve, most] of curves) {
-    const away: ReturnType<typeof awayAt> = awayAt(curve, curve, second);
+  for (const [curve, most, away] of curves) {
     const apart: number = Math.max(...away.values.map(Math.abs));
     if (!isTold && apart > most) {
       isTold = true;
@@ -168,8 +179,7 @@ function returnToBase(
       ? undefined
       : coordinateLimits(id, rig, freedom).acceleration?.limit.value;
     if (limit === undefined || curves.length === 0) return bend;
-    const [curve]: readonly [IAutoMovieStagedCurve, number] = curves[0]!;
-    const { values, rates } = awayAt(curve, curve, second);
+    const [curve, , { values, rates }] = curves[0]!;
     return fadeSecond(
       curve,
       second,
