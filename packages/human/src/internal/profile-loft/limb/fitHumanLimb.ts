@@ -377,7 +377,8 @@ export function fitHumanLimb(
       const both: boolean = own[0] !== undefined && own[1] !== undefined;
       // A tape goes round at least twice the breadth and twice the depth of what it holds. A lone size
       // beyond that has no section, so the tape stands on the proportion and the size is only told.
-      const beyond: boolean = !both && 2 * (own[0] ?? own[1]!) >= girths[i]!;
+      const size: number | undefined = own[0] ?? own[1];
+      const beyond: boolean = !both && size !== undefined && 2 * size >= girths[i]!;
       const breadth: number | undefined = own[0] === undefined
         ? undefined
         : section === "chest" ? spanRibs(sampled, place, spanHumanSkin)
@@ -1000,8 +1001,14 @@ function sampleStationDirect(
   for (let d: number = 0; d <= 90; ++d) {
     const { cos, sin } = HUMAN_TAPE_DIRECTIONS[d]!;
     const x: number = cos / breadth;
-    radii[d] = radii[180 - d] = roundFront(x, sin / depth);
-    if (d > 0) radii[360 - d] = radii[180 + d] = roundBack(x, sin / behind);
+    const front: number = roundFront(x, sin / depth);
+    radii[180 - d] = front;
+    radii[d] = front;
+    if (d > 0) {
+      const back: number = roundBack(x, sin / behind);
+      radii[180 + d] = back;
+      radii[360 - d] = back;
+    }
   }
   if (terms) {
     const { starts, values } = terms;
