@@ -3,6 +3,7 @@ import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
 import { advanceDurability } from "./advanceDurability";
 import { collectionKey } from "./collectionKey";
+import { orderedIndex } from "./orderedIndex";
 import { reviseCollection } from "./reviseCollection";
 
 /** Make the forest that stands after an accepted full replacement. */
@@ -55,7 +56,7 @@ export function indexForest(
   for (const [key, members] of groups)
     collections.set(
       key,
-      reviseCollection(previous.collections.get(key), members),
+      reviseCollection(previous.collections.get(key), orderedIndex(members)),
     );
   return {
     kinds: previous.kinds,
@@ -63,8 +64,8 @@ export function indexForest(
     stamp,
     changedAt: advanceDurability(previous.changedAt, changed, stamp, previous.kinds),
     revision: previous.revision + 1,
-    roots,
-    collections,
+    roots: orderedIndex(roots),
+    collections: orderedIndex(collections),
     bytes,
     admissions,
     overlays: new Map(),
