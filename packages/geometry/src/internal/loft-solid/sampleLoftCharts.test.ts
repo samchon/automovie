@@ -54,3 +54,55 @@ test("shared loft samples cross the closing span without rereading controls for 
     name: "RangeError", message: "The station or turn lies outside the loft.",
   });
 });
+
+test("diagonal loft charts evaluate only the requested station on each turn", () => {
+  const sketch: Loft.ISketch = {
+    detail: 1,
+    corners: [0, 1, 2, 3],
+    turns: [{ row: 1, points: [0, 2] }],
+    rows: [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([x, z]) =>
+      [[4 * x!, 0, 4 * z!], [4 * x!, 1, 4 * z!], [3 * x!, 1, 3 * z!], [3 * x!, 0, 3 * z!]]),
+  };
+  // A periodic cubic reads two knot periods per evaluation. Count those
+  // reads across the whole call, as well as the packed coordinates allocated.
+  function measure(charts: Float64Array) {
+    const floor = Math.floor;
+    const Buffer = Float64Array;
+    let periods = 0, slots = 0;
+    try {
+      Math.floor = (x) => { ++periods; return floor(x); };
+      globalThis.Float64Array = new Proxy(Buffer, {
+        construct(target, args) {
+          const data: Float64Array = Reflect.construct(target, args);
+          slots += data.length;
+          return data;
+        },
+      });
+      return { points: Loft.sample(sketch, charts), periods, slots };
+    } finally {
+      globalThis.Float64Array = Buffer;
+      Math.floor = floor;
+    }
+  }
+  const failures: string[] = [];
+  for (const n of [32, 64]) {
+    const turns = Array.from({ length: n }, (_, i) => (i + 0.5) / n);
+    const stations = turns.map((_, i) => 4 * ((i * 7) % n) / n);
+    const row = measure(Float64Array.from(turns.flatMap((v) => [0, v])));
+    const diagonal = measure(Float64Array.from(turns.flatMap((v, i) => [stations[i]!, v])));
+    const grid = measure(Float64Array.from(stations.flatMap((u) => turns.flatMap((v) => [u, v]))));
+    for (let i = 0; i < n; ++i) {
+      const at = 3 * (i * n + i);
+      assert.deepEqual(diagonal.points.subarray(3 * i, 3 * i + 3), grid.points.subarray(at, at + 3));
+    }
+    // Same turns, same two line solves. Allow one station split and two
+    // extra triples per request, including temporary output for the blend.
+    const periods = row.periods + n;
+    const slots = row.slots + 6 * n;
+    assert.ok(grid.periods > periods && grid.slots > slots);
+    if (diagonal.periods > periods || diagonal.slots > slots)
+      failures.push(n + " pairs used " + diagonal.periods + "/" + periods +
+        " period reads and " + diagonal.slots + "/" + slots + " packed numbers");
+  }
+  assert.deepEqual(failures, []);
+});
