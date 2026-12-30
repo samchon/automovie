@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
+import { types } from "node:util";
 import vm from "node:vm";
 import { describe, test } from "vitest";
 
@@ -17,10 +18,104 @@ import { createDatabase } from "./internal/records/createDatabase";
 import { box } from "./internal/test/box";
 import { createBarrierStaging } from "./internal/test/createBarrierStaging";
 import { read } from "./internal/test/read";
+import { stillFilm } from "./internal/test/stillFilm";
 import { AutoMovieCompilerMotionLoading } from "./services/AutoMovieCompilerMotionLoading";
 import { AutoMovieCompilerRecording } from "./services/AutoMovieCompilerRecording";
 
 describe("AutoMovieCompiler static facades", (): void => {
+  test.each([false, true])("uses host brands across masked edits, refusals and restoration (specific hooks %s)", (specific) => {
+    const probes = new Map<object, string[]>();
+    function count(name: string, check: (item: object) => boolean) {
+      return (item: object): boolean => {
+        probes.get(item)?.push(name);
+        return check(item);
+      };
+    }
+    const brands: AutoMovieCompiler.IBrands = {
+      isMap: count("map", types.isMap),
+      isSet: count("set", types.isSet),
+      isAnyArrayBuffer: count("any", types.isAnyArrayBuffer),
+      ...(specific ? {
+        isArrayBuffer: count("ordinary", types.isArrayBuffer),
+        isSharedArrayBuffer: count("shared", types.isSharedArrayBuffer),
+      } : {}),
+    };
+    using compiler = new AutoMovieCompiler({ brands });
+    const original = { ...box(), extra: { x: 2 } };
+    assert.ok(compiler.add(original).success);
+    const edit = (extra: object) => {
+      const value = { ...box(), extra };
+      return compiler.update(value);
+    };
+    function mask(item: object): object {
+      probes.set(item, []);
+      return Object.setPrototypeOf(Object.assign(item, { x: 2 }), Object.prototype);
+    }
+    const map = mask(new Map([[1, 2]]));
+    const set = mask(new Set([1]));
+    const shared = mask(new SharedArrayBuffer(8));
+    const bytes = new Uint8Array(16);
+    const ordinary = mask(bytes.buffer);
+    function measuredEdit(item: object) {
+      const lengths = [ArrayBuffer, SharedArrayBuffer].map((type) =>
+        Object.getOwnPropertyDescriptor(type.prototype, "byteLength")!.get!);
+      const reads = [0, 0];
+      try {
+        for (const [index, getter] of lengths.entries()) {
+          Object.defineProperty(getter, "call", {
+            configurable: true,
+            value(receiver: object) {
+              if (receiver === item) reads[index]!++;
+              return Reflect.apply(getter, receiver, []);
+            },
+          });
+        }
+        return { result: edit(item), reads };
+      } finally {
+        for (const getter of lengths) Reflect.deleteProperty(getter, "call");
+      }
+    }
+    assert.equal(edit(map).value, true);
+    assert.equal(edit(map).value, false);
+    assert.equal(edit(original.extra).value, true);
+    for (const denied of [set, shared]) {
+      const pin = compiler.pin();
+      const accepted = pin.model.compile("box");
+      assert.ok(accepted.success);
+      const { result: refused, reads } = measuredEdit(denied);
+      assert.ok(!refused.success);
+      assert.deepEqual(reads, denied === shared && !specific ? [1, 1] : [0, 0]);
+      assert.deepEqual(refused.errors.map(({ kind }) => kind), ["unsupported"]);
+      const live = compiler.model.compile("box");
+      assert.ok(!live.success && live.errors.some(({ kind }) => kind === "unsupported"));
+      assert.deepEqual(pin.model.compile("box"), accepted);
+      assert.ok(compiler.update(original).success);
+      pin.release();
+      pin.release();
+      const released = pin.model.compile("box");
+      assert.ok(!released.success && released.errors[0]?.kind === "stale");
+      assert.deepEqual(compiler.model.compile("box"), accepted);
+    }
+    const first = measuredEdit(ordinary);
+    assert.equal(first.result.value, true);
+    assert.deepEqual(first.reads, [1, 0]);
+    assert.equal(edit(ordinary).value, false);
+    const view = bytes.subarray(4, 7);
+    assert.equal(edit(view).value, true);
+    bytes[5] = 42;
+    assert.equal(edit(view).value, true);
+    assert.equal(edit(Uint8Array.of(0, 42, 0)).value, false);
+    assert.equal(edit(original.extra).value, true);
+    assert.equal(edit(original.extra).value, false);
+    assert.deepEqual(new Set(probes.get(map)), new Set(["map"]));
+    assert.ok(probes.get(set)!.includes("set"));
+    for (const item of [ordinary, shared]) assert.ok(probes.get(item)!.includes("any"));
+    if (specific) {
+      assert.ok(probes.get(ordinary)!.includes("ordinary"));
+      assert.ok(probes.get(shared)!.includes("shared"));
+    }
+  });
+
   test("digest is canonical across key order, distinguishes -0, handles typed arrays and offset views, and refuses non-plain values", (): void => {
     assert.equal(
       AutoMovieCompiler.digest({ a: 1, b: { c: 2, d: 3 } }),
@@ -133,6 +228,7 @@ describe("AutoMovieCompiler static facades", (): void => {
     assert.ok(initial.success);
     assert.ok(initial.value.bytes !== null);
     assert.notEqual(initial.value.bytes, payload);
+    payload.fill(0);
     assert.deepEqual(initial.value.bytes, new Uint8Array([10, 20, 30]));
 
     // 1. Unchanged source identity skips build completely.
@@ -161,14 +257,17 @@ describe("AutoMovieCompiler static facades", (): void => {
     assert.equal(sameBytes.value.compilerDigest, initial.value.compilerDigest);
 
     // 3. Changed bytes reloads with a new digest and isolated copy.
+    const revised = new Uint8Array([99, 20, 30]);
     const changed = await AutoMovieCompiler.refresh(
       "id-3",
-      async () => new Uint8Array([99, 20, 30]),
+      async () => revised,
       sameBytes.value,
     );
     assert.ok(changed.success);
     assert.ok(changed.value.bytes !== null);
     assert.notEqual(changed.value.compilerDigest, initial.value.compilerDigest);
+    revised.fill(0);
+    assert.deepEqual(changed.value.bytes, Uint8Array.of(99, 20, 30));
     assert.equal(initial.value.bytes[0], 10);
 
     // 4. Failed build returns a storage finding at $.bundle.
@@ -838,6 +937,58 @@ describe("AutoMovieCompiler session lifetime and identity isolation", (): void =
     } finally {
       edited.close();
       fresh.close();
+    }
+  });
+
+  test("statelessFilm reads a retained schedule and events after close without registering queries", () => {
+    using compiler = new AutoMovieCompiler();
+    const filmData = stillFilm(100, 0);
+    const play = filmData.entries[0]!;
+    assert.ok(play.type === "play" && play.shot.type === "shot");
+    assert.ok(compiler.add({
+      ...filmData,
+      entries: [{
+        ...play,
+        shot: { ...play.shot, events: [{
+          id: "cue", kind: "arrival", subjects: ["ball"], at: { type: "second", seconds: 0.5 },
+        }] },
+        requiredEvents: ["cue", "missing"],
+      }],
+    }).success);
+    const prepared = compiler.film.prepare("film");
+    assert.ok(prepared.success);
+    const reader = prepared.value;
+    const expected = compiler.film.events(reader);
+    assert.ok(expected.success);
+    assert.deepEqual(expected.value.map(({ id, frame }) => [id, frame]), [["cue", 12]]);
+    const required = [["error", "film.events", ["entries", 0, "requiredEvents", 1], "missing"]];
+    for (const result of [prepared, compiler.film.prepare(reader), compiler.film.schedule(reader), expected])
+      assert.deepEqual(result.warnings?.map((w) => [w.severity, w.producer, w.segments, w.value]), required);
+    compiler.close();
+    const registered: string[] = [];
+    const set = Map.prototype.set;
+    // Count actual registrations even if the static entry were to open its own short-lived session.
+    try {
+      Map.prototype.set = function <K, V>(this: Map<K, V>, key: K, value: V): Map<K, V> {
+        if (typeof key === "string" && typeof value === "object" && value !== null
+          && Object.hasOwn(value, "definition") && Object.hasOwn(value, "execute"))
+          registered.push(key);
+        return Reflect.apply(set, this, [key, value]);
+      };
+      const film = AutoMovieCompiler.statelessFilm();
+      const schedule = film.schedule(reader);
+      assert.ok(schedule.success);
+      assert.equal(schedule.value.frames.length, 48);
+      assert.equal(schedule.value.terminal, 2);
+      assert.deepEqual(schedule.warnings?.map((w) => [w.severity, w.producer, w.segments, w.value]), required);
+      assert.deepEqual(film.events(reader), expected);
+      assert.deepEqual(film.schedule(reader), schedule);
+      assert.equal(registered.length, 0);
+      using live = new AutoMovieCompiler();
+      assert.ok(live.film.clock.rate(24).success);
+      assert.ok(registered.some((name) => name.startsWith("film.")));
+    } finally {
+      Map.prototype.set = set;
     }
   });
 

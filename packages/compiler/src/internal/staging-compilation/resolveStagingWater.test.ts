@@ -47,13 +47,11 @@ function pool(turned: boolean, waves?: Waves, depth: number = 2): IAutoMovieEnvi
   };
 }
 
-function sample(
-  compiler: AutoMovieCompiler,
+function buoyTrial(
   position: IAutoMovieVector3,
   law: Pick<IAutoMovieStagingInfluenceFluid, "surface" | "water" | "waves"> | null,
-  second: number = 0.1,
-) {
-  const staging: IAutoMovieStaging = {
+): IAutoMovieStaging {
+  return {
     ...TRIAL_SETTING, id: "trial", end: atMoment("finish"),
     bodies: [placeBody("buoy", RIG, { place: { position, rotation: TRIAL_ORIGIN.rotation } })],
     statements: [
@@ -67,7 +65,15 @@ function sample(
       }] : []),
     ],
   };
-  const motion = compiler.staging.motion({ staging });
+}
+
+function sample(
+  compiler: AutoMovieCompiler,
+  position: IAutoMovieVector3,
+  law: Pick<IAutoMovieStagingInfluenceFluid, "surface" | "water" | "waves"> | null,
+  second: number = 0.1,
+) {
+  const motion = compiler.staging.motion({ staging: buoyTrial(position, law) });
   assert.ok(motion.success, JSON.stringify(motion.success || motion.errors));
   const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: motion.value });
   assert.ok(player.success);
@@ -79,6 +85,62 @@ function sample(
 const SELECTED = {
   surface: { type: "world" }, water: { environment: "yard", path: ["bank", "water", "pool"] },
 } as const;
+
+test("a retained water motion follows its environment through a turn, a missing pool and undo", () => {
+  const events: string[] = [];
+  using session = new AutoMovieCompiler({
+    observe({ name, type }) {
+      if (type === "execute" || type === "service") events.push(name);
+    },
+  });
+  const trial = buoyTrial({ x: 4, y: 0, z: 2.8 }, SELECTED);
+  const key = { staging: trial.id };
+  const spare = { ...pool(false), id: "elsewhere" };
+  const observe = (compiler: AutoMovieCompiler) => {
+    const yard = compiler.environment.compile("yard");
+    assert.ok(yard.success);
+    const motion = compiler.staging.motion(key);
+    return { key: yard.value.key, warnings: yard.warnings, motion };
+  };
+  const heights: number[] = [];
+  const retained: (() => void)[] = [];
+  for (const state of ["dry", "wet", "absent", "dry"] as const) {
+    const yard = state === "absent" ? { ...pool(false), entries: [] } : pool(state === "wet");
+    events.length = 0;
+    assert.ok(session.replace([yard, spare, trial]).success);
+    const current = observe(session);
+    using fresh = new AutoMovieCompiler({ capacity: 0 });
+    assert.ok(fresh.replace(structuredClone([yard, spare, trial])).success);
+    assert.deepEqual(current, observe(fresh));
+    for (const name of ["environment.layout", "stagingCompilation.playedContent", "stagingCompilation.motion"])
+      assert.ok(events.filter((event) => event === name).length <= 1, name);
+    if (state === "absent") {
+      assert.ok(!current.motion.success);
+      assert.ok(current.motion.errors.some((error) => error.reason.includes("pool")));
+    } else {
+      assert.ok(current.motion.success);
+      const player = AutoMovieKinematicsMotionPlaying.prepare({ motion: current.motion.value });
+      assert.ok(player.success);
+      const read = () => {
+        const body = player.value.read({ second: 0.1, side: "left", rates: true }).bodies[0]!;
+        assert.equal(body.type, "present");
+        return body.frames[1]!;
+      };
+      const y = read();
+      heights.push(y);
+      retained.push(() => assert.equal(read(), y));
+    }
+    assert.ok(session.update({ ...spare, entries: [] }).success);
+    events.length = 0;
+    assert.deepEqual(observe(session), current);
+    assert.deepEqual(events, []);
+  }
+  const falling = -9.80665 * 0.1 ** 2 / 2;
+  assert.ok(Math.abs(heights[0]! - falling) < 1e-12);
+  assert.ok(heights[1]! > falling + 0.05);
+  assert.equal(heights[2], heights[0]);
+  for (const read of retained) read();
+});
 
 test("keeps buoyancy inside the selected pool and above its fixed bed", () => {
   using compiler = new AutoMovieCompiler();

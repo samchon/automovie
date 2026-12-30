@@ -162,6 +162,52 @@ test.each(["read", "run", "store"] as const)(
   },
 );
 
+test("keepResult invalidates the session on a bundle change during a read and recovers in a fresh session", async () => {
+  let compilerDigest = "first";
+  const identity = () => ({ productionDigest: "source", compilerDigest, runtime: "node", platform: "any", architecture: "any" });
+  using compiler = new AutoMovieCompiler({ identity });
+  assert.ok(compiler.add(box()).success);
+  const storage = createStorage();
+  let runs = 0;
+  const request = {
+    key: "extent",
+    run() {
+      ++runs;
+      return compiler.model.product("box", { type: "restExtent" });
+    },
+  };
+  const result = await compiler.keepResult(request, {
+    ...storage,
+    async read(address) {
+      const answer = await storage.read(address);
+      compilerDigest = "second";
+      return answer;
+    },
+  });
+  assert.ok(!result.success);
+  assert.deepEqual(result.errors.map(({ kind }) => kind), ["stale"]);
+  assert.equal(runs, 0);
+  assert.deepEqual(storage.calls, ["read"]);
+  compilerDigest = "first";
+  const restored = await compiler.keepResult(request, storage);
+  assert.ok(!restored.success);
+  assert.deepEqual(restored.errors.map(({ kind }) => kind), ["stale"]);
+  assert.equal(runs, 0);
+  assert.deepEqual(storage.calls, ["read"]);
+  using fresh = new AutoMovieCompiler({ identity });
+  assert.ok(fresh.add(box()).success);
+  const recovered = await fresh.keepResult({
+    key: request.key,
+    run() {
+      ++runs;
+      return fresh.model.product("box", { type: "restExtent" });
+    },
+  }, storage);
+  assert.ok(recovered.success);
+  assert.equal(runs, 1);
+  assert.deepEqual(recovered.value.value, fresh.model.product("box", { type: "restExtent" }).value);
+});
+
 test("keepResult detects an edit inside the callback before publishing any answer", async (): Promise<void> => {
   using compiler: AutoMovieCompiler = new AutoMovieCompiler({
     identity: () => ({
