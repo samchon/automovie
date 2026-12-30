@@ -93,6 +93,31 @@ test("the source face count distinguishes reflected joins from previously separa
   assert.equal(joins.between(1, 3), null);
 });
 
+/** A fresh contour can reveal a second seam even on a pair the search did not flag. */
+function compareSeams(cut: ReturnType<typeof readHumanSeams>, target: ReturnType<typeof readHumanSeams>): string[] {
+  const pairs = [...cut.pairs, ...target.pairs.filter(([a, b]) => cut.between(a, b) === 0)];
+  return pairs.flatMap(([a, b]) => {
+    const before: number = cut.between(a, b);
+    const after: number = target.between(a, b);
+    return before === after ? [] : [`${a} and ${b} seam count changed from ${before} to ${after}`];
+  });
+}
+
+test("a fresh contour reveals an extra seam, a missing seam and a new pair independently of the candidates", () => {
+  const parts = ["trunk", "arm", "leg", "hand"];
+  const indices = Uint32Array.of(0, 1, 2, 3, 4, 5);
+  const cut = readHumanSeams({ parts, indices, owners: Int32Array.of(0, 1, 1, 0, 2, 2) });
+  const target = readHumanSeams({
+    parts, indices: Uint32Array.of(...indices, 6, 7, 8), owners: Int32Array.of(0, 1, 1, 0, 1, 1, 0, 3, 3),
+  });
+  assert.deepEqual(compareSeams(cut, cut), []);
+  assert.deepEqual(compareSeams(cut, target), [
+    "trunk and arm seam count changed from 1 to 2",
+    "trunk and leg seam count changed from 1 to 0",
+    "trunk and hand seam count changed from 0 to 1",
+  ]);
+});
+
 /** Smallest angle of a triangle in degrees with its place, and the faces that lie against their normals, by the start of each. */
 function judge(
   { positions, normals }: Pick<AutoMovieGeometryLoftAssembly.IMesh, "positions" | "normals">, indices: Uint32Array,
@@ -276,24 +301,18 @@ describe("the net of an average woman fits her and other adults", () => {
         const changes: ReturnType<typeof compareHumanNetFaces> | null =
           turned.length ? compareHumanNetFaces(indices, mesh, carried, reference.turned, turned) : null;
         // A candidate says that a patch comes near, and asks for a new contour.
-        // The target must keep the number of seams of that pair, and none for
-        // parts that stay apart. The carried faces must not cross either.
+        // Compare every seam on that contour. Also check the carried faces
+        // for each candidate, including pairs with no seam on either mesh.
         let target: AutoMovieGeometryLoftAssembly.IMesh | undefined =
           added.length ? AutoMovieGeometryLoftAssembly.mesh(own.tree, own.mirror) : undefined;
         const met = target && readHumanSeams(target);
         const joined: string[] = met ? [
+          ...compareSeams(seams, met),
           ...added.flatMap(([one, other]) => {
-            const [before, after] = [seams.between(one!, other!), met.between(one!, other!)];
             const { pairs } = readHumanSideGap(indices, net.owners, net.parts.indexOf(one!), net.parts.indexOf(other!),
               (v, axis) => positions[3 * v + axis]!);
-            return [
-              ...(after === before ? [] : [`${one} and ${other} meet in ${after} seams instead of ${before}`]),
-              ...(pairs === 0 ? [] : [`${pairs} pairs of carried faces cross between ${one} and ${other}`]),
-            ];
+            return pairs === 0 ? [] : [`${pairs} pairs of carried faces cross between ${one} and ${other}`];
           }),
-          ...met.pairs
-            .filter(([one, other]) => !seams.between(one, other) && !added.some((on) => on[0] === one && on[1] === other))
-            .map(([one, other]) => `no candidate tells the new join of ${one} and ${other}`),
         ] : [];
         const failures: string[] = [
           ...joined,
