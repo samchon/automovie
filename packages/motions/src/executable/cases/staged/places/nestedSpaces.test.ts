@@ -1728,10 +1728,9 @@ test("keeps a nested ride route and its stops when each track parameter changes 
   const way = ride.ways?.[0];
   assert.deepEqual([
     way?.way !== undefined && "points" in way.way ? way.way.points[1]!.z : undefined,
-    way?.sections?.[0]?.outlines[1]?.[0]?.x,
     ride.places[0]!.along?.rest,
     way?.stops,
-  ], [16, 0.5625, 4, [
+  ], [16, 4, [
     { id: "start", place: "stops/start", at: 4 },
     { id: "end", place: "stops/end", at: 12 },
   ]]);
@@ -1740,7 +1739,7 @@ test("keeps a nested ride route and its stops when each track parameter changes 
   const moved = stationRide(16, 1.25, 5);
   assert.notDeepEqual(extended.ways?.[0]?.way, way?.way);
   assert.deepEqual(extended.ways?.[0]?.sections, way?.sections);
-  assert.equal(wider.ways![0]!.sections![0]!.outlines[0]![1]!.x, -0.6875);
+  assert.notDeepEqual(wider.ways?.[0]?.sections, way?.sections);
   assert.deepEqual(wider.ways![0]!.way, way?.way);
   assert.deepEqual(moved.places[0]!.along, { way: "track", rest: 5, site: "running" });
   assert.equal("frame" in moved.places[0]!, false);
@@ -1766,6 +1765,14 @@ test("keeps a nested ride route and its stops through public placement edits and
     }));
     const track = requireFixture(env.track({ environment, path: ["line", "track"] }));
     assert.equal(track.length, length);
+    const section = track.sections?.[0];
+    assert.ok(section);
+    assert.equal(section.id, "track");
+    const [inner, outer] = gauge === 1.25 ? [0.5625, 0.6875] as const : [0.6875, 0.8125] as const;
+    assert.deepEqual(section.outlines, [
+      [{ x: -outer, y: -0.25 }, { x: -inner, y: -0.25 }, { x: -inner, y: 0 }, { x: -outer, y: 0 }],
+      [{ x: inner, y: -0.25 }, { x: outer, y: -0.25 }, { x: outer, y: 0 }, { x: inner, y: 0 }],
+    ]);
     assert.deepEqual({ ...track.rest }, { "car-0": 4, "car-1": 12 });
     assert.deepEqual({ ...track.stops }, { start: 4, end: 12 });
     assert.deepEqual(track.frame.position, { x: 5, y: 3, z: 20 });
