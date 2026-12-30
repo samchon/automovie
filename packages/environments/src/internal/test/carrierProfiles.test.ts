@@ -169,6 +169,10 @@ for (const kind of ["Layout", "Lift", "Structure"] as const)
         parts: [{ id: "panel", shape: { type: "box", width: 0.05, height: 0.1, depth: 0.02 } }], physics: null,
       } as const;
       const props = { ...lift, unlocking, call: { model: plate, y: 1 } };
+      assert.deepEqual(
+        AutoMovieEnvironmentLayout.lift({ ...props, car: lift.car.part }),
+        AutoMovieEnvironmentLayout.lift(props),
+      );
       const request: IAutoMovieEnvironmentDeclaration = kind === "Structure"
         ? { type: "environment", id: "shaft", entries: [], space: AutoMovieEnvironmentStructure.lift({ id: "placed", lift: props }) }
         : { type: "environment", id: "shaft", entries: [{

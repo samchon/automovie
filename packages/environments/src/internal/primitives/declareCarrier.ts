@@ -2,7 +2,7 @@ import type { IAutoMovieEnvironmentCarrier } from "@automovie/interface";
 
 import type { AutoMovieEnvironmentTrack } from "../../primitives/AutoMovieEnvironmentTrack";
 import { asCarModel } from "./asCarModel";
-import { shareModels } from "../shareModels";
+import { shareModels } from "./shareModels";
 
 export function declareCarrier(
   props: AutoMovieEnvironmentTrack.IProps,

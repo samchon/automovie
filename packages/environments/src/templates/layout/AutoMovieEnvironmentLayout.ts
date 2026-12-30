@@ -3,13 +3,13 @@ import type {
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentFinish,
   IAutoMovieEnvironmentLevel,
-  IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentOpening,
   IAutoMovieEnvironmentOpeningFillModel,
   IAutoMovieEnvironmentStair,
   IAutoMovieRigCouplingSum,
 } from "@automovie/interface";
 
+import type { AutoMovieEnvironmentTrack } from "../../primitives/AutoMovieEnvironmentTrack";
 import { declareEnvironment } from "../../internal/templates/declareEnvironment";
 import { declareEnvironmentBuilding } from "../../internal/templates/declareEnvironmentBuilding";
 import { declareEnvironmentLift } from "../../internal/templates/declareEnvironmentLift";
@@ -253,7 +253,7 @@ export namespace AutoMovieEnvironmentLayout {
     build: ILiftBuild;
 
     /** The car. Its own `+Y` is up. */
-    car: IAutoMovieEnvironmentModelSource;
+    car: AutoMovieEnvironmentTrack.ICar["model"];
 
     /**
      * Site of the car that runs on the shaft's axis and lies at the height of a stop; that

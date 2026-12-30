@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import {
+  AutoMovieEnvironmentBuilding,
   AutoMovieEnvironmentDefaults,
   AutoMovieEnvironmentFeature,
   AutoMovieEnvironmentLayout,
@@ -218,7 +219,7 @@ test("Feature.finish keeps the color-only defaults when optional factors are und
   assert.deepEqual(read(owner, {}), before);
 });
 
-for (const kind of ["Layout.building", "Structure.building", "Track.carrier"] as const)
+for (const kind of ["Building.building", "Layout.building", "Structure.building", "Track.carrier"] as const)
   test(kind + " keeps both occurrences of one supplied model", () => {
     using owner = new AutoMovieCompiler();
     const read = (session: AutoMovieCompiler, second: "reference" | "reuse" | "conflict") => {
@@ -233,6 +234,19 @@ for (const kind of ["Layout.building", "Structure.building", "Track.carrier"] as
         return inspect(session, AutoMovieEnvironmentTrack.carrier({
           way: { points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 15 }] },
           cars: [{ id: "left", model: panel, rest: 3 }, { id: "right", model: other, rest: 8 }],
+        }));
+      if (kind === "Building.building")
+        return inspect(session, AutoMovieEnvironmentBuilding.building({
+          finish: { color: "#887766", roughness: 0.6 }, wallThickness: 0.15, slabThickness: 0.1,
+          levels: [{ id: "ground", height: 3,
+            rooms: [{ id: "hall", outline: { type: "rectangle", x: 0, z: 0, width: 6, depth: 4 } }],
+            openings: [panel, other].map((model, index) => ({
+              id: index === 0 ? "left" : "right", kind: "window",
+              wall: { from: "hall", to: null, edge: { from: { x: 0, z: 0 }, to: { x: 6, z: 0 } } },
+              along: { align: "center" as const, offset: index === 0 ? -1.5 : 1.5 },
+              sill: 0, fill: { type: "model" as const, model },
+            })),
+          }],
         }));
       const building: AutoMovieEnvironmentLayout.IBuildingProps = {
         color: "#887766", wallThickness: 0.15, slabThickness: 0.1,
@@ -367,6 +381,12 @@ test("Layout.lift moves only the supplied door at the occupied landing", () => {
     }, { type: "scene" });
     assert.ok(scene.success, JSON.stringify(!scene.success && scene.errors));
     const { id: _id, ...model } = scene.value;
+    const swing = model.affordances?.find(({ id }) => id === "swing");
+    assert.ok(swing?.kind !== undefined, "The exported door must carry its swing joint");
+    assert.equal(model.affordances?.find(({ id }) => id === "tip")?.rides, swing.id);
+    const leaf = model.parts.find(({ name }) => name === "leaf");
+    assert.ok(leaf);
+    assert.deepEqual(swing.parts, [leaf.id]);
     const lift = AutoMovieEnvironmentLayout.lift({
       car: { part: plainDoor() }, entrances: { front: {
         site: "gate", joints: ["swing"],

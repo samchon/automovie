@@ -47,7 +47,7 @@ export function declareEnvironmentLift(
   };
   // The cab, doors and fittings may share one model. Let the carrier register
   // the first definition across all three roles and keep conflicts for diagnosis.
-  return AutoMovieEnvironmentTrack.carrier({
+  const carrier = AutoMovieEnvironmentTrack.carrier({
     way: {
       direction: { x: 0, y: 1, z: 0 },
       before: build.pit ?? 0,
@@ -56,15 +56,7 @@ export function declareEnvironmentLift(
     cars: [
       {
         id: "cab",
-        model: "part" in input.car ? AutoMovieEnvironmentFeature.demand({ model: input.car, demand: {
-          sites: {
-            ...(runs === undefined ? {} : { [runs]: {} }),
-            ...Object.fromEntries([...ways.values()].map(({ site }) => [site, { surface: "patch" }])),
-          },
-          controls: Object.fromEntries(
-            [...ways.values()].flatMap(({ joints }) => joints.map((name) => [name, {}])),
-          ),
-        } }) : input.car,
+        model: input.car,
         ...(runs === undefined ? {} : { runs }),
         rest: rest.stop,
         open: rest.doors === "open",
@@ -118,6 +110,21 @@ export function declareEnvironmentLift(
       }));
     }),
   });
+  const cab = carrier.cars[0]!;
+  if (!("part" in cab.model)) return carrier;
+  const model = AutoMovieEnvironmentFeature.demand({
+    model: cab.model,
+    demand: {
+      sites: {
+        ...(runs === undefined ? {} : { [runs]: {} }),
+        ...Object.fromEntries([...ways.values()].map(({ site }) => [site, { surface: "patch" }])),
+      },
+      controls: Object.fromEntries(
+        [...ways.values()].flatMap(({ joints }) => joints.map((name) => [name, {}])),
+      ),
+    },
+  });
+  return { ...carrier, cars: [{ ...cab, model }] };
 }
 
 /**
