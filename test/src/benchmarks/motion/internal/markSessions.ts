@@ -226,8 +226,9 @@ export function markSessions() {
         const read = "return entries.get(compositeKey(name, codeVersion, inputVersion" +
           (code.has("installation") ? ", installation)" : ")");
         tally(read + (code.has(read + ",);") ? ",);" : ");"), "store.readAttempts");
-        replace("entries.set(key, answer);",
-          count("store.insertions") + "; " + count("store.insertedBytes", "added") + ";\nentries.set(key, answer);");
+        assert.equal(code.find("entries.set(").length, 1, "Unexpected shared store insertion count");
+        const insert = code.has("loanTrace") ? "entries.set(key, { answer, loanTrace });" : "entries.set(key, answer);";
+        replace(insert, count("store.insertions") + "; " + count("store.insertedBytes", "added") + ";\n" + insert);
         break;
       }
       case compiler + "measureValue.ts":
@@ -527,7 +528,7 @@ export function markSessions() {
           "score: first.value.score, open: first.value.open, renewed: first.value.isRenewed",
         );
         before(
-          "if (compareScores(next.value.score, best.score) >= 0) break;",
+          "if (compareScores(next.value.score, best.score) >= 0)",
           "repair",
           "rounds, score: next.value.score, open: next.value.open, renewed: next.value.isRenewed",
         );

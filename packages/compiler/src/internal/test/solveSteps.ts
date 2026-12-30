@@ -24,14 +24,17 @@ export function solveSteps(keys: readonly number[]): (second: number) => number 
     value: (k, second) => step((shares[k]! * (second - begins[k]!)) / lasts(k)) / step(shares[k]!),
     rate: (k, second) => (speed((shares[k]! * (second - begins[k]!)) / lasts(k)) * shares[k]!) / lasts(k) / step(shares[k]!),
   };
+  // Corrections are symmetric around the turn and finish by the next key.
+  // The lead extends the approach, but adjacent keys are one second apart.
+  const halfWidth = (k: number): number => Math.min(lasts(k), 1);
   /** It changes the speed at the key and not the value: a step that is half done there less one that is over. */
   const change: ITerm = {
     value: (k, second) => {
-      const part: number = (second - begins[k]!) / lasts(k);
-      return (lasts(k) * (2 * step(part / 2) - step(part))) / speed(1 / 2);
+      const part: number = 1 + (second - (k + 1)) / halfWidth(k);
+      return (halfWidth(k) * (2 * step(part / 2) - step(part))) / speed(1 / 2);
     },
     rate: (k, second) => {
-      const part: number = (second - begins[k]!) / lasts(k);
+      const part: number = 1 + (second - (k + 1)) / halfWidth(k);
       return (speed(part / 2) - speed(part)) / speed(1 / 2);
     },
   };
