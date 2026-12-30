@@ -115,7 +115,9 @@ export function inspectFilm(
   } else if (subject.type === "retained") {
     const production: IAutoMovieProductionReader | null = gather(
       found,
-      prepare(subject.production),
+      subject.production instanceof ProductionReader
+        ? conclude<ProductionReader | null>(subject.production, subject.production.preparationFindings)
+        : prepare(subject.production),
     );
     if (!production) return nothing();
     if (!(production instanceof ProductionReader)) return invalid();
