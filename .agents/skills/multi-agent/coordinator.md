@@ -10,7 +10,6 @@ Record every user order and correct instructions that omit or alter any part.
 - Keep a shared cause, contract or file with one owner.
 - Send the supervisor a brief for each peer to start or resume. Apply the [slot rules](slots.md) to owners.
 - Request a researcher only for a blocked, unclear or unresolved problem, subject to the [activation rule](researcher.md#activation).
-- Name agents by subject without prefixes.
 
 ## Briefs
 

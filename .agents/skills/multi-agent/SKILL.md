@@ -7,7 +7,7 @@ description: Coordinates supervisors, coordinators, workers, auditors and opt-in
 
 | Read | For |
 | --- | --- |
-| [Every role](every-role.md) | Follow shared rules and send messages |
+| [Every role](every-role.md) | Follow shared rules, name subagents and send messages |
 | [Supervisor](supervisor.md) | As main agent, talk with the user, relay orders and manage all direct children |
 | [Coordinator](coordinator.md) | Assign work, verify it and push |
 | [Worker](worker.md) | Deliver an assignment |
