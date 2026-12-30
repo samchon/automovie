@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { describe, expect, it } from "vitest";
 
+import { acosBinary64 } from "../binary64/binary64Operations/acosBinary64";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { partFrameToTransform } from "./partFrameToTransform";
 
@@ -108,5 +109,162 @@ describe("partFrameToTransform", () => {
     expect(xAxis.z).toBeCloseTo(-1, 12);
     expect(yAxis.x).toBeCloseTo(1, 12);
     expect(zAxis.y).toBeCloseTo(-1, 12);
+  });
+
+  it("sets rest orientation from signed segment projection and composes with following turns", () => {
+    for (const axis of ["x", "y", "z"] as const) {
+      for (const sense of ["positive", "negative"] as const) {
+        for (const [length, projection] of [
+          [2, 2],
+          [2, 1],
+          [2, 0],
+          [2, -1],
+          [2, -2],
+          [0.65, -0.43],
+        ] as const) {
+          const deg =
+            (sense === "negative" ? -1 : 1) *
+            (acosBinary64(projection / length) * (180 / Math.PI));
+          const projected = partFrameToTransform({
+            type: "turns",
+            xyz: [0, 0, 0],
+            turns: [
+              { axis, length, projection, sense },
+              { axis: "x", degrees: -90 },
+              { axis: "z", degrees: -90 },
+            ],
+          });
+          const explicit = partFrameToTransform({
+            type: "turns",
+            xyz: [0, 0, 0],
+            turns: [
+              { axis, degrees: deg },
+              { axis: "x", degrees: -90 },
+              { axis: "z", degrees: -90 },
+            ],
+          });
+          for (const basis of [
+            { x: 1, y: 0, z: 0 },
+            { x: 0, y: 1, z: 0 },
+            { x: 0, y: 0, z: 1 },
+          ]) {
+            const a = rotateVector(projected.rotation, basis);
+            const b = rotateVector(explicit.rotation, basis);
+            expect(a.x).toBeCloseTo(b.x, 12);
+            expect(a.y).toBeCloseTo(b.y, 12);
+            expect(a.z).toBeCloseTo(b.z, 12);
+          }
+        }
+      }
+    }
+
+    // Rejects invalid lengths, out-of-range projections, conflicting degrees+projection, and bad sense.
+    expect(() =>
+      partFrameToTransform({
+        type: "turns",
+        xyz: [0, 0, 0],
+        turns: [{ axis: "x", length: 0, projection: 0, sense: "positive" }],
+      }),
+    ).toThrow(/positive finite segment length/);
+    expect(() =>
+      partFrameToTransform({
+        type: "turns",
+        xyz: [0, 0, 0],
+        turns: [{ axis: "x", length: 1, projection: 1.01, sense: "positive" }],
+      }),
+    ).toThrow(/within \[-length, length\]/);
+    expect(() =>
+      partFrameToTransform({
+        type: "turns",
+        xyz: [0, 0, 0],
+        turns: [{ axis: "x", length: 1, projection: -1.01, sense: "negative" }],
+      }),
+    ).toThrow(/within \[-length, length\]/);
+    expect(() =>
+      partFrameToTransform({
+        type: "turns",
+        xyz: [0, 0, 0],
+        turns: [
+          {
+            axis: "x",
+            degrees: 30,
+            length: 1,
+            projection: 0.5,
+            sense: "positive",
+          } as never,
+        ],
+      }),
+    ).toThrow(/only one of degrees, projection, or until/);
+    expect(() =>
+      partFrameToTransform({
+        type: "turns",
+        xyz: [0, 0, 0],
+        turns: [
+          { axis: "x", length: 1, projection: 0.5, sense: "left" as never },
+        ],
+      }),
+    ).toThrow(/sense/);
+  });
+
+  it("solves IUntil point-to-plane turns with shortest or bounded nearest approach", () => {
+    // Ladder lean: point [0, L, 0] turns about +X to plane z = -lean * L (normal +Z).
+    const s45 = Math.SQRT1_2;
+    const planeAtZ = (z: number) => ({
+      xyz: [0, 0, z] as const,
+      // +90 deg about X rotates +Y -> +Z.
+      xyzw: [s45, 0, 0, s45] as const,
+    });
+    const L = 2;
+    const lean = 0.6;
+    const exact = partFrameToTransform({
+      type: "turns",
+      xyz: [0, 0, 0],
+      turns: [
+        {
+          axis: "x",
+          until: { point: [0, L, 0], plane: planeAtZ(-lean * L), within: { min: -90, max: 90 } },
+        },
+      ],
+    });
+    const tip = rotateVector(exact.rotation, { x: 0, y: L, z: 0 });
+    expect(tip.z).toBeCloseTo(-lean * L, 12);
+    expect(tip.y).toBeCloseTo(L * 0.8, 12);
+
+    // Out-of-reach plane clamps to nearest angle within [-90, 90] (here -90 deg).
+    const clamped = partFrameToTransform({
+      type: "turns",
+      xyz: [0, 0, 0],
+      turns: [
+        {
+          axis: "x",
+          until: { point: [0, L, 0], plane: planeAtZ(-1.5 * L), within: { min: -90, max: 90 } },
+        },
+      ],
+    });
+    const clampedTip = rotateVector(clamped.rotation, { x: 0, y: L, z: 0 });
+    expect(clampedTip.z).toBeCloseTo(-L, 12);
+    expect(clampedTip.y).toBeCloseTo(0, 12);
+
+    // Without within, unreachable plane throws; combining degrees + until throws.
+    expect(() =>
+      partFrameToTransform({
+        type: "turns",
+        xyz: [0, 0, 0],
+        turns: [{ axis: "x", until: { point: [0, L, 0], plane: planeAtZ(-1.5 * L) } }],
+      }),
+    ).toThrow(/misses the plane/);
+    expect(() =>
+      partFrameToTransform({
+        type: "turns",
+        xyz: [0, 0, 0],
+        turns: [
+          {
+            axis: "x",
+            degrees: 10,
+            until: { point: [0, L, 0], plane: planeAtZ(0) },
+          } as never,
+        ],
+      }),
+    ).toThrow(/only one of degrees, projection, or until/);
   });
 });
