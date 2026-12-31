@@ -19,6 +19,8 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
+In [solveUnknowns](../../src/internal/unknown-measures/solveUnknowns.ts) each numerical block retains its last rows and the values read by each equation. A trial can reuse a row only when all those inputs still agree, including signed zero. Each changed reading replaces its dependency list. For a chain with at most two incident equations per variable, moving one coordinate and restoring the previous one invalidates at most four equations. Packing the dense rows still visits the entire block. [leastRows](../../src/internal/unknown-measures/leastRows.ts) passes its last accepted rows back with the slopes only if they belong to that same iterate. No counts have run for these changes.
+
 [bindPartLaws](../../src/internal/part-laws/bindPartLaws.ts) keeps dependency sets and prepared numeric equations local to one draw. Each axis projection retains its first row and stops reading new coefficients once it has a nonzero elimination polynomial. This takes at most two projections per input row, avoiding repeated elimination of each prefix. The returned use removes the solved rows on both the occurrence and definition. Rebinding that result builds zero equation systems. New inputs start with fresh measures and preserve the order of constraints within each component.
 
 - satisfied: true
@@ -52,7 +54,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-[checkPartFits](../../src/internal/part-laws/checkPartFits.ts) resolves named solids and returns their permitted overlap in metres. A stated allowance stays fixed. A contact direction measures one at rest in the first member's axes. Findings retain the pair, failed pose and excess.
+[resolvePartFits](../../src/internal/part-laws/resolvePartFits.ts) resolves named solids and returns their permitted overlap in metres. A stated allowance stays fixed through the poses and takes the uniform size of its occurrence. A contact direction measures one at rest, on the sized solids, in the first member's axes. [checkPartFits](../../src/internal/part-laws/checkPartFits.ts) checks each limited pair through its poses. Findings retain the pair, failed pose and excess. The assembly reads the same resolution for the overlaps of its built scene.
 
 - satisfied: true
 
@@ -69,7 +71,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-[checkPartFits](../../src/internal/part-laws/checkPartFits.ts) builds a path index on first use and prepares rest projections only for contact depths. All limited pairs share one [partModelRecord](../../src/internal/model-compiler/partModelRecord.ts), part resolver and pose reader. A fresh request reads the current placements and limits. No fitted depth survives outside the returned product.
+[resolvePartFits](../../src/internal/part-laws/resolvePartFits.ts) builds a path index at the first declared fit and prepares rest projections only for contact depths. All limited pairs share one [partModelRecord](../../src/internal/model-compiler/partModelRecord.ts), part resolver and pose reader, which [checkPartFits](../../src/internal/part-laws/checkPartFits.ts) prepares at the first of them. A fresh request reads the current placements and limits. The built scene and the fits product each resolve the declarations for themselves, so a contact depth is measured once for each, and no fitted depth survives outside the returned product.
 
 - satisfied: true
 

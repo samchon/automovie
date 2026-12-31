@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentWay } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWayPassage } from "../../../templates/AutoMovieArchetypeWayPassage";
+import type { AutoMovieArchetypeWayPassage } from "../../../templates/mechanisms/AutoMovieArchetypeWayPassage";
 
 /** Declare one fixed traversal way over an assembly's ordered points and gating joints. */
 export function declareWayPassage(input: AutoMovieArchetypeWayPassage.IWay): IAutoMovieEnvironmentWay {

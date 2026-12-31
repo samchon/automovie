@@ -1,5 +1,6 @@
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import * as equipmentModels from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import { AutoMovieArchetypeClinicalMedical } from "../../templates/props/AutoMovieArchetypeClinicalMedical";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -36,7 +37,7 @@ const reference = {
 } satisfies { [K in Kind]: { kind: K } & Changes };
 
 const equipment = (kind: Kind, changes: Changes = {}) =>
-  AutoMovieArchetypeClinicalMedical.create({ ...reference[kind], ...changes });
+  equipmentModels.AutoMovieArchetypeClinicalMedical.create({ ...reference[kind], ...changes });
 
 const fault = (
   kind: Kind,
@@ -370,8 +371,8 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "clinicalMedical-bandage-built": {
-    create: () => AutoMovieArchetypeClinicalMedical.create({
-      kind: "bandageRoll", ...B, build: { under: 0.25 },
+    create: () => AutoMovieArchetypeClinicalMedical.part({
+      kind: "bandageRoll", ...B, kg: B.mass, build: { under: 0.25 },
     }),
     promises: [
       ...placedAt("tailEnd", { z: 0.065 }),
@@ -405,18 +406,20 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "clinicalMedical-stethoscope-built": {
     create: () =>
-      AutoMovieArchetypeClinicalMedical.create({
+      AutoMovieArchetypeClinicalMedical.part({
         kind: "stethoscope",
         ...S,
+        kg: S.mass,
         build: { yoke: { width: 3, length: 2, bevel: 0.3, arms: 0.8 } },
       }),
     promises: [partReaches("yoke", "x", "max", 0.015)],
   },
   "clinicalMedical-syringe-built": {
     create: () =>
-      AutoMovieArchetypeClinicalMedical.create({
+      AutoMovieArchetypeClinicalMedical.part({
         kind: "syringe",
         ...Y,
+        kg: Y.mass,
         build: { hub: { width: 0.35, length: 0.75 }, marks: [0, 0.3] },
       }),
     promises: [
@@ -428,18 +431,20 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "clinicalMedical-needle-cap-built": {
     create: () =>
-      AutoMovieArchetypeClinicalMedical.create({
+      AutoMovieArchetypeClinicalMedical.part({
         kind: "needleCap",
         ...N,
+        kg: N.mass,
         build: { width: 0.55, bore: 0.42 },
       }),
     promises: [partReaches("wall", "z", "max", 0.55 * BARREL_RADIUS, 1e-4)],
   },
   "clinicalMedical-thermometer-built": {
     create: () =>
-      AutoMovieArchetypeClinicalMedical.create({
+      AutoMovieArchetypeClinicalMedical.part({
         kind: "medicalThermometer",
         ...T,
+        kg: T.mass,
         build: {
           key: -0.35,
           window: { along: 0.05, length: 0.4, width: 0.6, corner: 0.05 },
@@ -452,9 +457,10 @@ export const clinicalMedicalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "clinicalMedical-stretcher-built": {
     create: () =>
-      AutoMovieArchetypeClinicalMedical.create({
+      AutoMovieArchetypeClinicalMedical.part({
         kind: "stretcher",
         ...C,
+        kg: C.mass,
         build: { spreaders: 0.4 },
       }),
     promises: [

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
+import { AutoMovieArchetypeCompactMirror } from "../../templates/props/AutoMovieArchetypeCompactMirror";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { asPartCase } from "./internal/asPartCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";

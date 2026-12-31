@@ -1,11 +1,12 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { MOTORCYCLE_REFERENCE } from "../../internal/vehicle-structures/MOTORCYCLE_REFERENCE";
-import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import { AutoMovieArchetypeMotorcycle } from "../../templates/vehicles/AutoMovieArchetypeMotorcycle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MOTORCYCLE_INPUTS } from "./internal/MOTORCYCLE_INPUTS";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
+import { asPartCase } from "./internal/asPartCase";
 
 type Change = Partial<Record<AutoMovieArchetypeMotorcycle.Dimension, number>>;
 
@@ -25,13 +26,13 @@ const SPECIMEN = {
 } as const;
 
 const motorcycle = (change: Change = {}): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS.motorcycle, model: "mt07", ...change }, 31);
+  asPartCase("case", AutoMovieArchetypeMotorcycle.part({ ...MOTORCYCLE_INPUTS.motorcycle, model: "mt07", ...change }), { seed: 31 });
 
 const scooter = (change: Change = {}): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS.scooter, ...change }, 31);
+  asPartCase("case", AutoMovieArchetypeMotorcycle.part({ ...MOTORCYCLE_INPUTS.scooter, ...change }), { seed: 31 });
 
 const specimen = (change: Change = {}): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeMotorcycle.create({
+  AutoMovieArchetypeMotorcycle.part({
     ...MOTORCYCLE_INPUTS.motorcycle, model: "specimen", ...SPECIMEN, ...change,
   });
 
@@ -152,7 +153,7 @@ export const motorcycleCases: Readonly<Record<string, IArchetypeCase>> = {
   "motorcycle-on-a-floorboard": {
     create: () => {
       const { pegRadius: _pegRadius, ...frame } = MOTORCYCLE_INPUTS.motorcycle;
-      return AutoMovieArchetypeMotorcycle.create({ ...frame, model: "mt07", feet: "board" }, 31);
+      return asPartCase("case", AutoMovieArchetypeMotorcycle.part({ ...frame, model: "mt07", feet: "board" }), { seed: 31 });
     },
     promises: [
       ...TYRES,
@@ -165,7 +166,7 @@ export const motorcycleCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "motorcycle-scooter-on-pegs": {
     create: () =>
-      AutoMovieArchetypeMotorcycle.create({ ...MOTORCYCLE_INPUTS.scooter, feet: "pegs", pegRadius: 0.012 }, 31),
+      asPartCase("case", AutoMovieArchetypeMotorcycle.part({ ...MOTORCYCLE_INPUTS.scooter, feet: "pegs", pegRadius: 0.012 }), { seed: 31 }),
     promises: [
       ...TYRES,
       {
@@ -177,10 +178,8 @@ export const motorcycleCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "motorcycle-scooter-on-pegs-full-lock": {
     create: () =>
-      AutoMovieArchetypeMotorcycle.create(
-        { ...MOTORCYCLE_INPUTS.scooter, feet: "pegs", pegRadius: 0.012, steeringLock: 10 },
-        31,
-      ),
+      asPartCase("case", AutoMovieArchetypeMotorcycle.part(
+        { ...MOTORCYCLE_INPUTS.scooter, feet: "pegs", pegRadius: 0.012, steeringLock: 10 }), { seed: 31 }),
     state: travelEndState("steering"),
     promises: [
       {

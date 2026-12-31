@@ -29,3 +29,17 @@ test("rake refuses non-whole tine counts and reports faulty spans", () => {
   const faulty = readPartProducts(compiler, AutoMovieArchetypeRake.part({ width: -0.5 }));
   assert.ok(faulty.errors.length > 0, "negative width reports a finding");
 });
+
+test("rake emits individual tines and forwards supplied handle grip", () => {
+  const rake = AutoMovieArchetypeRake.part({ kind: "rake", tines: 6 });
+  assert.equal(Object.keys(rake.uses).filter((name) => /^tine\d+$/.test(name)).length, 6);
+  const custom = AutoMovieArchetypeRake.part({
+    handle: {
+      type: "leaf",
+      element: { shape: { type: "box", width: 0.03, height: 1.5, depth: 0.03 }, material: "wood", weight: { type: "measured", kg: 0.5 } },
+      ports: { base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+      sites: { grip: { frame: { xyz: [0, 0.7, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } },
+    },
+  });
+  assert.equal(custom.sites?.grip?.use, "handle");
+});

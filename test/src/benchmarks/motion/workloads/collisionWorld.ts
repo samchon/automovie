@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import type * as THREE from "three";
 
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
+import { declareArchetype } from "../internal/declareArchetype.ts";
 import { digest } from "../internal/digest.ts";
 import { percentile } from "../internal/percentile.ts";
 import { withCompiler } from "../internal/withCompiler.ts";
@@ -46,9 +47,11 @@ const STAMPS: Readonly<Record<string, (
   /** A closed carton, one rigid part without a skeleton. */
   box: ({ archetypes, compiler: source, render }: ISource, observe): Stamp => {
     const model = withCompiler(source, (compiler: Compiler.AutoMovieCompiler) => compiler.model.product(
-      archetypes.AutoMovieArchetypeBox.create({
-        id: "carton", width: 0.4, height: 0.3, depth: 0.3, mass: 0.6,
-      }, 1),
+      declareArchetype(archetypes, "Box", "carton", {
+        create: { id: "carton", width: 0.4, height: 0.3, depth: 0.3, mass: 0.6 },
+        seed: 1,
+        part: { width: 0.4, height: 0.3, depth: 0.3, kg: 0.6 },
+      }),
       { type: "scene" },
     ), observe);
     if (!model.success) throw new Error(JSON.stringify(model.errors));

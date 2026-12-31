@@ -21,6 +21,7 @@ import { frameParts } from "./frameParts";
 import { isLaidFrame } from "./isLaidFrame";
 import { prepareFramePlayer } from "./prepareFramePlayer";
 import { relateFrames } from "./relateFrames";
+import { translationBend } from "./translationBend";
 
 const WORLD: IAutoMovieResolvedFrame = {
   type: "fixed",
@@ -56,8 +57,8 @@ export function prepareTrack(
     b: IAutoMovieResolvedFrame,
     { start, end }: IAutoMovieMotionInterval,
   ): readonly number[] => [
-    ...cutFrames(context.motion, a, b, { start, end }),
-    ...(readsLaid && context.laid ? cutFrames(context.laid, a, b, { start, end }) : []),
+    ...cutFrames(context.motion, a, b, { start, end }, context.eventCuts),
+    ...(readsLaid && context.laid ? cutFrames(context.laid, a, b, { start, end }, context.eventCuts) : []),
     ...trackKnots(context.tracks, [a, b]),
     // One with a delay is cut where the frame that it names was, and where it begins to move.
     ...[a, b].flatMap(liveParts).flatMap((part): readonly number[] => {
@@ -77,8 +78,14 @@ export function prepareTrack(
       return [first, ...before].map((cut) => cut + seconds);
     }),
   ];
+  let direct: ReturnType<typeof translationBend> | undefined;
   return {
     cuts: distance ? [...cutsOf(from, to, interval), ...distance.times] : cutsOf(from, to, interval),
+    directBend: () => {
+      if (direct === undefined)
+        direct = along ? null : translationBend(context.motion, from, to, interval);
+      return direct;
+    },
     read,
   };
 }

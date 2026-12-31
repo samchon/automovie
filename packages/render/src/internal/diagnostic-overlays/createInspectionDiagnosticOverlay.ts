@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionLegendEntry,
   IAutoMovieMark,
   IAutoMovieVector3,
@@ -18,6 +19,7 @@ import { buildInspectionMarks } from "./buildInspectionMarks";
 import { createInspectionCubeFills } from "./createInspectionCubeFills";
 import { cube } from "./cube";
 import { legendOf } from "./legendOf";
+import { outlineFindingParts } from "./outlineFindingParts";
 import { placeInspectionCube } from "./placeInspectionCube";
 import { select } from "./select";
 import { sizeInspectionCubes } from "./sizeInspectionCubes";
@@ -48,7 +50,56 @@ const FINDING_ORDER: number = 2 * FINDING_FILL_ORDER;
 export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionDiagnosticOverlay {
   let kept: IKeptInspectionOverlay | undefined;
   const translation: THREE.Matrix4 = new THREE.Matrix4();
+  // The pictures of one paint draw one sample. Its records do not change, so
+  // they are projected once for as long as the same ones are drawn.
+  let projected:
+    | {
+        inputs: readonly unknown[];
+        witnesses: ICreateInspectionDiagnosticOverlayWitness[];
+      }
+    | undefined;
+  function project(
+    props: IAutoMovieRenderInspectionDiagnosticsProps,
+  ): ICreateInspectionDiagnosticOverlayWitness[] {
+    const inputs: readonly unknown[] = [
+      props.diagnostics,
+      props.validation,
+      props.filmTime,
+      props.holdMotionWitnesses,
+    ];
+    if (projected?.inputs.every((value, i): boolean => value === inputs[i]) !== true)
+      projected = {
+        inputs,
+        witnesses: select(
+          props.diagnostics,
+          props.validation,
+          props.filmTime,
+          props.holdMotionWitnesses,
+        ),
+      };
+    return projected.witnesses;
+  }
+  let outlined:
+    | {
+        diagnostics: IAutoMovieInspectionDiagnostics;
+        marks: IKeptInspectionMark[];
+      }
+    | undefined;
+  function outlinesOf(
+    diagnostics: IAutoMovieInspectionDiagnostics | undefined,
+  ): IKeptInspectionMark[] {
+    // A picture without records leaves the sample's projection for the next one.
+    if (diagnostics === undefined) return [];
+    if (outlined?.diagnostics !== diagnostics)
+      outlined = { diagnostics, marks: outlineFindingParts(diagnostics) };
+    return outlined.marks;
+  }
   function dispose(): void {
+    projected = undefined;
+    outlined = undefined;
+    disposeBatches();
+  }
+  function disposeBatches(): void {
     if (kept === undefined) return;
     kept.fills?.mesh.geometry.dispose();
     kept.fills?.mesh.material.dispose();
@@ -66,12 +117,7 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
       props.render();
       return [];
     }
-    const witnesses: ICreateInspectionDiagnosticOverlayWitness[] = select(
-      props.diagnostics,
-      props.validation,
-      props.filmTime,
-      props.holdMotionWitnesses,
-    );
+    const witnesses: ICreateInspectionDiagnosticOverlayWitness[] = project(props);
     if (witnesses.length === 0) {
       props.render();
       return [];
@@ -100,7 +146,7 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
         }
     }
     if (active === undefined) {
-      dispose();
+      disposeBatches();
       const marks: IKeptInspectionMark[] = witnesses.map(
         (
           witness: { point: IAutoMovieVector3; color: number },
@@ -182,8 +228,10 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
     render: (
       props: IAutoMovieRenderInspectionDiagnosticsProps,
     ): IAutoMovieInspectionLegendEntry[] =>
-      withPartOutlines(props, (): IAutoMovieInspectionLegendEntry[] =>
-        drawCubes(props),
+      withPartOutlines(
+        props,
+        outlinesOf(props.diagnostics),
+        (): IAutoMovieInspectionLegendEntry[] => drawCubes(props),
       ),
     dispose,
   };

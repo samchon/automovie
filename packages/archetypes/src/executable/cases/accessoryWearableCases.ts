@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import { AutoMovieArchetypeAccessoryWearable } from "../../templates/props/AutoMovieArchetypeAccessoryWearable";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -11,15 +11,16 @@ import { travelPromise } from "./internal/travelPromise";
 const REFERENCE = AutoMovieArchetypeAccessoryWearable.REFERENCE;
 
 const belt = (changes: Partial<AutoMovieArchetypeAccessoryWearable.IParams> = {}) =>
-  AutoMovieArchetypeAccessoryWearable.create({ ...REFERENCE, ...changes });
+  AutoMovieArchetypeAccessoryWearable.part({ ...REFERENCE, ...changes, kg: changes.mass ?? REFERENCE.mass });
 
 /** A belt that is as long as the estimated waist needs. */
 const { length: _, ...STRAP } = REFERENCE;
 const fitted = (changes: Partial<AutoMovieArchetypeAccessoryWearable.IParams> = {}) =>
-  AutoMovieArchetypeAccessoryWearable.create({
+  AutoMovieArchetypeAccessoryWearable.part({
     ...STRAP,
     waist: AutoMovieArchetypeAccessoryWearable.WAIST,
     ...changes,
+    kg: changes.mass ?? STRAP.mass,
   });
 
 /** What an open and a closed belt promise. */

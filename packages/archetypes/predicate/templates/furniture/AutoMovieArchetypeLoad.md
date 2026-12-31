@@ -1,0 +1,7 @@
+# src/templates/furniture/AutoMovieArchetypeLoad.ts#AutoMovieArchetypeLoad.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeLoad.part` delegates once to `src/internal/templates/load/declareLoadPart.ts#declareLoadPart`. That helper imports only `@automovie/interface`, the public primitives `AutoMovieArchetypeDraw`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeContact` and `AutoMovieArchetypeMatter`, and the public type `AutoMovieArchetypeLoad.IPartParams`; it calls no legacy model and no other builder's private helper. Authored dimensions, `kind`, `build`, `edge`, `sag`, `color`, `load`, `mass`, `squeeze` and `drawings` pass unchanged through symbolic `AutoMovieArchetypeMeasure` expressions into either the open pine crate (with holed end boards and optional `payload` group enabled when `load > 0`) or the rounded polypropylene sack (with optional `squeeze` yield, repeated edge tubes, and optional `sackSag` channel with `sackSagBend` free bend when `sag` is provided), paired `leftGrip`/`rightGrip` sites with x-axis mirror symmetry, `top` site, and the `load` draw constraint placed directly on the assembly `draw` field without any `drawn` wrapper. Geometry, mass allocation, yield evaluation and findings remain owned by `@automovie/compiler`, `@automovie/geometry` and `@automovie/physics`.
+
+- satisfied: true

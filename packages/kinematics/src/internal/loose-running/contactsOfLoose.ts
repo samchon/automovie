@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
+import { meetingStatementsOf } from "../contact-resting/activeMeetings";
 import { partOfFrame } from "../frame-owners/partOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { prepareNamed } from "../rig-asking/prepareNamed";
@@ -15,7 +16,8 @@ import { reachedSpans } from "../span-correcting/reachedSpans";
 /**
  * Write what the author states about touches as the simulation of loose things takes it.
  *
- * Of two statements about one pair the later one counts, so they keep their order. Two parts that a
+ * Of two entries about one pair the later one counts. So statements keep their order, and meetings stand among their
+ * own places in the order of `compareMeetings`. Two parts that a
  * relation joins may lie in each other where it joins them, as long as no statement names the
  * pair. So these stand before all others.
  *
@@ -42,7 +44,11 @@ export function contactsOfLoose(
   };
   const joined: IContact[] = [];
   const stated: IContact[] = [];
-  for (let statement: number = 0; statement < staging.statements.length; ++statement) {
+  // Meetings take the places of meetings, from the weakest to the one that counts over all others.
+  const meetings: Int32Array = meetingStatementsOf(staging).reverse();
+  let meeting: number = 0;
+  for (let at: number = 0; at < staging.statements.length; ++at) {
+    const statement: number = staging.statements[at]!.statement.type === "meeting" ? meetings[meeting++]! : at;
     const resolved = staging.statements[statement]!;
     const declared = resolved.statement;
     if (declared.type !== "relation" && declared.type !== "meeting") continue;

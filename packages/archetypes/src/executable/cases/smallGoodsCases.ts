@@ -1,15 +1,17 @@
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
-import { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
-import { AutoMovieArchetypeEasel } from "../../models/props/equipment/AutoMovieArchetypeEasel";
-import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
-import { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
-import { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
+import { AutoMovieArchetypeFeedingBottle } from "../../templates/props/AutoMovieArchetypeFeedingBottle";
+import * as OriginalFeedingBottle from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
+import { AutoMovieArchetypeEasel } from "../../templates/props/AutoMovieArchetypeEasel";
+import { AutoMovieArchetypePaper } from "../../templates/props/AutoMovieArchetypePaper";
+import { AutoMovieArchetypeComb } from "../../templates/props/AutoMovieArchetypeComb";
+import { AutoMovieArchetypeTissue } from "../../templates/props/household/AutoMovieArchetypeTissue";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The model's lowest point is on the surface it is placed on. */
 const RESTING: IArchetypePromise = {
@@ -56,7 +58,7 @@ const TEETH: readonly IArchetypePromise[] = [
 
 /** A wide comb whose author states its teeth too. */
 function wideComb(change: Partial<AutoMovieArchetypeComb.IParams>) {
-  return AutoMovieArchetypeComb.create({
+  return AutoMovieArchetypeComb.part({
     length: 0.18,
     width: 0.05,
     thickness: 0.004,
@@ -71,7 +73,7 @@ function wideComb(change: Partial<AutoMovieArchetypeComb.IParams>) {
 
 /** A large bottle half full of this much milk, kilograms. */
 function fullBottle(milk: number) {
-  return AutoMovieArchetypeFeedingBottle.create({
+  return OriginalFeedingBottle.AutoMovieArchetypeFeedingBottle.create({
     height: 0.24,
     diameter: 0.07,
     teatLength: 0.04,
@@ -85,7 +87,7 @@ function fullBottle(milk: number) {
 /** The facts that make each small good right. */
 export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
   "goods-feeding-bottle": {
-    create: () => AutoMovieArchetypeFeedingBottle.create({ height: 0.18, diameter: 0.06, teatLength: 0.03, teatDiameter: 0.016, mass: 0.22, teatMass: 0.012 }),
+    create: () => AutoMovieArchetypeFeedingBottle.part({ height: 0.18, diameter: 0.06, teatLength: 0.03, teatDiameter: 0.016, kg: 0.22, teatMass: 0.012 }),
     promises: [
       RESTING,
       {
@@ -135,7 +137,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "The milk leaves positive barrel mass.",
   },
   "goods-comb": {
-    create: () => AutoMovieArchetypeComb.create({ ...CARE_INPUTS.comb }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeComb.part({ ...CARE_INPUTS.comb, kg: CARE_INPUTS.comb.mass }), { seed: 1 }),
     promises: [
       measures("z", "length"),
       measures("y", "width"),
@@ -167,7 +169,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "goods-tissue": {
-    create: () => AutoMovieArchetypeTissue.create({ ...CARE_INPUTS.tissue }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeTissue.part({ ...CARE_INPUTS.tissue, kg: CARE_INPUTS.tissue.mass }), { seed: 1 }),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -176,7 +178,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-paper-sheet": {
-    create: () => AutoMovieArchetypePaper.create({ format: "sheet", ...STATIONERY_INPUTS.paper }),
+    create: () => AutoMovieArchetypePaper.part({ format: "sheet", ...STATIONERY_INPUTS.paper }),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -196,7 +198,7 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-paper-sheet-pinched-far-in": {
-    create: () => AutoMovieArchetypePaper.create({ format: "sheet", ...STATIONERY_INPUTS.paper, pinch: 0.05 }),
+    create: () => AutoMovieArchetypePaper.part({ format: "sheet", ...STATIONERY_INPUTS.paper, pinch: 0.05 }),
     promises: [
       {
         name: "the near pinch is where the author states it",
@@ -212,11 +214,11 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-paper-sheet-pinched-past-its-head-faulty": {
-    create: () => AutoMovieArchetypePaper.create({ format: "sheet", ...STATIONERY_INPUTS.paper, pinch: 0.3 }),
+    create: () => AutoMovieArchetypePaper.part({ format: "sheet", ...STATIONERY_INPUTS.paper, pinch: 0.3 }),
     faults: "The pinch lies inside the near edge.",
   },
   "goods-map-of-five-panels-unfolded": {
-    create: () => AutoMovieArchetypePaper.create({ format: "foldedMap", panels: 5, ...STATIONERY_INPUTS.map, width: 0.12, length: 0.22 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePaper.part({ format: "foldedMap", panels: 5, ...STATIONERY_INPUTS.map, width: 0.12, length: 0.22 }), { seed: 1 }),
     state: travelEndState({ fold: "travel", "fold-2": "travel", "fold-3": "travel", "fold-4": "travel" }),
     promises: [
       RESTING,
@@ -235,12 +237,12 @@ export const smallGoodsCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "goods-folded-map-overopened-faulty": {
-    create: () => AutoMovieArchetypePaper.create({ format: "foldedMap", ...STATIONERY_INPUTS.map }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePaper.part({ format: "foldedMap", ...STATIONERY_INPUTS.map }), { seed: 1 }),
     state: { fold: 181 },
     faults: "Coordinate outside travel on fold",
   },
   "goods-easel": {
-    create: () => AutoMovieArchetypeEasel.create({ ...TABLETOP_INPUTS.easel }),
+    create: () => AutoMovieArchetypeEasel.part({ ...TABLETOP_INPUTS.easel, kg: TABLETOP_INPUTS.easel.mass }),
     promises: [
       RESTING,
       {

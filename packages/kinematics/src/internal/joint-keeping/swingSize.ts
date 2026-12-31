@@ -189,8 +189,11 @@ export function swingSize(
 /** Rounds after which a smooth Newton border solve has converged. */
 const ROUNDS: number = 8;
 
-/** Safeguarded bracketed Newton / bisection cap for offset-pole borders. */
-const BRACKET_ROUNDS: number = 48;
+/**
+ * Cap of the bracketed search for offset-pole borders. The bracket halves at least once in
+ * three rounds, so this many close it to its tolerance before the cap is reached.
+ */
+const BRACKET_ROUNDS: number = 192;
 
 /**
  * Default caller-derived stopping tolerances:

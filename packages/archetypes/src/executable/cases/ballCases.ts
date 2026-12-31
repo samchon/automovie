@@ -1,8 +1,8 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { BOWLING_PIN_FIGURES } from "../../internal/ball-equipment/BOWLING_PIN_FIGURES";
-import { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
+import { AutoMovieArchetypeBall } from "../../templates/sport/equipment/AutoMovieArchetypeBall";
 import { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
-import { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
+import { AutoMovieArchetypeWaterPoloBall } from "../../templates/sport/equipment/AutoMovieArchetypeWaterPoloBall";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -11,6 +11,7 @@ import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** One inch, metres. */
 const INCH: number = AutoMovieArchetypeUnits.INCH;
@@ -94,14 +95,14 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "ball-basketball-without-mass": {
-    create: () => AutoMovieArchetypeBall.create({
+    create: () => asPartCase("case", AutoMovieArchetypeBall.part({
       kind: "basketball",
-      mass: 0,
-    }, 1),
+      massKg: 0,
+    }), { seed: 1 }),
     faults: ": 580 to 620 g",
   },
   "ball-dispatch-basketball": {
-    create: () => AutoMovieArchetypeBall.create({ kind: "basketball" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBall.part({ kind: "basketball" }), { seed: 1 }),
     promises: [
       {
         name: "the ball rests on the floor and tops at its diameter",
@@ -135,10 +136,8 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "ball-oval": {
     create: () =>
-      AutoMovieArchetypeBall.create(
-        { kind: "rugby", length: 0.29, diameter: 0.19 },
-        1,
-      ),
+      asPartCase("case", AutoMovieArchetypeBall.part(
+        { kind: "rugby", length: 0.29, diameter: 0.19 }), { seed: 1 }),
     promises: [
       {
         name: "the ball lies on the ground",
@@ -200,7 +199,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
     (["rugby", "americanFootball"] as const).map((kind): [string, IArchetypeCase] => [
       `ball-oval-${kind}`,
       {
-        create: () => AutoMovieArchetypeBall.create({ kind }, 1),
+        create: () => asPartCase("case", AutoMovieArchetypeBall.part({ kind }), { seed: 1 }),
         promises: [
           spanPromise("x", "length"),
           spanPromise("y", "diameter"),
@@ -211,7 +210,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
     ]),
   ),
   "ball-puck": {
-    create: () => AutoMovieArchetypeBall.create({ kind: "puck" }, 3),
+    create: () => asPartCase("case", AutoMovieArchetypeBall.part({ kind: "puck" }), { seed: 3 }),
     promises: [
       spanPromise("x", "diameter"),
       spanPromise("y", "length"),
@@ -258,7 +257,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "ball-spherical": {
-    create: () => AutoMovieArchetypeBall.create({ kind: "football" }, 2),
+    create: () => asPartCase("case", AutoMovieArchetypeBall.part({ kind: "football" }), { seed: 2 }),
     promises: [
       {
         name: "the ball rests on the ground",
@@ -274,7 +273,7 @@ export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "ball-water-polo": {
-    create: () => AutoMovieArchetypeWaterPoloBall.create({ }, 2),
+    create: () => asPartCase("case", AutoMovieArchetypeWaterPoloBall.part({ }), { seed: 2 }),
     promises: [
       spanPromise("x", "diameter"),
       MASS_PROMISE,

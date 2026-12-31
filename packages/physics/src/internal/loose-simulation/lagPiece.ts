@@ -82,17 +82,36 @@ export function lagPiece(
     // A rejected comparison and its shorter replacement both read and solve a step.
     one.work?.debit("operations");
     const left: number = end - begin;
-    const stop: number = length >= left ? end : begin + (2 * length > left ? left / 2 : length);
+    const proposed = length >= left ? end : begin + (2 * length > left ? left / 2 : length);
+    const stop = proposed > begin ? proposed : AutoMovieGeometryMath.adjacentFloat64(begin, true);
     const dt: number = stop - begin;
     const mid: number = begin + dt / 2;
     // The thirds of the whole step and those of its halves.
-    const sixth: ILooseHung = hang(begin + dt / 6);
-    const third: ILooseHung = hang(begin + dt / 3);
-    const half: ILooseHung = hang(mid);
-    const twoThirds: ILooseHung = hang(begin + (2 * dt) / 3);
-    const fiveSixths: ILooseHung = hang(begin + (5 * dt) / 6);
-    const last: ILooseHung = hang(stop);
+    let incoming: ILooseHung | undefined;
+    const sample = (at: number): ILooseHung => {
+      if (at <= begin) return hung;
+      if (at < stop) return hang(at);
+      incoming ??= hang(stop);
+      return incoming;
+    };
+    const sixth = sample(begin + dt / 6);
+    const third = sample(begin + dt / 3);
+    const half = sample(mid);
+    const twoThirds = sample(begin + (2 * dt) / 3);
+    const fiveSixths = sample(begin + (5 * dt) / 6);
+    const last = sample(stop);
     const thirds: ReturnType<typeof hangThirds> = [hung, third, twoThirds, last];
+    if (mid <= begin || mid >= stop) {
+      // Consecutive binary64 times admit no two positive half steps.
+      // Preserve both endpoints, the contact path and the undecided finding.
+      const missing = bound(begin, stop, thirds);
+      const whole = lagParts(one, span, lag, state, begin, stop, courseOfLag(dt, thirds), 1, 1, missing);
+      open(begin, stop, Infinity);
+      take(missing, whole, settle?.(state, begin, stop, thirds, whole.ways[0]));
+      [begin, hung, refused, tries] = [stop, last, null, 0];
+      retry = undefined;
+      continue;
+    }
     const [early, late]: readonly ReturnType<typeof hangThirds>[] = [[hung, sixth, third, half], [half, twoThirds, fiveSixths, last]];
     const most: number = settle === undefined ? MOST_PARTS : 1;
     const missing: ILagMiss = bound(begin, stop, thirds);

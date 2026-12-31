@@ -29,16 +29,18 @@ If no combination of installed variants fits, compose the object or covering in 
 | --- | --- |
 | Object with joined parts | `AutoMovieArchetypePart.assemble` |
 | Curved drawing of a solid | `AutoMovieArchetypeSketch.loft` |
-| Garment cut from cloth pieces | `AutoMovieArchetypeGarment.draft` |
+| Garment cut from cloth pieces | `AutoMovieArchetypeGarmentDraft.draft` |
 
 ## Public primitives
 
-Short names below are exported with the `AutoMovieArchetype` prefix, such as `AutoMovieArchetypeMeasure.sum`.
+Write `Measure.sum` as `AutoMovieArchetypeMeasure.sum` and expand the other short names the same way.
 
 | Primitive | Operations |
 | --- | --- |
-| `Measure`, `Limit` | `Measure.sum`, `difference`, `product`, `ratio`, `least`, `greatest`; `Limit.positive`, `count`, `angle` |
-| `Mirror` | `Mirror.sides` |
+| `Measure` | `Measure.sum`, `difference`, `product`, `ratio`, `least`, `greatest` |
+| `Draw` | `Draw.limitPositive`, `limitCount`, `limitAngle` |
+| `LocalFrame` | `LocalFrame.mirrorSides` |
+| `Coupling` | `Coupling.follow`, `stroke`, `screw`, `gear`, `crank`, `swing`, `cam`, `step`, `brake`, `pin`, `hold`, `notch`, `push`, `pawl`, `release`, `unwind`, `freewheel` |
 | `Contact`, `Fit` | `Contact.of`; `Fit.pair` |
 | `Matter`, `Finish` | `Matter.weighed`, `shared`; `Finish.turned`, `ring`, `eased`, `edged`, `cut`, `plate`, `ribbed` |
 | `Outline`, `Plate`, `Block`, `Case` | `Outline.rectangle`, `oval`, `polygon`, `bore`; `Plate.part`, `between`; `Block.part`; `Case.open`, `around`, `flared`, `oval` |
@@ -58,7 +60,7 @@ A primitive declares one solid or relation and takes matter and look separately.
 | `Rotor`, `Runner`, `KeyField` | `Rotor.part`, `Runner.part`, `KeyField.part` |
 | `HeldTool`, `Chain` | `HeldTool.part`; `Chain.arm`, `growth`, `bodyPlan`, `link` |
 | `Tether`, `Flex` | `Tether.part`; `Flex.between`, `from` |
-| `Skin`, `Drive` | `Skin.declare`; `Drive.follow`, `stroke`, `screw`, `gear`, `crank`, `swing`, `cam`, `step`, `brake`, `pin`, `hold`, `notch`, `push`, `pawl`, `release`, `unwind`, `freewheel` |
+| `Skin` | `Skin.declare` |
 
 Slots accept `follows` and `locks` where the template takes a moving slot. A failed mount or missing contact is reported at the slot while the other slots stay.
 

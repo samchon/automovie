@@ -28,6 +28,7 @@ import { roundCorners } from "./roundCorners";
  * @param tolerance Greatest difference of two values of a coordinate that are one.
  * @param shortest Seconds below which nothing is halved any more.
  * @param tell Receives the coordinate and both ends of what was written of the bound without a proof.
+ * @param instants Seconds at which the bound is read from its law.
  * @returns The coordinate with its curve over the interval, `null` when nothing pushes it, and
  *   `undefined` while more than one coordinate is open.
  */
@@ -40,6 +41,7 @@ export function followRange(
   tolerance: (coordinate: number) => number,
   shortest: number,
   tell?: (coordinate: number, start: number, end: number) => void,
+  instants: readonly number[] = [],
 ): readonly [coordinate: number, curve: IAutoMovieStagedCurve] | null | undefined {
   if (coupling.type !== "sum" || coupling.least === coupling.most) return null;
   const { least, most, coordinates, factors } = coupling;
@@ -68,6 +70,7 @@ export function followRange(
     shortest,
     undefined,
     (start: number, end: number): void => tell?.(follower, start, end),
+    instants,
   );
   if (laid === null || laid instanceof Float64Array) return null;
 

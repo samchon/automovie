@@ -16,16 +16,25 @@ export function ledInStep(
   times: readonly IMovement.ILed[] = findLed(timed),
 ): readonly ILedNow[] {
   const { schedule, steps } = timed;
+  if (!times.length) return [];
+  const stretches = new Map<number, { from: number; to: number }[]>();
+  for (const { body, from, to } of steps[step]!.stretches) {
+    const span = { from: schedule.seconds[from]!, to: schedule.seconds[to]! };
+    const list = stretches.get(body);
+    if (list) list.push(span);
+    else stretches.set(body, [span]);
+  }
   return times.flatMap(({ body, interval }) => {
-    const own: readonly { readonly from: number; readonly to: number }[] = steps[step]!.stretches
-      .filter((one) => one.body === body)
-      .map(({ from, to }) => ({ from: schedule.seconds[from]!, to: schedule.seconds[to]! }))
-      .filter(({ from, to }) => from < interval.end && interval.start < to);
-    if (own.length === 0) return [];
-    const start: number = Math.max(interval.start, Math.min(...own.map((
-      { from },
-    ) => from)));
-    const until: number = Math.min(interval.end, Math.max(...own.map(({ to }) => to)));
+    let first = Infinity;
+    let last = -Infinity;
+    for (const { from, to } of stretches.get(body) ?? []) {
+      if (from >= interval.end || interval.start >= to) continue;
+      first = Math.min(first, from);
+      last = Math.max(last, to);
+    }
+    if (first === Infinity) return [];
+    const start = Math.max(interval.start, first);
+    const until = Math.min(interval.end, last);
     return [{ body, interval: { start, end: interval.end }, until }];
   });
 }

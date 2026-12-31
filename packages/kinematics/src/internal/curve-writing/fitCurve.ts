@@ -16,6 +16,7 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { BOUND_ROUNDING } from "../staged-motion/BOUND_ROUNDING";
 import type { IFittedBefore } from "./IFittedBefore";
+import { PROOF_LIMITS } from "./PROOF_LIMITS";
 import { boundGap } from "./boundGap";
 import { chordRest } from "./chordRest";
 import { cubicAcceleration } from "./cubicAcceleration";
@@ -64,9 +65,11 @@ const ROUNDING: number = Math.sqrt(Number.EPSILON);
  * neighbours that stood beside each other before, and in which the movement is still the same,
  * keeps its pieces and is not read.
  *
+ * A zero speed bound and matching stationary ends give a constant piece directly.
  * Without a bound the error is known at the compared seconds alone. With one a piece is written when the
  * bound covers all of it, or when it covers each time between two compared seconds beside what they miss
- * by. Any other piece is halved. The error of a cubic with both ends right is at most the fourth power of
+ * by. Where only the proof needs more readings, PROOF_LIMITS bounds the extra work. A measured
+ * miss resumes ordinary fitting. The error of a cubic with both ends right is at most the fourth power of
  * its length over 384 times the greatest fourth rate, that of its rate the third power times the root
  * of 3 over 216, and that of the change of its rate the square over 12. One that neither the time allowed for a piece nor the digits let the bound cover is taken
  * by its compared seconds and given to `open`.
@@ -120,6 +123,7 @@ export function fitCurve(props: {
   let writtenPieces: number = 0;
   let lastEnd: Float64Array | null = null;
   let unmet: number = 0;
+  let openPieces: number = 0;
   const warnings: StagedFinding[] = [];
   const sampleRead = (
     second: number,
@@ -304,6 +308,7 @@ export function fitCurve(props: {
     depth: number,
     parentMiss: number,
     stallStreak: number,
+    proving: number,
     preMid: INumbers | null,
   ): IAutoMovieStagingResult<null> => {
     const length: number = end - start;
@@ -324,6 +329,17 @@ export function fitCurve(props: {
       ? change
       : Infinity;
     const greatest: Float64Array | null = bound === undefined ? null : bound(start, end);
+    // The two endpoints are on the interior sides of this particular bend
+    // interval. Equal endpoints alone would miss a return trip.
+    if (greatest !== null && greatest[1] === 0 && !props.periodic &&
+      from.values.every((value, c) =>
+        value === to.values[c] && from.rates[c] === 0 && to.rates[c] === 0)) {
+      piece.fill(0);
+      for (let c = 0; c < width; ++c) piece[4 * c] = from.values[c]!;
+      write(piece, end);
+      lastEnd = to.values;
+      return { success: true, value: null };
+    }
     const isBounded: boolean = greatest !== null && keepsSign(greatest, length) &&
       precision + cubicRest(greatest[4]!, length) <= limit && restOfRate(greatest, length) <= rate &&
       (bend === Infinity || (12 * precision) / (length * length) + restOfChange(greatest, length) <= bend);
@@ -467,9 +483,17 @@ export function fitCurve(props: {
       checkLook(looks[look]!, lookOffsets[look]!);
     const estimated: boolean = bound !== undefined && greatest === null && kind !== "attitude" &&
       worst <= 1 && !fitsGaps(null, length, looks, lookOffsets, precision, bend);
+    const isProved: boolean = isBounded ||
+      (worst <= 1 && greatest !== null && fitsGaps(greatest, length, looks, lookOffsets, precision, bend));
+    // Reserve the ordinary halving budget for a real miss, including an
+    // excursion indicated by the sampled errors and their slopes.
+    const proofOnly = greatest !== null && !isProved && worst <= 1 &&
+      (kind === "attitude" || fitsGaps(null, length, looks, lookOffsets, precision, bend));
+    const exhausted = proofOnly &&
+      (proving >= PROOF_LIMITS.halvings || openPieces >= PROOF_LIMITS.unmet);
     // A movement can return to the same place and speed at every quarter.
     // A reader that asked for a proof still needs its best fit when the producer has none.
-    if (!estimated && worst <= 1 && (props.periodic || (bound !== undefined && greatest === null))) {
+    if (!estimated && worst <= 1 && (props.periodic || exhausted || (bound !== undefined && greatest === null))) {
       const sampleTime: number = start + OFF_GRID_SHARE * length;
       if (sampleTime > start && sampleTime < end) {
         const extra: IAutoMovieStagingResult<INumbers> = sampleRead(sampleTime, "right");
@@ -506,9 +530,7 @@ export function fitCurve(props: {
       if (jumpRatio > worst) worst = jumpRatio;
     }
     const isMet: boolean = worst <= 1;
-    const isProved: boolean = isBounded ||
-      (isMet && greatest !== null && fitsGaps(greatest, length, looks, lookOffsets, precision, bend));
-    const isCovered: boolean = greatest === null ? !estimated : isProved;
+    const isCovered: boolean = greatest === null ? !estimated : isProved || exhausted;
     const nextStreak: number =
       depth > 0 && worst >= STALL * parentMiss ? stallStreak + 1 : 0;
     // Stop at `shortest` once at least `SHORTEST_HALVINGS` halvings have run (or earlier if
@@ -531,13 +553,16 @@ export function fitCurve(props: {
             fix: "Begin or end a statement at the second at which it changes its course.",
           }),
         );
-      if (isMet && !isProved)
+      if (isMet && !isProved) {
+        if (proofOnly) ++openPieces;
         unproved = { start: unproved === null ? start : unproved.start, end };
+      }
       write(piece, end);
       lastEnd = to.values;
       return { success: true, value: null };
     }
     // Each quarter point supplies the midpoint of its half, if it was read.
+    const nextProof = isMet && proofOnly ? proving + 1 : 0;
     const first: IAutoMovieStagingResult<null> = lay(
       start,
       middle,
@@ -546,6 +571,7 @@ export function fitCurve(props: {
       depth + 1,
       worst,
       nextStreak,
+      nextProof,
       looks[1] ?? null,
     );
     return first.success
@@ -557,6 +583,7 @@ export function fitCurve(props: {
           depth + 1,
           worst,
           nextStreak,
+          nextProof,
           looks[2] ?? null,
         )
       : first;
@@ -583,12 +610,25 @@ export function fitCurve(props: {
       0,
       Infinity,
       0,
+      0,
       null,
     );
     if (!laid.success) return laid;
   }
   const left = unproved as { readonly start: number; readonly end: number } | null;
-  if (left !== null) props.open?.(left.start, left.end);
+  if (left !== null) {
+    if (props.open) props.open(left.start, left.end);
+    else if (bound !== undefined)
+      props.tell(stagingFinding({
+        kind: "undecided",
+        severity: "warning",
+        segments: [],
+        value: `${left.start} to ${left.end} s`,
+        expected: "A curve within tolerance between readings",
+        reason: `${name} met the sampled values but its error between readings could not be bounded within tolerance.`,
+        fix: "Key the movement at its changes of course or supply tighter bounds on its rates.",
+      }), left.start);
+  }
   return {
     success: true,
     value: {

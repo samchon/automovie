@@ -1,9 +1,9 @@
 import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
-import { AutoMovieArchetypeBowl } from "../../models/props/container/AutoMovieArchetypeBowl";
-import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
-import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
-import { AutoMovieArchetypeAshtray } from "../../models/props/household/AutoMovieArchetypeAshtray";
+import { AutoMovieArchetypeBowl } from "../../templates/props/AutoMovieArchetypeBowl";
+import { AutoMovieArchetypePaper } from "../../templates/props/AutoMovieArchetypePaper";
+import { AutoMovieArchetypePen } from "../../templates/props/AutoMovieArchetypePen";
+import { AutoMovieArchetypeAshtray } from "../../templates/props/AutoMovieArchetypeAshtray";
 import { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
 import { AutoMovieArchetypeFoodPortion } from "../../models/props/household/AutoMovieArchetypeFoodPortion";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -163,29 +163,29 @@ export const dishCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "Expected a positive width.",
   },
   "dish-vessel-ashtray": dish(
-    () => AutoMovieArchetypeAshtray.create({ model: "harris" }),
+    () => AutoMovieArchetypeAshtray.part({ model: "harris" }),
     AutoMovieArchetypeAshtray.MODELS.harris,
     AutoMovieArchetypeAshtray.BUILD.floor,
   ),
   "dish-vessel-ashtray-zero-diameter-faulty": {
-    create: () => AutoMovieArchetypeAshtray.create({ model: "harris", diameter: 0 }),
+    create: () => AutoMovieArchetypeAshtray.part({ model: "harris", diameter: 0 }),
     faults: "Expected a positive radius.",
   },
   "dish-vessel-bowl": dish(
-    () => AutoMovieArchetypeBowl.create({ model: "sunnyDay18" }),
+    () => AutoMovieArchetypeBowl.part({ model: "sunnyDay18" }),
     AutoMovieArchetypeBowl.MODELS.sunnyDay18,
     AutoMovieArchetypeBowl.BUILD.floor,
   ),
   "dish-vessel-bowl-zero-diameter-faulty": {
-    create: () => AutoMovieArchetypeBowl.create({ model: "sunnyDay18", diameter: 0 }),
+    create: () => AutoMovieArchetypeBowl.part({ model: "sunnyDay18", diameter: 0 }),
     faults: "Expected a positive radius.",
   },
   "dish-stationery-paper": {
-    create: () => AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.paper, format: "sheet" }),
+    create: () => AutoMovieArchetypePaper.part({ ...STATIONERY_INPUTS.paper, kg: STATIONERY_INPUTS.paper.mass, format: "sheet" }),
     promises: [RESTING, measures("x", "width"), measures("z", "length")],
   },
   "dish-stationery-pen": {
-    create: () => AutoMovieArchetypePen.create({ ...STATIONERY_INPUTS.pen }),
+    create: () => AutoMovieArchetypePen.part({ ...STATIONERY_INPUTS.pen, kg: STATIONERY_INPUTS.pen.mass }),
     promises: [RESTING, measures("z", "length")],
   },
 };

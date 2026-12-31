@@ -65,7 +65,7 @@ const ROUNDING: number = AutoMovieGeometryMath.pow(2, -40);
  * @returns `null` when the pace cannot lead from key to key, which is told.
  */
 export function timedWay(
-  { kind, limits, tolerance, time }: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time">,
+  { kind, limits, tolerance, time, instants = [] }: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time" | "instants">,
   { name, keys }: Pick<IBaseUse, "name" | "keys">,
   pace: IPace,
   from: readonly number[],
@@ -293,8 +293,12 @@ export function timedWay(
       )
         breaks.push(after);
     }
-    const inner: number[] = [...progress.times.subarray(1, -1), ...breaks]
-      .map((after: number): number => begin.second + after)
+    // Along a line the time is the only thing that bends, and it is made of cubics itself.
+    const isFitted: boolean = kind === "attitude" || (moving && pace.type === "damped");
+    const inner: number[] = [
+      ...[...progress.times.subarray(1, -1), ...breaks].map((after: number): number => begin.second + after),
+      ...(isFitted ? instants : []),
+    ]
       .filter((second: number): boolean => second > begin.second && second < key.second)
       .sort((a: number, b: number): number => a - b);
     const knots: readonly number[] = [
@@ -302,9 +306,8 @@ export function timedWay(
       ...inner.filter((second: number, index: number): boolean => second !== inner[index - 1]),
       key.second,
     ];
-    // Along a line the time is the only thing that bends, and it is made of cubics itself.
     const curve: IAutoMovieStagedCurve | string =
-      kind === "attitude" || (moving && pace.type === "damped")
+      isFitted
         ? fitCurve(kind, read, knots, tolerance, time, false, {
             rates,
             open: (from: number, to: number): void => {

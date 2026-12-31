@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypeDressing, AutoMovieArchetypePatch } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeDressing,
+  AutoMovieArchetypeGarmentDraft,
+  AutoMovieArchetypeGarmentPiece,
+} from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import type {
@@ -25,12 +29,16 @@ const FABRIC: IAutoMovieGarmentFabric = {
 function panel(id: string, z: number, width: number, spacing?: number): AutoMovieArchetypeDressing.ILayer {
   return AutoMovieArchetypeDressing.layer({
     id, at: { x: 0, y: 0, z }, fabric: FABRIC, clearance: 1 / 256, stretch: 0, color: "#5f4678",
-    garment: AutoMovieArchetypePatch.draft(undefined, {
-      density: FABRIC.density, spacing,
-      cut: {
-        id, allowance: 0, grain: { x: 0, y: 1 }, shape: { type: "strip", width, length: 5 / 8 },
-        placement: { translation: { x: 0, y: 0, z: 0 } },
-      },
+    garment: AutoMovieArchetypeGarmentDraft.draft(undefined, {
+      id,
+      density: FABRIC.density,
+      spacing,
+      parts: [
+        AutoMovieArchetypeGarmentPiece.patch({
+          id, allowance: 0, grain: { x: 0, y: 1 }, shape: { type: "strip", width, length: 5 / 8 },
+          placement: { translation: { x: 0, y: 0, z: 0 } },
+        }),
+      ],
     }),
   });
 }

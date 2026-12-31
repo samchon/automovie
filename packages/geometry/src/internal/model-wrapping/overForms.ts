@@ -11,7 +11,6 @@ import type { ISurfaceGapBody } from "../surface-gap/ISurfaceGapBody";
 import { distance } from "../vectors/vector3";
 import type { IStrapEnd } from "./IStrapEnd";
 import type { ITautString } from "./ITautString";
-import type { IWrapSurroundings } from "./IWrapSurroundings";
 import type { TellWrap } from "./TellWrap";
 import { countBars } from "./countBars";
 import { outOfSupport } from "./outOfSupport";
@@ -46,17 +45,25 @@ export function overForms(
     const placed: IModelPlacement | undefined = part(id, i);
     return placed ? wrapSupport(placed) : [];
   });
-  const around: IWrapSurroundings = prepareWrapSurroundings(bodies);
+  const around: ReturnType<typeof prepareWrapSurroundings> = prepareWrapSurroundings(bodies);
   const ends: IStrapEnd[] = [];
   for (const [i, at] of anchors.entries()) {
     const placed: IAutoMovieTransform | undefined = anchor(at, i);
     if (!placed) continue;
-    const end: IStrapEnd = restOnSupport(
+    const end: ReturnType<typeof restOnSupport> = restOnSupport(
       placed.translation,
       around,
       radius,
       tolerance,
     );
+    if (end.depth > 0)
+      tell(
+        "missed",
+        "over",
+        `The centre at anchor ${i} remains ${end.depth} m too near a support after placement.`,
+        end.depth,
+        i,
+      );
     const last: IStrapEnd | undefined = ends.at(-1);
     if (last && distance(last.point, end.point) <= tolerance)
       tell("duplicate", "over", `Place ${i} is where the one before it is, and is passed once.`, i);
@@ -157,6 +164,7 @@ export function overForms(
       shape.thickness,
       bodies,
       gap,
+      around.index,
     );
     if (edge > tolerance)
       tell("missed", "width", `The parts are hollow across the strap, and its edges lie up to ${edge} m too near to them.`, edge);

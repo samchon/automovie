@@ -2,6 +2,10 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/props-equipment/legacy/table-prop-parts/declareCoinPart`. That helper and the exclusive helpers in `src/internal/templates/props-equipment/legacy/` compose only shared `@automovie/interface` declarations, public primitives and their own declaration helpers; no reach into `src/models` or an unrelated builder's private implementation remains. The authored parameter record and reference values pass unchanged into the helper, which names parts, declares fixed or moving connections, public ports, sites, controls, bands, yields, drawings and symbolic draw relations through `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`, `AutoMovieArchetypeDraw` and `AutoMovieArchetypeMeasure`. Geometry, placement, joint travel, mass, clearance and findings remain the compiler and geometry owners' work; the template performs no local solve or physical verdict. `src/templates/props/AutoMovieArchetypeCoin.test.ts` contains the migrated part cases covering the template's capabilities; execution and independent review remain unverified here.
+`AutoMovieArchetypeCoin.part` delegates directly to `declareCoinPart` in `src/internal/templates/coin/table-prop-parts/declareCoinPart.ts` with `params`, `REFERENCE`, and `params.build ?? COIN_BUILD`. All private helpers live exclusively under `src/internal/templates/coin/`, composing `@automovie/interface` and public `AutoMovieArchetypePart` and `AutoMovieArchetypeSketch`.
+
+`declareCoinPart` resolves `diameter`, `thickness`, and `kg` via `ownSizes` (invalidating `reference.mass` when `params.build` or a size changes) and merges `COIN_COLORS`. Using symbolic `MEASURE`, `difference`, and `scaled` expressions, it builds two turned pieces (`rim` with bore and chamfered lip stations, and inner `face` disc) dressed with `COIN_DRESS` and brass density (`MATERIAL_DENSITIES.brass`). It publishes port `top` at `[0, thickness, 0]` and sites `edge` (`bodyGrip`), `faceObverse`, and `faceReverse`.
+
+Geometry, high-detail finishes, mass allocation, and port/site frames are evaluated by the Model Compiler and geometry/physics engines; no local calculation, tolerance, hidden repair, or store exists here.
 
 - satisfied: true

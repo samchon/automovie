@@ -62,7 +62,18 @@ export function* passStations(
     }
     // Most short flight steps are entirely on one side of a minimum.
     const change = slope.slice(1).reduce((sum, c) => sum + Math.abs(c), 0);
-    const roots = change === 0 || Math.abs(slope[0]!) > 2 * change ? []
+    // A constant relative velocity gives one projection. In particular a
+    // stationary endpoint needs no isolation or bisection towards zero.
+    if (slope.every((c, i) => i < 2 || c === 0)) {
+      if (slope[1] !== 0) {
+        const at = from + (-slope[0]! / slope[1]!) * h;
+        if (at > from && at < to) yield at;
+      }
+      yield to;
+      from = to;
+      continue;
+    }
+    const roots = Math.abs(slope[0]!) > 2 * change ? []
       : AutoMovieGeometryExactPolynomialsOperations.rootsViewPolynomial(slope);
     const value = (u: number): number => slope.reduceRight((sum, c) => sum * u + c);
     for (const [index, root] of roots.entries()) {
@@ -72,7 +83,7 @@ export function* passStations(
       let hi = index + 1 < roots.length ? (root + roots[index + 1]!) / 2 : 1;
       const negative = value(lo) < 0;
       let share = root;
-      if (negative !== (value(hi) < 0)) {
+      if (value(root) !== 0 && negative !== (value(hi) < 0)) {
         for (;;) {
           share = lo + (hi - lo) / 2;
           if (share <= lo || share >= hi) break;

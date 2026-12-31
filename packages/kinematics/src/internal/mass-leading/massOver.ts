@@ -26,9 +26,9 @@ export function massOver(
   second: number,
   side: AutoMovieCompilerSide,
 ) => IAutoMovieStagingResult<IMassState> {
-  const read: IMassReader = massOf(bodies);
+  const read: IMassReader<IMassReader.IMoved> = (massOf.moved ?? massOf)(bodies);
   return (second, side) => {
-    const found: ReturnType<IMassReader> = read(second, side);
+    const found: ReturnType<typeof read> = read(second, side);
     return found.success ? { success: true, value: found.value.mass } : found;
   };
 }

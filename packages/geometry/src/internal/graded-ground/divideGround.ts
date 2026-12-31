@@ -84,8 +84,8 @@ export function divideGround(
   }
 
   const whole: readonly ITriangle[] = [
-    { corners: [n, n, 0, 0, 0, n] },
-    { corners: [0, 0, n, n, n, 0] },
+    { corners: [n, n, 0, 0, 0, n], among: ground.beds },
+    { corners: [0, 0, n, n, n, 0], among: ground.beds },
   ];
   /** Whether a triangle reaches the parcel, which fills a part of the square. */
   function lies({ corners }: ITriangle): boolean {
@@ -98,9 +98,12 @@ export function divideGround(
     const [ax, az, bx, bz, cx, cz] = triangle.corners;
     const mx: number = (ax! + bx!) / 2;
     const mz: number = (az! + bz!) / 2;
+    // A half lies in its whole, so no other bed can reach it. A forced
+    // division that was never bounded hands on what it was given.
+    const among = triangle.reached ?? triangle.among;
     return (triangle.halves = [
-      { corners: [bx!, bz!, cx!, cz!, mx, mz] },
-      { corners: [cx!, cz!, ax!, az!, mx, mz] },
+      { corners: [bx!, bz!, cx!, cz!, mx, mz], among },
+      { corners: [cx!, cz!, ax!, az!, mx, mz], among },
     ]);
   }
   function isDivided({ corners: [ax, az, bx, bz] }: ITriangle): boolean {
@@ -121,14 +124,17 @@ export function divideGround(
     const a = placeOf(corners[0]!, corners[1]!);
     const b = placeOf(corners[2]!, corners[3]!);
     const c = placeOf(corners[4]!, corners[5]!);
-    return (triangle.miss = boundGroundTriangle(ground, [
+    const reached: AutoMovieGeometryGradedGroundOperations.IGroundBed[] = [];
+    triangle.miss = boundGroundTriangle(ground, [
       a.x,
       a.z,
       b.x,
       b.z,
       c.x,
       c.z,
-    ], clip));
+    ], clip, triangle.among, reached);
+    triangle.reached = reached;
+    return triangle.miss;
   }
 
   // Whether a triangle was left that misses by too much.
@@ -176,6 +182,12 @@ export function divideGround(
 /** A triangle of the lattice, its long side first, with what is known of it so far. */
 interface ITriangle {
   readonly corners: readonly number[];
+
+  /** Beds that can reach it, or any triangle that it is a part of. */
+  readonly among: readonly AutoMovieGeometryGradedGroundOperations.IGroundBed[];
+
+  /** Those of `among` that can reach it, once it was bounded. */
+  reached?: readonly AutoMovieGeometryGradedGroundOperations.IGroundBed[];
 
   /** Metres by which it misses the ground at most, once that was asked for. */
   miss?: number;

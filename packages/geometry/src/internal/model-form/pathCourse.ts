@@ -88,10 +88,7 @@ export function pathCourse(table: ISpatialPathTable): ICourseLine {
         },
       };
     }),
-    cuts: (corners) => {
-      const count: number = trackSegments(table, corners);
-      return ends.map(() => count);
-    },
+    cuts: (corners) => ends.map((_, i) => trackSegments(table, corners, i)),
   };
 }
 

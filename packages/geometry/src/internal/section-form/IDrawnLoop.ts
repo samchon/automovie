@@ -1,5 +1,6 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import type { IDrawnEnclosure } from "./IDrawnEnclosure";
 import type { IDrawnLine } from "./IDrawnLine";
 
 /** The lines of a loop along its stations, in metres. */
@@ -15,6 +16,9 @@ export interface IDrawnLoop {
 
   /** The line of a phase through its marks. */
   line(phase: number): IDrawnLine;
+
+  /** Enclose the lines at an end over phases `from` to `to`, which no knot divides. */
+  enclose(end: "first" | "last", from: number, to: number): IDrawnEnclosure;
 }
 
 interface IDrawnColumn {

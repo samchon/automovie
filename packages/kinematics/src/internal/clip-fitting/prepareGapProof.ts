@@ -39,6 +39,7 @@ import { prepareClipRows } from "./prepareClipRows";
 import { preparePlayedRates } from "./preparePlayedRates";
 import { prepareSourceRates } from "./prepareSourceRates";
 import { prepareWantedBody } from "./prepareWantedBody";
+import { turnAbout } from "./turnAbout";
 
 /** Where the coordinates begin in an `IClipRow`. */
 const VALUES: number = 7;
@@ -103,6 +104,29 @@ export function prepareGapProof({ props, links, joints, compared, numbers, chann
   const carrier: number = map.carrier === undefined ? 0 : links.findIndex(({ id }) => id === map.carrier);
   const outs: Float64Array = new Float64Array(count);
   const reach = angularReach(rig);
+  // The first joint origin is fixed in root space. Every later rigid
+  // offset can move at most its length from the preceding origin.
+  const origins: ({ centre: IAutoMovieVector3; radius: number } | null)[] = [null];
+  for (let link = 1; link < count; ++link) {
+    const { parent, joint } = rig.links[link]!;
+    const { motion, frame } = rig.rig.joints![joint]!;
+    const prior = origins[parent];
+    if (motion.type === "axes" && motion.axes.some((axis) => axis.motion !== "turn"))
+      origins.push(null);
+    else if (parent === 0) origins.push({ centre: frame.position, radius: 0 });
+    else if (prior) {
+      const cap = reach[parent];
+      const arm = AutoMovieGeometryVector3.length(frame.position);
+      // For an angular cap smaller than sixty degrees the chord about
+      // the centred offset gives a tighter ball than the whole arm.
+      const narrow = cap && cap.angle < Math.PI / 3;
+      const centre = narrow ? AutoMovieGeometryVector3.add(prior.centre,
+        AutoMovieGeometryQuaternion.rotateVector(cap.rotation, frame.position)) : prior.centre;
+      const radius = prior.radius + (narrow ? arm * chordOf(cap.angle) : arm);
+      const rounding = BOUND_ROUNDING * (1 + radius + arm + AutoMovieGeometryVector3.length(prior.centre));
+      origins.push({ centre, radius: radius + rounding });
+    } else origins.push(null);
+  }
   for (const [site, { link }] of rig.sites.entries())
     if (link >= 0) outs[link] = Math.max(outs[link]!, AutoMovieGeometryVector3.length(fixRigSite(rig, site).transform.position));
 
@@ -125,26 +149,53 @@ export function prepareGapProof({ props, links, joints, compared, numbers, chann
   };
 
   /** The difference of a mapped number. One of a rotation changes with half the turn. */
-  const rateNumber = (channel: number, start: number, end: number, source: ISourceRates, played: IPlayedRates): Float64Array => {
+  const checkNumber = (channel: number, start: number, end: number, source: ISourceRates, played: IPlayedRates): ICheck => {
     const { track, component } = numbers[channel]!;
-    const factor: number = Math.abs(map.channels[channel]!.factor);
+    const { factor, offset, error } = map.channels[channel]!;
     const coordinate: number = channels[channel]!;
     const own: Float64Array = played.coordinate(coordinate);
-    if (track.interpolation === "step" || track.times.length === 1) return own;
-    if (!native.has(channel)) {
+    const alone: ICheck = { first: own[1]!, second: own[2]!, limit: error / 2 };
+    const { least, most } = rig.coordinates[coordinate]!;
+    if (track.interpolation === "step" || track.times.length === 1 || least === most) return alone;
+    const line: Float64Array | undefined = native.has(channel)
+      ? cutClipTrack(track, start, end).coefficients.subarray(4 * component, 4 * component + 4)
+      : undefined;
+    // A normalized quaternion component lies in [-1, 1].
+    const range: { readonly least: number; readonly greatest: number } = line
+      ? AutoMovieGeometryCubicPieceOperations.cubicRange(line, 0, 0, 1)
+      : { least: -1, greatest: 1 };
+    const size: number = line
+      ? Math.abs(line[0]!) + Math.abs(line[1]!) + Math.abs(line[2]!) + Math.abs(line[3]!)
+      : 1;
+    const rounding: number = BOUND_ROUNDING * (1 + Math.abs(offset) + Math.abs(factor) * size);
+    const [one, other]: readonly [number, number] = [factor * range.least + offset, factor * range.greatest + offset];
+    const low: number = Math.min(one, other) - rounding;
+    const high: number = Math.max(one, other) + rounding;
+    if (high <= least || low >= most) return alone;
+    // Where the number passes the limit by e, the nearest legal one is at
+    // most e away. That moves the difference by e at each end and by e
+    // between them, so the smooth law still holds within a limit less 2 e.
+    const passed: number = Math.max(0, least - low, high - most);
+    const corner: boolean = 4 * passed > alone.limit;
+    const limit: number = corner ? alone.limit : alone.limit - 2 * passed;
+    if (!line) {
       const turn: Float64Array = source.turn(track);
-      return Float64Array.of(
-        0,
-        own[1]! + factor * turn[1]! / 2,
-        own[2]! + factor * (turn[2]! / 2 + turn[1]! * turn[1]! / 4),
-      );
+      return {
+        first: own[1]! + Math.abs(factor) * turn[1]! / 2,
+        second: corner ? Infinity : own[2]! + Math.abs(factor) * (turn[2]! / 2 + turn[1]! * turn[1]! / 4),
+        limit,
+      };
     }
-    const line: Float64Array = cutClipTrack(track, start, end).coefficients.subarray(4 * component, 4 * component + 4);
     const begin: number = 4 * (VALUES + coordinate);
-    return curveVariation({
-      coefficients: line.map((part, order) => played.coefficients[begin + order]! - map.channels[channel]!.factor * part),
+    const delta: Float64Array = curveVariation({
+      coefficients: line.map((part, order) => played.coefficients[begin + order]! - factor * part),
       seconds: 1,
     }, false);
+    // At a stop the difference is continuous and follows one of these
+    // two laws on either side. Its second derivative need not exist.
+    return corner
+      ? { first: Math.max(own[1]!, delta[1]!), second: Infinity, limit }
+      : { first: delta[1]!, second: delta[2]!, limit };
   };
 
   /** List what is compared: the place and the attitude of each link, the mapped numbers and the ends. */
@@ -165,16 +216,18 @@ export function prepareGapProof({ props, links, joints, compared, numbers, chann
       const moved = (order: 1 | 2): number =>
         way[order]! + own.place[order]! + other.place[order]! + (outs[link] === 0 ? 0 : outs[link]! * turned(order));
       const speed = other.turn[1]! + asked[0]!.turn[1]!;
+      const origin = origins[link];
+      const lever = origin ? AutoMovieGeometryVector3.length(origin.centre) : 0;
+      const drift = origin ? other.place[1]! + (lever === 0 ? 0 : lever * asked[0]!.turn[1]!) : 0;
       checks.push(
         { first: moved(1), second: moved(2), limit: farthest,
-          ...(reach[link] && outs[link] !== 0 && { lowerSpeed: speed * outs[link]! }) },
+          ...((origin || (reach[link] && outs[link] !== 0)) &&
+            { lowerSpeed: drift + (reach[link] && outs[link] !== 0 ? speed * outs[link]! : 0) }) },
         { first: turned(1), second: turned(2), limit: widest, ...(reach[link] && { lowerSpeed: speed }) },
       );
     }
-    for (const [channel, { error }] of map.channels.entries()) {
-      const rates: Float64Array = rateNumber(channel, from.time, to.time, source, played);
-      checks.push({ first: rates[1]!, second: rates[2]!, limit: error / 2 });
-    }
+    for (const channel of map.channels.keys())
+      checks.push(checkNumber(channel, from.time, to.time, source, played));
     for (const { end, rows, rates } of laid.ends) {
       const coefficients: Float64Array = new Float64Array(12);
       for (let axis: number = 0; axis < 3; ++axis)
@@ -199,8 +252,15 @@ export function prepareGapProof({ props, links, joints, compared, numbers, chann
       misses[2 * link] = AutoMovieGeometryVector3.distance(vectorAt(own, 7 * link), vectorAt(other, 7 * link)) + outs[link]! * turned;
       misses[2 * link + 1] = turned;
     }
-    for (const [channel, { factor, offset }] of map.channels.entries())
-      misses[2 * count + channel] = Math.abs(pose.values[channels[channel]!]! - (frame.numbers[channel]! * factor + offset));
+    for (const [channel, { factor, offset }] of map.channels.entries()) {
+      const coordinate = channels[channel]!;
+      const { least, most } = rig.coordinates[coordinate]!;
+      const raw = frame.numbers[channel]! * factor + offset;
+      // The nearest legal scalar is the original transfer law. The
+      // separate clipping report still measures its departure from raw.
+      const target = Math.max(least, Math.min(most, raw));
+      misses[2 * count + channel] = Math.abs(pose.values[coordinate]! - target);
+    }
     for (const [index, place] of ends.entries())
       misses[2 * count + map.channels.length + index] = AutoMovieGeometryVector3.distance(vectorAt(place, 0), vectorAt(laid[index]!.end.place(frame), 0));
     return { misses, other };
@@ -224,10 +284,8 @@ export function prepareGapProof({ props, links, joints, compared, numbers, chann
       const [from, to]: readonly [IClipFrame, IClipFrame] = [frames[index]!, frames[index + 1]!];
       const seconds: number = to.time - from.time;
       const checks: readonly ICheck[] = listChecks(from, to, a, b, laid, index);
-      const restOf = ({ first, second }: ICheck, parts: number): number => {
-        const width: number = 1 / parts;
-        return Math.min(speedRest(first, width), chordRest(second, width));
-      };
+      const restOf = ({ first, second }: ICheck, width: number): number =>
+        Math.min(speedRest(first, width), chordRest(second, width));
       const spend = (added: (check: ICheck, index: number) => number): IClipSpent => {
         let [distance, turned]: [number, number] = [0, 0];
         for (let link: number = 0; link < count; ++link) {
@@ -244,13 +302,33 @@ export function prepareGapProof({ props, links, joints, compared, numbers, chann
 
       // Half of the part is left for what the readings between the samples show.
       let parts: number = 2;
-      while (parts <= MOST_PARTS && !checks.every((check) => restOf(check, parts) <= check.limit / 2)) parts *= 2;
-      if (parts > MOST_PARTS) return null;
+      const at = (part: number): number => from.time + seconds * (part / parts);
+      // A rounded sample at a distant time can move by a significant
+      // fraction of a gap. Bound the widest actual gap, including the last.
+      const widest = (): number => {
+        let previous = from.time;
+        let span = 0;
+        for (let part = 1; part <= parts; ++part) {
+          const second = part === parts ? to.time : at(part);
+          if (previous >= second || second > to.time) return Infinity;
+          span = Math.max(span, second - previous);
+          previous = second;
+        }
+        return span / seconds;
+      };
+      let width = widest();
+      while (width < Infinity && !checks.every((check) => restOf(check, width) <= check.limit / 2)) {
+        if (parts >= MOST_PARTS) return null;
+        parts *= 2;
+        width = widest();
+      }
+      if (width === Infinity) return null;
       // Both endpoints are already solves. Account for the full miss when
       // it fits, just as for a reading solved inside this gap.
       const constrained = new Set<number>();
+      const rests = Float64Array.from(checks, (check) => restOf(check, width));
       const added: Float64Array = Float64Array.from(checks, (check, i) => {
-        const rest = restOf(check, parts);
+        const rest = rests[i]!;
         const miss = endpoint(i) + rest;
         if (miss <= check.limit) return miss;
         constrained.add(i);
@@ -258,9 +336,10 @@ export function prepareGapProof({ props, links, joints, compared, numbers, chann
       });
       const coarse: IComparison[] = [left];
       for (let part: number = 1; part < parts; ++part) {
-        const elapsed: number = (seconds * part) / parts;
+        const second = at(part);
+        const elapsed = second - from.time;
         const weigh = prepareClipInterpolation(seconds, elapsed);
-        const frame: IClipFrame = read(from.time + elapsed, false);
+        const frame: IClipFrame = read(second, false);
         const comparison = measure(
           frame,
           poseClipRow(rig, led, joinClipRows(a, b, seconds, elapsed)),
@@ -271,10 +350,10 @@ export function prepareGapProof({ props, links, joints, compared, numbers, chann
         coarse.push(comparison);
         const miss = comparison.misses;
         // Only where the rig does not come near enough is it asked how near it can come.
-        const isNear: boolean = checks.every((check, i) => miss[i]! + restOf(check, parts) <= check.limit);
+        const isNear: boolean = checks.every((check, i) => miss[i]! + rests[i]! <= check.limit);
         const least: Float64Array | null = isNear ? null : measure(frame, solve(frame), ends.map(({ end }) => end.place(frame)), ends).misses;
         for (const [i, check] of checks.entries()) {
-          const rest: number = restOf(check, parts);
+          const rest: number = rests[i]!;
           // A feasible pose gives an upper bound on the minimum miss. It
           // can disprove the fit here, but cannot certify it between readings.
           if (miss[i]! + rest > check.limit) constrained.add(i);
@@ -293,24 +372,27 @@ export function prepareGapProof({ props, links, joints, compared, numbers, chann
       if (limited.some((i) => checks[i]!.lowerSpeed === undefined))
         return { distance: farthest, angle: tolerance.angle / 2, uncertain: true };
       const travel = (i: number): number =>
-        speedRest(checks[i]!.first + checks[i]!.lowerSpeed!, 1 / parts);
-      while (parts <= MOST_RANGE_PARTS && limited.some((i) => travel(i) > checks[i]!.limit / 2))
+        speedRest(checks[i]!.first + checks[i]!.lowerSpeed!, width);
+      while (limited.some((i) => travel(i) > checks[i]!.limit / 2)) {
+        if (parts >= MOST_RANGE_PARTS) return null;
         parts *= 2;
-      if (parts > MOST_RANGE_PARTS) return null;
+        width = widest();
+        if (width === Infinity) return null;
+      }
       const stride = parts / coarse.length;
       coarse.push(right);
       const margins = limited.map((i) => ({ i, rest: travel(i) }));
       for (let part = 0; part <= parts; ++part) {
-        const elapsed = (seconds * part) / parts;
+        const second = at(part);
         const { misses, other } = part % stride === 0 ? coarse[part / stride]! : measure(
-          read(from.time + elapsed, false), poseClipRow(rig, led, joinClipRows(a, b, seconds, elapsed)), [], [],
+          read(second, false), poseClipRow(rig, led, joinClipRows(a, b, seconds, second - from.time)), [], [],
         );
         const root = quaternionAt(other, 3);
         let previous = -1;
         let lower = 0;
         for (const { i, rest } of margins) {
           const link = Math.floor(i / 2);
-          if (link !== previous) {
+          if (link !== previous && reach[link]) {
             const cap = reach[link]!;
             const base = AutoMovieGeometryQuaternion.multiply(root, cap.rotation);
             const target = quaternionAt(other, 7 * link + 3);
@@ -321,17 +403,33 @@ export function prepareGapProof({ props, links, joints, compared, numbers, chann
             if (cap.axis !== null) {
               const from = AutoMovieGeometryQuaternion.rotateVector(base, cap.axis);
               const to = AutoMovieGeometryQuaternion.rotateVector(target, cap.axis);
-              const tilt = AutoMovieGeometryMath.atan2(
-                AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(from, to)),
-                AutoMovieGeometryVector3.dot(from, to),
-              );
+              const tilt = directionAngle(from, to);
               lower = Math.max(lower, chordOf(Math.max(0, tilt - cap.spread - BOUND_ROUNDING)));
+            }
+            // If P and Q turn about u and v, the angle from u to PQv
+            // equals the angle from u to v. Other turns widen this interval.
+            if (cap.crossing) {
+              const { before, after, angle, spread } = cap.crossing;
+              const from = AutoMovieGeometryQuaternion.rotateVector(base, before);
+              const to = AutoMovieGeometryQuaternion.rotateVector(target, after);
+              const error = Math.abs(directionAngle(from, to) - angle);
+              lower = Math.max(lower, chordOf(Math.max(0, error - spread - BOUND_ROUNDING)));
             }
             previous = link;
           }
           const scale = i % 2 === 0 ? outs[link]! : 1;
-          const over = Math.max(0, misses[i]! - scale * lower) +
-            BOUND_ROUNDING * (misses[i]! + scale) + rest;
+          const origin = i % 2 === 0 ? origins[link] : null;
+          let radial = 0;
+          if (origin) {
+            const { add, distance, length } = AutoMovieGeometryVector3;
+            const anchor = add(vectorAt(other, 0), AutoMovieGeometryQuaternion.rotateVector(root, origin.centre));
+            const point = vectorAt(other, 7 * link);
+            const rounding = BOUND_ROUNDING * (1 + length(anchor) + length(point) + length(origin.centre));
+            radial = Math.max(0, distance(anchor, point) - origin.radius - rounding);
+          }
+          const angular = previous === link ? scale * lower : 0;
+          const over = Math.max(0, misses[i]! - radial - angular) +
+            BOUND_ROUNDING * (misses[i]! + scale + radial) + rest;
           if (!(over <= checks[i]!.limit)) return null;
           added[i] = Math.max(added[i]!, over);
         }
@@ -377,12 +475,37 @@ export function prepareGapProof({ props, links, joints, compared, numbers, chann
 
 const NOTHING: IClipSpent = { distance: 0, angle: 0 };
 
-/** Rotation with the joints at zero, maximum departure and the smaller departure of one unit axis. */
+/** Centre of the allowed turns, maximum departure and the smaller departure of one unit axis. */
 interface IReach {
   readonly rotation: IAutoMovieQuaternion;
   readonly angle: number;
   readonly axis: IAutoMovieVector3 | null;
   readonly spread: number;
+  readonly crossing: ICrossing | null;
+}
+
+/** Two directions in the final joint frame and the allowed change in their angle. */
+interface ICrossing {
+  readonly before: IAutoMovieVector3;
+  readonly after: IAutoMovieVector3;
+  readonly angle: number;
+  readonly spread: number;
+}
+
+function directionAngle(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  const { length, cross, dot } = AutoMovieGeometryVector3;
+  return AutoMovieGeometryMath.atan2(length(cross(a, b)), dot(a, b));
+}
+
+function carryCrossing(pair: ICrossing | null, rotation: IAutoMovieQuaternion): ICrossing | null {
+  if (!pair) return null;
+  const inverse = AutoMovieGeometryQuaternion.inverse(rotation);
+  return {
+    ...pair,
+    before: AutoMovieGeometryQuaternion.rotateVector(inverse, pair.before),
+    after: AutoMovieGeometryQuaternion.rotateVector(inverse, pair.after),
+    spread: pair.spread + BOUND_ROUNDING,
+  };
 }
 
 /**
@@ -405,9 +528,10 @@ function angularReach({ links, rig }: AutoMovieKinematicsClipFitting.IProps["rig
       continue;
     }
     const { frame, motion } = rig.joints![joint]!;
-    const rotation = prior ? AutoMovieGeometryQuaternion.multiply(prior.rotation, frame.rotation) : frame.rotation;
+    let rotation = prior ? AutoMovieGeometryQuaternion.multiply(prior.rotation, frame.rotation) : frame.rotation;
     let angle = prior?.angle ?? 0;
     let spread = prior?.spread ?? 0;
+    let crossing = carryCrossing(prior?.crossing ?? null, frame.rotation);
     let axis = prior?.axis
       ? AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(frame.rotation), prior.axis)
       : null;
@@ -415,8 +539,14 @@ function angularReach({ links, rig }: AutoMovieKinematicsClipFitting.IProps["rig
       if (size === 0) return;
       const next = AutoMovieGeometryVector3.normalize(direction);
       const { cross, dot, length } = AutoMovieGeometryVector3;
-      const tilt = axis === null ? size : Math.min(size, BOUND_ROUNDING +
-        2 * AutoMovieGeometryMath.atan2(length(cross(axis, next)), Math.abs(dot(axis, next))));
+      const displacement = (unit: IAutoMovieVector3): number => Math.min(size, BOUND_ROUNDING +
+        2 * AutoMovieGeometryMath.atan2(length(cross(unit, next)), Math.abs(dot(unit, next))));
+      const tilt = axis === null ? size : displacement(axis);
+      // The first part of the chain moves the earlier axis by at most
+      // spread, even in reverse. The new turn leaves its own axis fixed.
+      if (crossing) crossing = { ...crossing, spread: crossing.spread + displacement(crossing.after) };
+      if (axis && spread < Math.PI && (!crossing || spread < crossing.spread))
+        crossing = { before: axis, after: next, angle: directionAngle(axis, next), spread };
       if (angle < spread + tilt) {
         axis = next;
         spread = angle;
@@ -424,16 +554,35 @@ function angularReach({ links, rig }: AutoMovieKinematicsClipFitting.IProps["rig
       angle += size;
     };
     if (motion.type === "axes") {
-      for (const freedom of motion.axes)
-        if (freedom.motion === "turn") include(freedom.direction, limit(freedom));
+      for (const freedom of motion.axes) {
+        if (freedom.motion !== "turn") continue;
+        const { direction, range } = freedom;
+        if (range === null || range.most - range.least >= 360 || range.most === -range.least) {
+          include(direction, limit(freedom));
+          continue;
+        }
+        // Compose the centre before the residual turn about the same axis.
+        // The tracked axis of the preceding turns is now in this new frame.
+        const middle = range.least + (range.most - range.least) / 2;
+        const centre = turnAbout(AutoMovieGeometryVector3.normalize(direction), AutoMovieGeometryMath.radians(middle));
+        rotation = AutoMovieGeometryQuaternion.multiply(rotation, centre);
+        crossing = carryCrossing(crossing, centre);
+        if (axis !== null)
+          axis = AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(centre), axis);
+        const radius = Math.max(range.most - middle, middle - range.least);
+        include(direction, AutoMovieGeometryMath.radians(radius) + BOUND_ROUNDING * (1 + Math.abs(middle)));
+      }
     } else {
       // The swing vector lies in the rectangle of its two component limits.
       const swing = Math.min(Math.PI, AutoMovieGeometryMath.hypot(limit(motion.x), limit(motion.y)));
       angle += swing;
       spread += swing;
+      if (crossing) crossing = { ...crossing, spread: crossing.spread + swing };
       include(motion.axis, limit(motion.twist));
     }
-    reach.push(spread < Math.PI ? { rotation, angle, axis, spread } : null);
+    reach.push(spread < Math.PI || (crossing && crossing.spread < Math.PI)
+      ? { rotation, angle, axis, spread, crossing }
+      : null);
   }
   return reach;
 }

@@ -8,7 +8,7 @@ export function exceedsCapacity(store: IStore, record: IRecord): boolean {
   const seen = new Set<object>();
   let available: number = store.capacity;
   for (const roots of [record.owners.answer, record.owners.input])
-    for (const [, bytes] of storageOf(store.charges, roots, seen)) {
+    for (const [, bytes] of storageOf(store.charges, roots, seen, undefined, store.activeTrial)) {
       if (bytes > available) return true;
       available -= bytes;
     }

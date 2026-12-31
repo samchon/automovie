@@ -13,6 +13,21 @@ test("lays a payment card at its standard size", () =>
     tolerance: 5e-5,
   }));
 
+test("preserves reference mass when reference card dimensions are stated explicitly", () =>
+  assertObjectPart(
+    AutoMovieArchetypePaymentHardware.part({
+      kind: "paymentCard",
+      width: 0.0856,
+      height: 0.05398,
+      thickness: 0.00076,
+    }),
+    {
+      kg: 0.005,
+      size: [0.0856, 0.00076, 0.05398],
+      tolerance: 5e-5,
+    },
+  ));
+
 // The keys stand 2.5 mm over the deck.
 test("lays a card terminal on its back", () =>
   assertObjectPart(AutoMovieArchetypePaymentHardware.part({ kind: "cardTerminal" }), {

@@ -8,12 +8,13 @@ import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
 import type { IMadeRig } from "../../rig-reading/IMadeRig";
 import type { IPartModelQueries } from "./IPartModelQueries";
+import { openPartQuery } from "./openPartQuery";
 
 /** Share the physical rig across replacement drawings, finishes and seam edits. */
 export function registerPartRig(
   registry: IAutoMovieCompilerRegistry,
 ): IPartModelQueries["rig"] {
-  const make = registry.register<IInput, IMadeRig, AutoMovieStagingFindingKind, IMadeRig>({
+  const make = openPartQuery<IInput, IMadeRig, AutoMovieStagingFindingKind, IMadeRig>(registry, () => ({
     name: "partModel.rig",
     frozen: true,
     settled: true,
@@ -34,7 +35,7 @@ export function registerPartRig(
     },
     execute: (_context, { input: { compiled, fills } }) =>
       AutoMovieKinematicsRigMaking.partModel(compiled, { fills }),
-  });
+  }));
   return (context, compiled, fills) => make(context, { input: { compiled, fills } });
 }
 

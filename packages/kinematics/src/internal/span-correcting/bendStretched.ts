@@ -75,6 +75,7 @@ export function bendStretched(
   // A distant kept frame may precede either neighbour and uses the first
   // knot at its own second, even if a later knot there has a new rate.
   const prefix = solvedPrefix(knots);
+  const framePieces = findPieces.reader(pieces);
   const bent: ISolvedKnot[] = [];
   for (const [index, knot] of knots.entries()) {
     const others = {
@@ -381,8 +382,8 @@ export function bendStretched(
         const hasRateLimit: boolean = maxSpeed < Infinity || maxAccel < Infinity;
         const p: number = there.values[coordinate]!;
         const u: number = there.rates[coordinate]!;
-        const base = findPieces(pieces, body, start, "right");
-        if (!base || findPieces(pieces, body, end, "left") !== base) continue;
+        const base = framePieces(body, start, "right");
+        if (!base || framePieces(body, end, "left") !== base) continue;
         const curve = base.coordinates[coordinate];
         let firstPiece: number = -1;
         let lastPiece: number = -1;

@@ -4,19 +4,15 @@ import type {
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
+import { indexPiecesByBody } from "../least-work/indexPiecesByBody";
+
 /** List the pieces that place some bodies: their own ones and those of all that holds them. */
 export function listMovingPieces(
   { statements }: IAutoMovieResolvedStaging,
   pieces: readonly IAutoMovieResolvedPieces[],
   bodies: Int32Array,
+  byBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> = indexPiecesByBody(pieces),
 ): readonly IAutoMovieResolvedPieces[] {
-  const byBody: Map<number, IAutoMovieResolvedPieces[]> = new Map();
-  for (const piece of pieces) {
-    const body: number = piece.body;
-    const row: IAutoMovieResolvedPieces[] | undefined = byBody.get(body);
-    if (row) row.push(piece);
-    else byBody.set(body, [piece]);
-  }
   const asked: Set<number> = new Set(bodies);
   const found: IAutoMovieResolvedPieces[] = [];
   // A set is read on while it grows, so every holder is reached.

@@ -10,6 +10,7 @@ import type { IMadeRig } from "../../rig-reading/IMadeRig";
 import { queryFindings } from "../../rig-reading/queryFindings";
 import { rigAnswer } from "../../rig-reading/rigAnswer";
 import type { IPartModelQueries } from "./IPartModelQueries";
+import { partKey } from "./partKey";
 
 /**
  * Measure the realized drawing in the same snapshot as its link bindings.
@@ -25,10 +26,7 @@ export function createPartModelDrawnReader(
     Readonly<Record<string, number>>,
     Readonly<Record<string, number>>
   > => {
-    const queryKey = {
-      id: key.id,
-      ...(key.scope === undefined ? {} : { scope: key.scope }),
-    };
+    const queryKey = partKey(key.id, key.scope);
     const drawing = request.run({ selection: key }, (context) =>
       openQueries().drawing(context, queryKey),
     );

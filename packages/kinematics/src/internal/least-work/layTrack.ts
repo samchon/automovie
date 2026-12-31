@@ -209,7 +209,7 @@ function zero(): number {
 
 /** Write what a base does between two seconds in the axes of its track, or say why it cannot be. */
 function carryUse(
-  { kind, name, tolerance, time }: IBaseTrack,
+  { kind, name, tolerance, time, instants = [] }: IBaseTrack,
   use: IBaseUse,
   played: IAutoMovieStagedCurve,
   start: number,
@@ -230,7 +230,7 @@ function carryUse(
   return fitCurve(
     kind,
     read,
-    cutSeconds([played], { start, end: until }, frame.knots),
+    cutSeconds([played], { start, end: until }, [...frame.knots, ...instants]),
     tolerance,
     time,
     false,

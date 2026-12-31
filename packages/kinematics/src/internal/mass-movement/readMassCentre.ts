@@ -21,8 +21,8 @@ import { readLinkFrame } from "./readLinkFrame";
 export function readMassCentre(
   parts: readonly IMassPart[],
   placing: IBodyPlacing,
+  mass = parts.reduce((sum, one) => sum + one.mass, 0),
 ): IAutoMovieStagingResult<{ readonly mass: number; readonly centre: IAutoMovieVector3 }> {
-  const mass: number = parts.reduce((sum, one) => sum + one.mass, 0);
   const sweeps = new Map<number, AutoMovieKinematicsTreeSweep.ISweep>();
   let centre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const { body, link, mass: own, at } of parts) {

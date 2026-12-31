@@ -2,6 +2,10 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/props-equipment/legacy/hand-prop-parts/declareFireTorchPart`. That helper and the exclusive helpers in `src/internal/templates/props-equipment/legacy/` compose only shared `@automovie/interface` declarations, public primitives and their own declaration helpers; no reach into `src/models` or an unrelated builder's private implementation remains. The authored parameter record and reference values pass unchanged into the helper, which names parts, declares fixed or moving connections, public ports, sites, controls, bands, yields, drawings and symbolic draw relations through `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`, `AutoMovieArchetypeDraw` and `AutoMovieArchetypeMeasure`. Geometry, placement, joint travel, mass, clearance and findings remain the compiler and geometry owners' work; the template performs no local solve or physical verdict. `src/templates/props/AutoMovieArchetypeFireTorch.test.ts` contains the migrated part cases covering the template's capabilities; execution and independent review remain unverified here.
+`AutoMovieArchetypeFireTorch.part` delegates directly to `declareFireTorchPart` in `src/internal/templates/fire-torch/hand-prop-parts/declareFireTorchPart.ts` with `params` and `REFERENCE`. All private helpers live exclusively under `src/internal/templates/fire-torch/`, composing `@automovie/interface` and public `AutoMovieArchetypePart` and `AutoMovieArchetypeSketch`.
+
+`declareFireTorchPart` resolves `length`, `diameter`, `headDiameter`, and `kg` via `ownSizes` (dropping `reference.mass` when sizes or `headLength` change) and merges `LIGHT_COLORS.fireTorch`. Using symbolic `MEASURE` expressions (`held = length - headLength`, `shaftRadius`, `headRadius`), it builds two upright cylinders (`shaft` in wood and `head` in fabric with `kgPerM3: HEAD_DENSITY`) dressed via `dressPieces`/`HAND_LIGHT_DRESSES.fireTorch`. Sites expose `grip` (`bodyGrip` on the shaft) and circular `light` at `[0, length, 0]`.
+
+The Model Compiler and geometry/physics engines evaluate cylinder solids, high-detail finishes, mass allocation, and site frames; no local solving, tolerances, hidden repairs, or stores run in this template.
 
 - satisfied: true

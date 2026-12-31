@@ -13,7 +13,8 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
-import { passedOn } from "../part-templates/mechanism/passedOn";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
@@ -127,5 +128,10 @@ export function declareStylusPart(
       },
     },
   });
-  return passedOn(pen, sizing);
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: { drawn: AutoMovieArchetypePart.use(pen, sizing) },
+    joins: {},
+    ...forwarded("drawn", pen),
+  });
 }

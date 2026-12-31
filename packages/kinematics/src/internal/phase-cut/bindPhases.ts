@@ -19,9 +19,12 @@ export function bindPhases(cut: Cut): Cut {
   return (props) => {
     // A caller can set another time in the same numeric buffer. The answer
     // holds joined seconds, so it cannot double as the original input.
-    if (known === null || !isSame(known.props, props))
-      known =
-        { props: { ...props, seconds: props.seconds.slice() }, answer: cut(props) };
+    // Omit `onBoundary` from the cached key so a reused cut never retains a prior callback.
+    if (known === null || !isSame(known.props, props)) {
+      const answer: ReturnType<Cut> = cut(props);
+      const { onBoundary: _onBoundary, ...rest } = props;
+      known = { props: { ...rest, seconds: props.seconds.slice() }, answer };
+    }
     return known.answer;
   };
 }

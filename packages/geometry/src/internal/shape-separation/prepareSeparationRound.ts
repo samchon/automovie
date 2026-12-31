@@ -11,6 +11,15 @@ import type { ISeparationCore } from "./ISeparationCore";
 import { SEPARATION_SIDES } from "./SEPARATION_SIDES";
 import { prepareSeparationHull } from "./prepareSeparationHull";
 
+/** Cosine and sine toward each corner of the polygon. They depend on no request. */
+const CORNERS: readonly (readonly [number, number])[] = Array.from(
+  { length: SEPARATION_SIDES },
+  (_, side) => {
+    const angle: number = (2 * Math.PI * side) / SEPARATION_SIDES;
+    return [cosBinary64(angle), sinBinary64(angle)];
+  },
+);
+
 /**
  * Prepare a hull with a flat disc around each of its points, such as a cylinder, a
  * wheel or a coin.
@@ -44,16 +53,8 @@ export function prepareSeparationRound(
   );
   const two: IAutoMovieVector3 = cross(axis, one);
   const reach: number = disc / cosBinary64(Math.PI / SEPARATION_SIDES);
-  const rim: readonly IAutoMovieVector3[] = Array.from(
-    { length: SEPARATION_SIDES },
-    (_, side) => {
-      const angle: number = (2 * Math.PI * side) / SEPARATION_SIDES;
-      return addScaled(
-        scale(one, reach * cosBinary64(angle)),
-        two,
-        reach * sinBinary64(angle),
-      );
-    },
+  const rim: readonly IAutoMovieVector3[] = CORNERS.map(
+    ([cosine, sine]) => addScaled(scale(one, reach * cosine), two, reach * sine),
   );
   return prepareSeparationHull(points, radius, {
     axis: Float64Array.of(axis.x, axis.y, axis.z),

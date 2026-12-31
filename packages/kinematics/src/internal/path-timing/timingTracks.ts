@@ -1,5 +1,6 @@
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
 import type { ITimingTrack } from "./ITimingTrack";
+import { lineTurns } from "./lineTurns";
 import { squaredSlopes } from "./squaredSlopes";
 
 /**
@@ -41,6 +42,7 @@ export function timingTracks({
       knots: curve.times,
       cubics,
       squares,
+      ...(alongCurve && { turns: lineTurns(curve) }),
       speed,
       gain,
       braking,

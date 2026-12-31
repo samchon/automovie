@@ -63,6 +63,10 @@ export interface IEnvironmentState {
   readonly props: IAutoMoviePropSpec[];
   /** Exact landing space of each qualified anchor, retained for passage edits. */
   readonly landings?: Map<string, string>;
+  /** The outlines of each room's floor from the room's anchor, retained by an entry laid out alone. */
+  readonly interiors?: Map<string, IAutoMovieVector3[][]>;
+  /** The outlines in the world that a ground can grade around, by entry, retained by an entry laid out alone. */
+  readonly footprints?: Map<string, { boundary: IAutoMovieVector3[]; holes: IAutoMovieVector3[][] }[]>;
   /** The box of each placed scene in its own frame, by placement, from which a turned one is bounded. */
   readonly extents?: Map<string, IAutoMovieModelProducts.IExtent>;
   readonly fixtures: IPathTree<string, IEnvironmentState.IFixture>;

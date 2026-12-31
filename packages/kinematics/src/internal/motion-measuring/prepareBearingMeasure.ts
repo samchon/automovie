@@ -13,6 +13,7 @@ import { measureContactLoads } from "../mass-movement/measureContactLoads";
 import { measureMassSupport } from "../mass-movement/measureMassSupport";
 import { prepareBearingReader } from "../mass-movement/prepareBearingReader";
 import { prepareBoundedFeasibility } from "../mass-movement/prepareBoundedFeasibility";
+import { prepareContactInputs } from "../mass-movement/prepareContactInputs";
 import { preparePhaseContacts } from "../mass-movement/preparePhaseContacts";
 import { readContactWrench } from "../mass-movement/readContactWrench";
 import { sameSupportContacts } from "../mass-movement/sameSupportContacts";
@@ -54,8 +55,11 @@ const ROUNDING: number = 64 * Number.EPSILON;
 export function prepareBearingMeasure(
   context: IMeasureContext,
 ): IBearingMeasure {
+  const existing = context.bearings?.get(context);
+  if (existing) return existing;
   const { motion, pieces, schedule, staging, weigh: weighRig = prepareWeights() } = context;
   const { gravity } = staging.staging;
+  const shared = prepareContactInputs({ staging, schedule, pieces });
   const phaseReaders: Map<string, IPhaseContactReader> = new Map();
   const nonSlipPhaseReaders: Map<string, IPhaseContactReader> = new Map();
   const wholePhases: Map<string, IPhaseContacts> = new Map();
@@ -165,6 +169,7 @@ export function prepareBearingMeasure(
       centre,
       whole,
       acceleration,
+      reserves: new Map(),
     };
   }
 
@@ -230,7 +235,7 @@ export function prepareBearingMeasure(
         bodies: group,
         phase,
         weigh: weighRig,
-      }, context.prepareSolids);
+      }, context.prepareSolids, false, shared);
       phaseReaders.set(key, reader);
     }
     return reader;
@@ -365,15 +370,21 @@ export function prepareBearingMeasure(
   }
 
   function readReserve(
-    { placed, centre, whole }: ISampleInput,
+    { placed, centre, whole, reserves }: ISampleInput,
     resolution: number,
     exact: boolean,
   ): IAutoMovieStagingResult<number> {
-    return bearerOf(placed, resolution).read(
-      { force: whole.force, moment: whole.moment },
-      centre,
-      exact,
-    );
+    const key: string = `${exact} ${Object.is(resolution, -0) ? "-0" : resolution}`;
+    let found: IAutoMovieStagingResult<number> | undefined = reserves.get(key);
+    if (found === undefined) {
+      found = bearerOf(placed, resolution).read(
+        { force: whole.force, moment: whole.moment },
+        centre,
+        exact,
+      );
+      reserves.set(key, found);
+    }
+    return found;
   }
 
   /** The reader of the contacts asked last, as long as they stay the same. */
@@ -410,19 +421,24 @@ export function prepareBearingMeasure(
         phase,
         slips: false,
         weigh: weighRig,
-      }, context.prepareSolids);
+      }, context.prepareSolids, false, shared);
       nonSlipPhaseReaders.set(key, reader);
     }
     return reader.readInstant(second, side);
   }
 
-  return { at, bearing, reserve, holdsReserve, boundForce, contactsAt };
+  const measure = { at, bearing, reserve, holdsReserve, boundForce, contactsAt };
+  context.bearings?.set(context, measure);
+  return measure;
 }
 
 interface ISampleInput extends Omit<IGroupLoad, "spread"> {
   readonly group: Int32Array;
   readonly placed: readonly AutoMovieKinematicsMassSupport.IContact[];
   readonly acceleration: IAutoMovieVector3;
+
+  /** The reserves already read, by whether the distance was asked and by the resolution. */
+  readonly reserves: Map<string, IAutoMovieStagingResult<number>>;
 }
 
 /** The same over a span of one phase. */

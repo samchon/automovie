@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeFlex } from "../../templates/AutoMovieArchetypeFlex";
+import type { AutoMovieArchetypeFlex } from "../../templates/mechanisms/AutoMovieArchetypeFlex";
 
 type Frame = IAutoMoviePartPort["frame"];
 type ExportRefs = Record<string, IAutoMoviePartAssembly.IRef | IAutoMoviePartAssembly.ICourseRef>;
@@ -75,6 +75,8 @@ export function declareFlexBetween(input: AutoMovieArchetypeFlex.IBetweenInput):
     ...(Object.keys(sites).length ? { sites } : {}),
     ...(Object.keys(controls).length ? { controls } : {}),
     ...(Object.keys(bands).length ? { bands } : {}),
+    ...(input.publish?.draw === undefined ? {} : { draw: input.publish.draw }),
+    ...(input.publish?.ground === undefined ? {} : { ground: input.publish.ground }),
     ...(input.publish?.totalKg === undefined ? {} : { totalKg: input.publish.totalKg }),
     ...(input.publish?.rig === undefined ? {} : { rig: input.publish.rig }),
   });

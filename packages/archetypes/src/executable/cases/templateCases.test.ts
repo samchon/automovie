@@ -6,7 +6,7 @@ import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { accordionBellows } from "./internal/accordionBellows";
 import { luteBody } from "./internal/luteBody";
 import { rotaryFan } from "./internal/rotaryFan";

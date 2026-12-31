@@ -8,6 +8,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { frameOfLink } from "../frame-moving/frameOfLink";
 import { sweepScene } from "../statement-measuring/sweepScene";
@@ -20,6 +21,7 @@ import { goalOnValue } from "../test/trial/goalOnValue";
 import { wishFrame } from "../test/wishFrame";
 import type { IPoseProblem } from "./IPoseProblem";
 import { beginPose } from "./beginPose";
+import { findBlocked } from "./findBlocked";
 import { readState } from "./readState";
 import { searchPose } from "./searchPose";
 import { solvePose } from "./solvePose";
@@ -520,6 +522,153 @@ describe("warmPose", (): void => {
       `expected analytic warm start to meet 3D sole target directly, got misses=${JSON.stringify(state.misses)}`,
     );
   });
+});
+
+test("a fold that puts the upper link into a solid turns about the line to its place and keeps its end there", (): void => {
+  const swing = { range: { least: -170, most: 170 }, rest: 0 };
+  const box = (half: number, y: number) => ({
+    kind: "box" as const, id: "box", material: "surface", halfExtents: { x: half, y: half, z: half },
+    transform: { position: { x: 0, y, z: 0 }, rotation: STILL },
+  });
+  // Two links of 0.3 m hang from a ball joint, and the upper one has a small box short of the elbow.
+  const arm: IAutoMovieRig = {
+    type: "rig",
+    id: "arm",
+    materials: [{ id: "surface" }],
+    links: [
+      { id: "base", mass: null, solids: [] },
+      { id: "upper", mass: null, solids: [box(0.03, -0.27)] },
+      { id: "fore", mass: null, solids: [] },
+    ],
+    joints: [
+      {
+        id: "shoulder", parent: "base", child: "upper", frame: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+        motion: { type: "ball", axis: { x: 0, y: -1, z: 0 }, side: { x: -1, y: 0, z: 0 }, x: swing, y: swing, twist: swing },
+      },
+      {
+        id: "elbow", parent: "upper", child: "fore", frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: STILL },
+        motion: { type: "axes", axes: [{ id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: 0, most: 150 }, rest: 0 }] },
+      },
+    ],
+    sites: [{ id: "tip", surface: { type: "point" }, on: { type: "link", id: "fore", frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: STILL } } }],
+    ends: [{
+      id: "reach", site: "tip", from: "base", rest: { position: { x: 0, y: -0.6, z: 0 }, rotation: STILL },
+      bend: { type: "toward", joint: "elbow", direction: { x: 0, y: 0, z: 1 } },
+    }],
+  };
+  const pin = wishFrame({ id: "pin", of: { type: "body", body: "arm", frame: "tip" }, hold: { x: 0, y: -0.45, z: 0 }, rank: 1 });
+  const alone = stateProblem(askPose(stateBodies({ bodies: [{ rig: arm, fixed: true }], statements: [pin] })));
+  const elbowOf = (pose: IAutoMovieResolvedPose) => frameOfLink(sweepScene(alone.ground, pose, []).placing.links[0]!.frames, 2).position;
+  const elbow = elbowOf(warmPose(alone, beginPose(alone))!);
+
+  // A box of 0.2 m stands beside the elbow of that fold and reaches 16 mm into the box of the upper link.
+  const rock: IAutoMovieRig = { type: "rig", id: "rock", materials: [{ id: "surface" }], links: [{ id: "body", mass: null, solids: [box(0.1, 0)] }] };
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [
+      { rig: arm, fixed: true },
+      { rig: rock, fixed: true, place: { position: { x: elbow.x + 0.114, y: elbow.y, z: elbow.z }, rotation: STILL } },
+    ],
+    statements: [pin, {
+      type: "goal", id: "gap", when: { type: "moment", at: { type: "instant", id: "start" } },
+      aim: { type: "measure", measure: { type: "clearance", a: { bodies: ["arm"] }, b: { bodies: ["rock"] } }, within: { least: 0 }, tolerance: 0.005 },
+    }],
+  });
+  const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: stated.staging.bodies.map(({ rig }) => rig) }).value;
+  const solids = {
+    bodies: prepared.bodies,
+    first: prepared.first,
+    slack: 0.0025,
+    pairs: [{
+      pair: { type: "apart" as const, a: prepared.first[0]! + 1, b: prepared.first[1]!, gap: 0 },
+      statement: stated.numbers.get("gap")!,
+      rank: 1000,
+    }],
+  };
+  const problem: IPoseProblem = stateProblem(askPose(stated, { solids }));
+  const depthOf = (pose: IAutoMovieResolvedPose): number => findBlocked(solids, sweepScene(problem.ground, pose, []), 0, 1)!.depth;
+
+  const plain = warmPose({ ...problem, props: { ...problem.props, solids: null } }, beginPose(problem))!;
+  assert.ok(depthOf(plain) > 0.01, `${depthOf(plain)}`);
+  const turned = warmPose(problem, beginPose(problem))!;
+  assert.equal(depthOf(turned), 0);
+  const fore = frameOfLink(sweepScene(problem.ground, turned, []).placing.links[0]!.frames, 2);
+  const tip = AutoMovieGeometryVector3.add(fore.position, AutoMovieGeometryQuaternion.rotateVector(fore.rotation, { x: 0, y: -0.3, z: 0 }));
+  assert.ok(AutoMovieGeometryVector3.distance(tip, { x: 0, y: -0.45, z: 0 }) <= 1e-6, `${tip.x}, ${tip.y}, ${tip.z}`);
+});
+
+const turnAxis = (id: string, direction: { x: number; y: number; z: number }, least: number = -170) =>
+  ({ id, motion: "turn" as const, direction, range: { least, most: 170 }, rest: 0 });
+
+// The same arm on a shoulder that is no ball joint. Three perpendicular hinges turn the bend about the line to the
+// place as a ball does, also where only a point is asked. One hinge cannot, so the elbow bends to its other side.
+test.each([
+  ["three perpendicular hinges", [turnAxis("flex", { x: 1, y: 0, z: 0 }), turnAxis("abduct", { x: 0, y: 0, z: 1 }), turnAxis("twist", { x: 0, y: 1, z: 0 })]],
+  ["one hinge parallel to the elbow", [turnAxis("flex", { x: 1, y: 0, z: 0 })]],
+] as const)("a fold into a solid is cleared on a shoulder of %s and keeps its end there", (_name, axes): void => {
+  const box = (half: number, y: number) => ({
+    kind: "box" as const, id: "box", material: "surface", halfExtents: { x: half, y: half, z: half },
+    transform: { position: { x: 0, y, z: 0 }, rotation: STILL },
+  });
+  const arm: IAutoMovieRig = {
+    type: "rig",
+    id: "arm",
+    materials: [{ id: "surface" }],
+    links: [
+      { id: "base", mass: null, solids: [] },
+      { id: "upper", mass: null, solids: [box(0.03, -0.27)] },
+      { id: "fore", mass: null, solids: [] },
+    ],
+    joints: [
+      {
+        id: "shoulder", parent: "base", child: "upper", frame: { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
+        motion: { type: "axes", axes: [...axes] },
+      },
+      {
+        id: "elbow", parent: "upper", child: "fore", frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: STILL },
+        motion: { type: "axes", axes: [turnAxis("bend", { x: 1, y: 0, z: 0 }, -150)] },
+      },
+    ],
+    sites: [{ id: "tip", surface: { type: "point" }, on: { type: "link", id: "fore", frame: { position: { x: 0, y: -0.3, z: 0 }, rotation: STILL } } }],
+    ends: [{
+      id: "reach", site: "tip", from: "base", rest: { position: { x: 0, y: -0.6, z: 0 }, rotation: STILL },
+      bend: { type: "toward", joint: "elbow", direction: { x: 0, y: 0, z: 1 } },
+    }],
+  };
+  const pin = wishFrame({ id: "pin", of: { type: "body", body: "arm", frame: "tip" }, hold: { x: 0, y: -0.45, z: 0 }, rank: 1 });
+  const alone = stateProblem(askPose(stateBodies({ bodies: [{ rig: arm, fixed: true }], statements: [pin] })));
+  const elbow = frameOfLink(sweepScene(alone.ground, warmPose(alone, beginPose(alone))!, []).placing.links[0]!.frames, 2).position;
+  const rock: IAutoMovieRig = { type: "rig", id: "rock", materials: [{ id: "surface" }], links: [{ id: "body", mass: null, solids: [box(0.1, 0)] }] };
+  const stated: stateBodies.IStated = stateBodies({
+    bodies: [
+      { rig: arm, fixed: true },
+      { rig: rock, fixed: true, place: { position: { x: elbow.x + 0.114, y: elbow.y, z: elbow.z }, rotation: STILL } },
+    ],
+    statements: [pin, {
+      type: "goal", id: "gap", when: { type: "moment", at: { type: "instant", id: "start" } },
+      aim: { type: "measure", measure: { type: "clearance", a: { bodies: ["arm"] }, b: { bodies: ["rock"] } }, within: { least: 0 }, tolerance: 0.005 },
+    }],
+  });
+  const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: stated.staging.bodies.map(({ rig }) => rig) }).value;
+  const solids = {
+    bodies: prepared.bodies,
+    first: prepared.first,
+    slack: 0.0025,
+    pairs: [{
+      pair: { type: "apart" as const, a: prepared.first[0]! + 1, b: prepared.first[1]!, gap: 0 },
+      statement: stated.numbers.get("gap")!,
+      rank: 1000,
+    }],
+  };
+  const problem: IPoseProblem = stateProblem(askPose(stated, { solids }));
+  const depthOf = (pose: IAutoMovieResolvedPose): number => findBlocked(solids, sweepScene(problem.ground, pose, []), 0, 1)!.depth;
+
+  const plain = warmPose({ ...problem, props: { ...problem.props, solids: null } }, beginPose(problem))!;
+  assert.ok(depthOf(plain) > 0.01, `${depthOf(plain)}`);
+  const cleared = warmPose(problem, beginPose(problem))!;
+  assert.equal(depthOf(cleared), 0);
+  const fore = frameOfLink(sweepScene(problem.ground, cleared, []).placing.links[0]!.frames, 2);
+  const tip = AutoMovieGeometryVector3.add(fore.position, AutoMovieGeometryQuaternion.rotateVector(fore.rotation, { x: 0, y: -0.3, z: 0 }));
+  assert.ok(AutoMovieGeometryVector3.distance(tip, { x: 0, y: -0.45, z: 0 }) <= 1e-6, `${tip.x}, ${tip.y}, ${tip.z}`);
 });
 
 test("one free hinge reaches past fixed links from the first sweep", (): void => {

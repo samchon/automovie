@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { ILimitTruePeakProps } from "./ILimitTruePeakProps";
 import type { ILimitTruePeakResult } from "./ILimitTruePeakResult";
@@ -36,6 +37,7 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
  */
 export function limitTruePeak(
   props: ILimitTruePeakProps,
+  work?: IAutoMovieWorkObserver,
 ): ILimitTruePeakResult {
   const { pcm, channels = 2 }: typeof props = props;
   if (
@@ -63,11 +65,13 @@ export function limitTruePeak(
       : new Float32Array(frames);
   const level: number = props.mix?.gain ?? 1;
   let peaks: Float32Array = required;
-  if (props.mix) peaks = props.mix.peaks.above(aim / level);
+  if (props.mix) peaks = props.mix.peaks.above(aim / level, work);
   else {
-    const before: number = measureTruePeakFrames(pcm, required, aim, channels);
+    const before: number = measureTruePeakFrames(pcm, required, aim, channels, work);
     if (before <= ceiling) return { gainDb: 0, peak: before };
   }
+  work?.debit("operations", frames);
+  work?.debit("traversed", 2 * required.byteLength);
   for (let frame: number = 0; frame < frames; ++frame)
     required[frame] = Math.min(1, aim / (peaks[frame]! * level));
   const heldLength: number = 1 + lookAhead;
@@ -75,6 +79,8 @@ export function limitTruePeak(
     props.scratch && props.scratch.held.length >= heldLength
       ? props.scratch.held.subarray(0, heldLength)
       : new Float32Array(heldLength);
+  work?.debit("operations", frames + 2 * lookAhead);
+  work?.debit("traversed", 2 * pcm.byteLength + required.byteLength);
   const deepest: number = applyTruePeakGain(
     pcm,
     required,
@@ -82,14 +88,17 @@ export function limitTruePeak(
     lookAhead,
     release,
     channels,
+    props.scratch?.deque,
   );
-  const after: number = measureTruePeakFrames(pcm, required, aim, channels);
+  const after: number = measureTruePeakFrames(pcm, required, aim, channels, work);
   if (after <= ceiling)
     return {
       gainDb: (20 * AutoMovieGeometryMath.log(deepest)) / Math.LN10,
       peak: after,
     };
   const rest: number = aim / after;
+  work?.debit("operations", pcm.length);
+  work?.debit("traversed", 2 * pcm.byteLength);
   for (let index: number = 0; index < pcm.length; ++index)
     pcm[index] = pcm[index]! * rest;
   return {

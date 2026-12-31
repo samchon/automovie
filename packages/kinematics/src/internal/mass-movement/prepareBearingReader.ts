@@ -408,8 +408,9 @@ export function prepareBearingReader(
         if (away.distance !== null)
           return measured(away.distance <= askNear ? 0 : -away.distance);
       }
+      let unresolved: string | undefined;
       const computed: ILoadRegion | undefined = limited
-        ? measureBoundedSupport(question, tolerance, false, getSolver().search)
+        ? measureBoundedSupport(question, tolerance, false, getSolver().search, (reason) => { unresolved = reason; })
         : round(question);
       if (computed !== undefined) {
         cachedAsk = {
@@ -426,7 +427,7 @@ export function prepareBearingReader(
         return inRegion(computed, line, askNear);
       }
       return refuseMass(MASS_READING, "undecided", null, "The limits of the support region",
-        "The bounded contact search could not establish the region for this load.",
+        unresolved ?? "The bounded contact search could not establish the region for this load.",
         "Check the stated contact limits and the requested distance tolerance.");
     }
     const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -560,8 +561,9 @@ export function prepareBearingReader(
     if (spread.force === Infinity || spread.moment === Infinity) return false;
     if (region) return bearsLevel({ region, height, near, minRough, wide }, load, about, spread, margin);
     if (plainSubsets.some((plane) => bearsLevel(plane, load, about, spread, margin))) return true;
-    // Shares of a changing whole do not bear a convex set.
-    if (contacts.some(({ share }) => share !== null)) return false;
+    // A fixed resultant fixes both the direction and the right side of
+    // every share equation. Their intersection stays convex in moment.
+    if (spread.force !== 0 && contacts.some(({ share }) => share !== null)) return false;
     const holds = (force: IAutoMovieVector3, moment: IAutoMovieVector3): boolean => {
       const kept: ReturnType<IBearingReader["read"]> = read({ force, moment }, about, false);
       return kept.success && kept.value >= 0;

@@ -1,5 +1,22 @@
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
+const WAY_STATEMENTS: WeakMap<IAutoMovieResolvedStaging, Int32Array> = new WeakMap();
+const MOMENT_ORDERS: WeakMap<IAutoMovieResolvedStaging, clockWay.IMomentOrder> = new WeakMap();
+
+function wayStatementsOf(staging: IAutoMovieResolvedStaging): Int32Array {
+  let cached: Int32Array | undefined = WAY_STATEMENTS.get(staging);
+  if (cached === undefined) {
+    const list: number[] = [];
+    for (let number: number = 0; number < staging.statements.length; ++number) {
+      const { type } = staging.statements[number]!.statement;
+      if (type === "relation" || type === "goal" || type === "path") list.push(number);
+    }
+    cached = Int32Array.from(list);
+    WAY_STATEMENTS.set(staging, cached);
+  }
+  return cached;
+}
+
 /**
  * Tell what holds along a way before any moment has a second.
  *
@@ -12,7 +29,15 @@ export function clockWay(
   prepared?: clockWay.IMomentOrder,
 ): IWayClock {
   const { from, to } = staging.statements[statement]!;
-  const { earlier, later }: clockWay.IMomentOrder = prepared ?? orderMoments(staging);
+  let order: clockWay.IMomentOrder | undefined = prepared;
+  if (order === undefined) {
+    order = MOMENT_ORDERS.get(staging);
+    if (order === undefined) {
+      order = orderMoments(staging);
+      MOMENT_ORDERS.set(staging, order);
+    }
+  }
+  const { earlier, later }: clockWay.IMomentOrder = order;
   const count: number = staging.moments.length;
   const untilFrom: Uint8Array = reachMask(later, count, from);
   const untilTo: Uint8Array = reachMask(later, count, to);
@@ -23,11 +48,11 @@ export function clockWay(
     if (untilFrom[moment] === 1) seconds[moment] = sinceFrom[moment] === 1 ? 0 : -1;
     else seconds[moment] = untilTo[moment] === 1 && sinceTo[moment] === 1 ? 1 : 2;
   }
+  const candidates: Int32Array = wayStatementsOf(staging);
   const active: number[] = [];
-  for (let number: number = 0; number < staging.statements.length; ++number) {
+  for (let i: number = 0; i < candidates.length; ++i) {
+    const number: number = candidates[i]!;
     const one = staging.statements[number]!;
-    const { type } = one.statement;
-    if (type !== "relation" && type !== "goal" && type !== "path") continue;
     if (untilFrom[one.from] === 1 && sinceTo[one.to] === 1) active.push(number);
   }
   return {

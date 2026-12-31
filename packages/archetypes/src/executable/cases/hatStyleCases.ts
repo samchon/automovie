@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
+import * as LegacyHat from "../../models/props/equipment/AutoMovieArchetypeHat";
+import { AutoMovieArchetypeHat } from "../../templates/props/AutoMovieArchetypeHat";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -12,23 +13,23 @@ import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 const BRIM_HAT = { width: 0.32, height: 0.11, depth: 0.176, thickness: 0.003, mass: 0.14 };
-const CAP = { depth: 0.176, height: 0.11, thickness: 0.003, visorLength: 0.07, mass: 0.09 };
-const BEANIE = { depth: 0.176, height: 0.19, thickness: 0.004, cuffHeight: 0.05, mass: 0.08 };
+const CAP = { depth: 0.176, height: 0.11, thickness: 0.003, visorLength: 0.07, kg: 0.09 };
+const BEANIE = { depth: 0.176, height: 0.19, thickness: 0.004, cuffHeight: 0.05, kg: 0.08 };
 
-const brimHat = (changes: Partial<typeof BRIM_HAT> = {}) =>
-  AutoMovieArchetypeHat.create({ style: "brimHat", ...BRIM_HAT, ...changes });
+const brimHat = (changes: Partial<typeof BRIM_HAT & Pick<typeof CAP, "visorLength">> = {}) =>
+  LegacyHat.AutoMovieArchetypeHat.create({ style: "brimHat", ...BRIM_HAT, ...changes });
 
 const cap = (changes: Partial<typeof CAP> = {}) =>
-  AutoMovieArchetypeHat.create({ style: "baseballCap", ...CAP, ...changes });
+  AutoMovieArchetypeHat.part({ style: "baseballCap", ...CAP, ...changes });
 
 const beanie = (changes: Partial<typeof BEANIE> = {}) =>
-  AutoMovieArchetypeHat.create({ style: "beanie", ...BEANIE, ...changes });
+  AutoMovieArchetypeHat.part({ style: "beanie", ...BEANIE, ...changes });
 
 /** A wide sun hat whose crown narrows, past the felt maker's sizes. */
 const sunHat = (
   changes: Partial<typeof BRIM_HAT & { sizes: "published" | "specimen" }> = {},
 ) =>
-  AutoMovieArchetypeHat.create({
+  LegacyHat.AutoMovieArchetypeHat.create({
     style: "brimHat",
     sizes: "specimen",
     width: 0.5,
@@ -44,13 +45,13 @@ const sunHat = (
 const childCap = (
   build: Partial<AutoMovieArchetypeHat.ICapBuild> = {},
 ) =>
-  AutoMovieArchetypeHat.create({
+  AutoMovieArchetypeHat.part({
     style: "baseballCap",
     depth: 0.16,
     height: 0.1,
     thickness: 0.002,
     visorLength: 0.05,
-    mass: 0.05,
+    kg: 0.05,
     build: {
       side: 0.4,
       arch: 0,
@@ -66,13 +67,13 @@ const childCap = (
 
 /** A thick, low beanie with a tall cuff pinched at its middle. */
 const lowBeanie = () =>
-  AutoMovieArchetypeHat.create({
+  AutoMovieArchetypeHat.part({
     style: "beanie",
     depth: 0.19,
     height: 0.15,
     thickness: 0.006,
     cuffHeight: 0.07,
-    mass: 0.12,
+    kg: 0.12,
     build: { lip: 0.5 },
   });
 
@@ -102,13 +103,13 @@ export const hatStyleCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "hat-brimHat-by-its-head-and-its-brim": {
     create: () =>
-      AutoMovieArchetypeHat.create({
+      AutoMovieArchetypeHat.part({
         style: "brimHat",
         headRound: 0.2 * Math.PI,
         brim: 0.07,
         height: 0.11,
         thickness: 0.003,
-        mass: 0.14,
+        kg: 0.14,
       }),
     promises: [
       RESTING_PROMISE,
@@ -238,7 +239,7 @@ export const hatStyleCases: Readonly<Record<string, IArchetypeCase>> = {
   ...faultyCases(brimHat, {
     "hat-brimHat-crown-all-top": [{ thickness: 0.06 }, "The crown wall lies between brim and top."],
     "hat-brimHat-with-a-cap's-visor": [
-      { visorLength: 0.07 } as object,
+      { visorLength: 0.07 },
       OTHER_KIND_REASON,
     ],
   }),

@@ -140,7 +140,8 @@ export namespace IAutoMovieGarmentSolver {
      *   neighbours leave its rotation undetermined. Its offset stays in the rest frame.
      *   The second receives each pair of the garment's own triangles that still pierce each other.
      *   If settling ends before reaching the requested tolerance, the third receives the
-     *   remaining movement and the tolerance, both in metres.
+     *   remaining movement and the tolerance, both in metres. A stitched pair that still
+     *   misses its length counts as movement that remains, also where both ends are held.
      */
     readonly bind: (
       cloth: IAutoMovieGarmentSolver.ICarried,

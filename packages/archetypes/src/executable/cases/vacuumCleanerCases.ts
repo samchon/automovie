@@ -1,17 +1,18 @@
-import { AutoMovieArchetypeVacuumCleaner } from "../../models/props/household/AutoMovieArchetypeVacuumCleaner";
+import { AutoMovieArchetypeVacuumCleaner } from "../../templates/props/household/AutoMovieArchetypeVacuumCleaner";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
 import { padPromises } from "./internal/padPromises";
 import { travelEndState } from "./internal/travelEndState";
+import { asPartCase } from "./internal/asPartCase";
 
 const R = AutoMovieArchetypeVacuumCleaner.REFERENCE;
 
 /** What a cleaner needs of an upright vacuum. */
 export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
   "vacuum-cleaner-parked": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ ...R }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R }), { seed: 1 }),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, facingPromise("grip", "y", 0), facingPromise("floorHead", "y", 180), facingPromise("wheelSpin", "x", 0),
       { name: "the wheels stand on the floor", read: { type: "extent", parts: ["wheelLeft", "wheelRight"], along: "y", end: "min" }, equals: 0 },
@@ -26,7 +27,7 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "vacuum-cleaner-trigger-pulled": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ ...R }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R }), { seed: 1 }),
     state: travelEndState("powerTrigger"),
     promises: [
       ...padPromises("powerTriggerPush", "trigger", "y", "min"),
@@ -34,7 +35,7 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "vacuum-cleaner-leaning-and-triggered": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ ...R }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R }), { seed: 1 }),
     state: travelEndState({ neckHinge: "travel", powerTrigger: "travel", wheelSpin: "travel" }),
     promises: [
       RESTING_PROMISE, facingPromise("grip", "y", 70),
@@ -43,11 +44,11 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "vacuum-cleaner-head-narrower-than-its-edges": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ ...R, headWidth: 0.035 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R, headWidth: 0.035 }), { seed: 1 }),
     faults: "The head's cut edges fit its width.",
   },
   "vacuum-cleaner-own-build": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ ...R, build: { lean: 40, triggerHeight: 1.5, wheelGap: 0.3 } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R, build: { lean: 40, triggerHeight: 1.5, wheelGap: 0.3 } }), { seed: 1 }),
     state: travelEndState("neckHinge"),
     promises: [
       RESTING_PROMISE, facingPromise("grip", "y", 40),
@@ -55,28 +56,28 @@ export const vacuumCleanerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "vacuum-cleaner-neck-off-the-head": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ ...R, headDepth: 0.05 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R, headDepth: 0.05 }), { seed: 1 }),
     faults: "The neck stands on the floor head.",
   },
   "vacuum-cleaner-axle-above-the-head": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ ...R, wheelDiameter: 0.15 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R, wheelDiameter: 0.15 }), { seed: 1 }),
     faults: "The axle runs through the head.",
   },
   "vacuum-cleaner-canister-longer-than-wand": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ ...R, canisterHeight: 0.82 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R, canisterHeight: 0.82 }), { seed: 1 }),
     faults: "The canister hangs on the wand.",
   },
   "vacuum-cleaner-loop-meets-the-floor": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ ...R, handleReach: 0.45 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R, handleReach: 0.45 }), { seed: 1 }),
     // The compiler's relation names the part that goes through the floor.
     faults: "handle",
   },
   "vacuum-cleaner-loop-too-short": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ ...R, handleReach: 0.05 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R, handleReach: 0.05 }), { seed: 1 }),
     faults: "trigger",
   },
   "vacuum-cleaner-trigger-fills-the-loop": {
-    create: () => AutoMovieArchetypeVacuumCleaner.create({ ...R, triggerTravel: 0.045 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeVacuumCleaner.part({ ...R, triggerTravel: 0.045 }), { seed: 1 }),
     faults: "trigger",
   },
 };

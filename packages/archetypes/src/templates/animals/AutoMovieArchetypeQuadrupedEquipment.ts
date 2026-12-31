@@ -1,7 +1,15 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartDeclaredFrame,
+  IAutoMoviePartMount,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 
 import { QUADRUPED_EQUIPMENT_COLORS } from "../../internal/templates/fauna/quadruped-equipment/QUADRUPED_EQUIPMENT_COLORS";
 import type { PartMeasure } from "../../internal/templates/fauna/animal-parts/PartMeasure";
+import { attachQuadrupedEquipment } from "../../internal/templates/fauna/animal-parts/attachQuadrupedEquipment";
 import { declareQuadrupedEquipmentPart } from "../../internal/templates/fauna/animal-parts/declareQuadrupedEquipmentPart";
 
 /**
@@ -162,8 +170,26 @@ export namespace AutoMovieArchetypeQuadrupedEquipment {
     readonly material?: string;
   }
 
+  /** Options for mounting quadruped equipment onto a separately declared carrier with clearance settling. */
+  export interface IAttachOptions extends IPartParams {
+    readonly site?: string;
+    readonly frame?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
+    readonly clearParts?: readonly string[];
+    readonly toward?: readonly [number, number, number];
+    readonly gap?: number;
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
   /** Declare a pure composable quadruped yoke or pack-frame equipment assembly. */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareQuadrupedEquipmentPart(params);
+  }
+
+  /** Mount quadruped yoke or pack-frame equipment onto a wearer through `AutoMovieArchetypePart.attach`. */
+  export function attach(
+    wearer: IAutoMoviePartMount["wearer"],
+    options?: IAttachOptions,
+  ): IAutoMoviePartUse {
+    return attachQuadrupedEquipment(wearer, options);
   }
 }

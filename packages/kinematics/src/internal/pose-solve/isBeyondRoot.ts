@@ -21,7 +21,8 @@ export function isBeyondRoot(
   let anyAffected: boolean = false;
   for (const rank of state.rows) {
     for (const row of rank) {
-      if (row.implied === true && row.upper < -1) {
+      // Too far for the stretched limb, or too near for the folded one.
+      if (row.implied === true && (row.upper < -1 || row.lower > 1)) {
         const { change } = row;
         for (let index: number = 0; index < roots.length; ++index) {
           if (affected[index]) continue;

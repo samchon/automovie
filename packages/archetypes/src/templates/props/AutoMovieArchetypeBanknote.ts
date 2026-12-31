@@ -1,16 +1,16 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { BANKNOTE_COLORS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/BANKNOTE_COLORS";
-import type { TabletopStackContact } from "../../internal/templates/props-equipment/legacy/handheld-accessories/TabletopStackContact";
+import { BANKNOTE_COLORS } from "../../internal/templates/banknote/handheld-accessories/BANKNOTE_COLORS";
+import type { TabletopStackContact } from "../../internal/templates/banknote/handheld-accessories/TabletopStackContact";
 
-import { declareBanknotePart } from "../../internal/templates/props-equipment/legacy/table-prop-parts/declareBanknotePart";
+import { declareBanknotePart } from "../../internal/templates/banknote/table-prop-parts/declareBanknotePart";
 
 
 export namespace AutoMovieArchetypeBanknote {
 /**
    * The note as a composable part, a United States note where the author states no other.
    *
-   * It lies as {@link create} lays it. A measured sheet hangs from the grip. Fingers take
+   * It lies flat on its underside at the origin. A measured sheet hangs from the grip. Fingers take
    * it by the middle of its long edge toward `+Z`, and its port `top` carries the next note of
    * a bundle.
    */

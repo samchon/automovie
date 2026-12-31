@@ -133,7 +133,7 @@ function fired(name: string, shown: boolean, side: AutoMovieBodySide = "right"):
       ...(shown ? [chargedShot({ shot: "round", muzzle: MUZZLE, radius: BULLET.diameter / 2, speed: BULLET.speed, leaves: launch })] : []),
       AutoMovieMotionPosture.play({
         id: "slide cycles", location: here(), from: launch, body: "gun", pace: { type: "keyed" },
-        keys: [{ when: 0, values: [{ of: "slide", value: 0 }] }, { when: 0.03, values: [{ of: "slide", value: AutoMovieArchetypeHandgun.BUILD.slide.rack }] }, { when: 0.02, values: [{ of: "slide", value: 0 }] }],
+        keys: [{ when: 0, values: [{ of: "slide", value: 0 }] }, { when: 0.03, values: [{ of: "slide", value: PISTOL.slide.rack }] }, { when: 0.02, values: [{ of: "slide", value: 0 }] }],
       }),
       ...cycles(sights), { ...after("soon", launch, 0.05), location: here() },
       ...along("fires/break", 0), bodySeen.moved(onPart("gun", "frontSight"), "fires/launch", "soon", { least: 0.002 }, AXES.up), bodySeen.apart(SIGHT, sighted(sights), "fires/end", { most: 0.02 }),
@@ -144,7 +144,7 @@ function fired(name: string, shown: boolean, side: AutoMovieBodySide = "right"):
 
 /** The slide draws the case back, which is thrown out there, and leaves the next cartridge in the barrel when it is home. */
 function cycles(sights: IAutoMovieVector3): readonly IAutoMovieStagingStatement[] {
-  const { slide, bore } = AutoMovieArchetypeHandgun.BUILD;
+  const { slide, bore } = PISTOL;
   const [opens, shuts] = [at("slide cycles/key1"), at("slide cycles/key2")];
   const by: IAutoMovieStagingCouplingMember = { type: "coordinate", coordinate: { body: "gun", of: "slide" } };
   // The topmost cartridge touches the underside of the slide.
@@ -318,7 +318,7 @@ function wears(): readonly IAutoMovieStagingGroup[] {
 /** Where the tail of the pistol is in the holster: the muzzle down in the middle of the pouch, the grip to the back. */
 function seat(): IAutoMovieFrameOffset {
   // The holster is worn half turned about, so its own `+Z` looks back.
-  return shifted(MOUTH, { y: REACH - DEEP, z: -AutoMovieArchetypeHandgun.BUILD.bore }, turnedBy("y", 180));
+  return shifted(MOUTH, { y: REACH - DEEP, z: -PISTOL.bore }, turnedBy("y", 180));
 }
 
 function pistol(): IPlacedModel {
@@ -380,8 +380,13 @@ const TAIL = shifted(SIGHT, undefined, turnedBy("x", -90));
 /** The same as an act of handling takes it, which turns what lies on a place to face it. */
 const TAIL_IN = shifted(TAIL, undefined, turnedBy("z", 180));
 
+const PISTOL = {
+  bore: 0.015,
+  slide: { height: 0.028, sight: 0.01, face: 0.085, rack: 0.04 },
+} as const;
+
 /** Metres from the rear sight to the muzzle, whose pistol is 202 mm long, and metres of the muzzle below the mouth of the holster. */
-const REACH: number = 0.202 - AutoMovieArchetypeHandgun.BUILD.slide.sight;
+const REACH: number = 0.202 - PISTOL.slide.sight;
 const DEEP: number = 0.13;
 const TRIGGER: number = 0.012;
 const PISTOL_LOCK: number = 0.01;

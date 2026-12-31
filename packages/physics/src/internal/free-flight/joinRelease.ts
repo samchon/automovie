@@ -1,12 +1,12 @@
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import { upperSum } from "../clearance/upperSum";
-import type { IDrift } from "./IDrift";
 import type { IFlightWay } from "./IFlightWay";
 import type { IFlown } from "./IFlown";
 import { STATE } from "./STATE";
+import { releaseCount } from "./releaseCount";
 
 /**
- * Compare a contact and a release, or two competing releases. A release
+ * Compare separated contacts and competing releases. A release
  * has no impulse. Enclose every subset that can still be attached, then
  * prove that no remaining subset could have stayed below its limits.
  */
@@ -15,7 +15,7 @@ export function joinRelease(
 ): {
   readonly marks: IFlown["marks"];
   readonly free: AutoMoviePhysicsInfluencePreparing.IReader;
-  readonly released: (way: IFlightWay, second: number, gap: IDrift) => boolean;
+  readonly released: (way: IFlightWay, second: number, gap: AutoMoviePhysicsInfluencePreparing.IApart) => boolean;
 } | null {
   const attached = marks[first]?.outside;
   const free = marks[marks.length - 1]?.outside;
@@ -23,39 +23,57 @@ export function joinRelease(
   if (!attached || !free || attached === free || !last?.pace ||
       attached.pushes.length || free.pushes.length || free.limits.length) return null;
   const limits = attached.limits;
-  if (!limits.length || limits.length > 2 || limits.some((limit) => limit.type !== "parts" || !limit.bound?.range)) return null;
-  const left = new Set(limits.map(({ statement }) => statement));
-  if (left.size !== limits.length) return null;
-  let single: typeof attached | undefined;
-  let hit = false;
+  // The number of distinct laws doubles per tie. Never exceed the
+  // enclosure budget, even if many events coincide at a single time.
+  const count = releaseCount(limits.length);
+  if (!limits.length || !count || limits.some((limit) => limit.type !== "parts" || !limit.bound?.range)) return null;
+  const bits = new Map(limits.map(({ statement }, index) => [statement, 1 << index]));
+  if (bits.size !== limits.length) return null;
+  type Reader = AutoMoviePhysicsInfluencePreparing.IReader;
+  const mask = (reader: Reader): number => {
+    let set = 0;
+    for (const { statement, type, bound } of reader.limits) {
+      const bit = bits.get(statement);
+      if (!bit || (set & bit) || type !== "parts" || !bound?.range) return -1;
+      set |= bit;
+    }
+    return set;
+  };
+  const saved = new Map<number, Reader>();
+  let left = count - 1;
   for (let index = first; index < marks.length; ++index) {
     const { event, outside, ride, passed } = marks[index]!;
     if (ride >= 0 || passed.length || !outside || outside.pushes.length) return null;
     if (event) {
       if (index === first || (event.type !== "touch" && event.type !== "release")) return null;
-      if (event.type === "touch") {
-        if (hit) return null;
-        hit = true;
+      // Keep every touch as a boundary. boundCrossing must close each
+      // window before the next one can start, even under the common load.
+      const released = event.type === "release" ? [event.statement, ...(event.also ?? [])] : event.released ?? [];
+      for (const statement of released) {
+        const bit = bits.get(statement);
+        if (!bit || !(left & bit)) return null;
+        left ^= bit;
       }
-      const statement = event.type === "release" ? event.statement : event.released;
-      if (statement !== undefined && !left.delete(statement)) return null;
-      if (event.type === "release" && event.also !== undefined && !left.delete(event.also)) return null;
     }
-    if (outside.limits.length !== left.size || outside.limits.some(({ statement }) => !left.has(statement))) return null;
-    if (left.size === 1) single = outside;
+    if (saved.get(left) !== outside) {
+      if (saved.has(left) || mask(outside) !== left) return null;
+      saved.set(left, outside);
+    }
   }
-  if (left.size || (!hit && limits.length === 1)) return null;
-  // Four readers suffice for two ties. Each surviving law has its own
-  // excess range, since releasing one can change how the other is loaded.
-  const possible = [attached];
-  if (limits.length === 2) {
-    for (const { statement } of limits) {
-      const one = single && single.limits[0]!.statement !== statement ? single : attached.release(statement);
-      const other = one.limits[0];
-      if (one.pushes.length || one.limits.length !== 1 || other?.type !== "parts" || !other.bound?.range ||
-          !limits.some((limit) => limit.statement === other.statement && limit.statement !== statement)) return null;
-      possible.push(one);
+  if (left) return null;
+  // Removing one statement from an already prepared superset gives
+  // the same reader for every order that leaves this set attached.
+  const possible: Reader[] = [];
+  for (let set = count - 1; set > 0; --set) {
+    let one = saved.get(set);
+    if (!one) {
+      const index = limits.findIndex((_, i) => !(set & (1 << i)));
+      const parent = saved.get(set | (1 << index))!;
+      one = parent.release(limits[index]!.statement);
+      if (one.pushes.length || mask(one) !== set) return null;
+      saved.set(set, one);
     }
+    possible.push(one);
   }
   const bounds: NonNullable<AutoMoviePhysicsInfluencePreparing.IReader["enclosure"]>[] = [];
   const cuts = new Set<number>();

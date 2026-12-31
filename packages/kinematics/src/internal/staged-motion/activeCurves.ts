@@ -63,6 +63,7 @@ export function activeCurves(
         ? group
         : { ...group, columns: Int32Array.from(list) });
     }
+    if (ends.length > 1) ends.sort((a, b) => a.second - b.second);
     plans.push({ groups: selected, terminals: ends, firstTerminal });
   }
   return plans;

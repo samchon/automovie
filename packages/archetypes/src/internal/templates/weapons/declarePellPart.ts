@@ -37,8 +37,7 @@ export function declarePellPart(input: {
     for (const [name, x, z] of [["footA", 1, 0], ["footB", -1, 0], ["footC", 0, 1], ["footD", 0, -1]] as const) {
       parts[name] = {
         shape: { type: "box", width: 0.09, height: 0.045, depth: 0.45 },
-        at: [x * 0.225, 0.0225, z * 0.225],
-        frame: AutoMovieArchetypeLocalFrame.turns([x * 0.225, 0.0225, z * 0.225], [{ axis: "y", degrees: z === 0 ? 0 : 90 }]),
+        frame: AutoMovieArchetypeLocalFrame.turns([x * 0.225, 0.0225, z * 0.225], [{ axis: "y", degrees: z === 0 ? 90 : 0 }]),
         material: "wood", color, weight: { type: "allocated" },
       };
       parts[`brace${name.slice(4)}`] = {

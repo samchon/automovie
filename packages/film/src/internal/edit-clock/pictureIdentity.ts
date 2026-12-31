@@ -66,13 +66,11 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
   for (let i: number = 0; i < activeCount; ++i) windows[i] = null;
   let parts: number[] = weights;
   let hasWindow: boolean = false;
-  const layerSpans: ILayerSpan[] = new Array<ILayerSpan>(layers.length);
   const layerCovers: number[] = new Array<number>(layers.length);
-  const layerParts: number[] = new Array<number>(layers.length);
+  let layerParts: number[] = layerCovers;
   for (let l: number = 0; l < layers.length; ++l) {
     const slot: number = activeCount + l;
     const layer: ILayerSpan = layers[l]!;
-    layerSpans[l] = layer;
     const { cover, window }: ReturnType<typeof layerCover> = layerCover(
       layer,
       time,
@@ -82,17 +80,16 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
     weights[slot] = cover;
     if (window !== null) {
       const part: number = cover * windowArea(window);
-      layerParts[l] = part;
       if (!hasWindow) {
         hasWindow = true;
         parts = weights.slice();
-        for (let prev: number = 0; prev < l; ++prev)
-          parts[activeCount + prev] = layerCovers[prev]!;
+        layerParts = layerCovers.slice();
       }
+      layerParts[l] = part;
       parts[slot] = part;
-    } else {
+    } else if (hasWindow) {
       layerParts[l] = cover;
-      if (hasWindow) parts[slot] = cover;
+      parts[slot] = cover;
     }
   }
   const activeInitial: number[] | null =
@@ -119,7 +116,7 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
       parts[i] = parts[i]! * partSuffix;
   }
   function spanAt(i: number): ISpan {
-    return i < activeCount ? active[i]! : layerSpans[i - activeCount]!;
+    return i < activeCount ? active[i]! : layers[i - activeCount]!;
   }
   // A clip over a gap is shown, however little it covers.
   let heaviest: number = layers.length && !active[0]!.entry.play ? 1 : central;

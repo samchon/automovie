@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
+import * as equipmentModels from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
+import { AutoMovieArchetypeFaceMask } from "../../templates/props/AutoMovieArchetypeFaceMask";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -12,7 +13,7 @@ const mask = (
   kind: AutoMovieArchetypeFaceMask.Kind,
   changes: Partial<Record<AutoMovieArchetypeFaceMask.AuthoredDimension, number>> = {},
 ) =>
-  AutoMovieArchetypeFaceMask.create({
+  equipmentModels.AutoMovieArchetypeFaceMask.create({
     kind,
     ...AutoMovieArchetypeFaceMask.REFERENCE[kind],
     ...changes,
@@ -94,9 +95,10 @@ export const faceMaskCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [...WORN, spanPromise("z", "depth", ["shell"])],
   },
   "faceMask-with-its-own-cords-and-pleats": {
-    create: () => AutoMovieArchetypeFaceMask.create({
+    create: () => AutoMovieArchetypeFaceMask.part({
       kind: "pleatedSurgical",
       ...AutoMovieArchetypeFaceMask.REFERENCE.pleatedSurgical,
+      kg: AutoMovieArchetypeFaceMask.REFERENCE.pleatedSurgical.mass,
       build: {
         cord: 0.002, bridge: 0.6, loops: { lower: 0.1, upper: 0.9 },
         pleats: { lower: 0.3, middle: 0.5, upper: 0.7 },

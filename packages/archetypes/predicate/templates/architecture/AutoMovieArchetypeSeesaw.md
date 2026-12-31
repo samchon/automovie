@@ -1,0 +1,7 @@
+# src/templates/architecture/AutoMovieArchetypeSeesaw.ts#AutoMovieArchetypeSeesaw.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeSeesaw.part` delegates once to `src/internal/templates/seesaw/declareSeesawPart.ts#declareSeesawPart`. The public file imports only `@automovie/interface` and its own helper. The helper composes only `@automovie/interface` types and public primitives `AutoMovieArchetypePart`, `AutoMovieArchetypeDraw`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeContact` and `AutoMovieArchetypeMatter`. It names the pivot post leaf on `post`, the rocking beam leaf on `beam`, and paired front/rear seat, handle-post and handle-bar leaves; joins `beam` to `post` with a `[-90, 90]` hinge carrying front and rear ground-stop pairs; exposes ports and sites `frontSeat`, `rearSeat`, `frontLeftGrip`, `frontRightGrip`, `rearLeftGrip` and `rearRightGrip`, port `base`, control `beam`, and `sidesAlike` mirror symmetry via `AutoMovieArchetypeLocalFrame.mirrorSides`. Positive limits and clearance/mass constraints are declared in `AutoMovieArchetypeDraw.draw` and wrapped with `unseeded: "midpoint"`. Authored sizes, symbolic bindings, colours and faulty values pass unchanged without local geometry, mass, placement, stop solving or clearance calculations; `packages/geometry/src/internal/part-model/assemblePartModel.ts` and the compiler evaluate shapes, placement, mass, stops, motion and findings.
+
+- satisfied: true

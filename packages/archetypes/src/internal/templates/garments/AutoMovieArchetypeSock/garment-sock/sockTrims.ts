@@ -1,5 +1,5 @@
-import { strip } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
-import { overlay, sew } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import { AutoMovieArchetypeGarmentPiece } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import type {
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
@@ -12,10 +12,10 @@ import { garmentDifference } from "../garment-pattern/garmentDifference";
 
 /** Cut a separate cuff and sew each reinforcement all round to its own half. */
 export function sockTrims(
-  params: AutoMovieArchetypeSock.IParams,
+  params: AutoMovieArchetypeSock.IParams<IAutoMovieGarmentDeclaration.Formula>,
   halves: readonly IAutoMovieGarmentDeclaration.IPiece[],
 ): ITrims {
-  const { band, height, profile = [], ankleHeight, allowance } = params;
+  const { band, profile = [], allowance } = params;
   const pouch = params.style === "footless" ? 0 : params.pouch ?? 0;
   const pieces: IAutoMovieGarmentDeclaration.IPiece[] = [];
   const seams: IAutoMovieGarmentSeam[] = [];
@@ -24,11 +24,22 @@ export function sockTrims(
   const figures: IAutoMovieGarmentDeclaration.IFigure[] = [];
   const top: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { bandLevel: 1 } };
   const front: IAutoMovieGarmentDeclaration.Coordinate = { at: pouch, plus: { cuffWidth: 1 } };
-  for (const [i, level] of profile.entries())
+  const height: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { height: 1 } };
+  for (const i of profile.keys())
     limits.push(
-      { path: `profile[${i}].height`, value: level.height, above: profile[i - 1]?.height ?? ankleHeight, below: "bandLevel",
-        reason: "leg sections rise from ankle to cuff" },
-      { path: `profile[${i}].girth`, value: level.girth, above: 0, reason: "each section encloses the leg" },
+      {
+        path: `profile[${i}].height`,
+        value: { at: 0, plus: { [`profile.${i}.height`]: 1 } },
+        above: i === 0 ? "ankleHeight" : `profile.${i - 1}.height`,
+        below: "bandLevel",
+        reason: "leg sections rise from ankle to cuff",
+      },
+      {
+        path: `profile[${i}].girth`,
+        value: { at: 0, plus: { [`profile.${i}`]: 2 } },
+        above: 0,
+        reason: "each section encloses the leg",
+      },
     );
   if (band) {
     limits.push({
@@ -90,7 +101,7 @@ export function sockTrims(
     const start: string = `${key}.start`;
     const low: string = `${key}.low`;
     figures.push(
-      { id: start, value: key === "heelGuard" ? inset : garmentDifference(params.length, inset, width) },
+      { id: start, value: key === "heelGuard" ? inset : garmentDifference("length", inset, width) },
       { id: low, value: { type: "sum", values: ["footCentre", { type: "product", values: [-0.5, guard.height] }] } },
     );
     const x: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { [start]: 1 } };
@@ -120,7 +131,7 @@ export function sockTrims(
           ...placement,
           pivot: {
             x: { at: pouch, plus: { cuffWidth: 0.5, [start]: -1 } },
-            y: { at: height, plus: { [low]: -1 } },
+            y: { at: 0, plus: { height: 1, [low]: -1 } },
           },
           layer: 1,
         },

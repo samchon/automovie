@@ -18,33 +18,33 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("Helicopter declares its default sites and mass", () => {
+test("Helicopter declares cabin doors, flight controls, rotors and mass", () => {
   const product = read(AutoMovieArchetypeHelicopter.part());
-  assert.ok(product.sites?.some(({ id }) => id === "cabin"), "published site");
+  for (const id of ["mainRotor", "tailRotor", "cyclicPitch", "cyclicRoll", "leftCollective", "rightCollective", "leftPedal", "rightPedal", "leftFrontDoor", "rightRearDoor"]) {
+    assert.ok(product.controls?.[id], `control ${id}`);
+  }
+  for (const id of ["cabin", "leftFrontSeat", "rightRearSeat", "leftCyclicGrip", "rightCollectiveGrip", "leftSkid", "rightSkid", "tail"]) {
+    assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
+  }
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
 
-test("Helicopter responds to length", () => {
+test("Helicopter responds to length and binds symbolic length", () => {
   const base = read(AutoMovieArchetypeHelicopter.part());
-  const changed = read(AutoMovieArchetypeHelicopter.part({ length: 12.5 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
-});
-
-test("Helicopter binds symbolic length from its enclosing draw", () => {
   const numeric = read(AutoMovieArchetypeHelicopter.part({ length: 12.5 }));
   const symbolic = read(AutoMovieArchetypePart.use(
     AutoMovieArchetypeHelicopter.part({ length: { dimension: "outer" } }),
     { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 12.5 } } },
   ));
+  const delta = Math.abs(base.bounds!.size.x - numeric.bounds!.size.x)
+    + Math.abs(base.bounds!.size.y - numeric.bounds!.size.y)
+    + Math.abs(base.bounds!.size.z - numeric.bounds!.size.z);
+  assert.ok(delta > 1e-6, "bounds change");
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
   }
 });
 
 test("Helicopter forwards faulty width to the compiler", () => {
-  const product = readPartProducts(compiler, AutoMovieArchetypeHelicopter.part({ width: -1 }));
-  assert.ok(product.errors.length > 0, "compiler finding");
+  assert.ok(readPartProducts(compiler, AutoMovieArchetypeHelicopter.part({ width: -1 })).errors.length > 0);
 });

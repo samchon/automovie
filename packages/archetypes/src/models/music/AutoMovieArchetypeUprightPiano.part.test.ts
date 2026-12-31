@@ -3,11 +3,12 @@ import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeUprightPiano } from "../../index";
+import { AutoMovieArchetypePart, AutoMovieArchetypeUprightPiano } from "../../index";
 import { pianoKeyPart } from "../../internal/keyboard-mechanisms/pianoKeyPart";
 import { MATTER_DENSITIES } from "../../internal/object-parts/MATTER_DENSITIES";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
@@ -64,41 +65,53 @@ test("KeyField varies gap, thickness and octave independently on either side of 
       const halfStep = octave / 14;
       const width = 2 * halfStep - gap;
       const shoulder = 0.095 + gap;
-      // Read each complete extrusion in model space. The articulated keyboard
-      // instead builds each white key from two boxes meeting at the shoulder.
-      const model = AutoMovieArchetypeUprightPiano.create({ ...AutoMovieArchetypeUprightPiano.REFERENCE, ...setup }, 23);
-      const notes = model.groups?.find(({ index }) => index === "key");
+      const notes = piano.groups?.find(({ index }) => index === "key");
       assert.ok(notes);
       assert.equal(notes.count.value, 3);
       assert.equal(notes.first, 1);
-      assert.deepEqual(model.relations?.slice(0, 2), [
+      assert.deepEqual(piano.relations?.slice(0, 2), [
         { type: "apart", things: [], from: [] },
-        { type: "apart", things: [], from: ["key-bed"] },
+        { type: "apart", things: [], from: ["keyBed"] },
       ]);
       const shapes = notes.each?.groups;
       assert.ok(shapes);
-      assert.deepEqual(shapes.map(({ atFirst }) => atFirst?.parts?.[0]?.id), [
+      const expectedIds = [
         "whiteKeyWhole{key}", "whiteKeyLeft{key}", "whiteKeyRight{key}", "whiteKeyBoth{key}", "blackKey{key}",
-      ]);
-      for (const { atFirst } of shapes) {
-        const id = atFirst!.parts![0]!.id;
-        assert.deepEqual(atFirst!.relationThings, { 0: [id], 1: [id] });
-        assert.deepEqual(atFirst!.relationFrom, { 0: [id] });
+      ];
+      assert.deepEqual(shapes.map(({ each }) => Object.keys(each?.uses ?? {})[0]), expectedIds);
+      for (const [index, { each }] of shapes.entries()) {
+        const id = expectedIds[index]!;
+        assert.deepEqual(each?.relationThings, { 0: [id], 1: [id] });
+        assert.deepEqual(each?.relationFrom, { 0: [id] });
       }
-      const publication = requireArchetypeFixture(compiler.model.compile(model));
-      assert.deepEqual(publication.model.parts.map(({ id }) => id).filter((id) => /^(white|black)Key/.test(id)).sort(),
-        ["blackKey2", "whiteKeyLeft3", "whiteKeyRight1"]);
-      const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
-        tables: ["extent"], sites: [],
-      }));
-      for (const [name, centre] of [["whiteKeyRight1", -halfStep], ["whiteKeyLeft3", halfStep]] as const) {
-        const x = archetypeExtent(reader, "x", [name]);
-        const y = archetypeExtent(reader, "y", [name]);
-        const z = archetypeExtent(reader, "z", [name]);
-        assertTriple([x.size, y.size, z.size], [width, white, 0.15], name);
-        assert.ok(Math.abs((x.low + x.high) / 2 - centre) < 1e-9, name);
-        const pressed = archetypeExtent(reader, "y", [name], { key1: [0.01] });
-        assert.ok(Math.abs(pressed.high - (centre < 0 ? 0.70 : 0.71)) < 1e-9, name);
+      const fixture = openPartFixture({ piano: AutoMovieArchetypePart.use(piano) });
+      try {
+        const publication = requireArchetypeFixture(
+          fixture.compiler.model.compile({ target: "part-model", id: "piano" }),
+        );
+        const keyPattern = /(?:^|[^A-Za-z0-9])((?:whiteKey(?:Whole|Left|Right|Both)|blackKey)\d+)(?:$|[^A-Za-z0-9])/;
+        const keyNames = [...new Set(publication.model.parts
+          .map(({ id }) => keyPattern.exec(id)?.[1])
+          .filter((name): name is string => name !== undefined))].sort();
+        assert.deepEqual(keyNames, ["blackKey2", "whiteKeyLeft3", "whiteKeyRight1"]);
+        const reader = requireArchetypeFixture(fixture.compiler.model.prepare(publication, {
+          tables: ["extent"], sites: [],
+        }));
+        for (const [name, centre] of [["whiteKeyRight1", -halfStep], ["whiteKeyLeft3", halfStep]] as const) {
+          const matching = publication.model.parts
+            .filter(({ id }) => keyPattern.exec(id)?.[1] === name)
+            .map(({ id }) => id);
+          assert.ok(matching.length > 0, name);
+          const x = archetypeExtent(reader, "x", matching);
+          const y = archetypeExtent(reader, "y", matching);
+          const z = archetypeExtent(reader, "z", matching);
+          assertTriple([x.size, y.size, z.size], [width, white, 0.15], name);
+          assert.ok(Math.abs((x.low + x.high) / 2 - centre) < 1e-9, name);
+          const pressed = archetypeExtent(reader, "y", matching, { key1: [0.01] });
+          assert.ok(Math.abs(pressed.high - (centre < 0 ? 0.70 : 0.71)) < 1e-9, name);
+        }
+      } finally {
+        fixture.close();
       }
       const boxes = Object.values(product.solids!).flat().filter((solid) => solid.kind === "box");
       const count = (x: number, y: number, z: number) => boxes.filter(({ halfExtents: h }) =>

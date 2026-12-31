@@ -189,6 +189,10 @@ function incircleExtreme(
   return dyadicDeterminantToBinary64(exact.det, exact.exponent);
 }
 
+// One spare per stage. A nested call receives separate storage, and
+// clearing the backing array also resets unused expansion tails.
+let spareAdapt: ReturnType<typeof createAdaptBuffers> | undefined;
+
 function incircleAdapt(
   ax: number,
   ay: number,
@@ -200,19 +204,84 @@ function incircleAdapt(
   dy: number,
   permanent: number,
 ): number {
-  const bc: Float64Array = new Float64Array(4);
-  const ca: Float64Array = new Float64Array(4);
-  const ab: Float64Array = new Float64Array(4);
-  const s8: Float64Array = new Float64Array(8);
-  const s16: Float64Array = new Float64Array(16);
-  const s16b: Float64Array = new Float64Array(16);
-  const s16c: Float64Array = new Float64Array(16);
-  const s32: Float64Array = new Float64Array(32);
-  const s32b: Float64Array = new Float64Array(32);
-  const s48: Float64Array = new Float64Array(48);
-  const s64: Float64Array = new Float64Array(64);
-  let fin: Float64Array = new Float64Array(1152);
-  let fin2: Float64Array = new Float64Array(1152);
+  const buffers = spareAdapt ?? createAdaptBuffers();
+  spareAdapt = undefined;
+  try {
+    return evaluateAdapt(buffers, ax, ay, bx, by, cx, cy, dx, dy, permanent);
+  } finally {
+    buffers.storage.fill(0);
+    spareAdapt = buffers;
+  }
+}
+
+function createAdaptBuffers() {
+  const storage = new Float64Array(2652);
+  let offset = 0;
+  function take(length: number): Float64Array {
+    const start = offset;
+    offset += length;
+    return storage.subarray(start, offset);
+  }
+  return {
+    storage,
+    bc: take(4),
+    ca: take(4),
+    ab: take(4),
+    s8: take(8),
+    s16: take(16),
+    s16b: take(16),
+    s16c: take(16),
+    s32: take(32),
+    s32b: take(32),
+    s48: take(48),
+    s64: take(64),
+    fin: take(1152),
+    fin2: take(1152),
+    aa: take(4),
+    bb: take(4),
+    cc: take(4),
+    u: take(4),
+    v: take(4),
+    axtbc: take(8),
+    aytbc: take(8),
+    bxtca: take(8),
+    bytca: take(8),
+    cxtab: take(8),
+    cytab: take(8),
+    abt: take(8),
+    bct: take(8),
+    cat: take(8),
+    abtt: take(4),
+    bctt: take(4),
+    catt: take(4),
+  };
+}
+
+function evaluateAdapt(
+  buffers: ReturnType<typeof createAdaptBuffers>,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  cx: number,
+  cy: number,
+  dx: number,
+  dy: number,
+  permanent: number,
+): number {
+  const bc: Float64Array = buffers.bc;
+  const ca: Float64Array = buffers.ca;
+  const ab: Float64Array = buffers.ab;
+  const s8: Float64Array = buffers.s8;
+  const s16: Float64Array = buffers.s16;
+  const s16b: Float64Array = buffers.s16b;
+  const s16c: Float64Array = buffers.s16c;
+  const s32: Float64Array = buffers.s32;
+  const s32b: Float64Array = buffers.s32b;
+  const s48: Float64Array = buffers.s48;
+  const s64: Float64Array = buffers.s64;
+  let fin: Float64Array = buffers.fin;
+  let fin2: Float64Array = buffers.fin2;
 
   function finAdd(finLen: number, alen: number, a: Float64Array): number {
     const nextLen: number = shewchukSum(finLen, fin, alen, a, fin2);
@@ -307,23 +376,23 @@ function incircleAdapt(
 
   if (det >= errbound || -det >= errbound) return det;
 
-  const aa: Float64Array = new Float64Array(4);
-  const bb: Float64Array = new Float64Array(4);
-  const cc: Float64Array = new Float64Array(4);
-  const u: Float64Array = new Float64Array(4);
-  const v: Float64Array = new Float64Array(4);
-  const axtbc: Float64Array = new Float64Array(8);
-  const aytbc: Float64Array = new Float64Array(8);
-  const bxtca: Float64Array = new Float64Array(8);
-  const bytca: Float64Array = new Float64Array(8);
-  const cxtab: Float64Array = new Float64Array(8);
-  const cytab: Float64Array = new Float64Array(8);
-  const abt: Float64Array = new Float64Array(8);
-  const bct: Float64Array = new Float64Array(8);
-  const cat: Float64Array = new Float64Array(8);
-  const abtt: Float64Array = new Float64Array(4);
-  const bctt: Float64Array = new Float64Array(4);
-  const catt: Float64Array = new Float64Array(4);
+  const aa: Float64Array = buffers.aa;
+  const bb: Float64Array = buffers.bb;
+  const cc: Float64Array = buffers.cc;
+  const u: Float64Array = buffers.u;
+  const v: Float64Array = buffers.v;
+  const axtbc: Float64Array = buffers.axtbc;
+  const aytbc: Float64Array = buffers.aytbc;
+  const bxtca: Float64Array = buffers.bxtca;
+  const bytca: Float64Array = buffers.bytca;
+  const cxtab: Float64Array = buffers.cxtab;
+  const cytab: Float64Array = buffers.cytab;
+  const abt: Float64Array = buffers.abt;
+  const bct: Float64Array = buffers.bct;
+  const cat: Float64Array = buffers.cat;
+  const abtt: Float64Array = buffers.abtt;
+  const bctt: Float64Array = buffers.bctt;
+  const catt: Float64Array = buffers.catt;
 
   let axtbcLen: number = 0;
   let aytbcLen: number = 0;

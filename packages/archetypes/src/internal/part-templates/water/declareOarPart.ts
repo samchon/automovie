@@ -14,7 +14,7 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypeOutline } from "../../../primitives/shapes/AutoMovieArchetypeOutline";
 import { AutoMovieArchetypePlate } from "../../../primitives/shapes/AutoMovieArchetypePlate";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
-import { AutoMovieArchetypePosed } from "../../../templates/AutoMovieArchetypePosed";
+import { AutoMovieArchetypePosed } from "../../../templates/mechanisms/AutoMovieArchetypePosed";
 import type { IOarBuild } from "../../watercraft-geometry/IOarBuild";
 import { OAR_BUILD } from "../../watercraft-geometry/OAR_BUILD";
 import { OAR_COLORS } from "../../watercraft-geometry/OAR_COLORS";

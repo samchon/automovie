@@ -16,6 +16,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { inertiaOfMasses } from "../mass-leading/inertiaOfMasses";
 import { massCentre } from "../mass-leading/massCentre";
 import { sweepMassValues } from "../mass-leading/sweepMassValues";
+import { findPieces } from "../pose-joining/findPieces";
 import { impactGroup } from "./impactGroup";
 import { impactsAt } from "./impactsAt";
 import type { prepareIncoming } from "./prepareIncoming";
@@ -37,7 +38,9 @@ export function struckTurnings(
   const { passes, staging } = timed;
   const { addScaled, cross, dot, scale, subtract } = AutoMovieGeometryVector3;
   const found: Map<number, IStruckTurning> = new Map();
-  for (const [second, strikes] of incoming?.strikes ?? strikesAt(timed)) {
+  const events = incoming?.strikes ?? strikesAt(timed);
+  const framePieces = events.size > 1 ? findPieces.reader(pieces) : undefined;
+  for (const [second, strikes] of events) {
     if (
       !strikes.some(({ kind }) => kind !== "end") ||
       !impactGroup(timed, strikes.filter(({ kind }) => kind !== "end")).reached.has(body)
@@ -58,6 +61,7 @@ export function struckTurnings(
       passes,
       staging,
       pieces: met?.pieces ?? pieces,
+      ...(framePieces && (!met || met.pieces === pieces) && { framePieces }),
       bodies: [body],
       second,
       side: "left",

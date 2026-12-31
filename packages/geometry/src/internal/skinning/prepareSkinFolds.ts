@@ -8,6 +8,7 @@ import type {
 import type { ISkinFoldTopology } from "./ISkinFoldTopology";
 import { foldBell } from "./foldBell";
 import { pickWorkingFold } from "./pickWorkingFold";
+import type { prepareJointTransforms } from "./prepareJointTransforms";
 import { prepareSkinBlend } from "./prepareSkinBlend";
 import { prepareSkinFoldGains } from "./prepareSkinFoldGains";
 import { restoreSkinOffset } from "./restoreSkinOffset";
@@ -30,7 +31,9 @@ import { skinFoldIndices } from "./skinFoldIndices";
  *   neighbors for a compatible mesh/patch, reused without rescanning indices.
  * @returns The evaluator. It adds the fairing at one pose to displacements that
  *   are zero, and returns the greatest distance by which a posed vertex stays short of it, as
- *   `restoreSkinOffset` limits the way back.
+ *   `restoreSkinOffset` limits the way back. Given `requested` source vertices, it
+ *   writes the same displacements for them alone, relaxes only the points they
+ *   depend on through the passes and returns the greatest shortfall among them.
  * @reference [Humanoit](https://github.com/azakhary/humanoit): crease fairing bells,
  *   overlapping fold weighting, and angular onset passes (applied here with bend onset
  *   so the rest skin keeps its own shape)
@@ -45,17 +48,19 @@ export function prepareSkinFolds(
   posed: readonly IAutoMovieResolvedBone[],
   offsets: Float64Array,
   written?: number[],
+  transforms?: ReturnType<typeof prepareJointTransforms>,
+  requested?: ArrayLike<number>,
 ) => number {
   const readGains: ReturnType<typeof prepareSkinFoldGains> = prepareSkinFoldGains(correctives.folds, rest);
   let fair: ReturnType<typeof prepareFairing> | undefined;
   const gains: Float64Array = new Float64Array(correctives.folds.length);
 
-  return (posed, offsets, written): number => {
+  return (posed, offsets, written, transforms, requested): number => {
     const activeFoldCount: number = readGains(posed, gains);
     if (activeFoldCount === 0) return 0;
     // A pose below onset never reads moved vertices or builds their graph.
     fair ??= prepareFairing(mesh, correctives, rest, groups, topology);
-    return fair(posed, offsets, gains, activeFoldCount, written);
+    return fair(posed, offsets, gains, activeFoldCount, written, transforms, requested);
   };
 }
 
@@ -72,6 +77,8 @@ function prepareFairing(
   gains: Float64Array,
   activeFoldCount: number,
   written?: number[],
+  transforms?: ReturnType<typeof prepareJointTransforms>,
+  requested?: ArrayLike<number>,
 ) => number {
   const positions: ArrayLike<number> = mesh.positions;
   const skin: IAutoMovieMeshSkin = mesh.skin!;
@@ -348,8 +355,14 @@ function prepareFairing(
   const candidateNodes: Int32Array = new Int32Array(count);
   const candidateStamp: Uint32Array = new Uint32Array(count);
   let currentStamp: number = 0;
+  /** What a read of some vertices needs, prepared on the first one. */
+  let support: ReturnType<typeof prepareSupport> | undefined;
 
-  return (posed, offsets, gains, activeFoldCount, written): number => {
+  return (posed, offsets, gains, activeFoldCount, written, transforms, requested): number => {
+    if (requested !== undefined) {
+      support ??= prepareSupport();
+      return fairRequested(support, requested, posed, offsets, gains, written, transforms);
+    }
     // Collect only nodes touched by folds with positive gain, preserving exact winner tie order.
     let candidateCount: number = 0;
     if (activeFoldCount === foldCount) {
@@ -395,7 +408,7 @@ function prepareFairing(
       }
     }
     for (let a: number = 0; a < size; ++a) selectedMark[selected[a]!] = 0;
-    evaluate(posed)(selected.subarray(0, size), matrices.subarray(0, 9 * activeCount), blended);
+    evaluate(posed, undefined, undefined, transforms)(selected.subarray(0, size), matrices.subarray(0, 9 * activeCount), blended);
     for (let a: number = 0; a < size; ++a) {
       const o: number = 3 * selected[a]!;
       points[o] = blended[o]!;
@@ -424,6 +437,124 @@ function prepareFairing(
       short = Math.max(short, restore(selected[a]!, 9 * a, offsets, written));
     return short;
   };
+
+  /** The working node of each vertex and the storage of the dependency walk. */
+  function prepareSupport(): {
+    readonly nodeOf: Int32Array;
+    /** Passes of a node whose values some requested vertex depends on. */
+    readonly depth: Uint32Array;
+    /** Passes after which nothing works a node in this pose, or zero. */
+    readonly passes: Uint32Array;
+  } {
+    const nodeOf: Int32Array = new Int32Array(vertexCount).fill(-1);
+    for (let i: number = 0; i < count; ++i)
+      for (const v of nodes[i]!) nodeOf[v] = i;
+    return { nodeOf, depth: new Uint32Array(count), passes: new Uint32Array(count) };
+  }
+
+  /**
+   * Fair the requested vertices alone. A Jacobi pass reads each neighbor at the
+   * pass before, so the dependencies of a value are walked back through the
+   * passes and every relaxed value is the one the whole fold takes.
+   */
+  function fairRequested(
+    { nodeOf, depth, passes }: ReturnType<typeof prepareSupport>,
+    requested: ArrayLike<number>,
+    posed: readonly IAutoMovieResolvedBone[],
+    offsets: Float64Array,
+    gains: Float64Array,
+    written: number[] | undefined,
+    transforms: ReturnType<typeof prepareJointTransforms> | undefined,
+  ): number {
+    const reach: number[] = [];
+    const levels: number[][] = [];
+    function need(i: number, want: number): void {
+      if (depth[i] === 0) {
+        if (want === 0) return;
+        reach.push(i);
+      }
+      if (want <= depth[i]!) return;
+      depth[i] = want;
+      (levels[want] ??= []).push(i);
+    }
+    function total(i: number): number {
+      let most: number = 0;
+      for (let w: number = workStarts[i]!; w < workStarts[i + 1]!; ++w) {
+        const fold: number = workFold[w]!;
+        if (gains[fold]! * workShare[w]! > 0 && foldPasses[fold]! > most)
+          most = foldPasses[fold]!;
+      }
+      return most;
+    }
+    for (let at: number = 0; at < requested.length; ++at) {
+      const i: number = nodeOf[requested[at]!]!;
+      if (i < 0 || depth[i] !== 0) continue;
+      passes[i] = total(i);
+      need(i, passes[i]!);
+    }
+    // The requested nodes come first, because only their blends are restored.
+    const targets: number = reach.length;
+    if (targets === 0) return 0;
+
+    // A value moves only to a lower level, so each level is complete when read.
+    for (let level: number = levels.length - 1; level > 1; --level)
+      for (const i of levels[level] ?? []) {
+        if (depth[i] !== level) continue;
+        for (let k: number = starts[i]!; k < starts[i + 1]!; ++k) {
+          const j: number = columns[k]!;
+          if (j >= count) continue;
+          if (depth[j] === 0) passes[j] = total(j);
+          need(j, Math.min(level - 1, passes[j]!));
+        }
+      }
+
+    let size: number = 0;
+    for (const i of reach) {
+      selected[size++] = i;
+      selectedMark[i] = 1;
+    }
+    for (let a: number = 0; a < reach.length; ++a) {
+      const i: number = selected[a]!;
+      for (let k: number = starts[i]!; k < starts[i + 1]!; ++k) {
+        const j: number = columns[k]!;
+        if (selectedMark[j]) continue;
+        selectedMark[j] = 1;
+        selected[size++] = j;
+      }
+    }
+    for (let a: number = 0; a < size; ++a) selectedMark[selected[a]!] = 0;
+    evaluate(posed, undefined, undefined, transforms)(selected.subarray(0, size), matrices.subarray(0, 9 * targets), blended);
+    for (let a: number = 0; a < size; ++a) {
+      const o: number = 3 * selected[a]!;
+      points[o] = blended[o]!;
+      points[o + 1] = blended[o + 1]!;
+      points[o + 2] = blended[o + 2]!;
+    }
+
+    let scheduledCount: number = 0;
+    for (const i of reach)
+      if (schedule(i, gains, 0)) activeNodes[scheduledCount++] = i;
+    for (let pass: number = 0; scheduledCount > 0; ++pass) {
+      for (let a: number = 0; a < scheduledCount; ++a) relax(activeNodes[a]!);
+      let nextScheduled: number = 0;
+      const nextPass: number = pass + 1;
+      for (let a: number = 0; a < scheduledCount; ++a) {
+        const i: number = activeNodes[a]!;
+        const o: number = 3 * i;
+        points[o] = next[o]!;
+        points[o + 1] = next[o + 1]!;
+        points[o + 2] = next[o + 2]!;
+        if (depth[i]! > nextPass && (turns[i]! > nextPass || schedule(i, gains, nextPass)))
+          activeNodes[nextScheduled++] = i;
+      }
+      scheduledCount = nextScheduled;
+    }
+    let short: number = 0;
+    for (let a: number = 0; a < targets; ++a)
+      short = Math.max(short, restore(selected[a]!, 9 * a, offsets, written));
+    for (const i of reach) depth[i] = 0;
+    return short;
+  }
 
   /** Set what works a node after the passes that are spent. Returns whether anything does. */
   function schedule(i: number, gains: Float64Array, spent: number): boolean {

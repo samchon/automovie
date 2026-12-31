@@ -1,4 +1,4 @@
-import { sew } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import type {
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
@@ -379,7 +379,7 @@ function sideFigures(
     { id: "centreLength", value: sum("height", "rise") },
     // A quarter of the larger section projected on the diagonal bounds
     // the initial planes. Leave room for a fold between adjacent panels.
-    { id: "standDepth", value: { type: "product", values: ["outerGirth", 0.25, Math.SQRT1_2] } },
+    { id: "standDepth", value: { type: "product", values: ["outerGirth", 0.25, { type: "sqrt", of: 0.5 }] } },
     {
       id: "hipIntake",
       value: { type: "sum", values: [

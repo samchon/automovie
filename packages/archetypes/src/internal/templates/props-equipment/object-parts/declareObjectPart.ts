@@ -9,9 +9,9 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeShell } from "../../../../templates/AutoMovieArchetypeShell";
+import { AutoMovieArchetypeShell } from "../../../../templates/mechanisms/AutoMovieArchetypeShell";
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
-import type { IAutoMovieArchetypeMounted } from "../../../../templates/IAutoMovieArchetypeMounted";
+import type { IAutoMovieArchetypeMounted } from "../../../../templates/mechanisms/IAutoMovieArchetypeMounted";
 import { asPartUse } from "../part-templates/asPartUse";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { statedCounts } from "../part-templates/statedCounts";
@@ -97,7 +97,8 @@ function bodyOf(input: IObjectPart, member: boolean) {
   for (const [name, piece] of Object.entries(input.pieces)) {
     uses[name] = AutoMovieArchetypePart.use(pieceLeaf(piece, input.kg !== undefined), piece.sizing);
     // The least key places a limp piece, so its pins come after its mount.
-    const at = piece.from ?? carry(`piece:${name}`, piece);
+    const carried = piece.holdTurn === undefined ? piece : { ...piece, turn: piece.holdTurn };
+    const at = piece.from ?? carry(`piece:${name}`, carried);
     const joinName = `${name}Mount`;
     if (input.panels?.includes(name))
       panels[name] = { part: uses[name]!, at, demand: { mount: "base" }, joinName };

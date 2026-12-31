@@ -8,6 +8,7 @@ import type { IInspectorPlayhead } from "./IInspectorPlayhead";
 import { completeInspectorDiagnosticEpisode } from "./completeInspectorDiagnosticEpisode";
 import { linkInspectorDiagnosticSample } from "./linkInspectorDiagnosticSample";
 import { rememberInspectorFinding } from "./rememberInspectorFinding";
+import { tellHeldInspectorEpisodes } from "./tellHeldInspectorEpisodes";
 
 /**
  * Read the confirmed findings of one successfully painted pose, with the
@@ -23,6 +24,12 @@ import { rememberInspectorFinding } from "./rememberInspectorFinding";
  * was seen is kept for the life of the mount, so a replay reports none of it
  * again. The spans themselves are render's, so a capture of the same samples has
  * the same first and worst witness.
+ *
+ * Another packet of the same scope and film second replaces the earlier ones of
+ * that instant: it goes on from the sample before the instant, so a repeat adds
+ * no sample and a finding that a later packet confirms is reported then. While
+ * checks of the instant are unfinished, a run that the packet ends is held until
+ * the playhead leaves the instant, since a later packet may continue it.
  */
 export function observeInspectorDiagnostics(
   log: IInspectorDiagnosticLog,
@@ -31,13 +38,35 @@ export function observeInspectorDiagnostics(
 ): void {
   if (log.report.diagnosticIncident === undefined) return;
   const { scope, time } = packet;
-  const previous: IInspectorDiagnosticLog["previous"] = log.previous;
-  const retry: boolean = previous?.scope === scope && previous.time.filmTime === time.filmTime;
-  // A completed sample is final, but a time-limited one can still gain witnesses.
-  if (retry && !log.open?.packet.coverage.some((row) =>
-    !row.success && row.code === "time-limit")) return;
+  const revision: boolean =
+    log.previous?.scope === scope &&
+    log.previous.time.filmTime === time.filmTime;
+  if (!revision) {
+    tellHeldInspectorEpisodes(log);
+    log.base = {
+      previous: log.previous,
+      open: log.open,
+      active: new Map(
+        [...log.active].map(([key, run]) => [
+          key,
+          { run, episode: { ...run.episode }, fresh: run.fresh },
+        ]),
+      ),
+      told: new Set(),
+    };
+  }
+  const base: IInspectorDiagnosticLog.IBase = log.base!;
+  if (revision) {
+    // Take the earlier runs back to what they held before this instant.
+    for (const { run, episode, fresh } of base.active.values()) {
+      Object.assign(run.episode, episode);
+      run.fresh = fresh;
+    }
+    log.held = [];
+  }
+
   const link: IAutoMovieViewerInspectorScene.EpisodeBasis | undefined =
-    linkInspectorDiagnosticSample(previous, scope, time, playhead);
+    linkInspectorDiagnosticSample(base.previous, scope, time, playhead);
   const findings: readonly IAutoMovieInspectionDiagnostics.IFinding[] =
     packet.findings.filter(({ category, confidence }): boolean =>
       category === "error" && confidence === "confirmed");
@@ -45,10 +74,20 @@ export function observeInspectorDiagnostics(
   const open: AutoMovieRenderInspectionMarks.IOpenEpisodes =
     AutoMovieRenderInspectionMarks.extendEpisodes(
       { ...packet, findings },
-      link !== undefined && previous?.playing === playhead.playing
-        ? log.open
+      link !== undefined && base.previous?.playing === playhead.playing
+        ? base.open
         : undefined,
     );
+  const unfinished: boolean = packet.coverage.some(
+    (row) => !row.success && row.code === "time-limit",
+  );
+  const end = (run: IInspectorDiagnosticEpisode): void => {
+    if (unfinished) log.held.push(run);
+    else if (!base.told.has(run)) {
+      base.told.add(run);
+      completeInspectorDiagnosticEpisode(log.report, run);
+    }
+  };
 
   const next: Map<string, IInspectorDiagnosticEpisode> = new Map();
   for (const [index, finding] of findings.entries()) {
@@ -59,29 +98,23 @@ export function observeInspectorDiagnostics(
       finding.code,
       finding.paths,
     );
-    const old: IInspectorDiagnosticEpisode | undefined = log.active.get(key);
-    if (retry && old !== undefined) {
-      // Keep the checked span in the new coverage map. Rechecking the same
-      // picture is neither a second observation nor a break in that span.
-      const episode = open.found[index]!;
-      Object.assign(episode, old.episode);
-      next.set(key, { ...old, episode });
-      continue;
-    }
+    const old: IInspectorDiagnosticEpisode | undefined =
+      base.active.get(key)?.run;
     const memory: "known" | "extended" | "new" = rememberInspectorFinding(
       log.seen,
       key,
       time,
-      old === undefined || link === undefined ? undefined : previous?.time,
+      old === undefined || link === undefined ? undefined : base.previous?.time,
     );
-    const fresh: boolean = memory !== "known";
+    // What an earlier packet of this instant saw first is still first seen here.
+    const fresh: boolean =
+      memory !== "known" || (revision && log.active.get(key)?.fresh === true);
     const episode: IAutoMovieInspectionDiagnostics.IEpisode = open.found[index]!;
     if (old?.episode === episode) {
       old.fresh ||= fresh;
       next.set(key, old);
     } else {
-      if (old !== undefined)
-        completeInspectorDiagnosticEpisode(log.report, old);
+      if (old !== undefined) end(old);
       if (
         memory === "new" &&
         (old === undefined || (!playhead.playing && link === undefined))
@@ -98,16 +131,17 @@ export function observeInspectorDiagnostics(
       });
     }
   }
-  for (const [key, episode] of log.active)
-    if (!next.has(key)) completeInspectorDiagnosticEpisode(log.report, episode);
+  for (const [key, { run }] of base.active) if (!next.has(key)) end(run);
   log.active = next;
   log.open = open;
-  if (retry) return;
+  if (revision) return;
   log.previous = {
     scope,
     time,
     shotClock:
-      link === undefined ? time : (previous?.shotClock ?? previous?.time ?? time),
+      link === undefined
+        ? time
+        : (base.previous?.shotClock ?? base.previous?.time ?? time),
     ...playhead,
   };
 }

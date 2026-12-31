@@ -4,20 +4,28 @@ import { test } from "vitest";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeFloorHazardPatch } from "./AutoMovieArchetypeFloorHazardPatch";
 
-test("Floor hazard patch or wet floor marker with edge and center contacts composes a reusable assembly with public capabilities", () => {
-  const assembly = AutoMovieArchetypeFloorHazardPatch.part();
-  assert.equal(assembly.type, "assembly");
-  assert.ok(assembly.uses[assembly.base], "base use exists");
-  for (const port of ["base", "center", "perimeter", "signGrip"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
-  for (const site of ["perimeter", "center", "signGrip", "frontFold", "backFold"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
-  for (const control of [] as const) assert.ok(assembly.controls?.[control], "missing control " + control);
+test("FloorHazardPatch declares puddle, wetFloorPatch and folding wetFloorSign assemblies", () => {
+  const puddle = AutoMovieArchetypeFloorHazardPatch.part({ kind: "puddle" });
+  assert.equal(puddle.type, "assembly");
+  assert.ok(puddle.uses[puddle.base]);
+  assert.ok(puddle.sites?.perimeter);
+  assert.ok(puddle.sites?.center);
+
+  const patch = AutoMovieArchetypeFloorHazardPatch.part({ kind: "wetFloorPatch" });
+  assert.ok(patch.sites?.perimeter);
+  assert.ok(patch.sites?.center);
+
+  const sign = AutoMovieArchetypeFloorHazardPatch.part({ kind: "wetFloorSign" });
+  assert.ok(sign.sites?.signGrip);
 });
 
-test("Floor hazard patch or wet floor marker with edge and center contacts preserves symbolic measures, faulty values and mirrored uses", () => {
-  const symbolic = AutoMovieArchetypeFloorHazardPatch.part({ width: { dimension: "width" } });
-  assert.ok(JSON.stringify(symbolic).includes('"dimension":"width"'), "symbolic measure reaches declaration");
-  const faulty = AutoMovieArchetypeFloorHazardPatch.part({ width: -1 });
-  assert.ok(JSON.stringify(faulty).includes("-1"), "invalid authored value is not repaired");
-  const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypeFloorHazardPatch.part(), { mirror: "x" });
+test("FloorHazardPatch preserves symbolic measures, faulty values, colors and mirrored uses", () => {
+  const symbolic = AutoMovieArchetypeFloorHazardPatch.part({ kind: "wetFloorSign", width: { dimension: "width" } });
+  assert.ok(JSON.stringify(symbolic).includes('"dimension":"width"'));
+  const faulty = AutoMovieArchetypeFloorHazardPatch.part({ kind: "wetFloorSign", width: -1 });
+  assert.ok(JSON.stringify(faulty).includes("-1"));
+  const colored = AutoMovieArchetypeFloorHazardPatch.part({ kind: "wetFloorSign", colors: { sign: "#fedcba" } });
+  assert.ok(JSON.stringify(colored).includes("#fedcba"));
+  const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypeFloorHazardPatch.part({ kind: "wetFloorSign" }), { mirror: "x" });
   assert.equal(mirrored.mirror, "x");
 });

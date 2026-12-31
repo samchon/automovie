@@ -36,10 +36,12 @@ const SIDES = [
 export function declareZipperPouchPart(
   params: AutoMovieArchetypeZipperPouch.IPartParams,
 ): IAutoMoviePartAssembly {
-  const { kg, sheet, ...own } = params;
+  const { kg, sheet, fixed, ...own } = params;
   const stated = Object.fromEntries(
-    Object.entries(own).filter(([, value]) => value !== undefined),
+    [...Object.entries(fixed ?? {}), ...Object.entries(own)].filter(([, value]) => value !== undefined),
   );
+  const statedKg: number | undefined =
+    kg ?? (typeof fixed?.mass === "number" ? fixed.mass : undefined);
   const size: AutoMovieArchetypeZipperPouch.ISize = { ...ZIPPER_POUCH_SIZE, ...stated };
   const { width, depth, height, skin, seam, tab, travel } = size;
   const under = difference<never>(height, skin);
@@ -119,7 +121,7 @@ export function declareZipperPouchPart(
   };
   return declareObjectPart({
     // The mass was measured on the pouch of the reference sizes.
-    kg: kg ?? (Object.keys(stated).length === 0 ? size.mass : undefined),
+    kg: statedKg ?? (Object.keys(stated).length === 0 ? size.mass : undefined),
     pieces: dressPieces(pieces, [
       [/^tab$/, framed("y", 0.16)],
       [/^(?:slider|leftStop|rightStop)$/, FIXTURE_DRESSES.housing],

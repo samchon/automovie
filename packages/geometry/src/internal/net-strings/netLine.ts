@@ -60,18 +60,20 @@ export function netLine(
   const shares: readonly number[] = distinct([
     { at: 0 }, ...panel.bends.flatMap(wholes), ...knots, { at: 1 },
   ]).map(({ at }) => at);
+  // Stations and knots are both in increasing order. A ring continues
+  // across its seam, while an open string returns to the surface.
+  const first = knots[0];
+  const last = knots.at(-1);
+  const start: IKnot = closed && last
+    ? { at: last.at - 1, rise: last.rise } : { at: 0, rise: 0 };
+  const end: IKnot = closed && first
+    ? { at: first.at + 1, rise: first.rise } : { at: 1, rise: 0 };
+  let next = 0;
   const rise = (at: number): number => {
     if (!knots.length) return 0;
-    const [first, last] = [knots[0]!, knots.at(-1)!];
-    // An open string is tied on the surface at both ends, and a ring goes on round.
-    const marks: readonly IKnot[] = closed
-      ? [{ ...last, at: last.at - 1 }, ...knots, { ...first, at: first.at + 1 }]
-      : [{ at: 0, rise: 0 }, ...knots, { at: 1, rise: 0 }];
-    const i: number = Math.max(
-      1,
-      marks.findIndex((mark) => mark.at >= at),
-    );
-    const [a, b] = [marks[i - 1]!, marks[i]!];
+    while (next < knots.length && knots[next]!.at < at) ++next;
+    const a = knots[next - 1] ?? start;
+    const b = knots[next] ?? end;
     return a.rise + (b.rise - a.rise) * ((at - a.at) / (b.at - a.at));
   };
   const stations: INetLine.IStation[] = shares.map((at) =>

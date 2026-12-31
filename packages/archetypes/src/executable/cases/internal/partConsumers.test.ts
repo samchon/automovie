@@ -4,20 +4,20 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeDoor } from "../../../models/architecture/building/AutoMovieArchetypeDoor";
-import { AutoMovieArchetypeElevator } from "../../../models/architecture/building/AutoMovieArchetypeElevator";
-import { AutoMovieArchetypeGate } from "../../../models/architecture/building/AutoMovieArchetypeGate";
-import { AutoMovieArchetypeMovingWalkway } from "../../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
-import { AutoMovieArchetypeStairs } from "../../../models/architecture/building/AutoMovieArchetypeStairs";
-import { AutoMovieArchetypeWindow } from "../../../models/architecture/building/AutoMovieArchetypeWindow";
-import { AutoMovieArchetypeRamp } from "../../../models/architecture/structure/AutoMovieArchetypeRamp";
-import { AutoMovieArchetypeSandbag } from "../../../models/architecture/structure/AutoMovieArchetypeSandbag";
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeComb } from "../../../models/props/household/AutoMovieArchetypeComb";
-import { AutoMovieArchetypeTabletopSocialProps } from "../../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
-import { AutoMovieArchetypeSpacecraft } from "../../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
-import { AutoMovieArchetypeCar } from "../../../models/vehicles/land/AutoMovieArchetypeCar";
-import { AutoMovieArchetypeBoat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeDoor } from "../../../templates/architecture/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeElevator } from "../../../templates/architecture/AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeGate } from "../../../templates/architecture/AutoMovieArchetypeGate";
+import { AutoMovieArchetypeMovingWalkway } from "../../../templates/architecture/AutoMovieArchetypeMovingWalkway";
+import { AutoMovieArchetypeStairs } from "../../../templates/architecture/AutoMovieArchetypeStairs";
+import { AutoMovieArchetypeWindow } from "../../../templates/architecture/AutoMovieArchetypeWindow";
+import { AutoMovieArchetypeRamp } from "../../../templates/architecture/AutoMovieArchetypeRamp";
+import { AutoMovieArchetypeSandbag } from "../../../templates/architecture/AutoMovieArchetypeSandbag";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeComb } from "../../../templates/props/AutoMovieArchetypeComb";
+import { AutoMovieArchetypeTabletopSocialProps } from "../../../templates/props/AutoMovieArchetypeTabletopSocialProps";
+import { AutoMovieArchetypeSpacecraft } from "../../../templates/vehicles/AutoMovieArchetypeSpacecraft";
+import { AutoMovieArchetypeCar } from "../../../templates/vehicles/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeBoat } from "../../../templates/vehicles/AutoMovieArchetypeBoat";
 import { additionalPartConsumers } from "./additionalPartConsumers";
 import { collectCommittedPartFamilies } from "./collectCommittedPartFamilies";
 import { readArchetypeMigration } from "./readArchetypeMigration";
@@ -254,7 +254,7 @@ test("checks templates and standalone builders with their own public inputs", ()
 
 test("reports unread declarations once per public part choice across the catalogue", () => {
   const include = (module: string) =>
-    module.startsWith("models/") && !module.startsWith("models/garment/") && !module.startsWith("models/core/");
+    module.startsWith("templates/") && !module.startsWith("templates/garments/");
   const subjects = collectCommittedPartFamilies(include);
   const attachments = subjects.filter(({ key }) => key.endsWith("#AutoMovieArchetypeWeaponLoop.part"));
   for (const axis of ["section", "strapAt"])

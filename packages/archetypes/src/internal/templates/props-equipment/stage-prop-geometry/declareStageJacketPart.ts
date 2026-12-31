@@ -93,11 +93,13 @@ export function declareStageJacketPart(
     at: IObjectPart.Point,
     center: IObjectPart.Point,
     along: "x" | "y" = "y",
-  ): Pick<IObjectPart.IPiece, "at" | "mount" | "yields"> =>
+    holdTurn?: IObjectPart.Turn,
+  ): Pick<IObjectPart.IPiece, "at" | "mount" | "yields" | "holdTurn"> =>
     params.sheet === undefined ? { at: center } : {
       at,
       mount: [less(at[0], center[0]), less(at[1], center[1]), less(at[2], center[2])],
       yields: { type: "sheet", along, ...params.sheet },
+      ...(holdTurn === undefined ? {} : { holdTurn }),
     };
   const shoulder = (sign: 1 | -1): IObjectPart.Point =>
     [times(sign, shoulderSeam), shoulderY, less(backZ, times(0.5, wall))];
@@ -122,7 +124,7 @@ export function declareStageJacketPart(
     back: boxPiece([width, panel, wall], {
       matter: "fabric",
       color: colors.cloth,
-      ...held(shoulder(1), [0, panelMidY, backZ]),
+      ...held(shoulder(1), [0, panelMidY, backZ], "y", OBJECT_TURNS.Y_TO_NEG_Z),
       ...(params.sheet === undefined ? {} : {
         pins: {
           rightShoulderSeam: {
@@ -135,7 +137,7 @@ export function declareStageJacketPart(
     "collar-band": boxPiece([opening, collarHeight, wall], {
       matter: "fabric",
       color: colors.seam,
-      ...held(grip, [0, less(shoulderY, times(0.5, collarHeight)), frontZ]),
+      ...held(grip, [0, less(shoulderY, times(0.5, collarHeight)), frontZ], "y", OBJECT_TURNS.Y_TO_POS_Z),
     }),
     closurePath: boxPiece([opening, track, wall], {
       matter: "plastic",
@@ -205,57 +207,57 @@ export function declareStageJacketPart(
       },
       matter: "fabric",
       color: colors.cloth,
-      ...held(frontSeam, [fcX, panelMidY, frontZ]),
+      ...held(frontSeam, [fcX, panelMidY, frontZ], "y", OBJECT_TURNS.IDENTITY),
     };
     pieces[`${side}-side`] = boxPiece([wall, panel, sideDepth], {
       matter: "fabric",
       color: colors.seam,
-      ...held(shoulder(sign), [sideX, panelMidY, sideZ]),
+      ...held(shoulder(sign), [sideX, panelMidY, sideZ], "y", OBJECT_TURNS.Y_TO_NEG_Z),
     });
     pieces[`${side}-sleeve-front`] = boxPiece([sleeveWidth, sleeveLength, wall], {
       matter: "fabric",
       color: colors.cloth,
-      ...held(sleeveMouth, [slCenterX, sleeveMidY, plus(halfSleeveW, times(0.5, wall))]),
+      ...held(sleeveMouth, [slCenterX, sleeveMidY, plus(halfSleeveW, times(0.5, wall))], "y", OBJECT_TURNS.NEG_X_FACING_NEG_Z),
     });
     pieces[`${side}-sleeve-back`] = boxPiece([sleeveWidth, sleeveLength, wall], {
       matter: "fabric",
       color: colors.cloth,
-      ...held(sleeveMouth, [slCenterX, sleeveMidY, times(-1, plus(halfSleeveW, times(0.5, wall)))]),
+      ...held(sleeveMouth, [slCenterX, sleeveMidY, times(-1, plus(halfSleeveW, times(0.5, wall)))], "y", OBJECT_TURNS.NEG_X_FACING_NEG_Z),
     });
     pieces[`${side}-sleeve-inner`] = boxPiece([wall, sleeveLength, sleeveDepth], {
       matter: "fabric",
       color: colors.seam,
-      ...held(sleeveMouth, [less(slCenterX, times(sign, plus(halfSleeveW, times(0.5, wall)))), sleeveMidY, 0]),
+      ...held(sleeveMouth, [less(slCenterX, times(sign, plus(halfSleeveW, times(0.5, wall)))), sleeveMidY, 0], "y", OBJECT_TURNS.NEG_X_FACING_NEG_Z),
     });
     pieces[`${side}-sleeve-outer`] = boxPiece([wall, sleeveLength, sleeveDepth], {
       matter: "fabric",
       color: colors.seam,
-      ...held(sleeveMouth, [plus(slCenterX, times(sign, plus(halfSleeveW, times(0.5, wall)))), sleeveMidY, 0]),
+      ...held(sleeveMouth, [plus(slCenterX, times(sign, plus(halfSleeveW, times(0.5, wall)))), sleeveMidY, 0], "y", OBJECT_TURNS.NEG_X_FACING_NEG_Z),
     });
     pieces[`${side}-pocket-back`] = boxPiece([plus(edgeW, lining), pocketDepth, lining], {
       matter: "fabric",
       color: colors.seam,
-      ...held(pocket, [pocketX, less(bagTopY, times(0.5, pocketDepth)), less(frontInnerZ, plus(pocketRoom, times(0.5, lining)))]),
+      ...held(pocket, [pocketX, less(bagTopY, times(0.5, pocketDepth)), less(frontInnerZ, plus(pocketRoom, times(0.5, lining)))], "y", OBJECT_TURNS.Y_TO_POS_Z),
     });
     pieces[`${side}-pocket-top`] = boxPiece([pocketWidth, lining, pocketRoom], {
       matter: "fabric",
       color: colors.seam,
-      ...held(pocket, [pocketX, less(bagTopY, times(0.5, lining)), less(frontInnerZ, times(0.5, pocketRoom))], "x"),
+      ...held(pocket, [pocketX, less(bagTopY, times(0.5, lining)), less(frontInnerZ, times(0.5, pocketRoom))], "x", OBJECT_TURNS.Y_TO_POS_Z),
     });
     pieces[`${side}-pocket-bottom`] = boxPiece([pocketWidth, lining, pocketRoom], {
       matter: "fabric",
       color: colors.seam,
-      ...held(pocket, [pocketX, plus(less(bagTopY, pocketDepth), times(0.5, lining)), less(frontInnerZ, times(0.5, pocketRoom))], "x"),
+      ...held(pocket, [pocketX, plus(less(bagTopY, pocketDepth), times(0.5, lining)), less(frontInnerZ, times(0.5, pocketRoom))], "x", OBJECT_TURNS.Y_TO_POS_Z),
     });
     pieces[`${side}-pocket-left`] = boxPiece([lining, pocketDepth, pocketRoom], {
       matter: "fabric",
       color: colors.seam,
-      ...held(pocket, [plus(pocketX, times(0.5, edgeW)), less(bagTopY, times(0.5, pocketDepth)), less(frontInnerZ, times(0.5, pocketRoom))]),
+      ...held(pocket, [plus(pocketX, times(0.5, edgeW)), less(bagTopY, times(0.5, pocketDepth)), less(frontInnerZ, times(0.5, pocketRoom))], "y", OBJECT_TURNS.Y_TO_POS_Z),
     });
     pieces[`${side}-pocket-right`] = boxPiece([lining, pocketDepth, pocketRoom], {
       matter: "fabric",
       color: colors.seam,
-      ...held(pocket, [less(pocketX, times(0.5, edgeW)), less(bagTopY, times(0.5, pocketDepth)), less(frontInnerZ, times(0.5, pocketRoom))]),
+      ...held(pocket, [less(pocketX, times(0.5, edgeW)), less(bagTopY, times(0.5, pocketDepth)), less(frontInnerZ, times(0.5, pocketRoom))], "y", OBJECT_TURNS.Y_TO_POS_Z),
     });
 
     const innerEdgeX: Measure = times(sign, times(0.5, opening));

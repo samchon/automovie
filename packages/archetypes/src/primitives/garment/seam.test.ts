@@ -56,7 +56,7 @@ it("sews whole runs of two side-by-side pieces with correspondence and condition
   const cut = cutGarment(draftGarmentForTest("pair", 0.2, [
     a,
     b,
-    AutoMovieArchetypeGarmentSeam.sew({ id: "plain", a: "a", b: "b", runs: ["right"], others: ["right"] }),
+    AutoMovieArchetypeGarmentSeam.sew({ id: "plain", a: "a", b: "b", runs: ["right"], others: ["left"] }),
   ]));
   assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
   assert.deepEqual(cut.value.topology!.seams.map(({ id }) => id), ["plain"]);

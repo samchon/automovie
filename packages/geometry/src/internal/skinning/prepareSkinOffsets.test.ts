@@ -407,6 +407,51 @@ describe("prepareSkinOffsets", (): void => {
     }
   });
 
+  test("a read of some vertices fairs them alone to the bits of the whole fold", (): void => {
+    // Two fans ten metres apart share no edge, so neither depends on the other.
+    const one: IAutoMovieMesh = fan();
+    const skin = one.skin!;
+    let far: number = 0;
+    const positions: number[] = [...one.positions, ...one.positions.map((x, i): number => (i % 3 === 0 ? x + 10 : x))];
+    const two: IAutoMovieMesh = {
+      ...one,
+      positions: new Proxy(positions, {
+        get(target, key, receiver): unknown {
+          if (typeof key === "string" && /^[0-9]+$/u.test(key) && Number(key) >= 24) ++far;
+          return Reflect.get(target, key, receiver);
+        },
+      }),
+      indices: [...one.indices!, ...one.indices!.map((v: number): number => v + 8)],
+      skin: {
+        ...skin,
+        boneIndices: [...skin.boneIndices, ...skin.boneIndices],
+        weights: [...skin.weights, ...skin.weights],
+        correctives: {
+          moved: Array.from({ length: 16 }, (_, v): number => v),
+          folds: [FOLD, { ...FOLD, center: { x: 10, y: 0.3, z: 0 } }],
+        },
+      },
+    };
+    const folds = prepareFoldOffsets(two, REST);
+    const posed: IAutoMovieResolvedBone[] = bones("z", 1.7);
+    const whole: number[] = [...folds.offsets(posed)];
+    assert.ok(whole.slice(0, 24).some((x: number): boolean => x !== 0));
+    for (const requested of [[0], [1], [2], [0, 5]]) {
+      far = 0;
+      const some: Float64Array = folds.evaluate(posed, undefined, requested);
+      assert.equal(far, 0, `reads of the other fan for ${requested.join()}`);
+      // The two centres are one point, so its seam copy moves with it.
+      const asked: number[] = requested.some((v: number): boolean => v < 2) ? [...requested, 0, 1] : requested;
+      for (let v: number = 0; v < 16; ++v)
+        for (const axis of [0, 1, 2])
+          assert.ok(
+            Object.is(some[3 * v + axis], asked.includes(v) ? whole[3 * v + axis] : 0),
+            `vertex ${v} axis ${axis} for ${requested.join()}`,
+          );
+    }
+    assert.deepEqual([...folds.offsets(posed)], whole);
+  });
+
   test("a vertex that no fold may move stays, and so does its seam copy", (): void => {
     check(fan([FOLD], [0, 2, 3]), bones("z", 1.7), 0);
   });

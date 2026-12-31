@@ -12,10 +12,29 @@ import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { multiply, normalize, prepareAxisAngle, rotateVector } from "../rotation/quaternion";
 import { add, scale } from "../vectors/vector3";
+import type { IIndexedPose } from "./IIndexedPose";
 import type { IModelPose } from "./IModelPose";
 import type { IModelRecord } from "./IModelRecord";
 import { invertFrame } from "./invertFrame";
 import { poseFormedMesh } from "./poseFormedMesh";
+
+/** Extend the index only as far as each lookup needs, retaining the first occurrence. */
+function indexById(rows: readonly { readonly id: string }[]): (id: string) => number {
+  let indices: Map<string, number> | undefined;
+  let next: number = 0;
+  return (id: string): number => {
+    const known = indices?.get(id);
+    if (known !== undefined) return known;
+    indices ??= new Map();
+    while (next < rows.length) {
+      const key = rows[next]!.id;
+      const index = next++;
+      if (!indices.has(key)) indices.set(key, index);
+      if (key === id) return index;
+    }
+    return -1;
+  };
+}
 
 /**
  * Prepare the poses of a model.
@@ -27,8 +46,19 @@ export function poseModel(
   record: IModelRecord,
 ): (
   state: IAutoMovieModelReader.IState,
-) => IModelPose {
+) => IIndexedPose {
   const model = record.model;
+  // These addresses and frames belong to this publication. A later pose
+  // changes neither. A query that reads only coordinates needs no table.
+  let inverse: (IAutoMovieTransform | undefined)[] | undefined;
+  const pointIndex: NonNullable<IIndexedPose["pointIndex"]> = {
+    part: indexById(model.parts),
+    site: indexById(model.affordances),
+    inverse: (index) => {
+      inverse ??= new Array(model.parts.length);
+      return (inverse[index] ??= invertFrame(model.parts[index]!.transform ?? identity()));
+    },
+  };
   const channels = new Set(record.statedRig?.channels?.map(({ id }) => id));
   const prepareDrawing = poseFormedMesh(channels);
   const lines = model.spans.length
@@ -56,7 +86,8 @@ export function poseModel(
       channel: (id) => homes.get(id)!,
     },
   );
-  const atRest: IModelPose = {
+  const atRest: IIndexedPose = {
+    pointIndex,
     solids: (index, issues) =>
       shape(model.parts[index]!.id, (id) => homes.get(id)!, issues),
     parts: model.parts,
@@ -87,7 +118,7 @@ export function poseModel(
       parentIndex,
     };
   });
-  return (state: IAutoMovieModelReader.IState): IModelPose => {
+  return (state: IAutoMovieModelReader.IState): IIndexedPose => {
     if (!channels.size) {
       let allAtRest: boolean = true;
       for (let j: number = 0; j < record.joints.length && allAtRest; ++j) {
@@ -124,7 +155,7 @@ export function poseModel(
       shape(model.parts[index]!.id, (id) => state[id]![0]!, issues);
     // The tables of a pose with lines are read when they are asked, so its object is kept.
     if (lines)
-      return Object.assign(lines(movePart, moveBase, moveSite), { joint, solids });
+      return Object.assign(lines(movePart, moveBase, moveSite), { joint, solids, pointIndex });
     let parts: IAutoMovieModelPart[] | undefined;
     let affordances: IAutoMovieModelPlace[] | undefined;
     let sparseParts: (IAutoMovieModelPart | undefined)[] | undefined;
@@ -152,6 +183,7 @@ export function poseModel(
     return {
       joint,
       solids,
+      pointIndex,
       part: partAt,
       site: siteAt,
       get parts(): IAutoMovieModelPart[] {

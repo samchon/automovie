@@ -24,6 +24,7 @@ import { needsMassRates } from "./needsMassRates";
  * @param seconds Length of the step.
  * @param last Whether it is read at the end of the step instead of its begin.
  * @param interior Rates at a strictly interior fraction of the step, when available.
+ * @param mass Sum in part order, when the caller has already weighed this exact set.
  */
 export function readMassLoad(
   parts: readonly IMassPart[],
@@ -34,6 +35,7 @@ export function readMassLoad(
   last: boolean,
   interior?: { readonly share: number; readonly rates: Float64Array },
   short = needsMassRates(seconds, begin.values, finish.values),
+  mass = parts.reduce((sum, one) => sum + one.mass, 0),
 ): IMassLoad & { readonly centre: IAutoMovieVector3; readonly mass: number } {
   const count: number = parts.length;
   const values: Float64Array = last ? finish.values : begin.values;
@@ -42,7 +44,6 @@ export function readMassLoad(
   const beginRates: Float64Array = begin.rates;
   const finishRates: Float64Array = finish.rates;
 
-  let mass: number = 0;
   // The greatest place and rate along each axis of the world, and those of all principal axes last.
   let m0: number = 0;
   let m1: number = 0;
@@ -52,7 +53,6 @@ export function readMassLoad(
   let r2: number = 0;
   let r3: number = 0;
   for (let index: number = 0; index < count; ++index) {
-    mass += parts[index]!.mass;
     const base: number = 12 * index;
     m0 = Math.max(m0, Math.abs(beginValues[base]!), Math.abs(finishValues[base]!));
     m1 = Math.max(m1, Math.abs(beginValues[base + 1]!), Math.abs(finishValues[base + 1]!));

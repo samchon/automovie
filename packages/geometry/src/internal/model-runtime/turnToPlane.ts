@@ -33,29 +33,28 @@ export function turnToPlane(
     shortest)
   )
     throw new RangeError("Invalid turn axis or limits");
+  const delta = subtract(plane.translation, origin);
+  const b = dot(normal, cross(direction, arm));
+  const start = Math.max(min, Math.min(0, max));
+  if (start === 0) {
+    // The common axial projection cancels before either subtraction.
+    // A remote coordinate tangent to the plane cannot enlarge this bound.
+    const restGap: number = dot(normal, subtract(arm, delta));
+    const scale: number = Math.max(
+      Math.abs(normal.x) * Math.max(Math.abs(arm.x), Math.abs(delta.x)),
+      Math.abs(normal.y) * Math.max(Math.abs(arm.y), Math.abs(delta.y)),
+      Math.abs(normal.z) * Math.max(Math.abs(arm.z), Math.abs(delta.z)),
+      Math.abs(b),
+    );
+    if (Math.abs(restGap) <= 8 * Number.EPSILON * scale) return 0;
+  }
   const axial = dot(normal, direction) * dot(direction, arm);
   const a = dot(normal, arm) - axial;
-  const b = dot(normal, cross(direction, arm));
-  const c = dot(normal, subtract(plane.translation, origin)) - axial;
+  const c = dot(normal, delta) - axial;
   const radius = hypotBinary64(a, b);
   // Projected plane-turn radius or offset can overflow to Infinity.
   if (radius === Infinity || Math.abs(c) === Infinity)
     throw new RangeError("Unrepresentable plane turn");
-  const start = Math.max(min, Math.min(0, max));
-  if (start === 0) {
-    if (a === c) return 0;
-    // At rest the rotated point is `origin + arm`; the axial term cancels analytically.
-    const restGap: number = dot(
-      normal,
-      subtract(arm, subtract(plane.translation, origin)),
-    );
-    const scale: number = Math.max(
-      Math.abs(origin.x), Math.abs(origin.y), Math.abs(origin.z),
-      Math.abs(arm.x), Math.abs(arm.y), Math.abs(arm.z),
-      Math.abs(plane.translation.x), Math.abs(plane.translation.y), Math.abs(plane.translation.z),
-    );
-    if (Math.abs(restGap) <= 8 * Number.EPSILON * scale) return 0;
-  }
   if (!radius) {
     if (within) return start;
     throw new MissedPlane();

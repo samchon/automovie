@@ -16,7 +16,7 @@ import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
-import { AutoMovieArchetypeDrive } from "../../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
@@ -317,7 +317,7 @@ function flap(params: AutoMovieArchetypeTurnstile.IFlapPartParams): IAutoMoviePa
     },
     channels: [releasing("release")],
     couplings: ["leftPaddleLeaf", "rightPaddleLeaf"].map((follower) =>
-      AutoMovieArchetypeDrive.hold({
+      AutoMovieArchetypeCoupling.hold({
         id: `${follower}Catch`, held: follower,
         while: [{ by: "release", from: 0, to: 0 }],
       }),

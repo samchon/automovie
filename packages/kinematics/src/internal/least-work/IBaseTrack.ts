@@ -34,6 +34,9 @@ export interface IBaseTrack {
   /** Greatest difference of two seconds that are one. */
   readonly time: number;
 
+  /** Seconds at which every fit reads its law on both sides. Absent, only its bends are knots. */
+  readonly instants?: readonly number[];
+
   /** What bases say about it, in order of their begin. */
   readonly uses: readonly IBaseUse[];
 }

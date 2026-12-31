@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeKettlebell {
   /**
    * Declare a kettlebell as one part that stands on the floor at `base`, its handle along `X`.
    *
-   * The sites are those of the bell that {@link create} makes, each on the axis of its bar.
+   * Exposes the `grip`, `leftGrip`, `rightGrip`, `leftHornGrip` and `rightHornGrip` sites on the handle and horn axes.
    *
    * @param params The sizes and the weight; those of the 16 kg bell when absent.
    */

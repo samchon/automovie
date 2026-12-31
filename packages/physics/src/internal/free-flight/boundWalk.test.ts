@@ -759,6 +759,30 @@ describe("boundWalk", (): void => {
     assert.equal(boundWalk(pair, tied), Infinity);
   });
 
+  test.each([-1, 1])("a coupled touch straddles a step boundary on side %i", (side) => {
+    const drag = 0.2, step = 1 / 60, decay = Math.exp(-drag * step);
+    // Four trapezoids with exact exponential endpoint speeds place
+    // the computed touch within a nanometre of the step boundary.
+    const travel = step * (1 + decay) / 2 * (1 + decay) * (1 + decay * decay) + side * 1e-9;
+    const hit = -Math.log1p(-drag * travel) / drag;
+    const scene: IScene = {
+      ground: plate(3, 1), place: [0, RADIUS + travel], speed: [0.2, -1], end: 0.1, drag,
+    };
+    const given = { ...prepare(scene, 1, 0.001, { keeps: false }), gravity: ZERO };
+    const flown = walk(given, scene);
+    assert.ok(flown.stopped && flown.incoming);
+    assert.equal(flown.stopped.impulse, null);
+    assert.ok((flown.stopped.second - 4 * step) * side > 0);
+    assert.ok(Math.abs(flown.stopped.second - 4 * step) < 2e-9);
+    assert.ok(Math.abs(flown.stopped.second - hit) <= given.time!);
+    const error = boundWalk(given, flown);
+    assert.ok(error * given.distance <= given.near / 2, String(error));
+    assert.ok(Math.abs(flown.stopped.point.x - 0.2 * travel) <= error * given.distance);
+    assert.equal(boundWalk(given, { ...flown, until: flown.stopped.second }), Infinity);
+    const kept = keepSteps(given, flown, given.report.open(), () => assert.fail("Repeated an enclosed touch"));
+    assert.equal(kept.flight, flown);
+  });
+
   test("a turning coupled floor requires the tie to hold through the touch", (): void => {
     const drag = 0.2, hit = 0.071, swings = 0.5;
     const angle = 2 * Math.atan(swings * hit);
@@ -1432,6 +1456,53 @@ describe("boundWalk", (): void => {
         const x = scene.end + shift(times[0]! + sign * width) - 2 * shift(times[1]! - sign * width);
         assert.ok(Math.abs(state[0]! - x) <= bound * given.distance);
       }
+    }
+  });
+
+  test.each([3, 4, 5])("%i overlapping ties count remaining sets once per preparation", (count) => {
+    const scene: IScene = { ground: plate(5, 1), place: [0, 3], speed: [1, 0], drag: 0, end: 0.12 };
+    const time = 0.093, width = 0.00002, scale = 0.001;
+    type Reader = NonNullable<IFlightCase["outside"]>;
+    const seen = new Set<number>();
+    let builds = 0;
+    const tie = (mask: number, unknown: boolean): Reader => {
+      ++builds;
+      return {
+        ...dragOf(0), read: (t, _state, out) => out.set([scale * mask * t, 0, 0, 0, 0, 0]),
+        changes: { knots: [], read: (_from, to) => {
+          seen.add(mask);
+          return { force: { terms: [scale * mask * to, scale * mask, 0], rest: 0 },
+            moment: { terms: [0, 0, 0], rest: 0 } };
+        } },
+        limits: Array.from({ length: count }, (_, i) => i).filter((id) => mask & (1 << id)).map((id): Reader["limits"][number] => ({
+          type: "parts", statement: id, over: (t) => t - time,
+          bound: { knots: [], most: (_a, b) => b - time,
+            range: (a, b) => [unknown && mask === 1 ? -Infinity : a - time - width, b - time + width] },
+        })),
+        release: (id) => tie(mask & ~(1 << id), unknown),
+      };
+    };
+    const sets = 1 << count;
+    for (const unknown of [false, true]) {
+      const given = { ...prepare(scene, 1 / 4), outside: tie(sets - 1, unknown) };
+      const flown = walk(given, scene);
+      assert.equal(flown.parted.length, count);
+      seen.clear();
+      builds = 0;
+      const bound = boundWalk(given, flown);
+      if (count > 4 || unknown) assert.equal(bound, Infinity);
+      else {
+        assert.equal(seen.size, sets);
+        assert.ok(bound > 0 && bound * given.distance <= given.near / 2, String(bound));
+        const state = new Float64Array(13);
+        flown.ways[flown.ways.length - 1]!.read(scene.end, state);
+        // Positive contributions make the earliest and latest releases the extrema.
+        for (const t of [time - width, time + width]) {
+          const x = scene.end + scale * (sets - 1) * t * t * (scene.end / 2 - t / 3);
+          assert.ok(Math.abs(state[0]! - x) <= bound * given.distance);
+        }
+      }
+      assert.equal(builds, count > 4 ? 0 : sets - 2);
     }
   });
 

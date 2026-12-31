@@ -1,10 +1,10 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { CHOPPING_BLOCK_COLORS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/CHOPPING_BLOCK_COLORS";
+import { CHOPPING_BLOCK_COLORS } from "../../internal/templates/chopping-block/handheld-accessories/CHOPPING_BLOCK_COLORS";
 
-import { CHOPPING_BLOCK_UNITS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/CHOPPING_BLOCK_UNITS";
+import { CHOPPING_BLOCK_UNITS } from "../../internal/templates/chopping-block/handheld-accessories/CHOPPING_BLOCK_UNITS";
 
-import { declareChoppingBlockPart } from "../../internal/templates/props-equipment/legacy/table-prop-parts/declareChoppingBlockPart";
+import { declareChoppingBlockPart } from "../../internal/templates/chopping-block/table-prop-parts/declareChoppingBlockPart";
 
 
 export namespace AutoMovieArchetypeChoppingBlock {
@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeChoppingBlock {
 /**
    * The block as a composable part, the reference block where the author states no other.
    *
-   * It stands as {@link create} stands it, and its port `top` carries the log that is split.
+   * It stands on its end at the origin, and its port `top` carries the log that is split.
    * Another block weighs as pine unless `kg` states it.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {

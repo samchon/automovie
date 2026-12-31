@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBarbell } from "../../../../templates/gym/AutoMovieArchetypeBarbell";
-import { AutoMovieArchetypeSleeve } from "../../../../templates/gym/AutoMovieArchetypeSleeve";
+import { declareLoadedBarPart } from "./declareLoadedBarPart";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { BARBELL_BANDS } from "../load-models/BARBELL_BANDS";
@@ -34,7 +34,7 @@ export function declareBarbellPart(
     hand = 0.1,
   } = input;
   const colors = { ...LOAD_COLORS.barbell, ...input.colors };
-  return AutoMovieArchetypeSleeve.bar({
+  return declareLoadedBarPart({
     color: colors.shaft,
     between,
     shaftDiameter: diameter,

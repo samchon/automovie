@@ -14,6 +14,7 @@ import type {
   IAutoMoviePlaybackEvent,
 } from "@automovie/interface";
 import {
+  AutoMovieRenderDraw,
   AutoMovieRenderFilm,
   AutoMovieRenderInspectionEffect,
   type IAutoMovieRenderDrawScene,
@@ -1875,10 +1876,14 @@ describe("scene mount film collision", () => {
   });
 
   test("draws a paused picture no second time for a check that no time would end", async (): Promise<void> => {
+    const marked = vi.spyOn(AutoMovieRenderDraw, "reportMarkFindings");
     const film: ICollisionRecording = await record(true, async ({ clock }): Promise<void> => {
       for (let at: number = 16; at < 96; at += 16) await clock.run(at);
     }, "part-limit");
     assert.equal(film.pictures.length, 1);
+    // The cubes and the status of one paint share its mark findings.
+    assert.equal(marked.mock.calls.length, 1);
+    marked.mockRestore();
   });
 
   test("clears prior collision diagnostics, closes open episodes and resets unfinished on a gap and reverse seeks", async (): Promise<void> => {

@@ -5,10 +5,11 @@ import { test } from "vitest";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeJellyfish } from "../../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
-import { AutoMovieArchetypeElevator } from "../../../models/architecture/building/AutoMovieArchetypeElevator";
-import { AutoMovieArchetypeHorseCart } from "../../../models/vehicles/land/AutoMovieArchetypeHorseCart";
-import { AutoMovieArchetypeScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { AutoMovieArchetypeJellyfish } from "../../../templates/animals/AutoMovieArchetypeJellyfish";
+import { AutoMovieArchetypeElevator } from "../../../templates/architecture/AutoMovieArchetypeElevator";
+import { CART_INPUTS } from "./CART_INPUTS";
+import { AutoMovieArchetypeHorseCart } from "../../../templates/vehicles/AutoMovieArchetypeHorseCart";
+import { AutoMovieArchetypeScenicShip } from "../../../templates/vehicles/AutoMovieArchetypeScenicShip";
 
 test("each distal joint bends only the rest of its own strand", () => {
   readPart(AutoMovieArchetypeJellyfish.part({ tentacles: 2, arms: 1, tentacleLength: 0.6 }), (animal) => {
@@ -61,7 +62,7 @@ test("the landing frame follows its width while the key retracts flush into its 
 test("a multi-use cart checks the horse's published height interval", () => {
   const horse = (inches: number) => AutoMovieArchetypeHorseCart.part({
     model: "multiUse",
-    animal: { ...AutoMovieArchetypeHorseCart.REFERENCE.animal, dimensions: { withersHeight: inches * 0.0254 } },
+    animal: { ...CART_INPUTS.cart.animal, dimensions: { withersHeight: inches * 0.0254 } },
   });
   const fixture = openPartFixture({ short: horse(57), low: horse(58), high: horse(67), tall: horse(68) });
   try {

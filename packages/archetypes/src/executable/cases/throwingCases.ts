@@ -5,13 +5,14 @@ import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
 import { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
 import { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
-import { AutoMovieArchetypeShot } from "../../models/sport/equipment/AutoMovieArchetypeShot";
+import { AutoMovieArchetypeShot } from "../../templates/sport/equipment/AutoMovieArchetypeShot";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
+import { asPartCase } from "./internal/asPartCase";
 
 /** A women's discus with a smaller flat, a denser rim and a shorter hold. */
 const discus = (changes: Partial<AutoMovieArchetypeDiscus.IParams> = {}) =>
@@ -272,10 +273,10 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "throwing-shot-heavy": {
     create: () =>
-      AutoMovieArchetypeShot.create({
+      AutoMovieArchetypeShot.part({
         kind: "women",
         diameter: 0.1,
-        mass: 4.1,
+        massKg: 4.1,
       }),
     promises: [
       RESTING_PROMISE,
@@ -285,15 +286,15 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "throwing-shot-lighter-than-the-rule": {
     create: () =>
-      AutoMovieArchetypeShot.create({
+      asPartCase("case", AutoMovieArchetypeShot.part({
         kind: "men",
-        mass: 7,
-      }, 5),
+        massKg: 7,
+      }), { seed: 5 }),
     promises: [RESTING_PROMISE, MASS_PROMISE],
   },
   // Without a category each is its author's, and only the shape that all share is given.
   "throwing-shot-of-its-author": {
-    create: () => AutoMovieArchetypeShot.create({ diameter: 0.09, mass: 3 }),
+    create: () => AutoMovieArchetypeShot.part({ diameter: 0.09, massKg: 3 }),
     promises: [RESTING_PROMISE, MASS_PROMISE, ...placedAt("grip", { y: 0.045 })],
   },
   "throwing-discus-of-its-author": {
@@ -310,7 +311,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [MASS_PROMISE],
   },
   "throwing-shot-men": {
-    create: () => AutoMovieArchetypeShot.create({ kind: "men" }, 5),
+    create: () => asPartCase("case", AutoMovieArchetypeShot.part({ kind: "men" }), { seed: 5 }),
     promises: [
       {
         name: "the men's shot weighs the admission 7.26 kg",
@@ -321,7 +322,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "throwing-shot-women": {
-    create: () => AutoMovieArchetypeShot.create({ kind: "women" }, 5),
+    create: () => asPartCase("case", AutoMovieArchetypeShot.part({ kind: "women" }), { seed: 5 }),
     promises: [
       {
         name: "the women's shot weighs the admission 4 kg",
@@ -336,7 +337,7 @@ export const throwingCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: true,
   },
   "throwing-shot-zero-diameter-faulty": {
-    create: () => AutoMovieArchetypeShot.create({ diameter: 0, mass: 3 }),
+    create: () => AutoMovieArchetypeShot.part({ diameter: 0, massKg: 3 }),
     faults: true,
   },
 };

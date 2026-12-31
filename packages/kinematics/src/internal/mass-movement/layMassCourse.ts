@@ -12,6 +12,7 @@ import type { IMassLed } from "./IMassLed";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassTrack } from "./IMassTrack";
 import type { IMassWorld } from "./IMassWorld";
+import { LIFT_REFINEMENTS } from "./LIFT_REFINEMENTS";
 import { changedLift } from "./changedLift";
 import { easeLoads } from "./easeLoads";
 import { followMassLeads } from "./followMassLeads";
@@ -31,6 +32,21 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /** A level way that nothing reads. */
 const STILL: IMassPoint = { place: NONE, rate: NONE };
+
+/**
+ * Decide which angular knots are distinguishable before adding the
+ * interior samples of their pressure fits. Those samples can be closer
+ * than fine to both ends without making either end redundant.
+ */
+function angularBoundaries(
+  stated: readonly number[],
+  angular: readonly number[],
+  { near, fine }: IMassWorld,
+): readonly number[] {
+  if (!angular.length) return [];
+  const declared = new Set(stated);
+  return joinSeconds(stated, angular, near, fine).filter((second) => !declared.has(second));
+}
 
 /**
  * Lay the whole way of a common mass: first its level way, and then the height over it.
@@ -81,7 +97,7 @@ export function layMassCourse(
   let eased = combine(level, height, leans);
   // Reach is measured over the leaned course. Where a chain shortened
   // the rise or shifted its lift velocity on a short unloading ramp,
-  // use its actual lift to place the pressure once more (single pass).
+  // use its actual lift to place the pressure until the two agree.
   if (preview && !alone && leans.some(Boolean) &&
     stretches.some(({ source }) => source.reaches?.length)) {
     const changed = (prior: IMassTrack): number | undefined => {
@@ -107,7 +123,8 @@ export function layMassCourse(
         return count ? sum / count : null;
       });
     };
-    if (changed(preview) !== undefined) {
+    let remaining = changed(preview);
+    for (let pass = 0; remaining !== undefined && pass < LIFT_REFINEMENTS; ++pass) {
       const prior = eased;
       const combinedCount: number = level.seconds.length + height.seconds.length +
         leans.reduce((sum, lean) => sum + (lean?.seconds.length ?? 0), 0);
@@ -118,9 +135,9 @@ export function layMassCourse(
       level = layTrack(null, leans);
       height = layTrack(level, leans);
       eased = combine(level, height, leans);
-      const remaining = changed(prior);
-      if (remaining !== undefined) world.unresolvedLift?.(remaining);
+      remaining = changed(prior);
     }
+    if (remaining !== undefined) world.unresolvedLift?.(remaining);
   }
   const from: number = stretches[0]!.begin;
   // Only the adopted pressure law can supply a recording failure.
@@ -159,6 +176,7 @@ export function layMassCourse(
   // A pressure bend separates two different analytic laws. Keep their
   // subdivisions local to this record, distinct from authored group keys.
   const required = sortSeconds([
+    ...angularBoundaries(stated, angular, world),
     ...(!base ? heldBy("required") : []),
     ...leans.flatMap((lean, index) => {
       if (!lean || stretches[index]!.law !== "borne") return [];

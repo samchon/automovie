@@ -18,12 +18,13 @@ export function applyTruePeakGain(
   lookAhead: number,
   release: number,
   channels: number = 2,
+  indices?: Int32Array,
 ): number {
   const frames: number = required.length;
 
   // Hold, for virtual frames −lookAhead … frames − 1.
   const cap: number = lookAhead + 2;
-  const deque: Int32Array = new Int32Array(cap);
+  const deque: Int32Array = indices && indices.length >= cap ? indices : new Int32Array(cap);
   let released: number = 1;
   let sum: number = 0;
   let smallest: number = 1;

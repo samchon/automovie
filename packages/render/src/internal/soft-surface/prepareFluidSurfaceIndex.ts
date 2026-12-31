@@ -38,9 +38,24 @@ export function prepareFluidSurfaceIndex(
       attribute?.version ?? -1,
       installed?.version ?? -1,
     );
-    geometry.setIndex(Array.from(values ?? []));
-    attribute = geometry.getIndex()!;
-    storage = attribute.array;
+    const useUint32: boolean = needsUint32Index(
+      values,
+      geometry.getAttribute("position")?.count,
+    );
+    const nextStorage: Uint32Array | Uint16Array = useUint32
+      ? values === null
+        ? new Uint32Array(0)
+        : Uint32Array.from(values)
+      : values === null
+        ? new Uint16Array(0)
+        : Uint16Array.from(values);
+    const nextAttribute: THREE.BufferAttribute = new THREE.BufferAttribute(
+      nextStorage,
+      1,
+    );
+    geometry.setIndex(nextAttribute);
+    attribute = nextAttribute;
+    storage = nextStorage;
     attribute.version = version + 1;
   };
 }

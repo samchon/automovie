@@ -7,7 +7,7 @@ import {
   AutoMovieArchetypeMatter,
   AutoMovieArchetypePart,
   type IAutoMovieArchetypeSolid,
-} from "../index";
+} from "./index";
 import { readPartProducts } from "../internal/test/part-changes/readPartProducts";
 
 const SHAPE = { type: "box", width: 0.1, height: 0.1, depth: 0.1 } as const;

@@ -2,6 +2,7 @@ import type { IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStag
 import assert from "node:assert/strict";
 
 import { findStatement } from "./findStatement";
+import { listedExclusions } from "./listedExclusions";
 import { numberOf } from "./numberOf";
 import { secondsOf } from "./secondsOf";
 
@@ -16,7 +17,8 @@ export function borneAt(act: IAutoMovieStagingGroup, body: string, acts: readonl
     const way = findStatement(act, `${path}/way`, "group");
     const read = secondsOf(act, `${path}/way`);
     return way.statements.flatMap((one): readonly ISpan[] => {
-      if (one.type !== "cycle") return spanOf(one, body, read);
+      if (one.type !== "cycle")
+        return spanOf(one.type === "relation" && one.except !== undefined ? { ...one, except: listedExclusions(act, one.except) } : one, body, read);
       assert.ok(one.until.type === "passes");
       const [first, period, count] = [read(one.from), numberOf(one.period.most), one.until.count];
       return Array.from({ length: count }, (_, pass) => one.members.flatMap(({ statements }) => statements.flatMap((inner) => spanOf(inner, body, (reference) =>

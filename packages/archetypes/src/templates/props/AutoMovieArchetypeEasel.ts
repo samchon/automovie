@@ -1,7 +1,7 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
-import { declareEaselPart } from "../../internal/templates/props-equipment/legacy/hand-prop-parts/declareEaselPart";
-import { EASEL_COLORS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/EASEL_COLORS";
+import { declareEaselPart } from "../../internal/templates/easel/hand-prop-parts/declareEaselPart";
+import { EASEL_COLORS } from "../../internal/templates/easel/handheld-accessories/EASEL_COLORS";
 
 
 export namespace AutoMovieArchetypeEasel {
@@ -13,7 +13,7 @@ export namespace AutoMovieArchetypeEasel {
    * The easel as a composable part, at the sizes of {@link REFERENCE} where the author states
    * no other.
    *
-   * It stands as {@link create} stands it, with the same place and control and a site under
+   * It stands upright with its folding rear leg, painted canvas face and a site under
    * each foot: `leftFoot`, `rightFoot` and `backFoot`. The reference mass holds for the
    * reference sizes, and any other easel weighs by its matter unless `kg` states it.
    */

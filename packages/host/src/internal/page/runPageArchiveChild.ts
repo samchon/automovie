@@ -28,7 +28,7 @@ export async function runPageArchiveChild(
   const chunks: Buffer[] = [];
   for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
   const joined = Buffer.concat(chunks);
-  const input: { spec: unknown; output: string; stages?: string; limits?: IAutoMovieCompilerJobRequest.ILimits } = JSON.parse(
+  const input: { spec: unknown; output: string; stages?: string; whole?: string; limits?: IAutoMovieCompilerJobRequest.ILimits } = JSON.parse(
     joined.toString("utf8"),
   );
   // The trial starts in the entry, after parsing. Keep the pipe buffers
@@ -67,6 +67,7 @@ export async function runPageArchiveChild(
       : keepStageResults({
           folder: input.stages,
           programs,
+          ...(input.whole !== undefined && { whole: input.whole }),
           ...(input.limits && { trial: () => trial }),
           wrote: (bytes: number): void => {
             kept += bytes;

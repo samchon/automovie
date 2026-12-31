@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeGarmentSeam } from "../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import type { AutoMovieArchetypeGarmentDraft } from "../../../primitives/garment/AutoMovieArchetypeGarmentDraft";
-import type { AutoMovieArchetypeGarmentBlock } from "../../../templates/AutoMovieArchetypeGarmentBlock";
+import type { AutoMovieArchetypeGarmentBlock } from "../../../templates/mechanisms/AutoMovieArchetypeGarmentBlock";
 import { trapezoidBlock } from "./trapezoidBlock";
 
 /** Draft a front and back bodice block from their arcs, joined at both sides. */

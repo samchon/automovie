@@ -53,6 +53,8 @@ export function prepareMassCarry(
       : readMassBase(base, frame, second, side);
   };
 
+  const risePlace: Float64Array = new Float64Array(3);
+  const riseRate: Float64Array = new Float64Array(3);
   const own = stretches.map((stretch, index) => {
     const lean: IMassLean | null = level ? null : leans[index]!;
     if (lean) return carryLeant(lean, stretch);
@@ -93,14 +95,16 @@ export function prepareMassCarry(
     second: number,
     side: AutoMovieCompilerSide,
   ): IMassPoint {
-    const [place, rate]: readonly [Float64Array, Float64Array] = [
-      new Float64Array(3),
-      new Float64Array(3),
-    ];
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(rise, second, side, place, rate);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      rise,
+      second,
+      side,
+      risePlace,
+      riseRate,
+    );
     return {
-      place: frame.enter({ x: place[0]!, y: place[1]!, z: place[2]! }),
-      rate: frame.enter({ x: rate[0]!, y: rate[1]!, z: rate[2]! }),
+      place: frame.enter({ x: risePlace[0]!, y: risePlace[1]!, z: risePlace[2]! }),
+      rate: frame.enter({ x: riseRate[0]!, y: riseRate[1]!, z: riseRate[2]! }),
     };
   }
 

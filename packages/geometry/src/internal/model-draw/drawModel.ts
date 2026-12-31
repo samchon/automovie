@@ -21,16 +21,19 @@ import { deriveSeed } from "../counter-random/deriveSeed";
 import { familyFinding } from "../family/familyFinding";
 import type { IModelDraw } from "./IModelDraw";
 import type { IModelMeasure } from "./IModelMeasure";
+import type { IModelRange } from "./IModelRange";
 import type { IModelRow } from "./IModelRow";
 import type { IRounded } from "./IRounded";
 import { chooseModelOptions } from "./chooseModelOptions";
 import { constrainDraw } from "./constrainDraw";
+import { leavesModelRange } from "./leavesModelRange";
+import { limitMinimum } from "./limitMinimum";
 import { modelArithmetic } from "./modelArithmetic";
-import { modelBand } from "./modelBand";
-import { modelBound } from "./modelBound";
 import { modelLaw } from "./modelLaw";
 import { modelMeasure } from "./modelMeasure";
 import { modelSolve } from "./modelSolve";
+import { narrowModelRange } from "./narrowModelRange";
+import { prepareModelBands } from "./prepareModelBands";
 import { prepareModelRows } from "./prepareModelRows";
 import { roundedLaw } from "./roundedLaw";
 import { roundedSum } from "./roundedSum";
@@ -58,6 +61,7 @@ export function drawModel(
   const errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [];
   const warnings: typeof errors = [];
   const constants: Map<object, IModelMeasure> = new Map();
+  const rangeOf = prepareModelBands(constants);
   const selection = input.clauses?.length ? selectModelClauses(input, errors, constants) : undefined;
   const draw: Draw = selection?.draw ?? input;
   const options: Map<string, string> = new Map();
@@ -129,7 +133,7 @@ export function drawModel(
     : draw;
   for (
     const [axis, { name, option, figures: published }] of
-    chooseModelOptions(choiceInput, random, errors, unavailable, constants)
+    chooseModelOptions(choiceInput, random, errors, unavailable, constants, rangeOf)
   ) {
     options.set(axis, name);
     for (const [key, value] of Object.entries(option.fixed ?? {}).sort(
@@ -195,9 +199,10 @@ export function drawModel(
       }
     }
     const figure: number | undefined = values.get(name);
-    const band: IAutoMovieModelBand | undefined = spec && figure === undefined
+    const range: IModelRange | undefined = spec && figure === undefined
       ? narrowed(name, unit, spec)
       : undefined;
+    const band: IAutoMovieModelBand | undefined = range?.band;
     if (band) bands.set(name, band);
     if (fixed === undefined) {
       if (figure !== undefined || band) continue;
@@ -236,10 +241,7 @@ export function drawModel(
     let limit: ResolvedLimit | undefined;
     if (rule) {
       try {
-        const minimum = rule.minimum !== null && typeof rule.minimum === "object"
-          ? modelBound(rule.minimum, rule.unit, constants).value
-          : rule.minimum;
-        limit = { ...rule, minimum };
+        limit = { ...rule, ...limitMinimum(rule, constants) };
       } catch (error) {
         if (!(error instanceof RangeError)) throw error;
         tell(["limits", name, "minimum"], error.message);
@@ -256,8 +258,10 @@ export function drawModel(
     ) {
       const openMin: boolean = limit.open === "minimum" || limit.open === "both";
       const openMax: boolean = limit.open === "maximum" || limit.open === "both";
-      const missesMin: boolean =
-        limit.minimum !== null && (openMin ? fixed <= limit.minimum : fixed < limit.minimum);
+      // What rounding alone holds off an excluded bound lies on it.
+      const missesMin: boolean = limit.minimum !== null && (openMin
+        ? fixed <= limit.minimum + limit.minimumError
+        : fixed < limit.minimum - limit.minimumError);
       const missesMax: boolean =
         limit.maximum !== null && (openMax ? fixed >= limit.maximum : fixed > limit.maximum);
       if (missesMin || missesMax) {
@@ -293,7 +297,7 @@ export function drawModel(
         unit,
       );
     }
-    if (!broken && band && (fixed < band.minimum || fixed > band.maximum)) {
+    if (!broken && range && band && leavesModelRange(fixed, range)) {
       const reason: string = `Value outside ${sourceText(band.source)}`;
       if (wrongSide(fixed, band.minimum)) {
         tell(["fixed", name], reason, undefined, fixed,
@@ -308,6 +312,7 @@ export function drawModel(
   type IndexedConstraint = {
     readonly row: IModelRow;
     readonly pos: number;
+    readonly coefficient: number;
     readonly state?: {
       prefixIndex: number;
       prefixLow: number;
@@ -326,18 +331,9 @@ export function drawModel(
   };
   const rowsByName: Map<string, IndexedConstraint[]> = new Map();
   const HALF_EPS: number = Number.EPSILON / 2;
-  for (const row of constraints) {
-    if (row === null) continue;
+  rows: for (const row of constraints) {
+    if (row === null || !bands.size) continue;
     const entries = row.entries ?? [];
-    let activeRow: boolean = true;
-    for (let i: number = 0; i < entries.length; ++i) {
-      const key: string = entries[i]![0];
-      if (!values.has(key) && !bands.has(key)) {
-        activeRow = false;
-        break;
-      }
-    }
-    if (!activeRow) continue;
     let state: IndexedConstraint["state"] | undefined;
     if (entries.length >= 4) {
       const len: number = entries.length;
@@ -356,8 +352,10 @@ export function drawModel(
       for (let i: number = len - 1; i >= 0; --i) {
         const [other, factor] = entries[i]!;
         const fixed: number | undefined = values.get(other);
-        const loVal: number = fixed ?? bands.get(other)!.minimum;
-        const hiVal: number = fixed ?? bands.get(other)!.maximum;
+        const band = fixed === undefined ? bands.get(other) : undefined;
+        if (fixed === undefined && !band) continue rows;
+        const loVal: number = fixed ?? band!.minimum;
+        const hiVal: number = fixed ?? band!.maximum;
         const a: number = factor * loVal;
         const b: number = factor * hiVal;
         const minVal: number = a < b ? loVal : hiVal;
@@ -388,12 +386,19 @@ export function drawModel(
         suffixLowErr,
         suffixHighErr,
       };
+    } else {
+      for (const [name] of entries)
+        if (!values.has(name) && !bands.has(name)) continue rows;
     }
     for (let i: number = 0; i < entries.length; ++i) {
-      const key: string = entries[i]![0];
+      const [key, coefficient] = entries[i]!;
+      if (values.has(key)) continue;
       let bucket: IndexedConstraint[] | undefined = rowsByName.get(key);
-      if (!bucket) rowsByName.set(key, bucket = []);
-      bucket.push({ row, pos: i, state });
+      if (!bucket) {
+        bucket = [];
+        rowsByName.set(key, bucket);
+      }
+      bucket.push({ row, pos: i, coefficient, state });
     }
   }
   for (const [name, band] of bands) {
@@ -462,24 +467,28 @@ export function drawModel(
       return values.get(key)!;
     };
     // A bound that is a law's result is rounded, and so is what is stated against it.
-    const rounded = (key: string | number | null): number =>
-      typeof key === "string" ? rounding(key) + rounding(name) : 0;
+    // A constant bound has no more than the error of its own arithmetic.
+    const rounded = (key: string | number | null, own: number = 0): number =>
+      typeof key === "string" ? rounding(key) + rounding(name) : own;
+    const minimumRounded = (): number => rounded(limit.minimum, limit.minimumError);
     try {
       const minimum: number | null = bound(limit.minimum);
       const maximum: number | null = bound(limit.maximum);
       if (limit.unit !== draw.units[name] || !sourceText(limit.source) || (minimum !== null && maximum !== null &&
-        (minimum > maximum || (minimum === maximum && limit.open))))
+        minimum >= maximum && (limit.open || (minimum > maximum &&
+          minimum > maximum + minimumRounded() + rounded(limit.maximum)))))
         throw new RangeError("Inconsistent measurement limit.");
       const openMin: boolean = limit.open === "minimum" || limit.open === "both";
       const openMax: boolean = limit.open === "maximum" || limit.open === "both";
+      // What rounding alone holds off an excluded bound lies on it.
       const missesMin: boolean = minimum !== null && (
         openMin
-          ? fixed <= minimum
-          : fixed < minimum && fixed < minimum - rounded(limit.minimum)
+          ? fixed <= minimum || fixed <= minimum + minimumRounded()
+          : fixed < minimum && fixed < minimum - minimumRounded()
       );
       const missesMax: boolean = maximum !== null && (
         openMax
-          ? fixed >= maximum
+          ? fixed >= maximum || fixed >= maximum - rounded(limit.maximum)
           : fixed > maximum && fixed > maximum + rounded(limit.maximum)
       );
       if (missesMin || missesMax) {
@@ -571,20 +580,24 @@ export function drawModel(
   /** The band of a size with each narrowing that can be read, or none without a usable range. */
   function narrowed(
     name: string, unit: AutoMovieModelUnit, spec: Spec,
-  ): IAutoMovieModelBand | undefined {
-    let band: IAutoMovieModelBand | undefined;
+  ): IModelRange | undefined {
+    let range: IModelRange | undefined;
     try {
-      const own: IAutoMovieModelBand = modelBand(spec, constants);
+      const resolved: IModelRange = rangeOf(spec);
+      const own: IAutoMovieModelBand = resolved.band;
       if (
         !("rows" in spec) &&
         own.minimum <= own.maximum &&
         own.unit === unit
       ) {
-        band = {
-          unit,
-          source: own.source,
-          minimum: own.minimum,
-          maximum: own.maximum,
+        range = {
+          ...resolved,
+          band: {
+            unit,
+            source: own.source,
+            minimum: own.minimum,
+            maximum: own.maximum,
+          },
         };
       }
       if (
@@ -594,26 +607,21 @@ export function drawModel(
         !counts(own)
       )
         throw new RangeError("Invalid range, count or unit");
-      band = own;
+      range = resolved;
       for (const narrow of narrows.get(name) ?? []) {
-        const checked: IAutoMovieModelBand = modelBand(narrow, constants);
-        if (checked.unit !== unit)
+        const checked: IModelRange = rangeOf(narrow);
+        if (checked.band.unit !== unit)
           throw new RangeError("Narrowing uses the wrong unit");
-        const next: IAutoMovieModelBand = {
-          ...band,
-          minimum: Math.max(band.minimum, checked.minimum),
-          maximum: Math.min(band.maximum, checked.maximum),
-          ...(checked.whole && { whole: true }),
-        };
-        if (next.minimum > next.maximum || !counts(next))
+        const next: IModelRange = narrowModelRange(range, checked);
+        if (next.band.minimum > next.band.maximum || !counts(next.band))
           throw new RangeError("Invalid range, count or unit");
-        band = next;
+        range = next;
       }
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
       tell(["bands", name], error.message);
     }
-    return band;
+    return range;
   }
 
   function measure(name: string): IModelMeasure {
@@ -802,7 +810,7 @@ type Draw = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>;
 type Choice = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelChoice>;
 type InputBand = IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>>;
 type Spec = InputBand | IAutoMovieModelValue | IAutoMovieModelFigures;
-type ResolvedLimit = Omit<IAutoMovieModelLimit, "minimum"> & { minimum: number | string | null };
+type ResolvedLimit = Omit<IAutoMovieModelLimit, "minimum"> & ReturnType<typeof limitMinimum>;
 type Relation = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelLaw>;
 type Law =
   | Relation

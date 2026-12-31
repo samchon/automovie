@@ -1,6 +1,7 @@
 import type { IAutoMovieModelForming, IAutoMovieModelShape } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
+import { prepareFormIdentity } from "../part-model/prepareFormIdentity";
 import type { ModelIssues } from "./ModelIssues";
 import { formedEmptyTube } from "./formedEmptyTube";
 import { formedExtrusion } from "./formedExtrusion";
@@ -20,7 +21,10 @@ export function reshapeModelForms(
   resolve: (shape: IAutoMovieModelShape) => IAutoMovieModelShape,
   build: (shape: IAutoMovieModelShape, path: Path) => readonly IModelForm[],
 ): readonly IModelForm[] {
-  const matched = new Map<IAutoMovieModelShape, IAutoMovieModelShape>();
+  // Rows of equal content share one match and one drawing, in any order.
+  const identify = prepareFormIdentity();
+  const matched = new Map<number, IAutoMovieModelShape>();
+  const drawn = new Map<IAutoMovieModelShape, readonly IModelForm[]>();
   const resolved: {
     readonly row: number;
     readonly name: string;
@@ -32,10 +36,11 @@ export function reshapeModelForms(
       issues.tell("model.assembly", "conflict", at, "A row must keep the rest shape's type.", shape.type);
       return [];
     }
-    const next = matched.get(shape) ?? issues.attempt("model.assembly", at, () =>
+    const key: number = identify(shape);
+    const next = matched.get(key) ?? issues.attempt("model.assembly", at, () =>
       matchFormingShape(resolve(shape), own),
     );
-    if (next) matched.set(shape, next);
+    if (next) matched.set(key, next);
     return next
       ? [{ row: k, name: formingTarget(forming.id, k), shape: next }]
       : [];
@@ -72,9 +77,11 @@ export function reshapeModelForms(
       const emptyTube = formedEmptyTube(own, forms, shape);
       if (emptyTube !== null) return [{ name, forms: emptyTube }];
     }
-    const other = issues.attempt("model.assembly", at, () =>
+    // A refused drawing is built again, so that every row tells it at its own path.
+    const other = drawn.get(shape) ?? issues.attempt("model.assembly", at, () =>
       build(shape, at),
     );
+    if (other) drawn.set(shape, other);
     return other ? [{ name, forms: other }] : [];
   });
   return formedForms(forms, shapes, tell);

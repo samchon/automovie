@@ -394,7 +394,7 @@ function byKind(inputs: Readonly<Record<string, Readonly<Record<string, unknown>
 }
 
 /**
- * Every published family of `AutoMovieArchetypeFamilies` that states bands, by
+ * Every original family of `AutoMovieArchetypeFamilies` that states bands, by
  * its export name; a family that states its bands for each kind is
  * one entry for each kind, named `<export>/<kind>`.
  *

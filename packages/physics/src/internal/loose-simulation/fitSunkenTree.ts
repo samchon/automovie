@@ -3,6 +3,7 @@ import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ISunkenCache } from "./ISunkenCache";
 import { buildBoxTree } from "./buildBoxTree";
 import { refitBoxTree } from "./refitBoxTree";
+import { repairBoxTree } from "./repairBoxTree";
 
 /**
  * Fit the tree over the cells of a volume to where their corners are. It is built where none is kept for these cells.
@@ -33,6 +34,7 @@ export function fitSunkenTree(
   }
   if (known?.tree) {
     refitBoxTree(known.tree, around);
+    repairBoxTree(known.tree, around);
     return { around, tree: known.tree };
   }
   const tree: IBoxTree = buildBoxTree(around);

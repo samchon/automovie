@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { declareRelayBatonPart } from "../../../internal/templates/sport-equipment/declareRelayBatonPart";
 
@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeRelayBaton {
     extends Readonly<Partial<Record<"length" | "diameter" | "wall" | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly material?: string;
     readonly color?: string;
-    readonly drawing?: import("@automovie/interface").IAutoMoviePartLeaf["drawing"];
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
   /** Declare a relay baton as one part that stands with its back end on `base`. */
@@ -40,5 +40,7 @@ export namespace AutoMovieArchetypeRelayBaton {
     return declareRelayBatonPart(params);
   }
 }
+
+
 
 

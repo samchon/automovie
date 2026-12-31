@@ -147,7 +147,7 @@ export namespace AutoMovieArchetypeBarbell {
   /**
    * Declare a barbell as one part along `X` with the middle of its axis on `base`.
    *
-   * The sites and the bearings are those of the bar that {@link create} makes. The plates of
+   * The sites and the bearings are those of {@link AutoMovieArchetypeSleeve.bar}. The plates of
    * either side are parts of their own, fixed on the sleeve from its collar out. The shaft does
    * not bend.
    *

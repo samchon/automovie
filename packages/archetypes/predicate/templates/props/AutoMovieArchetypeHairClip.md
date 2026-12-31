@@ -2,6 +2,13 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/props-equipment/legacy/hair-clip/declareHairClipPart`. That helper and the exclusive helpers in `src/internal/templates/props-equipment/legacy/` compose only shared `@automovie/interface` declarations, public primitives and their own declaration helpers; no reach into `src/models` or an unrelated builder's private implementation remains. The authored parameter record and reference values pass unchanged into the helper, which names parts, declares fixed or moving connections, public ports, sites, controls, bands, yields, drawings and symbolic draw relations through `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`, `AutoMovieArchetypeDraw` and `AutoMovieArchetypeMeasure`. Geometry, placement, joint travel, mass, clearance and findings remain the compiler and geometry owners' work; the template performs no local solve or physical verdict. `src/templates/props/AutoMovieArchetypeHairClip.test.ts` contains the migrated part cases covering the template's capabilities; execution and independent review remain unverified here.
+`AutoMovieArchetypeHairClip.part` delegates directly to `declareHairClipPart` in `src/internal/templates/hair-clip/hair-clip/declareHairClipPart.ts` with `params` and `REFERENCE`. All private helpers live exclusively under `src/internal/templates/hair-clip/`, composing `@automovie/interface` and public `AutoMovieArchetypePart` and `AutoMovieArchetypeSketch`.
+
+`declareHairClipPart` dispatches by `params.kind` to only the active branch:
+- `clawClip` (default): `barrel`, left/right tooth path arcs and connecting `beam` bars (located via symbolic `ellipsePoint`), left/right `wing` boxes with local `clawClipWing` `distance` draw law, coupled opposite hinges `jawAngle` and follower `jawAngleRight` (`geared`), `sidesAlike` symmetry, `dressPieces`/`HAIR_CLIP_DRESS`, and `wear`/`leftGrip`/`rightGrip` sites, wrapped by `withDraw` with `CLAW_CLIP_DRAW` and `HAIR_CLIP_LIMITS.clawClip`.
+- `bobbyPin`: crimped `wire` path with optional `spreadBend` free bend and `spread` channel, `grip`/`tip` sites, wrapped by `withDraw` with `bobbyPinDraw(crimps)`.
+- `headband`: elliptical `arch` path (endpoints via symbolic `ellipsePoint`), `sidesAlike` tip symmetry or optional `spreadBend` free bend and `spread` channel, `leftTip`/`rightTip`/`wear` sites, wrapped by `withDraw`.
+
+All trigonometric projections, `distance` laws, bend evaluations, gear couplings, mass allocations, and findings are evaluated by the Model Compiler and geometry/physics engines; `Math.PI` is used only as an AST literal. Inactive kinds and omitted `spread` bends are not emitted.
 
 - satisfied: true

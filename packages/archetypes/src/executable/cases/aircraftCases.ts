@@ -1,7 +1,8 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeAircraft } from "../../templates/vehicles/AutoMovieArchetypeAircraft";
 import { AIR_INPUTS } from "./internal/AIR_INPUTS";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 
 /**
  * The Cessna 172S of its pilot's operating handbook: a 76 in propeller whose
@@ -10,12 +11,10 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
   "aircraft-cessna-172s": {
     create: () =>
-      AutoMovieArchetypeAircraft.create(
+      asPartCase("case", AutoMovieArchetypeAircraft.part(
         {
           ...AIR_INPUTS.aircraft,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the rectangular wing preserves the handbook area at the type span",
@@ -45,12 +44,10 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "aircraft-boarding": {
     create: () =>
-      AutoMovieArchetypeAircraft.create(
+      asPartCase("case", AutoMovieArchetypeAircraft.part(
         {
           ...AIR_INPUTS.aircraft,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     state: { leftDoor: 70 },
     promises: [
       {
@@ -89,12 +86,10 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "aircraft-climbing-left": {
     create: () =>
-      AutoMovieArchetypeAircraft.create(
+      asPartCase("case", AutoMovieArchetypeAircraft.part(
         {
           ...AIR_INPUTS.aircraft,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     state: { leftColumn: 0.15, leftYoke: 90, leftPedal: 0.07, flapLever: 45 },
     promises: [
       {
@@ -152,7 +147,7 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "aircraft-specimen": {
     create: () =>
-      AutoMovieArchetypeAircraft.create({
+      AutoMovieArchetypeAircraft.part({
         ...AIR_INPUTS.aircraft,
         sizes: "specimen",
         length: 7.2,
@@ -190,35 +185,29 @@ export const aircraftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "aircraft-door-into-strut": {
     create: () =>
-      AutoMovieArchetypeAircraft.create(
+      asPartCase("case", AutoMovieArchetypeAircraft.part(
         {
           ...AIR_INPUTS.aircraft,
           build: { door: { ...AutoMovieArchetypeAircraft.BUILD.door, swing: 120 } },
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     faults: true,
   },
   "aircraft-seat-through-cabin-back": {
     create: () =>
-      AutoMovieArchetypeAircraft.create(
+      asPartCase("case", AutoMovieArchetypeAircraft.part(
         {
           ...AIR_INPUTS.aircraft,
           build: { seat: { ...AutoMovieArchetypeAircraft.BUILD.seat, depth: 0.9 } },
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     faults: true,
   },
   "aircraft-zero-wing-thickness": {
     create: () =>
-      AutoMovieArchetypeAircraft.create(
+      asPartCase("case", AutoMovieArchetypeAircraft.part(
         {
           ...AIR_INPUTS.aircraft,
           wingThicknessRatio: 0,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     faults: "Value outside Positive proportion of the specified airframe dimension.",
   },
 };

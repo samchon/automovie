@@ -1,6 +1,7 @@
 import {
   type IAutoMovieCubicBezierCurve64,
   type IAutoMovieCurveLengthMeasurement64,
+  type IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { roundingBound } from "../../scalar-arithmetic/roundingBound";
@@ -14,10 +15,13 @@ import { integrateCubicSpeed64 } from "./integrateCubicSpeed64";
  * The returned difference bounds the error of the length and exceeds the
  * deviation only by what rounding leaves unresolved. Throws on overflow or
  * without a positive deviation.
+ *
+ * @param work Observer of this measurement alone.
  */
 export function measureCubicCurveLength64(
   curve: IAutoMovieCubicBezierCurve64,
   deviationMm: number,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieCurveLengthMeasurement64 {
   assertCurve64(curve);
   if (deviationMm <= 0)
@@ -29,6 +33,7 @@ export function measureCubicCurveLength64(
     const measured: IAutoMovieCurveLengthMeasurement64 = integrateCubicSpeed64(
       curve.spans[i]!,
       Math.max(0, deviationMm - differenceMm) / (count - i),
+      work,
     );
     lengthMm += measured.lengthMm;
     differenceMm += measured.differenceMm;

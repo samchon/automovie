@@ -2,6 +2,10 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/props-equipment/legacy/table-prop-parts/declareGamingChipPart`. That helper and the exclusive helpers in `src/internal/templates/props-equipment/legacy/` compose only shared `@automovie/interface` declarations, public primitives and their own declaration helpers; no reach into `src/models` or an unrelated builder's private implementation remains. The authored parameter record and reference values pass unchanged into the helper, which names parts, declares fixed or moving connections, public ports, sites, controls, bands, yields, drawings and symbolic draw relations through `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`, `AutoMovieArchetypeDraw` and `AutoMovieArchetypeMeasure`. Geometry, placement, joint travel, mass, clearance and findings remain the compiler and geometry owners' work; the template performs no local solve or physical verdict. `src/templates/props/AutoMovieArchetypeGamingChip.test.ts` contains the migrated part cases covering the template's capabilities; execution and independent review remain unverified here.
+`AutoMovieArchetypeGamingChip.part` delegates directly to `declareGamingChipPart` in `src/internal/templates/gaming-chip/table-prop-parts/declareGamingChipPart.ts` with `params` and `REFERENCE`. All private helpers live exclusively under `src/internal/templates/gaming-chip/`, composing `@automovie/interface` and public `AutoMovieArchetypePart` and `AutoMovieArchetypeSketch`.
+
+`declareGamingChipPart` resolves `diameter`, `thickness`, and `kg` via `ownSizes` (keeping `reference.mass` only when unchanged) and emits one plastic cylinder `chip` (`kgPerM3: FILLED`) dressed via `dressPieces`/`GAMING_CHIP_DRESS`. It exposes port `top` at `[0, thickness, 0]` and tabletop stacking sites via `stackSites` and `bodyGrip` (`grip`, `rest`, `top`).
+
+The Model Compiler and geometry/physics engines evaluate cylinder geometry, high-detail dressing, mass allocation, and port/site frames; no local solving, tolerances, hidden repairs, or stores occur.
 
 - satisfied: true

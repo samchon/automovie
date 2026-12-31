@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
-import { AutoMovieArchetypeChain } from "../../../templates/AutoMovieArchetypeChain";
-import type { AutoMovieArchetypeArticulatedBody } from "../../../templates/AutoMovieArchetypeArticulatedBody";
+import { AutoMovieArchetypeChain } from "../../../templates/mechanisms/AutoMovieArchetypeChain";
+import type { AutoMovieArchetypeArticulatedBody } from "../../../templates/mechanisms/AutoMovieArchetypeArticulatedBody";
 
 type RefMap = Record<string, IAutoMoviePartAssembly.IRef | IAutoMoviePartAssembly.ICourseRef>;
 type BandMap = NonNullable<NonNullable<AutoMovieArchetypeArticulatedBody.Publish>["bands"]>;
@@ -32,16 +32,36 @@ export function declareArticulatedBody(
   const bands: BandMap = { ...(input.publish?.bands ?? {}) };
   const variants: IAutoMoviePartAssembly.IVariant[] = [];
 
-  const add = (
-    map: RefMap | BandMap | ControlMap,
-    field: "ports" | "sites" | "controls" | "bands",
+  const addRef = (
+    map: RefMap,
+    field: "ports" | "sites",
     name: string,
-    value: RefMap[string] | BandMap[string] | ControlMap[string],
+    value: RefMap[string],
   ): void => {
     if (Object.hasOwn(map, name)) {
-      variants.push({ when: [], [field]: { [name]: value } } as IAutoMoviePartAssembly.IVariant);
+      variants.push(
+        field === "ports"
+          ? { when: [], ports: { [name]: value } }
+          : { when: [], sites: { [name]: value } },
+      );
     } else {
       Object.defineProperty(map, name, { value, enumerable: true, writable: true, configurable: true });
+    }
+  };
+
+  const addControl = (name: string, value: ControlMap[string]): void => {
+    if (Object.hasOwn(controls, name)) {
+      variants.push({ when: [], controls: { [name]: value } });
+    } else {
+      Object.defineProperty(controls, name, { value, enumerable: true, writable: true, configurable: true });
+    }
+  };
+
+  const addBand = (name: string, value: BandMap[string]): void => {
+    if (Object.hasOwn(bands, name)) {
+      variants.push({ when: [], bands: { [name]: value } });
+    } else {
+      Object.defineProperty(bands, name, { value, enumerable: true, writable: true, configurable: true });
     }
   };
 
@@ -49,57 +69,72 @@ export function declareArticulatedBody(
     if (Object.hasOwn(uses, name)) {
       variants.push({ when: [], uses: { [name]: use } });
     } else {
-      uses[name] = use;
+      Object.defineProperty(uses, name, { value: use, enumerable: true, writable: true, configurable: true });
     }
   };
 
-  const mountChain = (
-    childName: string,
-    at: IAutoMoviePartRef,
+  const addJoin = (name: string, join: IAutoMoviePartAssembly["joins"][string]): void => {
+    if (Object.hasOwn(joins, name)) {
+      variants.push({ when: [], joins: { [name]: join } });
+    } else {
+      Object.defineProperty(joins, name, { value: join, enumerable: true, writable: true, configurable: true });
+    }
+  };
+
+  const buildArm = (
     links: AutoMovieArchetypeArticulatedBody.IChain["links"],
-    names: Readonly<Record<string, string>> | undefined,
-    mirror: "x" | undefined,
-    side: string | undefined,
-  ): void => {
+  ): IAutoMoviePartAssembly => {
     const carrierPort: IAutoMoviePartPort = {
       frame: { type: "turns", xyz: [0, 0, 0], turns: [] },
-      accepts: "base",
+      accepts: "both",
     };
     const carrier = AutoMovieArchetypePart.frame({ socket: carrierPort });
-    const arm = AutoMovieArchetypeChain.arm({
+    return AutoMovieArchetypeChain.arm({
       base: "carrier",
       body: carrier,
       socket: "socket",
       links,
       publish: { ports: { base: AutoMovieArchetypePart.ref("carrier", "socket") } },
     });
+  };
+
+  const mountChain = (
+    childName: string,
+    arm: IAutoMoviePartAssembly,
+    at: IAutoMoviePartRef,
+    links: AutoMovieArchetypeArticulatedBody.IChain["links"],
+    names: Readonly<Record<string, string>> | undefined,
+    mirror: "x" | undefined,
+    side: string | undefined,
+  ): void => {
     addUse(childName, mirror === undefined
       ? AutoMovieArchetypePart.use(arm)
       : AutoMovieArchetypePart.use(arm, { mirror }));
-    joins[`mount:${childName}`] = AutoMovieArchetypePart.fixed(
-      at,
-      AutoMovieArchetypePart.ref(childName, "base"),
+    addJoin(
+      `mount:${childName}`,
+      AutoMovieArchetypePart.fixed(at, AutoMovieArchetypePart.ref(childName, "base")),
     );
     const publicName = (out: string): string => side === undefined ? out : out + side;
     for (const [key, link] of Object.entries(links)) {
       for (const out of Object.keys(link.publish?.ports ?? {}))
-        add(ports, "ports", publicName(out), AutoMovieArchetypePart.ref(childName, out));
+        addRef(ports, "ports", publicName(out), AutoMovieArchetypePart.ref(childName, out));
       for (const out of Object.keys(link.publish?.sites ?? {}))
-        add(sites, "sites", publicName(out), AutoMovieArchetypePart.ref(childName, out));
+        addRef(sites, "sites", publicName(out), AutoMovieArchetypePart.ref(childName, out));
       for (const out of Object.keys(link.publish?.controls ?? {}))
-        add(controls, "controls", publicName(out), AutoMovieArchetypePart.ref(childName, out));
+        addControl(publicName(out), AutoMovieArchetypePart.ref(childName, out));
       for (const out of Object.keys(link.publish?.bands ?? {}))
-        add(bands, "bands", publicName(out), AutoMovieArchetypePart.ref(childName, out));
+        addBand(publicName(out), AutoMovieArchetypePart.ref(childName, out));
       if (link.joint === undefined) continue;
       const controlId = link.joinName ?? key;
       const out = names?.[key] ?? (side === undefined ? key : key + side);
-      add(controls, "controls", out, AutoMovieArchetypePart.ref(childName, controlId));
+      addControl(out, AutoMovieArchetypePart.ref(childName, controlId));
     }
   };
 
   if (input.spine !== undefined)
     mountChain(
       "spine",
+      buildArm(input.spine.links),
       input.spine.at,
       input.spine.links,
       input.spine.names,
@@ -108,11 +143,13 @@ export function declareArticulatedBody(
     );
 
   for (const [key, chain] of Object.entries(input.chains ?? {}))
-    mountChain(key, chain.at, chain.links, chain.names, undefined, undefined);
+    mountChain(key, buildArm(chain.links), chain.at, chain.links, chain.names, undefined, undefined);
 
   for (const [key, pair] of Object.entries(input.limbs ?? {})) {
+    const arm = buildArm(pair.links);
     mountChain(
       `${key}Left`,
+      arm,
       pair.left,
       pair.links,
       pair.names?.left,
@@ -121,6 +158,7 @@ export function declareArticulatedBody(
     );
     mountChain(
       `${key}Right`,
+      arm,
       pair.right,
       pair.links,
       pair.names?.right,

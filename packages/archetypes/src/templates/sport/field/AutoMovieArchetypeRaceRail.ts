@@ -10,7 +10,7 @@ export namespace AutoMovieArchetypeRaceRail {
     lap: "m", radius: "m", height: "m", post: "m", spacing: "m", mass: "kg",
   };
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
-    lap: 1609.344, radius: 30, height: 1, post: 0.05, spacing: 2.5,
+    lap: 1609.344, radius: 140, height: 1, post: 0.04, spacing: 8, mass: 15,
   };
 
   export interface IPartParams {

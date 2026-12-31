@@ -1,6 +1,7 @@
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCart } from "../../templates/vehicles/AutoMovieArchetypeCart";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
+import { asPartCase } from "./internal/asPartCase";
 
 /**
  * Carter's chariot 122 from the tomb of Tutankhamun has a pole 256 cm long (the
@@ -13,7 +14,7 @@ import { CART_INPUTS } from "./internal/CART_INPUTS";
 export const chariotPoleCases: Readonly<Record<string, IArchetypeCase>> = {
   "chariot-carter-122-pole": {
     create: () =>
-      AutoMovieArchetypeCart.create({ kind: "chariot", ...CART_INPUTS.chariot, model: "carter122" }, 1),
+      asPartCase("case", AutoMovieArchetypeCart.part({ kind: "chariot", ...CART_INPUTS.chariot, model: "carter122" }), { seed: 1 }),
     promises: [
       {
         name: "the coupling stands the pole's 256 cm from the axle, to the 1 cm of Carter's figure and the pole's own thickness",

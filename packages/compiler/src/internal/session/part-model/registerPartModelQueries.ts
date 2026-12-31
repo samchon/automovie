@@ -44,11 +44,13 @@ import { bindPartTree } from "./bindPartTree";
 import { createPartGroupReader } from "./createPartGroupReader";
 import { checkPartSlot } from "./checkPartSlot";
 import { collectPartCoats } from "./collectPartCoats";
-import { createSlotExtentCache } from "./createSlotExtentCache";
 import { extractPartLookMap } from "./extractPartLookMap";
 import { indexPartCourses } from "./indexPartCourses";
+import { openPartQuery } from "./openPartQuery";
 import { openingBlockers } from "./openingBlockers";
 import { outlinePartModel } from "./outlinePartModel";
+import { partKey } from "./partKey";
+import { partReaderDemand } from "./partReaderDemand";
 import { projectPartStructure } from "./projectPartStructure";
 import { readPartCarrier } from "./readPartCarrier";
 import { readPartFacts } from "./readPartFacts";
@@ -72,22 +74,22 @@ export function registerPartModelQueries(
   type Relative = IAutoMovieCompilerRegistry.IRelative<Finding>;
   const activeMounts = new Set<string>();
 
-  const drawQuery = registry.register<
+  const drawQuery = openPartQuery<
     Parameters<typeof resolvePartDraw>, ReturnType<typeof resolvePartDraw>, never, never
-  >({
+  >(registry, () => ({
     name: "partModel.draw",
     frozen: true,
     settled: true,
     execute: (_context, { input }) => ({ success: true, value: resolvePartDraw(...input) }),
-  });
+  }));
 
   // Equal shapes and equal drawings share one answer, whichever models hold them.
-  const formsQuery = registry.register<
+  const formsQuery = openPartQuery<
     Parameters<Build>[0],
     NonNullable<ReturnType<Build>["value"]>,
     Finding,
     ReturnType<Build>["value"]
-  >({
+  >(registry, () => ({
     name: "partModel.forms",
     frozen: true,
     settled: true,
@@ -96,18 +98,18 @@ export function registerPartModelQueries(
     // their derived meshes as inputs. A miss still receives the prepared request.
     key: ({ shape, physical }) => ({ shape, physical }),
     execute: (_context, { input }) => AutoMovieGeometryModel.buildForms(input),
-  });
-  const drawingQuery = registry.register<
+  }));
+  const drawingQuery = openPartQuery<
     Parameters<Draw>[0],
     IAutoMovieMesh,
     Finding,
     null
-  >({
+  >(registry, () => ({
     name: "partModel.drawing",
     frozen: true,
     settled: true,
     execute: (_context, { input }) => AutoMovieGeometryModel.drawForm(input),
-  });
+  }));
 
   interface IBoundPartRecord {
     readonly drawn: IBoundPartTree["drawn"];
@@ -376,12 +378,12 @@ export function registerPartModelQueries(
   // and "model" computes per-part masses, moments and model properties without redundant
   // per-link inertia tables (rig making aggregates link inertia directly from parts).
   const finishMass = registerPartMass(registry);
-  const bodyMassQuery = registry.register<
+  const bodyMassQuery = openPartQuery<
     IPartModelKey,
     IAutoMovieGeometryPartCompiled,
     Finding,
     IAutoMovieGeometryPartCompiled | null
-  >({
+  >(registry, () => ({
     name: "partModel.bodyMass",
     frozen: true,
     settled: true,
@@ -390,14 +392,14 @@ export function registerPartModelQueries(
       if (!compiled.value?.deferredMass) return compiled;
       return { ...compiled, value: finishMass(context, compiled.value, "body") };
     },
-  });
+  }));
 
-  const modelMassQuery = registry.register<
+  const modelMassQuery = openPartQuery<
     IPartModelKey,
     IAutoMovieGeometryPartCompiled,
     Finding,
     IAutoMovieGeometryPartCompiled | null
-  >({
+  >(registry, () => ({
     name: "partModel.mass",
     frozen: true,
     settled: true,
@@ -406,7 +408,7 @@ export function registerPartModelQueries(
       if (!compiled.value?.deferredMass) return compiled;
       return { ...compiled, value: finishMass(context, compiled.value, "model") };
     },
-  });
+  }));
 
   // Graph vertices include the selected owner. Equal local names under different
   // owners must not close a cycle or inherit one another's draw requirements.
@@ -492,7 +494,7 @@ export function registerPartModelQueries(
 
   // A surviving branch can lose its closing declaration after an edit. Keep
   // its new answer dependent on the missing edge without changing the branch.
-  const reopen = registry.register<Vertex, Outline, Finding>({
+  const reopen = openPartQuery<Vertex, Outline, Finding>(registry, () => ({
     name: "partModel.reopenOutline",
     frozen: true,
     settled: true,
@@ -504,7 +506,7 @@ export function registerPartModelQueries(
           branch ?? { ...input, seeded: false, draws: false, cyclic: false },
       };
     },
-  });
+  }));
 
   function readOutline(context: IAutoMovieCompilerQueryContext, id: string): Outline {
     const answer: Outline | null = outlineQuery(context, { input: { id } }).value;
@@ -569,12 +571,12 @@ export function registerPartModelQueries(
   const emptyDraw: IBoundPartTree["drawn"] = {
     dimensions: {}, provenance: { units: {}, bands: {}, models: {}, figures: {} },
   };
-  const assembleUseStructure = registry.register<
+  const assembleUseStructure = openPartQuery<
     ILocalUse,
     IAutoMovieGeometryPartCompiled,
     Finding,
     IAutoMovieGeometryPartCompiled | null
-  >({
+  >(registry, () => ({
     name: "partModel.assembleUseStructure",
     frozen: true,
     settled: true,
@@ -585,16 +587,16 @@ export function registerPartModelQueries(
       drawn: input.drawn,
       formsOf: (input) => formsQuery(context, { input }),
     }),
-  });
+  }));
 
   // A copy or a registered reference can depend on its occurrence. Only a fully
   // bound tree can share its local geometry across placements and frame edits.
-  const assembleUse = registry.register<
+  const assembleUse = openPartQuery<
     ILocalUse,
     IAutoMovieGeometryPartCompiled,
     Finding,
     IAutoMovieGeometryPartCompiled | null
-  >({
+  >(registry, () => ({
     name: "partModel.assembleUse",
     frozen: true,
     settled: true,
@@ -616,7 +618,7 @@ export function registerPartModelQueries(
       const result = value === assembled.value ? assembled : { ...assembled, value };
       return errors.length ? joined(result, [{ errors, warnings: [] }]) : result;
     },
-  });
+  }));
 
   function placeLocal(
     context: IAutoMovieCompilerQueryContext,
@@ -665,12 +667,12 @@ export function registerPartModelQueries(
       : { ...made, value };
   }
 
-  const spaceQuery = registry.register<
+  const spaceQuery = openPartQuery<
     IPartSpaceKey,
     IAutoMovieGeometryPartSpaceCompiled,
     Finding,
     IAutoMovieGeometryPartSpaceCompiled | null
-  >({
+  >(registry, () => ({
     name: "partModel.space",
     frozen: true,
     settled: true,
@@ -681,7 +683,7 @@ export function registerPartModelQueries(
       });
       const bound: IBoundPartSpace = bindPartSpace(space, models);
       const mounts = new Map<string, ISlotCheckOutcome>();
-      const measureExtent = createSlotExtentCache();
+      const measureExtent = AutoMovieGeometryModel.prepareSlotExtent();
       const resolved = AutoMovieGeometryModel.resolvePartSpace({
         space: bound.space,
         mass: "omit",
@@ -743,15 +745,15 @@ export function registerPartModelQueries(
         : { ...resolved, value: slotted.compiled };
       return joined(nextResolved, [bound, told, { errors: slotted.errors, warnings: [] }]);
     },
-  });
+  }));
 
   // Place each resting occurrence's solids once per compiled space across all openings and states.
-  const spaceSolidsQuery = registry.register<
+  const spaceSolidsQuery = openPartQuery<
     IAutoMovieGeometryPartSpaceCompiled,
     readonly IAutoMoviePhysicalShape[],
     Finding,
     readonly IAutoMoviePhysicalShape[] | null
-  >({
+  >(registry, () => ({
     name: "partModel.spaceSolids",
     frozen: true,
     settled: true,
@@ -762,16 +764,16 @@ export function registerPartModelQueries(
       });
       return { success: true, value: solids };
     },
-  });
+  }));
 
   const prepared = openingBlockers(registry);
   // Filter placed space solids once per opening by its wall-frame XY passage extent.
-  const openingBlockersQuery = registry.register<
+  const openingBlockersQuery = openPartQuery<
     IPartOpeningKey,
     readonly IAutoMoviePhysicalShape[],
     Finding,
     readonly IAutoMoviePhysicalShape[] | null
-  >({
+  >(registry, () => ({
     name: "partModel.openingBlockers",
     frozen: true,
     settled: true,
@@ -786,7 +788,7 @@ export function registerPartModelQueries(
         value: prepared.select(context, compiled.openingsByPath[key]!, placed.value),
       };
     },
-  });
+  }));
 
   function rootOf(
     context: IAutoMovieCompilerQueryContext,
@@ -984,12 +986,12 @@ export function registerPartModelQueries(
 
   // Clearance and display use the same replacement meshes and seam decisions.
   // Neither the surface nor its admission depends on the scene's aggregate body.
-  const surfaceQuery = registry.register<
+  const surfaceQuery = openPartQuery<
     IPartModelKey,
     NonNullable<ReturnType<IPartModelQueries["drawing"]>["value"]>,
     Finding,
     ReturnType<IPartModelQueries["drawing"]>["value"]
-  >({
+  >(registry, () => ({
     name: "partModel.surface",
     frozen: true,
     settled: true,
@@ -1029,14 +1031,14 @@ export function registerPartModelQueries(
         ? { success: true, value, ...beside }
         : { success: false, value, errors, ...beside };
     },
-  });
+  }));
 
-  const appearanceQuery = registry.register<
+  const appearanceQuery = openPartQuery<
     IPartModelKey,
     IAutoMovieModel,
     Finding,
     IAutoMovieModel | null
-  >({
+  >(registry, () => ({
     name: "partModel.appearance",
     frozen: true,
     settled: true,
@@ -1063,26 +1065,26 @@ export function registerPartModelQueries(
         };
       return { ...drawing, value };
     },
-  });
+  }));
 
   // The declarations own the findings. Only the shape, placement and fill channels determine the mass rows.
-  const measureFills = registry.register<
+  const measureFills = openPartQuery<
     Parameters<typeof AutoMovieGeometryModel.measurePartFills>[0],
     IAutoMovieModelProducts["fills"],
     Finding,
     IAutoMovieModelProducts["fills"] | null
-  >({
+  >(registry, () => ({
     name: "partModel.measureFills",
     frozen: true,
     settled: true,
     execute: (_context, { input }) => AutoMovieGeometryModel.measurePartFills(input),
-  });
-  const fillsQuery = registry.register<
+  }));
+  const fillsQuery = openPartQuery<
     IPartModelKey,
     IAutoMovieModelProducts["fills"],
     Finding,
     IAutoMovieModelProducts["fills"] | null
-  >({
+  >(registry, () => ({
     name: "partModel.fills",
     frozen: true,
     settled: true,
@@ -1120,14 +1122,14 @@ export function registerPartModelQueries(
         ...beside,
       };
     },
-  });
+  }));
 
-  const measureExtent = registry.register<
+  const measureExtent = openPartQuery<
     Parameters<typeof AutoMovieGeometryModel.restExtent>[0],
     IAutoMovieModelProducts.IExtent,
     never,
     never
-  >({
+  >(registry, () => ({
     name: "partModel.measureExtent",
     frozen: true,
     settled: true,
@@ -1135,13 +1137,13 @@ export function registerPartModelQueries(
       success: true,
       value: AutoMovieGeometryModel.restExtent(input),
     }),
-  });
-  const restExtentQuery = registry.register<
+  }));
+  const restExtentQuery = openPartQuery<
     IPartModelKey,
     IAutoMovieModelProducts.IExtent | null,
     Finding,
     IAutoMovieModelProducts.IExtent | null
-  >({
+  >(registry, () => ({
     name: "partModel.restExtent",
     frozen: true,
     settled: true,
@@ -1175,14 +1177,14 @@ export function registerPartModelQueries(
             ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
           };
     },
-  });
+  }));
 
-  const sitesQuery = registry.register<
+  const sitesQuery = openPartQuery<
     IPartModelKey,
     readonly IAutoMovieSite[],
     Finding,
     readonly IAutoMovieSite[] | null
-  >({
+  >(registry, () => ({
     name: "partModel.sites",
     frozen: true,
     settled: true,
@@ -1213,14 +1215,14 @@ export function registerPartModelQueries(
             ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
           };
     },
-  });
+  }));
 
-  const freedomsQuery = registry.register<
+  const freedomsQuery = openPartQuery<
     IPartModelKey,
     IAutoMovieModelProducts["freedoms"],
     Finding,
     IAutoMovieModelProducts["freedoms"] | null
-  >({
+  >(registry, () => ({
     name: "partModel.freedoms",
     frozen: true,
     settled: true,
@@ -1247,7 +1249,7 @@ export function registerPartModelQueries(
             ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
           };
     },
-  });
+  }));
 
   interface IPartUseKey {
     readonly id: string;
@@ -1256,12 +1258,12 @@ export function registerPartModelQueries(
     readonly seed?: number;
   }
 
-  const partUseQuery = registry.register<
+  const partUseQuery = openPartQuery<
     IPartUseKey,
     IAutoMovieGeometryPartCompiled,
     Finding,
     IAutoMovieGeometryPartCompiled | null
-  >({
+  >(registry, () => ({
     name: "partModel.partUse",
     frozen: true,
     settled: true,
@@ -1269,18 +1271,12 @@ export function registerPartModelQueries(
       if (use.copies !== undefined) return singularUse(["copies"], use.copies.length);
       const hasNoOverrides = Object.keys(use).every((key) => key === "part" || key === "location");
       if (use.part?.type === "reference" && hasNoOverrides && seed === undefined) {
-        const refPartId: string = use.part.id;
-        const refScope = selectPart(context, refPartId, use.part.scope, scope).scope;
-        const compiled = compileQuery(context, {
-          input: {
-            id: refPartId,
-            ...(refScope !== undefined && { scope: refScope }),
-          },
-        });
+        const targetKey = selectPart(context, use.part.id, use.part.scope, scope);
+        const compiled = compileQuery(context, { input: targetKey });
         const scoped = AutoMovieGeometryModel.scopePartResult(compiled, id);
         if (scoped !== undefined) {
           if (scoped.value === null) return scoped;
-          const look = lookQuery(context, { input: partKey(refPartId, refScope) });
+          const look = lookQuery(context, { input: targetKey });
           const rekeyed = new Map<string, IPartLookEntry>();
           for (const [key, value] of look.value ?? []) {
             const path = JSON.parse(key) as readonly unknown[];
@@ -1318,7 +1314,7 @@ export function registerPartModelQueries(
         bound.root.slot,
         { x: 0, y: 0, z: 0, w: 1 },
         [],
-        createSlotExtentCache(),
+        AutoMovieGeometryModel.prepareSlotExtent(),
       );
       const mounted =
         outcome.mountPort !== undefined
@@ -1329,14 +1325,16 @@ export function registerPartModelQueries(
         : { ...assembledWithLook, value: mounted };
       return joined(next, [bound, told, { errors: outcome.errors, warnings: [] }]);
     },
-  });
+  }));
 
   type Law = Parameters<IPartModelQueries["law"]>[2];
   interface ILawKey {
     readonly key: IPartModelKey;
     readonly type: Law;
   }
-  const law = registry.register<ILawKey, IAutoMovieModelProducts[Law], Finding, IAutoMovieModelProducts[Law] | null>({
+  const law = openPartQuery<
+    ILawKey, IAutoMovieModelProducts[Law], Finding, IAutoMovieModelProducts[Law] | null
+  >(registry, () => ({
     name: "partModel.law",
     frozen: true,
     settled: true,
@@ -1347,7 +1345,7 @@ export function registerPartModelQueries(
         errors: compiled.success ? [] : compiled.errors, warnings: compiled.warnings ?? [],
       }]);
     },
-  });
+  }));
 
   /** The painted surface carries the same structural findings as the mass projection. */
   function snapshot(
@@ -1360,15 +1358,19 @@ export function registerPartModelQueries(
     if (!display || !compiled.value) return compiled;
     const painted = appearanceQuery(context, { input });
     if (!painted.value) return { ...painted, success: false, errors: painted.success ? [] : painted.errors, value: null };
+    // Appearance includes the complete structural findings. Finishing mass only
+    // changes the value, so merging those findings again would repeat the work.
     const value = paintedPart(compiled.value, { ...painted.value, body: compiled.value.scene.body });
-    if (compiled.success && !compiled.warnings?.length) return { ...painted, value };
-    return joined({ ...painted, value }, [{
-      errors: compiled.success ? [] : compiled.errors, warnings: compiled.warnings ?? [],
-    }]);
+    return { ...painted, value };
   }
 
   return {
-    boundRoot: (context, key) => structureQuery(context, { input: key }).value?.root,
+    boundRoot(context, key) {
+      const result = structureQuery(context, { input: key });
+      return result.success
+        ? { ...result, value: result.value.root }
+        : { ...result, value: result.value?.root ?? null };
+    },
     law: (context, key, type) => law(context, { input: { key, type } }),
     publish(context, key, service) {
       const compiled = snapshot(context, key, true, true);
@@ -1377,9 +1379,7 @@ export function registerPartModelQueries(
       return { ...compiled, value: AutoMovieGeometryModel.publishPart(service, compiled.value, revision) };
     },
     prepare(context, key, request, service) {
-      const tables = request.model?.tables;
-      const mass: boolean = tables?.includes("repose") === true;
-      const display: boolean = mass || tables?.includes("pose") === true || tables?.includes("mesh") === true;
+      const { mass, display } = partReaderDemand(request);
       const compiled = snapshot(context, key, mass, display);
       if (!compiled.value) return { ...compiled, success: false, errors: compiled.success ? [] : compiled.errors, value: null };
       const revision: number = registry.seen(context).forest.revision;
@@ -1442,10 +1442,6 @@ function paintedPart(
     model: { ...compiled.model, parts: scene.parts, materials: scene.materials },
     ...(scene.drawingGroups && { drawingGroups: scene.drawingGroups }),
   };
-}
-
-function partKey(id: string, scope: IPartModelKey["scope"]): IPartModelKey {
-  return scope?.length ? { id, scope: scope.map(({ type, id }) => ({ type, id })) } : { id };
 }
 
 function insidePart(id: string, scope: IPartModelKey["scope"]): readonly IAutoMovieCompilerOwner[] {

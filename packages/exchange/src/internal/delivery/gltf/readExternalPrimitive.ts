@@ -5,6 +5,7 @@ import { takePart } from "../../fault/takePart";
 import { readAccessorFloat32 } from "../../gltf/accessor/readAccessorFloat32";
 import { resolveGltfPrimitiveMaterial } from "../../gltf/material/resolveGltfPrimitiveMaterial";
 import { isGltfDracoOnly } from "../../gltf/mesh/isGltfDracoOnly";
+import { matchesGltfVertexCount } from "../../gltf/mesh/matchesGltfVertexCount";
 import { readGltfMorphTargets } from "../../gltf/mesh/readGltfMorphTargets";
 import { readGltfTargetNames } from "../../gltf/mesh/readGltfTargetNames";
 import { readGltfTriangleIndices } from "../../gltf/mesh/readGltfTriangleIndices";
@@ -87,7 +88,17 @@ function decode(
   if (vertexCount === 0) return absent;
 
   let normals: Float32Array | null = null;
-  if (typeof attributes.NORMAL === "number") {
+  if (
+    typeof attributes.NORMAL === "number" &&
+    matchesGltfVertexCount(
+      structure,
+      attributes.NORMAL,
+      vertexCount,
+      `${path}.attributes.NORMAL`,
+      "Vertex normals were left out.",
+      findings,
+    )
+  ) {
     const normalAccessor: number = attributes.NORMAL;
     normals = takePart(
       findings,
@@ -109,6 +120,17 @@ function decode(
   const uvByOriginalSlot: Map<number, Float32Array> = new Map();
   for (const set of presentUvSets) {
     const uvAccessor: number = attributes[`TEXCOORD_${set}`] as number;
+    if (
+      !matchesGltfVertexCount(
+        structure,
+        uvAccessor,
+        vertexCount,
+        `${path}.attributes.TEXCOORD_${set}`,
+        `TEXCOORD_${set} was left out.`,
+        findings,
+      )
+    )
+      continue;
     const uvArray: Float32Array | null = takePart(
       findings,
       (): Float32Array => readAccessorFloat32(structure.source, uvAccessor),

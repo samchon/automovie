@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeDrinkware } from "../../../models/props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeDrinkware } from "../../../templates/props/AutoMovieArchetypeDrinkware";
 
 /**
  * Half-litre impact fixture. The geometry is authored for this case.

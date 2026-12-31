@@ -80,7 +80,7 @@ export function ingestGltfDocument(
   const clips: IAutoMovieClip[] = root
     .listAnimations()
     .map((anim: Animation, i: number): IAutoMovieClip => {
-      const clocks: Map<Accessor, number[]> = new Map();
+      const clocks: Map<Accessor, number[] | string> = new Map();
       const tracks: IAutoMovieTrack[] = anim
         .listChannels()
         .flatMap((

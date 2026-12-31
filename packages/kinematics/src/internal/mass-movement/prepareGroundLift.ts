@@ -50,6 +50,7 @@ export function prepareGroundLift(
   // Guard overflowed vertical projection before exposing the lift reader.
   if (covered && Math.abs(highest) < Infinity)
     return {
+      place,
       highest,
       knots: listCurveKnots(place, begin, end),
       read: (second: number, side: AutoMovieCompilerSide): number => {

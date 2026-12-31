@@ -78,6 +78,24 @@ export function validateModel(
       model.parts,
     );
 
+  const partsById: Map<string, IAutoMovieModelPart> = new Map();
+  const partsByMaterial: Map<
+    string,
+    { readonly part: IAutoMovieModelPart; readonly index: number }[]
+  > = new Map();
+  for (let i: number = 0; i < model.parts.length; ++i) {
+    const part: IAutoMovieModelPart = model.parts[i]!;
+    partsById.set(part.id, part);
+    if (part.material !== null) {
+      let group = partsByMaterial.get(part.material);
+      if (group === undefined) {
+        group = [];
+        partsByMaterial.set(part.material, group);
+      }
+      group.push({ part, index: i });
+    }
+  }
+
   model.parts.forEach((part: IAutoMovieModelPart, i: number): void => {
     const pp: string = `${path}.parts[${i}]`;
     if (part.material !== null && !materialIds.has(part.material))
@@ -113,6 +131,7 @@ export function validateModel(
             model.parts,
             pp,
             collector,
+            partsById,
           );
         break;
       case "bicubic-atlas": {
@@ -182,7 +201,7 @@ export function validateModel(
     );
     validateAffordanceArticulation(
       affordances,
-      new Set(model.parts.map((p: IAutoMovieModelPart): string => p.id)),
+      new Set(partsById.keys()),
       `${path}.affordances`,
       collector,
     );
@@ -213,6 +232,7 @@ export function validateModel(
       path: mp,
       parts: model.parts,
       partsPath: `${path}.parts`,
+      partsByMaterial,
       collector,
     });
     validateMaterialProcedural({
@@ -220,6 +240,7 @@ export function validateModel(
       path: mp,
       parts: model.parts,
       partsPath: `${path}.parts`,
+      partsByMaterial,
       collector,
     });
     validateMaterialWear(m.wear, `${mp}.wear`, collector);

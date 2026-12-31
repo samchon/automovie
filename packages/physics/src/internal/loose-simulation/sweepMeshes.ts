@@ -30,6 +30,7 @@ import type { ISheetScratch } from "./ISheetScratch";
 import type { IThreadScratch } from "./IThreadScratch";
 import { SERVES } from "./SERVES";
 import { bendSheet } from "./bendSheet";
+import { bindMatters } from "./bindMatters";
 import { bounceMeshes } from "./bounceMeshes";
 import { boundLooseLinks } from "./boundLooseLinks";
 import { createCloseCollector } from "./createCloseCollector";
@@ -62,6 +63,7 @@ import { pressSolids } from "./pressSolids";
 import { pressVolume } from "./pressVolume";
 import { pullSheet } from "./pullSheet";
 import { readEnd } from "./readEnd";
+import { refreshWatch } from "./refreshWatch";
 import { readMomenta } from "./readMomenta";
 import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
@@ -785,28 +787,50 @@ function project(
     if (shift === 0) return b >= a ? upperSum(b, -a) : upperSum(a, -b);
     return Math.max(upperSum(upperSum(b, -a), -shift), upperSum(upperSum(a, -b), shift));
   }
-  /** What all go together brings no two of them nearer. */
-  function measureApart(from: Float64Array, to: Float64Array): number {
+  bindMatters(one, own.crosses, own.searchCache);
+  const { asks, groups } = own.searchCache;
+  /**
+   * For each group the farthest way of one of its points, beyond a way that all of it go. What goes together brings
+   * no two of it nearer, and no pair joins two groups.
+   */
+  function measureApart(from: Float64Array, to: Float64Array): Float64Array {
     const { points } = meshes!;
-    const count: number = points.length;
-    work?.debit("operations", count);
-    let mx: number = 0;
-    let my: number = 0;
-    let mz: number = 0;
-    for (let i: number = 0; i < count; ++i) {
+    const { owners } = one;
+    const size: number = one.matters.length;
+    work?.debit("operations", 2 * points.length);
+    const shifts: Float64Array = new Float64Array(3 * size);
+    const counts: Int32Array = new Int32Array(size);
+    for (let i: number = 0; i < points.length; ++i) {
+      const matter: number = owners[points[i]!]!;
+      if (!asks![matter]) continue;
+      const group: number = groups![matter]!;
       const at: number = 3 * points[i]!;
-      mx += to[at]! - from[at]!;
-      my += to[at + 1]! - from[at + 1]!;
-      mz += to[at + 2]! - from[at + 2]!;
+      for (let k: number = 0; k < 3; ++k) shifts[3 * group + k]! += to[at + k]! - from[at + k]!;
+      ++counts[group]!;
     }
-    const inv: number = 1 / count;
     // Any shift bounds the way, so none is taken out where the sum overflowed.
-    const fits: boolean = Math.abs(mx) < Infinity && Math.abs(my) < Infinity && Math.abs(mz) < Infinity;
-    return fits
-      ? measureMost(from, to, mx * inv, my * inv, mz * inv)
-      : measureMost(from, to, 0, 0, 0);
+    for (let k: number = 0; k < shifts.length; ++k) {
+      const count: number = counts[Math.floor(k / 3)]!;
+      shifts[k] = count > 0 && Math.abs(shifts[k]!) < Infinity ? shifts[k]! / count : 0;
+    }
+    const most: Float64Array = new Float64Array(size);
+    for (let i: number = 0; i < points.length; ++i) {
+      const matter: number = owners[points[i]!]!;
+      if (!asks![matter]) continue;
+      const group: number = groups![matter]!;
+      const at: number = 3 * points[i]!;
+      const d: number = upperHypot3(
+        residual(from[at]!, to[at]!, shifts[3 * group]!),
+        residual(from[at + 1]!, to[at + 1]!, shifts[3 * group + 1]!),
+        residual(from[at + 2]!, to[at + 2]!, shifts[3 * group + 2]!),
+      );
+      if (d > most[group]!) most[group] = d;
+    }
+    return most;
   }
-  const way: number = measureApart(before.places, places);
+  const largest = (ways: Float64Array): number => ways.reduce((most, value) => Math.max(most, value), 0);
+  const going: Float64Array = measureApart(before.places, places);
+  const way: number = largest(going);
   // A pair counts in this step when its gap is no more than its thickness and the way of both sides. So a list tells
   // all of them while what a point has gone since the search and this way are no more than its slack. It serves for
   // several steps, but never looks farther ahead than a half of an edge on each side. So it holds a few pairs for each
@@ -822,14 +846,30 @@ function project(
         ? false
         : known.slack <= 2 * (slack = way + Math.min((SERVES - 1) * way, spacingOf() / 2) + distance)
   );
-  const drift: number = slackFits
+  const moved: Float64Array | null = slackFits
     ? measureApart(known!.places, before.places)
-    : Infinity;
-  const reuseWatch: boolean = known !== null && upperSum(drift, way) <= known.slack;
+    : null;
+  // A group that moved too far is searched again alone. The others keep their pairs.
+  const stale: readonly boolean[] | null = moved && asks!.map((asked, matter) =>
+    asked && !(upperSum(moved[groups![matter]!]!, going[groups![matter]!]!) <= known!.slack));
+  /** Largest way since the search among the groups that keep their pairs. */
+  let drift: number = 0;
+  let keeps: boolean = false;
+  let reaches: boolean = true;
+  for (let matter: number = 0; stale && matter < stale.length; ++matter) {
+    if (!asks![matter]) continue;
+    const group: number = groups![matter]!;
+    if (stale[matter]) reaches &&= going[group]! <= known!.slack;
+    else {
+      keeps = true;
+      drift = Math.max(drift, moved![group]!);
+    }
+  }
+  const reuseWatch: boolean = stale !== null && !stale.includes(true);
   let watch: ILooseWatch;
   let close: readonly ILooseClose[];
-  if (reuseWatch) {
-    watch = known!;
+  if (stale && (reuseWatch || (keeps && reaches))) {
+    watch = reuseWatch ? known! : refreshWatch(one, own, known!, before.places, stale);
     budget.left -= meshSweepCost(
       meshes!.facets.length,
       own.pairCount,
@@ -838,6 +878,7 @@ function project(
     );
     close = listClose(run, watch, way, drift);
   } else {
+    drift = 0;
     if (slack < 0)
       slack = way + Math.min((SERVES - 1) * way, spacingOf() / 2) + distance;
     const collector = createCloseCollector(run, way);
@@ -958,7 +999,7 @@ function project(
   const meshCrossing = !settles && own.crosses.size && step.way <= 1 && unseen <= 1 && !facetPassing && closes <= 1 && farthest <= 1
     ? findMeshCrossing(
         run, places, { initial: before.speeds, final: speeds, start: begin, end },
-        measureApart(before.places, places), { watch, drift: reuseWatch ? drift : 0, way, close }, budget,
+        largest(measureApart(before.places, places)), { watch, drift, way, close }, budget,
       )
     : null;
   let missing: number = 0;

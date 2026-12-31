@@ -16,7 +16,7 @@ import { clipToSheetCells } from "./clipToSheetCells";
 import { coordinateReach } from "./coordinateReach";
 import { createSheetNet } from "./createSheetNet";
 import { flatOf } from "./flatOf";
-import { heldPoints } from "./heldPoints";
+import { prepareHeldPoints } from "./prepareHeldPoints";
 import { insertOnRows } from "./insertOnRows";
 import { insertSheetPoint } from "./insertSheetPoint";
 import { joinSheets } from "./joinSheets";
@@ -25,7 +25,6 @@ import { measureSheetDiameter } from "./measureSheetDiameter";
 import { readHoldOutline } from "./readHoldOutline";
 import { readSheetLevels } from "./readSheetLevels";
 import { sizeSheetRows } from "./sizeSheetRows";
-import { touchedPoints } from "./touchedPoints";
 import { traceSheetLine } from "./traceSheetLine";
 
 /**
@@ -164,7 +163,7 @@ export function layHeldSheet(
   if (lines.length === 0)
     return finish({
       ...surface,
-      held: holds.map((shape) => heldPoints(surface, shape)),
+      held: holds.map(prepareHeldPoints(surface, holds.length > 1).held),
     });
 
   const mesh: ISheetNet = createSheetNet(surface);
@@ -205,6 +204,7 @@ export function layHeldSheet(
       }),
     ),
   };
+  const reader = prepareHeldPoints(laid, holds.length > 1);
   return finish({
     ...laid,
     held: holds.map(
@@ -213,7 +213,7 @@ export function layHeldSheet(
           (_: readonly number[], index: number): boolean =>
             chains[index]!.hold === hold,
         );
-        if (own.length === 0) return heldPoints(laid, shape);
+        if (own.length === 0) return reader.held(shape);
         // A shape that is a point on a form beside its line only ends there.
         const areas: readonly (readonly number[])[] = laid.pieces.flatMap(
           (
@@ -221,7 +221,7 @@ export function layHeldSheet(
             index: number,
           ): readonly (readonly number[])[] =>
             outlines[hold]![index]!.length > 2
-              ? [[...touchedPoints(laid.points, piece, shape, bent, rounding)]]
+              ? [[...reader.touch(piece, shape, rounding)]]
               : [],
         );
         return [...new Set([...own, ...areas].flat())].sort(

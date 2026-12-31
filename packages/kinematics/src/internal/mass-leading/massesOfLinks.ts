@@ -28,21 +28,18 @@ export function massesOfLinks(
   masses?: readonly IAutoMovieRigMass[],
 ): readonly IAutoMovieRigMass[] {
   const { rig, start } = bodies[body]!;
-  const own: IAutoMovieResolvedPieces | null = findPieces(
-    pieces,
-    body,
-    second,
-    "right",
-  );
+  let own: IAutoMovieResolvedPieces | null | undefined;
+  let value: Float64Array | undefined;
   return AutoMoviePhysicsContentsWeighing.weigh({
     rig,
     masses: masses ?? weighLinks(rig).masses,
     read: (coordinate) => {
+      if (own === undefined) own = findPieces(pieces, body, second, "right");
       if (own === null)
         return start?.values[coordinate] ?? rig.coordinates[coordinate]!.rest;
       const curve: IAutoMovieStagedCurve | null = own.coordinates[coordinate] ?? null;
       if (curve === null) return own.still[coordinate]!;
-      const value: Float64Array = new Float64Array(1);
+      value ??= new Float64Array(1);
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(
         curve,
         second,

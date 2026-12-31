@@ -13,6 +13,7 @@ import { SPARE } from "./SPARE";
 import { STATE } from "./STATE";
 import { boundShape } from "./boundShape";
 import { followDrift } from "./followDrift";
+import { prepareFlightEvents } from "./prepareFlightEvents";
 import { readSpin } from "./readSpin";
 import { upperTotal } from "./upperTotal";
 import { writeRoot } from "./writeRoot";
@@ -72,6 +73,7 @@ export function carryDrift(
   let gap: IDrift = before;
   let most: number = 0;
   let next: number = 0;
+  const events = ways.length > 1 && outside.pushes.length ? prepareFlightEvents(outside) : null;
   // A centre, shore or steep rate may be in reach over a long span only. Refine the
   // enclosure of the same arc, including its accumulated drift, without flying it again.
   const carry = (way: IFlightWay, from: number, to: number, share: number): boolean => {
@@ -95,7 +97,8 @@ export function carryDrift(
       from = to;
     }
     if (index + 1 === ways.length) break;
-    const pushes: readonly AutoMoviePhysicsInfluencePreparing.IPush[] = outside.pushes.filter(({ second }) => second === way.end);
+    if (!events) continue;
+    const pushes = events.pushes(way.end);
     if (pushes.length === 0) continue;
     const pushed: IDrift | null = push(way, pushes, gap);
     if (!pushed) return null;

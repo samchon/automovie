@@ -2,6 +2,10 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
+For a derived curve, [least-work/fitCurve](../../src/internal/least-work/fitCurve.ts) checks for a midpoint miss before spending extra work on proof. In `prove`, a measured miss returns `beyond`. A gap that is too short to split or lacks a usable bound on either half can return `open` before another reading. Where the proof alone calls for subdivision, [PROOF_LIMITS](../../src/internal/curve-writing/PROOF_LIMITS.ts) allows four halvings per gap and stops further proof splits once 16 gaps have reached that depth limit. An exhausted proof returns `open`. Neither a passing midpoint nor this work limit certifies the interior. [curve-writing/fitCurve](../../src/internal/curve-writing/fitCurve.ts) is a separate fitter with its own sample and error comparisons. Its tests do not verify the revised `least-work` branch. No run has established the new branch counts or explained the oscillation timeout.
+
+[layBases](../../src/internal/least-work/layBases.ts) keeps a skipped body's slot in the movement. It defers reading the rest row and allocating the coordinate slots until first use. [coordinatesOnWay](../../src/internal/least-work/coordinatesOnWay.ts) omits whole-set lookups where that set is empty. [The unread-body cases](../../src/internal/least-work/layBases.test.ts) count root, key and rig work with independent moving bodies. W29 in `batch5Checks.test.ts` counts lookups with dependent roots. On c711601 the independent-body check failed and W29 counted 206 and 422 lookups for 24 and 48 bodies. The revisions have not been run.
+
 Compiles declared base motions, coordinate shares, moving-frame roots, and coupled followers (tables, sums, planar loops, crank/swing followers) into piecewise cubic curves per body (`src/internal/least-work/layBases.ts`). Applies the same general passes across unrelated rigs (`EXCAVATOR_RIG`, `FOUR_LEGGED_RIG`, `TWO_LEGGED_RIG`, `HORSE_TROTS_STAGING`, linkages, and follower rigs in `src/services/AutoMovieKinematicsBaseLaying.test.ts`) with no motion-, action-, character-, or rig-specific branches. Runs zero pose solves or contact relations; delegates curve construction and coupling propagation to internal helpers in `src/internal/least-work/`. Earlier checks passed (935/935 Kinematics files, 6,391/6,391 tests) including demand pruning and edit/restore parity.
 
 - satisfied: true
@@ -37,6 +41,8 @@ A part that can meet a jump has no bound, so the fit reads on toward the jump an
 `movingFrame.ts` cuts a common mass where a relation begins or ends, because the mass jumps there. A lead that changes takes a body up or lets it go only where it leaves or reaches 0 or 1. `prepareMassGroups.ts` takes the range of the lead over the part, and the bound holds wherever that settles the bodies. `cutAtPartings.ts` splits an entry in which a link comes off, so the link is bounded with its body before that second and by its own curve after it.
 
 These places have no bound: two attitudes that lead alike, a line that starts inside of a solid, meets nothing or passes a solid within its box, a face of a hull, a mesh, a height grid or graded ground, a common mass at the second at which a lead takes a body up or lets it go, an aim whose direction is not settled, and a stretched ring. `openFit.ts` tells the time of each such piece as an `undecided` warning, as it does for a fit that stays open at 1/64 of the time tolerance. So no curve is given as proved that is not.
+
+The fallback for such a place is its law, read while the curves are laid. Each second of `instants` within the time of a body is a knot of every fit above, so the curve has the value and the rate of the law there on both sides. [layStated](../../src/internal/root-carrying/layStated.ts) passes the second of a point demand. This is accuracy at that second alone. It bounds nothing beside it, and the warning for the time around it stays.
 
 These cases check the bounds against readings that do not use them.
 
@@ -74,7 +80,7 @@ Compiles declared base motions through `layBases` while passing a `writeKeyed(be
 - Decomposition: reviewed and applied. Tracks reuse per named track and per piece between adjacent knots so an edit to one key invalidates only neighboring pieces that read it.
 - Bounds: reviewed and applied. Requires exact complete-knot equality (`knotCurve`) before reusing a previous piece and preserves `unsupported` flags on carried ways.
 - Simplification: reviewed and applied. `src/internal/least-work/writeKeyed.ts` skips allocating `earlier` when `before.length === 0` and folds the per-name visit cursor into `{ ways, next }` entries instead of maintaining a separate `visits` map.
-- Approximation: reviewed and applied. A reused keyed piece is the earlier one itself. Everything that is fitted comes from `layBases` and so from `least-work/fitCurve.ts`, which bounds the miss of each piece as `lay` describes. What has no bound is fitted anew at each revision and told by the same `undecided` warning.
+- Approximation: reviewed and applied. A reused keyed piece is the earlier one itself. Everything that is fitted comes from `layBases` and so from `least-work/fitCurve.ts`, which bounds the miss of each piece as `lay` describes. What has no bound is fitted anew at each revision, with the knots at `instants` of that revision, and told by the same `undecided` warning.
 
 The same changes to `least-work/followTable.ts` and `least-work/prepareSphericalRing.ts` reach this operation through `layBases`. Its own steps are the same.
 

@@ -1,8 +1,8 @@
 import { TARGET_REFERENCE } from "../../internal/shooting-target/TARGET_REFERENCE";
 import { INHALER_REFERENCE } from "../../internal/inhaler/INHALER_REFERENCE";
-import { AutoMovieArchetypeInhaler } from "../../models/props/equipment/AutoMovieArchetypeInhaler";
-import { AutoMovieArchetypeDart } from "../../models/sport/equipment/AutoMovieArchetypeDart";
-import { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovieArchetypeTarget";
+import { AutoMovieArchetypeInhaler } from "../../templates/props/AutoMovieArchetypeInhaler";
+import { AutoMovieArchetypeDart } from "../../templates/sport/equipment/AutoMovieArchetypeDart";
+import { AutoMovieArchetypeTarget } from "../../templates/sport/field/AutoMovieArchetypeTarget";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -14,18 +14,18 @@ import { travelEndState } from "./internal/travelEndState";
 
 const target = (
   kind: AutoMovieArchetypeTarget.Kind,
-  changes: Partial<AutoMovieArchetypeTarget.IParams> = {},
-) => AutoMovieArchetypeTarget.create({ kind, ...changes });
-const archery = (changes: Partial<AutoMovieArchetypeTarget.IParams> = {}) =>
-  target("archery", { mass: 45, ...changes });
-const inhaler = (changes: Partial<AutoMovieArchetypeInhaler.IParams> = {}) =>
-  AutoMovieArchetypeInhaler.create({ mass: 0.03, ...changes });
+  changes: Partial<AutoMovieArchetypeTarget.IPartParams> = {},
+) => AutoMovieArchetypeTarget.part({ kind, ...changes });
+const archery = (changes: Partial<AutoMovieArchetypeTarget.IPartParams> = {}) =>
+  target("archery", { massKg: 45, ...changes });
+const inhaler = (changes: Partial<AutoMovieArchetypeInhaler.IPartParams> = {}) =>
+  AutoMovieArchetypeInhaler.part({ kg: 0.03, ...changes });
 const dart = AutoMovieArchetypeDart.REFERENCE;
 
 /** What a thrower, an archer and a patient need of a dart, a target and an inhaler. */
 export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
   "dart-rest": {
-    create: () => AutoMovieArchetypeDart.create(),
+    create: () => AutoMovieArchetypeDart.part(),
     promises: [
       MASS_PROMISE,
       RESTING_PROMISE,
@@ -39,7 +39,7 @@ export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "dart-custom-build": {
     create: () =>
-      AutoMovieArchetypeDart.create({
+      AutoMovieArchetypeDart.part({
         build: { needle: 0.35, stem: 0.75 },
       }),
     promises: [
@@ -54,8 +54,8 @@ export const markAndDoseCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases(
-    (changes: AutoMovieArchetypeDart.IParams) =>
-      AutoMovieArchetypeDart.create(changes),
+    (changes: AutoMovieArchetypeDart.IPartParams) =>
+      AutoMovieArchetypeDart.part(changes),
     {
       "dart-flight-over-its-barrel-faulty": [
         { flightWidth: 0.08 },

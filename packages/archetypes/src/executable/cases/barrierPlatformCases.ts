@@ -1,7 +1,8 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeJerseyBarrier } from "../../templates/architecture/AutoMovieArchetypeJerseyBarrier";
 import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 
 /** One foot, metres. */
 const FOOT: number = AutoMovieArchetypeUnits.FOOT;
@@ -15,7 +16,7 @@ const EDGE: number =
 /** The road barrier and the station platform beside a rail carriage. */
 export const barrierPlatformCases: Readonly<Record<string, IArchetypeCase>> = {
   "jersey-barrier-3-m": {
-    create: () => AutoMovieArchetypeJerseyBarrier.create({ length: 3 }, 4),
+    create: () => asPartCase("case", AutoMovieArchetypeJerseyBarrier.part({ length: 3 }), { seed: 4 }),
     promises: [
       {
         name: "the curb stands on the ground",

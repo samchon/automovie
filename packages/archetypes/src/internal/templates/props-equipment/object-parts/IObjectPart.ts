@@ -102,6 +102,12 @@ export namespace IObjectPart {
     /** The way its own axes lie; those of the object when absent. */
     readonly turn?: Turn;
 
+    /**
+     * Frame of a yielding piece's hold and its own base port, kept apart from the
+     * geometry placement so the hold can coincide with a declared site's frame.
+     */
+    readonly holdTurn?: Turn;
+
     /** Turns about successive local axes, including turns to a plane. */
     readonly turns?: IStandingBodies.ITurns["turns"];
 

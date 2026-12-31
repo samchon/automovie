@@ -6,6 +6,7 @@ import type {
 
 import { findCurveChange } from "../curve-writing/findCurveChange";
 import type { IPieceChange } from "./IPieceChange";
+import { groupPieces } from "./groupPieces";
 
 /**
  * Tell when each body moves otherwise in one movement than in another.
@@ -21,15 +22,21 @@ export function findPieceChanges(
   after: readonly IAutoMovieResolvedPieces[],
 ): Map<number, IPieceChange[]> {
   const changes: Map<number, IPieceChange[]> = new Map();
-  for (const body of new Set([...before, ...after].map((one) => one.body))) {
+  const oldByBody: Map<number, IAutoMovieResolvedPieces[]> = groupPieces(before);
+  const newByBody: Map<number, IAutoMovieResolvedPieces[]> = groupPieces(after);
+  const bodies: Set<number> = new Set(oldByBody.keys());
+  for (const body of newByBody.keys()) bodies.add(body);
+  for (const body of bodies) {
     const own: readonly IPieceChange[] = compare(
-      before.filter((one) => one.body === body),
-      after.filter((one) => one.body === body),
+      oldByBody.get(body) ?? EMPTY_PIECES,
+      newByBody.get(body) ?? EMPTY_PIECES,
     );
     if (own.length > 0) changes.set(body, [...own]);
   }
   return changes;
 }
+
+const EMPTY_PIECES: readonly IAutoMovieResolvedPieces[] = [];
 
 /** A value that stays, written in the pieces of a curve. */
 function standAlong(

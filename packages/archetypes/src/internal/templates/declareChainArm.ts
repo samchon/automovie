@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeChain } from "../../templates/AutoMovieArchetypeChain";
-import type { IAutoMovieArchetypeMounted } from "../../templates/IAutoMovieArchetypeMounted";
+import type { AutoMovieArchetypeChain } from "../../templates/mechanisms/AutoMovieArchetypeChain";
+import type { IAutoMovieArchetypeMounted } from "../../templates/mechanisms/IAutoMovieArchetypeMounted";
 import { mountParts } from "./mountParts";
 
 /** Attach links in order, keeping each rest turn in the two joining ports. */

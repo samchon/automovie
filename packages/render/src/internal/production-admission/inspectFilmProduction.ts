@@ -89,20 +89,29 @@ export function inspectFilmProduction(
   /** Add to layers that are tested what their bodies may touch and how they are swept. */
   function prepareLayers(
     layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"],
+    seconds: number,
   ): AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] {
     const { bodyAllowances } = props;
     const resolved: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
       bodyAllowances === undefined
         ? layers
         : layers.map((layer) => {
-            const touches: readonly IAutoMovieSceneCollision.IAllowance[] =
-              asked === "motion" || layer.sweeps?.length
-                ? bodyAllowances(layer.root)
-                : bodyAllowances(
-                    layer.root,
-                    layer.localSeconds,
-                    layer.localSeconds - sample.time.filmTime,
-                  );
+            // A retained end can start the next motion interval. Its upper
+            // bound is unknown, as is the future clock of a custom layer.
+            // Interior samples of the automatic layer use the film clock.
+            const through = asked !== "motion"
+              ? layer.localSeconds
+              : seconds < sample.time.filmTime && production.inspectionLayers === undefined
+                ? sample.time.filmTime
+                : Infinity;
+            const touches: readonly IAutoMovieSceneCollision.IAllowance[] = bodyAllowances(
+              layer.root,
+              layer.localSeconds,
+              layer.localSeconds - seconds,
+              layer.sweeps,
+              through,
+              !layer.allowances?.length && !layer.filmContactAllowances?.length,
+            );
             return touches.length === 0
               ? layer
               : {
@@ -143,7 +152,7 @@ export function inspectFilmProduction(
     });
   }
   const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
-    prepareLayers(chosen);
+    prepareLayers(chosen, sample.time.filmTime);
   const native: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
     observePlacedScene({
       scene: sample.scene,
@@ -159,7 +168,7 @@ export function inspectFilmProduction(
       : prepareFilmCollisionMotion(props, (seconds: number) =>
           seconds === sample.time.filmTime
             ? layers
-            : prepareLayers(layersAt(seconds)),
+            : prepareLayers(layersAt(seconds), seconds),
         );
   const still: boolean = cache.seconds === sample.time.filmTime;
   const clock: IInspectionClock | undefined =

@@ -2,11 +2,12 @@ import type { AutoMovieCompilerModel } from "@automovie/compiler";
 import type {
   IAutoMovieArchetypeError,
   IAutoMovieCompiledModel,
-  IAutoMovieModelDeclaration,
+  IAutoMoviePartModel,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
-import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import { asPartCase } from "../cases/internal/asPartCase";
+import { AutoMovieArchetypeWall } from "../../templates/architecture/AutoMovieArchetypeWall";
+import { AutoMovieArchetypeDrinkware } from "../../templates/props/AutoMovieArchetypeDrinkware";
 import { BREACHING } from "../cases/internal/BREACHING";
 import { impactBottle } from "../cases/internal/impactBottle";
 import type { ArchetypeCaptureSubjectFactory } from "./capture-subjects/ArchetypeCaptureSubjectFactory";
@@ -25,13 +26,11 @@ export function archetypeCaptureBreakage(): Readonly<
 > {
   return {
     "fracture-beer-bottle": (compiler: AutoMovieCompilerModel) => captureBreakage(compiler,
-      AutoMovieArchetypeDrinkware.create({
-        ...impactBottle(0),
-      }),
+      asPartCase("beer-bottle", AutoMovieArchetypeDrinkware.part(impactBottle(0))),
       { energy: 40, momentum: { x: 0.2, y: 0, z: 0 } },
     ),
     "fracture-wall-breach": (compiler: AutoMovieCompilerModel) => captureBreakage(compiler,
-      AutoMovieArchetypeWall.create(BREACHING),
+      asPartCase("wall-breach", AutoMovieArchetypeWall.part(BREACHING)),
       { energy: 2000, momentum: { x: 0, y: 0, z: -400 } },
     ),
   };
@@ -39,7 +38,7 @@ export function archetypeCaptureBreakage(): Readonly<
 
 function captureBreakage(
   compiler: AutoMovieCompilerModel,
-  declaration: IAutoMovieModelDeclaration,
+  declaration: IAutoMoviePartModel,
   hit: IAutoMovieCompiledModel.IHit,
 ): IArchetypeCaptureSubject {
   const faults: IArchetypeCaptureFault[] = [];
@@ -79,7 +78,7 @@ function captureBreakage(
  * @param threshold The energy that breaks the model, joules, or undefined where it states none.
  */
 function refuseHit(
-  { id, draw }: IAutoMovieModelDeclaration,
+  declaration: IAutoMoviePartModel,
   threshold: number | undefined,
   energy: number,
 ): IAutoMovieArchetypeError {
@@ -87,8 +86,8 @@ function refuseHit(
     domain: "archetype",
     kind: "parameter",
     severity: "error",
-    archetype: draw.family,
-    location: { subject: id },
+    archetype: declaration.id,
+    location: { subject: declaration.id },
   } as const;
   return threshold === undefined
     ? {

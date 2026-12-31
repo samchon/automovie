@@ -19,3 +19,10 @@ test("dog preserves measured cohorts and exposes a collar lead when worn", () =>
     },
   );
 });
+
+test("dog accepts authored massKg including nonpositive fault input", () => {
+  const custom = AutoMovieArchetypeDog.part({ massKg: 26, cohort: "show" });
+  assert.ok(JSON.stringify(custom).includes("26"));
+  const faulty = AutoMovieArchetypeDog.part({ massKg: 0 });
+  assert.ok(JSON.stringify(faulty).includes('"totalKg":0'));
+});

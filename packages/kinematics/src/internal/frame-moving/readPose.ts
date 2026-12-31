@@ -35,6 +35,8 @@ export function readPose(props: {
   readonly passes: Pick<IPasses, "sweepTree">;
   readonly staging: IAutoMovieResolvedStaging;
   readonly pieces: readonly IAutoMovieResolvedPieces[];
+  /** Prepared lookup for repeated sided reads of these same pieces. */
+  readonly framePieces?: ReturnType<typeof findPieces.prepare>["at"];
   readonly bodies: Iterable<number>;
   /**
    * The links of each body whose places are asked. The joints that move none of them stay at `still`.
@@ -50,6 +52,7 @@ export function readPose(props: {
     asked.set(body, links && new Set(links));
   }
   const named: readonly number[] = [...asked.keys()];
+  const framePieces = props.framePieces ?? (named.length > 1 ? findPieces.prepare(props.pieces).at : undefined);
   /** The curves of a body with the link that holds it, or `null` where no place of it is known. */
   const entries: Map<number, IEntry | null> = new Map();
   const carrying = new Map<number, Set<number>>();
@@ -139,12 +142,9 @@ export function readPose(props: {
   return { success: true, value: { bodies } };
 
   function findEntry(body: number): IEntry | null {
-    const pieces: IAutoMovieResolvedPieces | null = findPieces(
-      props.pieces,
-      body,
-      props.second,
-      props.side,
-    );
+    const pieces = framePieces
+      ? framePieces(body, props.second, props.side)
+      : findPieces(props.pieces, body, props.second, props.side);
     if (pieces === null) return null;
     const { place, attitude, holder: relation } = pieces;
     if (place === null || attitude === null) return null;

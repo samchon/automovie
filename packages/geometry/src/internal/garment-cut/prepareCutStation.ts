@@ -7,10 +7,12 @@ import { hypotBinary64 } from "../binary64/binary64Operations";
  *
  * Each chord is measured once, in the order in which `cutLength` adds them, and a place is
  * found by halving. At a corner it is the corner itself, and beyond the end it is the end.
+ *
+ * `total` is the length of the line, the same sum of chords in the same order.
  */
 export function prepareCutStation(
   points: readonly IAutoMovieVector2[],
-): (distance: number) => IAutoMovieVector2 {
+): ((distance: number) => IAutoMovieVector2) & { readonly total: number } {
   const chords: Float64Array = new Float64Array(points.length);
   /** The way from the start to each point. */
   const passed: Float64Array = new Float64Array(points.length);
@@ -20,7 +22,7 @@ export function prepareCutStation(
     chords[i] = hypotBinary64(b.x - a.x, b.y - a.y);
     passed[i] = passed[i - 1]! + chords[i]!;
   }
-  return (distance) => {
+  const station = (distance: number): IAutoMovieVector2 => {
     if (distance === 0) return points[0]!;
     // The first point that lies farther along than the asked place.
     let next: number = 1;
@@ -37,4 +39,5 @@ export function prepareCutStation(
     const share: number = Math.min(1, (distance - passed[next - 1]!) / chords[next]!);
     return { x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share };
   };
+  return Object.assign(station, { total: points.length ? passed[points.length - 1]! : 0 });
 }

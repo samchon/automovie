@@ -4,10 +4,14 @@ import { addScaled, distance } from "../vectors/vector3";
 import type { IStrapEnd } from "./IStrapEnd";
 import type { IWrapSurroundings } from "./IWrapSurroundings";
 
-/** Where the centre line of a strap passes a place: there, or as near to it as the strap has room. */
+/**
+ * Place the strap centre line and report the greatest remaining penetration.
+ * The last push can undo clearance at an earlier support. Its length alone
+ * gives no clearance guarantee for the returned point.
+ */
 export function restOnSupport(
   place: IAutoMovieVector3, around: IWrapSurroundings, radius: number, tolerance: number,
-): IStrapEnd {
+): IStrapEnd & { readonly depth: number } {
   let point: IAutoMovieVector3 = place;
   let out: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
   const nearLimit: number = radius + tolerance;
@@ -44,11 +48,23 @@ export function restOnSupport(
           },
         );
       }
-      break;
+      return { point, out, depth: 0 };
     }
+    if (moved === 0) return { point, out, depth: 0 };
     if (moved <= tolerance) break;
   }
-  return { point, out };
+  // Read every gap at the same final point, including when the two sides
+  // of a narrow slot have pushed the centre back and forth for all rounds.
+  let depth = 0;
+  around.meet(
+    () => point,
+    () => point,
+    nearLimit,
+    (gap) => {
+      if (gap < radius) depth = Math.max(depth, radius - gap);
+    },
+  );
+  return { point, out, depth };
 }
 
 /** Rounds in which a place between several parts is moved out of each in turn. */

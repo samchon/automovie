@@ -57,12 +57,28 @@ export function bindSurfaceMotion(
     sample: still ? (): readonly number[] => [0, 0, 0] : weigh,
   };
 
+  const isOrdered: boolean = kept.every(
+    (moment: ISurfaceMoment, index: number): boolean =>
+      index === 0 || kept[index - 1]!.time <= moment.time,
+  );
   function weigh(seconds: number): readonly number[] {
     const weights: number[] = new Array<number>(targets.length).fill(0);
-    let next: number = kept.findIndex(
-      ({ time }: ISurfaceMoment): boolean => time >= seconds,
-    );
-    if (next < 0) next = kept.length - 1;
+    let next: number;
+    if (isOrdered) {
+      let lo: number = 0;
+      let hi: number = kept.length;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (kept[mid]!.time < seconds) lo = mid + 1;
+        else hi = mid;
+      }
+      next = lo < kept.length ? lo : kept.length - 1;
+    } else {
+      next = kept.findIndex(
+        ({ time }: ISurfaceMoment): boolean => time >= seconds,
+      );
+      if (next < 0) next = kept.length - 1;
+    }
     const end: number = kept[next]!.time;
     const start: number = kept[Math.max(0, next - 1)]!.time;
     const u: number =
@@ -83,7 +99,9 @@ function equal(
   a: ArrayLike<number> | null,
   b: ArrayLike<number> | null,
 ): boolean {
-  if (a === null || b === null) return a === b;
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  if (a.length !== b.length) return false;
   for (let i: number = 0; i < a.length; ++i) if (a[i] !== b[i]) return false;
   return true;
 }

@@ -2,8 +2,8 @@ import type { IAutoMoviePartRef } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { boxPiece } from "../../internal/templates/props-equipment/legacy/object-parts/boxPiece";
-import { declareObjectPart } from "../../internal/templates/props-equipment/legacy/object-parts/declareObjectPart";
+import { boxPiece } from "../../internal/templates/rope-line/object-parts/boxPiece";
+import { declareObjectPart } from "../../internal/templates/rope-line/object-parts/declareObjectPart";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../internal/test/equipment-parts/assertDrawnSizes";
 import { trialBand } from "../../internal/test/equipment-parts/trialBand";

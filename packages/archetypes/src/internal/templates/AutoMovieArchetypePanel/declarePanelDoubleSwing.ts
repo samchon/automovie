@@ -15,6 +15,7 @@ export function declarePanelDoubleSwing(input: AutoMovieArchetypePanel.IDoubleSw
   const leafHeight: M = input.leafHeight ?? 1.2;
   const thickness: M = input.thickness ?? 0.036;
   const swing: M = input.swing ?? 90;
+  const halfWidth: M = AutoMovieArchetypeMeasure.product([0.5, openingWidth]);
   const negativeSwing: M = AutoMovieArchetypeMeasure.product([-1, swing]);
   const front = AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 0, 1], [1, 0, 0]);
   const passageSite = AutoMovieArchetypeContact.way({
@@ -35,11 +36,11 @@ export function declarePanelDoubleSwing(input: AutoMovieArchetypePanel.IDoubleSw
   );
   const leftPart =
     input.leftLeaf === undefined
-      ? declarePanelLeaf({ width: openingWidth, height: leafHeight, thickness, hingeSide: "left" })
+      ? declarePanelLeaf({ width: halfWidth, height: leafHeight, thickness, hingeSide: "left" })
       : input.leftLeaf;
   const rightPart =
     input.rightLeaf === undefined
-      ? declarePanelLeaf({ width: openingWidth, height: leafHeight, thickness, hingeSide: "right" })
+      ? declarePanelLeaf({ width: halfWidth, height: leafHeight, thickness, hingeSide: "right" })
       : input.rightLeaf;
   const leftUse = "part" in leftPart ? leftPart : AutoMovieArchetypePart.use(leftPart);
   const rightUse = "part" in rightPart ? rightPart : AutoMovieArchetypePart.use(rightPart);

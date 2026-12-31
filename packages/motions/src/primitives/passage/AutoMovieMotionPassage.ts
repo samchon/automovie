@@ -602,6 +602,9 @@ export namespace AutoMovieMotionPassage {
        */
       readonly sets: string | null;
 
+      /** A separate departure for the root. Null continues through the preceding beat. Absent, use `sets`. */
+      readonly rootSets?: string | null;
+
       /**
        * Ends that are at a target there, such as a foot that lands as the act is over. Absent, none.
        * `sets` does not count for them: one sets out when its own `approach` says, or else when
@@ -688,12 +691,12 @@ export namespace AutoMovieMotionPassage {
             index: number,
           ): StatementDraft => measured(`balance${index}`, spanned(`balance${index}`, span), { type: "support", bodies }, { least: 0 })),
           ...beats.flatMap((
-            { name, sets, turns, joints, root, named, free, ends = [], bends = [] }: ICourse.IBeat,
+            { name, sets, rootSets, turns, joints, root, named, free, ends = [], bends = [] }: ICourse.IBeat,
             index: number,
           ): readonly StatementDraft[] => [
             ...(turns === null ? [] : [turned(`turns${index}`, at(turns.from), at(name), turns)]),
             ...based(during(boundaries[index]!, at(name)), at(name), joints, `At${index}`),
-            ...posed(at(name), { root, named, free }, `At${index}`, sets === null ? undefined : at(sets), true),
+            ...posed(at(name), { root, named, free }, `At${index}`, sets === null ? undefined : at(sets), true, rootSets == null ? rootSets : at(rootSets)),
             ...ends.map((
               target: AutoMovieMotionReach.ITarget,
               order: number,

@@ -31,6 +31,7 @@ import { seenRates } from "../least-work/seenRates";
 import { standRates } from "../least-work/standRates";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import type { RateBound } from "../mass-movement/RateBound";
 import { rigidFrameLink } from "./rigidFrameLink";
 
@@ -116,7 +117,7 @@ export function trackEdge(
   const move: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval,
     bends: frameBends(staging, timed.schedule.seconds, pieces, ends, interval, [
-      ...(one?.knots ?? []), ...(other?.knots ?? []),
+      ...(one?.knots ?? []), ...(other?.knots ?? []), ...requestedInstants(timed.passes),
     ]),
     bound: boundRow(rates),
     read: (second, side) => {

@@ -1,4 +1,5 @@
 import type { ITouch } from "../contact-resting/ITouch";
+import { prepareMeetingReader } from "../contact-resting/prepareMeetings";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IStrike } from "./IStrike";
 import { strikesOf } from "./strikesOf";
@@ -55,8 +56,9 @@ function collect(timed: Inputs): Impacts {
     if (group) group.push(touch);
     else byStatement.set(statement, [touch]);
   }
+  const meetings = prepareMeetingReader(timed);
   const all: readonly IStrike[] = [...statements.keys()]
-    .flatMap((statement) => strikesOf(timed, statement, byStatement.get(statement) ?? []))
+    .flatMap((statement) => strikesOf(timed, statement, byStatement.get(statement) ?? [], meetings))
     .sort((a, b) => a.second - b.second || rankOf(a) - rankOf(b) || a.statement - b.statement);
   for (const strike of all) {
     let pairs: Set<string> | undefined = seenPairs.get(strike.second);

@@ -1,6 +1,9 @@
 import type { IAutoMovieRigFlow, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import { upperHypot3 } from "../clearance/upperHypot3";
+import { upperProduct } from "../clearance/upperProduct";
+import { upperSum } from "../clearance/upperSum";
 import { DRAG } from "./DRAG";
 import { FRAME } from "./FRAME";
 import type { IFlowPoint } from "./IFlowPoint";
@@ -16,6 +19,7 @@ import { SETTLES } from "./SETTLES";
 import { actsAt } from "./actsAt";
 import { addNumberRates } from "./addNumberRates";
 import { addWrench } from "./addWrench";
+import { isFixedCurve } from "./isFixedCurve";
 import { listFlowParts } from "./listFlowParts";
 import { listFrameSeconds } from "./listFrameSeconds";
 import { prepareEntryBound } from "./prepareEntryBound";
@@ -87,6 +91,9 @@ export function prepareFluidLaw(
     ),
   }));
   const carrier: Float64Array = new Float64Array(FRAME);
+  // Sum the displaced cells as one wrench before adding it to a force
+  // already on the link. Otherwise that force rounds once per wet cell.
+  const prior = new Float64Array(6);
   const other: Float64Array = new Float64Array(FRAME);
   /** The frame of the surface of each fluid before this one. */
   const borders: readonly Float64Array[] = rivals.map(
@@ -204,11 +211,16 @@ export function prepareFluidLaw(
   };
   const divided: boolean = surfaces.length > 0 && solids.length > 0;
   /** Metres from each centre to the borders of the balls that it pulls, 1 while its field does not act. */
-  function borderOf(second: number, links: readonly Float64Array[]): readonly number[] {
+  function borderOf(second: number, links: readonly Float64Array[], sign?: number): readonly number[] {
+    let start = 0;
     return pulled.flatMap(({ acts, read, frame, spots }) => {
-      if (spots.length === 0 || !actsAt(acts, second, until)) return spots.map(() => 1);
+      const index = sign === undefined ? undefined : sign - start;
+      start += spots.length;
+      if (index !== undefined && (index < 0 || index >= spots.length)) return [];
+      const chosen = index === undefined ? spots : [spots[index]!];
+      if (chosen.length === 0 || !actsAt(acts, second, until)) return chosen.map(() => 1);
       read(second, links, frame);
-      return spots.map(({ link, spot, ball }) => {
+      return chosen.map(({ link, spot, ball }) => {
         const [x, y, z]: readonly number[] = readPoint(links[body]!, FRAME * link, spot);
         return sizeOf([x! - frame[0]!, y! - frame[1]!, z! - frame[2]!]) - ball;
       });
@@ -232,11 +244,38 @@ export function prepareFluidLaw(
       }
     return [least, greatest];
   } : undefined;
+  // At the root origin the rotational velocity vanishes. In a stationary
+  // medium the remaining drag is a nonpositive scalar times root velocity.
+  // A preceding fluid can only reduce the displaced volume.
+  let buoyancy: number | undefined;
+  if (
+    !bounded && pulls.length === 0 && own.wave === null && !law.level &&
+    law.surface.type === "moves" && isFixedCurve(law.surface.move.place) &&
+    isFixedCurve(law.surface.move.attitude) &&
+    law.flow.x === 0 && law.flow.y === 0 && law.flow.z === 0 &&
+    density >= 0 && viscosity >= 0 &&
+    reached.every((link) => {
+      const { moves, flow } = stated[link]!;
+      const atRoot = moves === null || (isFixedCurve(moves.place) &&
+        moves.place.coefficients[0] === 0 && moves.place.coefficients[4] === 0 &&
+        moves.place.coefficients[8] === 0);
+      return atRoot &&
+        (flow?.lift ?? 0) === 0 && (flow?.drag ?? DRAG) >= 0;
+    }) &&
+    solids.every(({ centre }) => centre.x === 0 && centre.y === 0 && centre.z === 0)
+  ) {
+    const g: number = upperHypot3(gravity.x, gravity.y, gravity.z);
+    buoyancy = 0;
+    for (const { volume } of solids)
+      if (volume > 0)
+        buoyancy = upperSum(buoyancy, upperProduct(upperProduct(density, volume), g));
+  }
   return {
     statement,
     during,
     links: reached,
     even: false,
+    ...(buoyancy !== undefined && { buoyancy }),
     parts: null,
     inside: null,
     // Its push has no size without the speed of the body, which only a movement that is known gives.
@@ -263,7 +302,7 @@ export function prepareFluidLaw(
       ? divided ? depths : null
       : (second, links, sign): readonly number[] => {
           if (sign === undefined) return [...depths(second, links), ...borderOf(second, links)];
-          return sign < deeps ? depths(second, links, sign) : [borderOf(second, links)[sign - deeps]!];
+          return sign < deeps ? depths(second, links, sign) : borderOf(second, links, sign - deeps);
         },
     act: (second, links, out): void => {
       const frames: Float64Array = links[body];
@@ -271,6 +310,12 @@ export function prepareFluidLaw(
       own.read(second, links, carrier);
       /** Read where the first solid displaces something. */
       let weigh: ReturnType<typeof pull> | undefined;
+      let active = -1;
+      function finishLink(): void {
+        if (active < 0) return;
+        for (let axis = 0; axis < 6; ++axis)
+          out[active + axis] += prior[axis]!;
+      }
       for (const solid of solids) {
         const { link, centre, volume } = solid;
         const rest: number = leave(solid, second, links, before);
@@ -287,6 +332,14 @@ export function prepareFluidLaw(
         const wet: number = bounded ? readShare(points) : 1;
         if (wet === 0) continue;
         const share: number = Math.min(rest, wet);
+        if (active !== 6 * link) {
+          finishLink();
+          active = 6 * link;
+          for (let axis = 0; axis < 6; ++axis) {
+            prior[axis] = out[active + axis]!;
+            out[active + axis] = 0;
+          }
+        }
 
         if (density > 0 && volume > 0 && !bounded) {
           const weight: number = -density * volume * share;
@@ -306,13 +359,17 @@ export function prepareFluidLaw(
           const weight: readonly number[] = weigh(link, place, balls.get(solid) ?? 0);
           // A block that is in by the depth `d` swings with the root of `g / d`.
           const depth: number = 4 * span * wet;
-          const brake: number = depth > 0
+          const brake: number = depth > 0 && wet < 1 && known.settles !== 0
             ? 8 *
               wet *
               (1 - wet) *
               (known.settles ?? SETTLES) *
               Math.sqrt(sizeOf(weight) / depth)
             : 0;
+          if (brake === 0) {
+            addWrench(frames, link, place, weight.map((one) => -mass * one), out);
+            continue;
+          }
           const normal: readonly number[] = [
             surface[4],
             surface[7],
@@ -336,8 +393,10 @@ export function prepareFluidLaw(
             out,
           );
         }
-        pushSolid(solid, known, share, second, frames, middle, out);
+        if (viscosity !== 0 || (density !== 0 && (known.drag !== 0 || (known.lift ?? 0) !== 0)))
+          pushSolid(solid, known, share, second, frames, middle, out);
       }
+      finishLink();
     },
   };
 

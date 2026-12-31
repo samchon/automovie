@@ -7,8 +7,10 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieCurveLengthMeasurement64,
   IAutoMovieStagedCurve,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
+import { collinearPivot } from "../path-timing/collinearPivot";
 import type { IWayMetres } from "./IWayMetres";
 
 /**
@@ -24,16 +26,19 @@ const OPERATIONS = 64;
 /**
  * The metres of a way from its begin at each of its knots, with a bound of their error.
  *
- * A straight piece and a piece on a single axis between its reversals have a closed form. Any
- * other piece is one Bezier span, whose length Geometry integrates to a proven bound. Each such
+ * A straight piece, a piece whose slopes keep one line between its reversals and a piece whose
+ * squared speed is exactly a square have a closed form. Any other piece is one Bezier span, whose length Geometry integrates to a proven bound. Each such
  * piece may add an equal share of the tolerance that the pieces before it left.
  *
  * @param tolerance Metres by which the length may be off.
+ * @param work Charged the numbers of the way before they are read, and each part that is integrated.
  */
 export function measureWay(
   { times, coefficients }: IAutoMovieStagedCurve,
   tolerance: number,
+  work?: IAutoMovieWorkObserver,
 ): IWayMetres {
+  work?.debit("operations", coefficients.length);
   const metres: Float64Array = new Float64Array(times.length);
   const pieces: number = times.length - 1;
   let differenceMm: number = 0;
@@ -41,7 +46,9 @@ export function measureWay(
     const span: number = times[piece + 1]! - times[piece]!;
     let moving: number = 0;
     let linear: boolean = true;
-    let squared: number = 0;
+    const ones: AutoMovieVector3Tuple = [0, 0, 0];
+    const twos: AutoMovieVector3Tuple = [0, 0, 0];
+    const threes: AutoMovieVector3Tuple = [0, 0, 0];
     // The absolute terms bound the length of the piece and the size of its controls.
     let terms: number = 0;
     let along: AutoMovieVector3Tuple = [0, 0, 0];
@@ -56,10 +63,12 @@ export function measureWay(
       if (a === 0 && b === 0 && d === 0) continue;
       ++moving;
       if (a !== 0 || b !== 0) linear = false;
-      squared += d * d;
       const one: number = d * span;
+      ones[c] = one;
       const two: number = b * span * span;
       const three: number = a * span * span * span;
+      twos[c] = two;
+      threes[c] = three;
       terms += Math.abs(one) + Math.abs(two) + Math.abs(three);
       along = [one, two, three];
       first[c] = (1000 * one) / 3;
@@ -73,9 +82,20 @@ export function measureWay(
     const roundingMm: number = ((OPERATIONS * Number.EPSILON) / 2) * 1000 * terms;
 
     let length: number;
+    let line: ReturnType<typeof collinearPivot>;
+    let root: ReturnType<typeof rootOfSpeed>;
     if (AutoMovieGeometryMath.overflowsBinary64(4000 * terms)) length = Infinity;
-    else if (linear) length = span * Math.sqrt(squared);
+    else if (linear) length = Math.hypot(ones[0], ones[1], ones[2]);
     else if (moving === 1) length = travelAlong(along);
+    // Slopes on one line are one polynomial speed along it, summed between its reversals.
+    else if ((line = collinearPivot([ones, twos, threes])) !== null)
+      length =
+        (AutoMovieGeometryMath.hypot(line.carrier[0]!, line.carrier[1]!, line.carrier[2]!) /
+          Math.abs(line.carrier[line.axis]!)) *
+        travelAlong([ones[line.axis]!, twos[line.axis]!, threes[line.axis]!]);
+    // A speed whose square is exactly the square of a quadratic is that quadratic.
+    else if ((root = rootOfSpeed(ones, twos, threes)) !== null)
+      length = travelAlong([root[0], root[1] / 2, root[2] / 3]);
     else {
       const share: number = (1000 * tolerance - differenceMm) / (pieces - piece);
       const measured: IAutoMovieCurveLengthMeasurement64 =
@@ -90,6 +110,7 @@ export function measureWay(
             spans: [[[0, 0, 0], first, second, third]],
           },
           Math.max(Number.MIN_VALUE, share - roundingMm),
+          work,
         );
       length = measured.lengthMm / 1000;
       differenceMm += measured.differenceMm;
@@ -104,6 +125,32 @@ export function measureWay(
     differenceMm += roundingMm + (Number.EPSILON / 2) * 1000 * metres[piece + 1]!;
   }
   return { metres, difference: differenceMm / 1000 };
+}
+
+/**
+ * The quadratic whose square is exactly the squared speed of `one s + two s^2 + three s^3`,
+ * or `null`. Each of its five coefficients has to agree bit for bit, so a speed that is only
+ * near a square is measured by quadrature.
+ */
+function rootOfSpeed(
+  one: Readonly<AutoMovieVector3Tuple>,
+  two: Readonly<AutoMovieVector3Tuple>,
+  three: Readonly<AutoMovieVector3Tuple>,
+): Readonly<AutoMovieVector3Tuple> | null {
+  const dot = (a: Readonly<AutoMovieVector3Tuple>, b: Readonly<AutoMovieVector3Tuple>): number =>
+    a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const q0: number = dot(one, one);
+  const q1: number = 4 * dot(one, two);
+  const q2: number = 4 * dot(two, two) + 6 * dot(one, three);
+  const q3: number = 12 * dot(two, three);
+  const q4: number = 9 * dot(three, three);
+  const a: number = Math.sqrt(q0);
+  const b: number = a > 0 ? q1 / (2 * a) : Math.sqrt(q2);
+  const c: number = a > 0 ? (q2 - b * b) / (2 * a) : b > 0 ? q3 / (2 * b) : Math.sqrt(q4);
+  return a * a === q0 && 2 * a * b === q1 && b * b + 2 * a * c === q2 &&
+    2 * b * c === q3 && c * c === q4 && q4 < Infinity
+    ? [a, b, c]
+    : null;
 }
 
 /** The metres of `one s + two s^2 + three s^3`, forth and back, for `s` from 0 to 1. */

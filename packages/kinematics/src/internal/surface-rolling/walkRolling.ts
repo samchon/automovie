@@ -127,7 +127,11 @@ export function walkRolling({
     const wanted: number | undefined =
       speed > slow ? way : ready ? nextWay(heading, 0)?.way : undefined;
     if (wanted === undefined) continue;
-    for (let round: number = 0; round < SETTLES; ++round) {
+    // Past the settling rounds, a turn above the tolerance is read again only while each
+    // round halves it. A range that holds the wheel is a miss, not an open search.
+    let left: number = Infinity;
+    let held: boolean = false;
+    for (let round: number = 0; ; ++round) {
       const { angle, change }: IRollHeading = here.headings[heading]!;
       const turn: number = align(wanted - angle);
       const own = here.values;
@@ -137,11 +141,24 @@ export function walkRolling({
         const { least, most } = rig.coordinates[axis]!;
         return value >= least && value <= most;
       })) break;
+      if (round >= SETTLES) {
+        const limit: number = turnBudget?.angle ?? 0;
+        if (limit <= 0 || held || Math.abs(turn) <= limit) break;
+        if (Math.abs(turn) > left / 2)
+          return {
+            undecided: `The heading at ${cuts[0]} s does not settle. The turn still to make exceeds its budget (${Math.abs(turn)} > ${limit} rad).`,
+            second: cuts[0]!,
+            end: cuts[0]!,
+            residual: Math.abs(turn),
+            limit,
+          };
+      }
+      left = Math.abs(turn);
       state = state.slice();
       change!.forEach((rate: number, index: number): void => {
         state[ROLL_COORDINATES + index]! += rate * turn;
       });
-      bound(here);
+      held = bound(here);
       const again: IRollLook | string = look(cuts[0]!, "right", state);
       if (typeof again === "string") return again;
       here = again;
@@ -186,16 +203,19 @@ export function walkRolling({
   // The midpoint departure of a quadratic from its chord is h * |dv| / 8.
   // Reserve half the budget for the later fit. Use the observed rate change
   // to refine the walk even when the root itself never spins.
-  const changing = (a: State, b: State, span: number, reach: number): boolean => {
-    if (!turnBudget) return false;
+  const changing = (a: State, b: State, span: number, reach: number): IExcess | null => {
+    if (!turnBudget) return null;
     const distance = 4 * turnBudget.distance;
     const angle = 4 * degrees(radBudgetFor(reach));
     for (let i = 0; i < a.length; ++i) {
       if (i >= 3 && i < ROLL_COORDINATES) continue;
-      const tolerance = i < 3 || rig.coordinates[i - ROLL_COORDINATES]!.unit === "m" ? distance : angle;
-      if (tolerance > 0 && Math.abs(a[i]! - b[i]!) * span > tolerance) return true;
+      const linear = i < 3 || rig.coordinates[i - ROLL_COORDINATES]!.unit === "m";
+      const limit = linear ? distance : angle;
+      const residual = Math.abs(a[i]! - b[i]!) * span;
+      if (limit > 0 && residual > limit)
+        return { residual, limit, unit: linear ? "m" : "deg", quantity: "rate change times the step" };
     }
-    return false;
+    return null;
   };
   let stepSize = Infinity;
   for (const [index, { from, to, ends }] of steps.entries())
@@ -277,11 +297,8 @@ export function walkRolling({
               AutoMovieGeometryVector3.subtract(later, first),
             );
             const half: number = second + length / 2;
-            const exceeds: boolean =
-              limit > 0 &&
-              (stepSpin * length > limit * 1.05 ||
-                deltaSpin * length > limit * 0.5 ||
-                changing(still, last, length / (inside ? 2 / 3 : 1), maxReach));
+            const exceeds = limit > 0 && (turnExcess(stepSpin, deltaSpin, length, limit) ??
+              changing(still, last, length / (inside ? 2 / 3 : 1), maxReach));
             if (exceeds) {
               if (half > second && half < end) {
                 // With rising speed, take the measured angular step instead
@@ -293,14 +310,7 @@ export function walkRolling({
                 length = end - second;
                 continue;
               }
-              const residual: number = Math.max(stepSpin * length, deltaSpin * length);
-              return {
-                undecided: `Rolling step [${second}, ${end}] could not meet its turn budget (${residual} > ${limit} rad) at binary64 clock precision.`,
-                second,
-                end,
-                residual,
-                limit,
-              };
+              return unresolved(second, end, exceeds);
             }
           }
           // Adjacent representable seconds admit only the two ends.
@@ -342,12 +352,9 @@ export function walkRolling({
               ),
             );
             const half: number = second + length / 2;
-            const endExceeds: boolean =
-              limit > 0 &&
-              (stepSpin * length > limit * 1.05 ||
-                endDeltaSpin * length > limit * 0.5 ||
-                changing(last, endMove, 3 * length, maxReach) ||
-                changing(still, endMove, length, maxReach));
+            const endExceeds = limit > 0 && (turnExcess(stepSpin, endDeltaSpin, length, limit) ??
+              changing(last, endMove, 3 * length, maxReach) ??
+              changing(still, endMove, length, maxReach));
             if (endExceeds) {
               if (half > second && half < end) {
                 end = stepSpin * length > limit * 1.05
@@ -357,14 +364,7 @@ export function walkRolling({
                 length = end - second;
                 continue;
               }
-              const residual: number = Math.max(stepSpin * length, endDeltaSpin * length);
-              return {
-                undecided: `Rolling step [${second}, ${end}] could not meet its turn budget (${residual} > ${limit} rad) at binary64 clock precision.`,
-                second,
-                end,
-                residual,
-                limit,
-              };
+              return unresolved(second, end, endExceeds);
             }
           }
           state = nextState;
@@ -409,29 +409,28 @@ export function walkRolling({
               AutoMovieGeometryVector3.subtract(lastSpin, firstSpin),
             );
             const half: number = second + length / 2;
-            const exceeds: boolean =
-              limit > 0 &&
-              (stepSpin * length > limit * 1.05 ||
-                deltaSpin * length > limit * 0.5 ||
-                changing(first, last, length, maxReach) ||
-                headings.some(({ trail, speed }, i) => trail > 0
-                  ? Math.max(speed, there.headings[i]!.speed) * length > trail * limit
-                  : speed > slow && there.headings[i]!.speed > slow &&
-                    Math.abs(align(turned[i]![1])) > limit));
+            let exceeds = limit > 0 ? turnExcess(stepSpin, deltaSpin, length, limit) ??
+              changing(first, last, length, maxReach) : null;
+            for (let i = 0; !exceeds && limit > 0 && i < headings.length; ++i) {
+              const { trail, speed } = headings[i]!;
+              const later = there.headings[i]!.speed;
+              if (trail > 0) {
+                const travel = Math.max(speed, later) * length;
+                if (travel > trail * limit)
+                  exceeds = { residual: travel, limit: trail * limit, unit: "m", quantity: "travel behind the lead" };
+              } else if (speed > slow && later > slow) {
+                const bend = Math.abs(align(turned[i]![1]));
+                if (bend > limit)
+                  exceeds = { residual: bend, limit, unit: "rad", quantity: "change of heading" };
+              }
+            }
             if (exceeds) {
               if (half > second && half < end) {
                 end = half;
                 length = end - second;
                 continue;
               }
-              const residual: number = Math.max(stepSpin * length, deltaSpin * length);
-              return {
-                undecided: `Steered rolling step [${second}, ${end}] could not meet its turn budget (${residual} > ${limit} rad) at binary64 clock precision.`,
-                second,
-                end,
-                residual,
-                limit,
-              };
+              return unresolved(second, end, exceeds);
             }
           }
           bends = turned.map(([, bend]): number => bend / length);
@@ -479,18 +478,43 @@ export function walkRolling({
     }
   return { stretches, state, set, reach: maxReach };
 
-  /** Keep a coordinate that steers within its range. */
-  function bound({ headings, values }: IRollLook): void {
+  /** Keep a coordinate that steers within its range, and tell whether a range held one. */
+  function bound({ headings, values }: IRollLook): boolean {
+    let held: boolean = false;
     for (const { coordinate } of headings) {
       if (coordinate < 0) continue;
       const { least, most } = rig.coordinates[coordinate]!;
       const own: number = values[coordinate]!;
-      state[ROLL_COORDINATES + coordinate] = Math.min(
-        Math.max(state[ROLL_COORDINATES + coordinate]!, least - own),
-        most - own,
-      );
+      const asked: number = state[ROLL_COORDINATES + coordinate]!;
+      const kept: number = Math.min(Math.max(asked, least - own), most - own);
+      if (kept !== asked) held = true;
+      state[ROLL_COORDINATES + coordinate] = kept;
     }
+    return held;
   }
+}
+
+/** Preserve the actual quantity and threshold that required subdivision. */
+interface IExcess {
+  readonly residual: number;
+  readonly limit: number;
+  readonly unit: "rad" | "deg" | "m";
+  readonly quantity: string;
+}
+
+function turnExcess(spin: number, change: number, span: number, limit: number): IExcess | null {
+  if (spin * span > limit * 1.05)
+    return { residual: spin * span, limit: limit * 1.05, unit: "rad", quantity: "turn" };
+  if (change * span > limit * 0.5)
+    return { residual: change * span, limit: limit * 0.5, unit: "rad", quantity: "spin change times the step" };
+  return null;
+}
+
+function unresolved(second: number, end: number, { residual, limit, unit, quantity }: IExcess): IWalkUndecided {
+  return {
+    undecided: `Rolling step [${second}, ${end}] cannot be split at binary64 clock precision. The ${quantity} exceeds its budget (${residual} > ${limit} ${unit}).`,
+    second, end, residual, limit,
+  };
 }
 
 /** Returned when binary64 clock precision prevents meeting the requested rolling step budget. */
@@ -502,7 +526,7 @@ interface IWalkUndecided {
   readonly limit: number;
 }
 
-/** Readings after which a direction that is set at once has settled. A leaning axis turns it by a little more or less than it asks. */
+/** Readings in which a direction that is set at once settles. A leaning axis turns it by a little more or less than it asks. */
 const SETTLES: number = 4;
 
 /** Caller-derived rotation (rad) and rim displacement (m) budget for rolling step sizing. */

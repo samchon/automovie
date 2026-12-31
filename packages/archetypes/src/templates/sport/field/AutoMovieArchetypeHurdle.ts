@@ -23,9 +23,9 @@ export namespace AutoMovieArchetypeHurdle {
     id?: string;
   }
   export const REFERENCE = {
-    height: 1.067, width: 1.2, footLength: 0.6, postThickness: 0.03, barHeight: 0.04,
-    barDepth: 0.02, barEdge: 0.01, railHeight: 0.3, weight: 3.8, weightLength: 0.12,
-    weightHeight: 0.12, weightSetback: 0.45, barDensity: 0.3, mass: 10,
+    height: 1.067, width: 1.2, footLength: 0.6, postThickness: 0.03, barHeight: 0.07,
+    barDepth: 0.02, barEdge: 0.004, railHeight: 0.45, weight: 3.7, weightLength: 0.16,
+    weightHeight: 0.1, weightSetback: 0.4, barDensity: 0.3, mass: 10,
   } as const;
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
     height: "m", width: "m", footLength: "m", postThickness: "m", barHeight: "m",

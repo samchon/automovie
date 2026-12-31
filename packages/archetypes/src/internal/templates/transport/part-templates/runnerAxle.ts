@@ -1,8 +1,9 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWheelModule } from "../../../../templates/vehicles/AutoMovieArchetypeWheelModule";
-import { AutoMovieArchetypeRunner } from "../../../../templates/AutoMovieArchetypeRunner";
+import type { AutoMovieArchetypeWheelModule } from "../../../../templates/vehicles/AutoMovieArchetypeWheelModule";
+import { declareWheelModulePart } from "./declareWheelModulePart";
+import { AutoMovieArchetypeRunner } from "../../../../templates/mechanisms/AutoMovieArchetypeRunner";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
@@ -59,7 +60,7 @@ export function runnerAxle(params: AutoMovieArchetypeWheelModule.IPairedAxlePara
     }),
   });
   const wheel = (side: "left" | "right") => ({
-    part: params[side] ?? AutoMovieArchetypeWheelModule.compose(),
+    part: params[side] ?? declareWheelModulePart(),
     at: AutoMovieArchetypePart.ref(side + "Knuckle", "axle"),
     joinName: side + "Mount",
     demand: { mount: "base", ports: { mark: {} }, controls: { spin: { unit: "degrees" as const } } },

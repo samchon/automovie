@@ -21,3 +21,33 @@ test("Escalator truss, landings, rails and run channel preserves symbolic measur
   const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypeEscalator.part(), { mirror: "x" });
   assert.equal(mirrored.mirror, "x");
 });
+
+test("Escalator way follows the run direction between authored anchors", () => {
+  const up = AutoMovieArchetypeEscalator.way({ lower: ["lobby"], upper: ["mezzanine"], runs: "up", height: 2.3 });
+  assert.equal(up.id, "steps");
+  assert.deepEqual(up.from, ["lobby"]);
+  assert.deepEqual(up.to, ["mezzanine"]);
+  assert.deepEqual(up.points, ["lowerLanding", "lowerCurve", "inclineFoot", "inclineHead", "upperCurve", "upperLanding"]);
+  assert.equal(up.direction, "from-to");
+  assert.equal(up.height, 2.3);
+  const down = AutoMovieArchetypeEscalator.way({ id: "down", lower: ["lobby"], upper: ["mezzanine"], runs: "down" });
+  assert.equal(down.id, "down");
+  assert.equal(down.direction, "to-from");
+  assert.equal(down.height, undefined);
+  const faulty = AutoMovieArchetypeEscalator.way({ lower: ["a"], upper: ["b"], runs: "up", height: -1 });
+  assert.equal(faulty.height, -1, "invalid height is not repaired");
+});
+
+test("Escalator declares its run channel and uses half railDiameter for rails and grips", () => {
+  const assembly = AutoMovieArchetypeEscalator.part({ railDiameter: 0.1 });
+  assert.deepEqual(assembly.rig?.channels, [{ id: "run", unit: "m", range: null, rest: 0 }]);
+  const body = assembly.uses.body?.part;
+  assert.ok(body && body.type === "leaf");
+  const leftGrip = body.sites?.leftHandrail?.surface;
+  const rightGrip = body.sites?.rightHandrail?.surface;
+  assert.ok(leftGrip && leftGrip.type === "span");
+  assert.ok(rightGrip && rightGrip.type === "span");
+  assert.deepEqual(leftGrip.radius, { operator: "*", left: 0.5, right: 0.1 });
+  assert.deepEqual(rightGrip.radius, { operator: "*", left: 0.5, right: 0.1 });
+  assert.ok(JSON.stringify(assembly.uses.leftRail?.part).includes('{"operator":"*","left":0.5,"right":0.1}'));
+});

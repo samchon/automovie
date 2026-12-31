@@ -130,11 +130,12 @@ export function imageStatement(
   return whole ? tied : null;
 
   function imagePlace(
-    { along, across }: IAutoMovieSurfacePlace,
+    { along, across, unit }: IAutoMovieSurfacePlace,
   ): IAutoMovieSurfacePlace {
     return {
       along: signs.x * along,
       ...(across !== undefined && { across: signs.z * across }),
+      ...(unit !== undefined && { unit }),
     };
   }
 

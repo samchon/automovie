@@ -7,6 +7,7 @@ import type {
 
 import { readPose } from "../frame-moving/readPose";
 import type { ITimed } from "../leg-solving/ITimed";
+import { findPieces } from "../pose-joining/findPieces";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import { carryDifference } from "./carryDifference";
 
@@ -17,16 +18,18 @@ export function carryHeldPose(
   unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
   from: ISolvedKnot,
   second: number,
+  framePieces = findPieces.reader(pieces),
+  participants?: Int32Array,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
   const poseAt = (at: number, bodies: Iterable<number>) => readPose({
-    passes, staging, pieces, bodies, second: at,
+    passes, staging, pieces, framePieces, bodies, second: at,
     side: at === schedule.seconds[1] ? "left" : "right",
   });
-  // The solve needs a complete starting pose, including passive bodies.
+  // Include the passive members of every component that the solve can read.
   // The earlier offset only needs the open bodies and their holder chains.
   const there = poseAt(from.second, unknowns.map(({ body }) => body));
   if (!there.success) return there;
-  const here = poseAt(second, staging.bodies.keys());
+  const here = poseAt(second, participants ?? staging.bodies.keys());
   if (!here.success) return here;
   return {
     success: true,

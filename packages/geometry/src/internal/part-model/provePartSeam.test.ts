@@ -398,6 +398,87 @@ describe("provePartSeam and evaluateLoftBoundaryEnd (NM48)", () => {
     assert.ok(Math.abs(Number(errors[0]!.value) - 1e-5) <= 1e-9, String(errors[0]!.value));
   });
 
+  test("a phase meets its place on the peer ring wherever among many spans it lies", () => {
+    const sides: number = 12;
+    type Knots = readonly IAutoMovieConstructionLoft.IKnot[];
+    const polygon: Knots = Array.from({ length: sides }, (_, i) => {
+      const turn: number = (2 * Math.PI * i) / sides;
+      return { point: [R * Math.cos(turn), R * Math.sin(turn)], corner: true };
+    });
+    const tube = (outline: Knots): IAutoMovieConstructionLoft => ({
+      ...unmarkedLoft(),
+      loops: [{ name: "outer", sections: [0, H].map((station) => ({ station, outline: [...outline] })) }],
+    });
+    // Turns between two phases the short way round.
+    const apart = (a: number, b: number): number => Math.abs(a - b - Math.round(a - b));
+    for (const reversed of [false, true])
+      for (const first of [0, 1, 5, 11]) {
+        const listed: Knots = reversed ? [...polygon].reverse() : polygon;
+        const issues: ModelIssues = new ModelIssues();
+        const proven = provePartSeam({
+          a: makeBoundary(tube(polygon), "last", -H, "below"),
+          b: makeBoundary(tube([...listed.slice(first), ...listed.slice(0, first)]), "first", 0, "above"),
+          policy: { continuity: "G0", distance: 0 },
+          assembly: ["root"],
+          sourcePath: ["root", "seams", 0],
+        }, "high", "high", new Map(), issues);
+        assert.deepEqual(issues.errors, []);
+        assert.ok(proven);
+        assert.equal(proven.ends[0].starts.length, sides);
+        // Every corner and the middle of every side, the first and the last span included.
+        for (let half: number = 0; half < 2 * sides; ++half) {
+          const phase: number = half / (2 * sides);
+          const peer: number = reversed
+            ? (sides - 1 - first) / sides - phase
+            : phase - first / sides;
+          const met: number = proven.ends[0].meet(phase);
+          assert.ok(apart(met, peer) <= 1e-6, `${phase} met ${met}, not ${peer}`);
+          assert.ok(apart(proven.ends[1].meet(met), phase) <= 1e-6, `${met} does not lead back to ${phase}`);
+        }
+      }
+  });
+
+  test("a slope that leaves the limit between two stations is found, and a wider limit is proven", () => {
+    // Knot 1 is mirrored across the chord of its neighbours, so every chord and phase stays. The
+    // 64 stations of the one span lie at the even knots, where both outlines agree.
+    const knots: number = 128;
+    const step: number = (2 * Math.PI) / knots;
+    const outline: IAutoMovieConstructionLoft.IKnot[] = Array.from({ length: knots }, (_, i) => ({
+      point: [R * Math.cos(i * step), R * Math.sin(i * step)],
+    }));
+    const inward: number = 2 * R * Math.cos(step) - R;
+    const leaning: IAutoMovieConstructionLoft.IKnot[] = outline.map((knot, i) =>
+      i === 1 ? { point: [inward * Math.cos(step), inward * Math.sin(step)] } : knot);
+    const rise: number = 0.001;
+    const tube = (above: IAutoMovieConstructionLoft.IKnot[]): IAutoMovieConstructionLoft => ({
+      ...unmarkedLoft(),
+      loops: [{ name: "outer", sections: [{ station: 0, outline }, { station: rise, outline: above }] }],
+    });
+    const prove = (angle: number) => {
+      const issues: ModelIssues = new ModelIssues();
+      const proven = provePartSeam({
+        a: makeBoundary(tube(outline), "last", -rise, "below"),
+        b: makeBoundary(tube(leaning), "first", 0, "above"),
+        policy: { continuity: "G1", distance: 0, angle },
+        assembly: ["root"],
+        sourcePath: ["root", "seams", 0],
+      }, "high", "high", new Map(), issues);
+      return { proven, errors: issues.errors };
+    };
+    // At knot 1 the wall runs inward by 2 R (1 - cos step) over its rise, the steepest place.
+    const steepest: number = Math.atan((R - inward) / rise) * (180 / Math.PI);
+    const refused = prove(1);
+    assert.equal(refused.proven, null);
+    assert.equal(refused.errors.length, 1);
+    assert.equal(refused.errors[0]!.kind, "range");
+    assert.match(refused.errors[0]!.reason, /G1 tangent-plane deviation/);
+    const found: number = Number(refused.errors[0]!.value);
+    assert.ok(found > 1 && found <= steepest + 1e-6, `${found} beside ${steepest}`);
+    const held = prove(steepest + 1);
+    assert.deepEqual(held.errors, []);
+    assert.ok(held.proven);
+  });
+
   test("two seams of one refused axis tell it at their own sides, from one preparation or from two", () => {
     // The path of the origin begins at half of the height, above the first section.
     const refused: IAutoMovieConstructionLoft = {

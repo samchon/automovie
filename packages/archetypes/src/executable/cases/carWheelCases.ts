@@ -1,8 +1,9 @@
-import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeCar } from "../../templates/vehicles/AutoMovieArchetypeCar";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { CAR_INPUTS } from "./internal/CAR_INPUTS";
 import { travelEndState } from "./internal/travelEndState";
+import { asPartCase } from "./internal/asPartCase";
 
 const WHEELS = ["front-left", "front-right", "rear-left", "rear-right"] as const;
 
@@ -59,21 +60,19 @@ const CARS = {
   pickup: { kind: "pickup", model: "ranger4x4", tyre: "r18" },
 } as const satisfies Record<
   AutoMovieArchetypeCar.Kind,
-  Pick<AutoMovieArchetypeCar.IParams, "kind" | "model" | "tyre">
+  Pick<AutoMovieArchetypeCar.IPartParams, "kind" | "model" | "tyre">
 >;
 
 const car = (
   kind: AutoMovieArchetypeCar.Kind,
   params: Partial<Record<AutoMovieArchetypeCar.Dimension, number>> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeCar.create(
+  asPartCase("case", AutoMovieArchetypeCar.part(
     {
       ...CAR_INPUTS[kind],
       ...CARS[kind],
       ...params,
-    },
-    7,
-  );
+    }), { seed: 7 });
 
 /** Every tyre and hub keeps this far from the body round it. */
 const clear = (kind: AutoMovieArchetypeCar.Kind, least: number): IArchetypePromise[] =>
@@ -254,14 +253,12 @@ export const carWheelCases: Readonly<Record<string, IArchetypeCase>> = {
   ...rearDoors("pickup"),
   "car-van-pedals-behind-the-bonnet": {
     create: () =>
-      AutoMovieArchetypeCar.create(
+      asPartCase("case", AutoMovieArchetypeCar.part(
         {
           ...CAR_INPUTS.van,
           ...CARS.van,
           cockpit: { transmission: "manual", start: "key", parkingBrake: "lever" },
-        },
-        7,
-      ),
+        }), { seed: 7 }),
     state: travelEndState({
       accelerator: "travel",
       brakePedal: "travel",

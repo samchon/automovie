@@ -18,11 +18,13 @@ import { drawCart } from "../test/drawCart";
 import { drawWheel } from "../test/drawWheel";
 import { playStated } from "../test/playStated";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { boundSlip } from "./boundSlip";
 import { listRollSections } from "./listRollSections";
 import { placeRolling } from "./placeRolling";
 import { readRoller } from "./readRoller";
 import { readRolling } from "./readRolling";
 import { rollBody } from "./rollBody";
+import { staysNear } from "./staysNear";
 import { writeRolled } from "./writeRolled";
 
 const radius = 0.25;
@@ -202,6 +204,71 @@ test.each([8, 16])("a fixed axle follows a reversing cubic for %i seconds in one
     const { value, rate } = readKnot(turn, end * u, u === 1 ? "left" : "right");
     assert.ok(Math.abs(-radius * AutoMovieGeometryMath.radians(value[0]!) - (u - u * u * u)) < 1e-13);
     assert.ok(Math.abs(-radius * AutoMovieGeometryMath.radians(rate[0]!) - (1 - 3 * u * u) / end) < 1e-13);
+  }
+});
+
+test("a fixed root can carry a wheel that spins between three stationary readings", () => {
+  const { staging, pieces, statement } = drive(wheel, "tread", 0);
+  const roller = readRoller(staging, statement);
+  assert.ok(roller && typeof roller !== "string");
+  // The axle turns through 90 degrees in the first half second. Its
+  // instantaneous speed vanishes at 0, 1 and 2 seconds.
+  const bound = boundSlip({
+    staging: { ...staging, bodies: staging.bodies.map((one) => ({ ...one, fixed: true })) },
+    roller, interval: { start: 0, end: 2 }, allowed: 0.001,
+    pieces: pieces.map((one) => one.body === 1 ? {
+      ...one, coordinates: [{
+        kind: "scalar", width: 1, times: Float64Array.of(0, 0.5, 2),
+        coefficients: Float64Array.of(0, 0, 1080, -1440, 90, 0, 0, 0),
+      }],
+    } : one),
+  });
+  assert.ok(bound && bound.most >= radius * Math.PI / 2, JSON.stringify(bound));
+});
+
+test("neighbouring clock readings cannot hide a metre of slip", () => {
+  const { staging, pieces, statement } = drive(wheel, "tread", 1);
+  const roller = readRoller(staging, statement);
+  assert.ok(roller && typeof roller !== "string");
+  const interval = { start: 1, end: 1 + Number.EPSILON };
+  const bound = boundSlip({
+    staging, roller, interval, allowed: 0.001,
+    pieces: pieces.map((one) => one.body === 1 ? {
+      ...one, interval,
+      place: {
+        kind: "place", width: 3, times: Float64Array.of(interval.start, interval.end),
+        coefficients: Float64Array.of(0, 1 / Number.EPSILON, 0, 0, radius, 0, 0, 0, 0, 0, 0, 0),
+      },
+    } : one),
+  });
+  assert.ok(bound === null || bound.most >= 1, JSON.stringify(bound));
+});
+
+test("a cubic departure vanishes at both ends and in the middle", () => {
+  const zero = {
+    kind: "scalar" as const, width: 1 as const,
+    times: Float64Array.of(0, 1), coefficients: new Float64Array(4),
+  };
+  // t (t - 1/2) (t - 1) reaches sqrt(3) / 36 between the readings.
+  const bent = { ...zero, coefficients: Float64Array.of(0, 0.5, -1.5, 1) };
+  assert.equal(staysNear(zero, bent, 0.048), false);
+  assert.equal(staysNear(zero, bent, 0.049), true);
+});
+
+test("without a lead or a body there are no rolling reads", () => {
+  const { staging, pieces, statement } = drive(wheel, "tread", 1);
+  let reads = 0;
+  const lead = {
+    get statement() { ++reads; return statement; },
+    interval: { start: 0, end: 2 }, coordinates: Int32Array.of(0), shifts: false, turns: false, pivot: null,
+  };
+  for (const empty of [true, false]) {
+    const answer = AutoMovieKinematicsSurfaceRolling.roll({
+      staging, body: 1, taken: [], leads: empty ? [] : [lead],
+      pieces: empty ? pieces.map((one) => ({ ...one, get body() { ++reads; return one.body; } })) : [],
+    });
+    assert.deepEqual(acceptStaged(answer).corrections, []);
+    assert.equal(reads, 0);
   }
 });
 

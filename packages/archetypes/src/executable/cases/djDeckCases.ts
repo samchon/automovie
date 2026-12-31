@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeDjDeck } from "../../models/music/AutoMovieArchetypeDjDeck";
+import { AutoMovieArchetypeDjDeck } from "../../templates/music/AutoMovieArchetypeDjDeck";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -15,11 +15,12 @@ type Changes = Partial<Record<AutoMovieArchetypeDjDeck.Dimension, number>>;
 type End = "travel" | "reverse";
 
 const deck = (
-  changes: Changes & Pick<AutoMovieArchetypeDjDeck.IParams, "build"> = {},
+  changes: Changes & Pick<AutoMovieArchetypeDjDeck.IPartParams, "build"> = {},
 ) =>
-  AutoMovieArchetypeDjDeck.create({
+  AutoMovieArchetypeDjDeck.part({
     ...D,
     ...changes,
+    kg: changes.mass ?? D.mass,
   });
 
 const fault = (changes: Changes, reason: string): IArchetypeCase => ({
@@ -34,7 +35,7 @@ const [HIGH, MID, LOW] = BUILD.layout.knobs;
 
 /** Controls placed into one another. */
 const meeting = (
-  changes: Changes & Pick<AutoMovieArchetypeDjDeck.IParams, "build">,
+  changes: Changes & Pick<AutoMovieArchetypeDjDeck.IPartParams, "build">,
 ): IArchetypeCase => ({
   create: () => deck(changes),
   faults: true,

@@ -828,12 +828,13 @@ export function mountInspectorScene(
               traced.trails,
               snapshot.seconds,
             );
-      // Only a standing picture is compared.
-      const found: string = snapshot.playing || fine
-        ? ""
-        : JSON.stringify(authoredDiagnostics?.findings ?? []);
       // Checks that found nothing new leave the picture on the canvas as it is.
-      if (checked !== undefined && checked.found === found) {
+      // Only a picture whose checks go on is compared.
+      if (
+        checked !== undefined &&
+        JSON.stringify(checked.findings) ===
+          JSON.stringify(authoredDiagnostics?.findings ?? [])
+      ) {
         if (now.lifted)
           installInspection(now, now.applied, snapshot.seconds, trailMarks, true);
         standing = checked;
@@ -1046,14 +1047,17 @@ export function mountInspectorScene(
       function complete(
         checks: IAutoMovieInspectionDiagnostics | undefined,
       ): IAutoMovieInspectionDiagnostics | undefined {
+        // The checks this picture was painted with already carry its marks.
         const whole: IAutoMovieInspectionDiagnostics | undefined =
           drawing.report(
-            AutoMovieRenderDraw.reportMarkFindings(
-              checks,
-              props.name,
-              at,
-              drawnFindings,
-            ),
+            checks === authoredDiagnostics
+              ? diagnostics
+              : AutoMovieRenderDraw.reportMarkFindings(
+                  checks,
+                  props.name,
+                  at,
+                  drawnFindings,
+                ),
             props.name,
             at,
           );
@@ -1075,7 +1079,10 @@ export function mountInspectorScene(
         { error },
       ): boolean => error === null)
       )
-        standing = { found, complete };
+        standing = {
+          findings: [...(authoredDiagnostics?.findings ?? [])],
+          complete,
+        };
       for (const cell of cells) if (cell.error !== null) cell.written = null;
       now.viewed = new Map(
         [...viewed].map(
@@ -1605,7 +1612,7 @@ type IViewed = AutoMovieRenderInspectionCamera.IResolveViewResult;
 /** A picture on the canvas whose checks may go on without drawing it again. */
 interface IStandingPicture {
   /** The findings of the checks it was drawn with. */
-  readonly found: string;
+  readonly findings: readonly IAutoMovieInspectionDiagnostics.IFinding[];
 
   /** Add what its drawing told to the checks of its second. */
   readonly complete: (

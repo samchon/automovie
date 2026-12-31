@@ -1,4 +1,5 @@
 import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { IWayPart } from "./IWayPart";
 import { boundsShortHermite } from "./boundsShortHermite";
@@ -12,6 +13,8 @@ import { boundsShortHermite } from "./boundsShortHermite";
  * The difference on either half is cubic. Its four Bernstein controls follow
  * from the endpoint errors in place and rate. Their convex hull bounds the
  * error throughout the half, including between all the inserted knots.
+ *
+ * @param work Charged an attempt for each division, and the numbers of each interval before it is fitted.
  */
 export function fitShortHermite(
   start: number,
@@ -21,6 +24,7 @@ export function fitShortHermite(
   to: readonly number[],
   last: readonly number[],
   tolerance: number,
+  work?: IAutoMovieWorkObserver,
 ): IWayPart | null {
   const span: number = end - start;
   if (span <= 0) return null;
@@ -34,10 +38,12 @@ export function fitShortHermite(
   }
   const allowance = AutoMovieGeometryMath.adjacentFloat64(tolerance / AutoMovieGeometryMath.adjacentFloat64(Math.sqrt(width), true), false);
   for (let count: number = 1; count * 2 <= MOST_PIECES; count *= 2) {
+    work?.debit("attempts");
     const times: number[] = [start];
     const coefficients: number[] = [];
     let fits: boolean = true;
     for (let i = 0; i < count && fits; ++i) {
+      work?.debit("operations", 8 * width);
       const a: number = times.at(-1)!;
       const b: number = i + 1 === count ? end : start + span * ((i + 1) / count);
       const middle: number = a + (b - a) / 2;

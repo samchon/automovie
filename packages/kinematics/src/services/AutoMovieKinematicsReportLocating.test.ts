@@ -15,6 +15,8 @@ import { EXCAVATOR_DIGS_STAGING } from "../internal/test/EXCAVATOR_DIGS_STAGING"
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { atMoment } from "../internal/test/trial/atMoment";
+import { meetAt } from "../internal/test/trial/meetAt";
+import { onBody } from "../internal/test/trial/onBody";
 import { spanOf } from "../internal/test/trial/spanOf";
 import { AutoMovieKinematicsReportLocating } from "./AutoMovieKinematicsReportLocating";
 
@@ -128,6 +130,25 @@ describe("The place of a statement in the source", (): void => {
     const { location: _old, ...unlocated } = before.statements[1]!;
     assert.deepEqual(generated, unlocated);
     assert.deepEqual(others, before.statements.slice(2));
+  });
+
+  test("a relation has as many parts as exclusions, and any number of them where one comes every pass", (): void => {
+    const location = { file: "set.ts", line: 4, column: 3 };
+    const lifted = { type: "interval", from: atMoment("lift"), to: atMoment("land") } as const;
+    const relation = (id: string, every?: string) => ({
+      ...meetAt(id, spanOf(atMoment("begin")), onBody("floor"), onBody("foot")),
+      location, except: [{ ...lifted, ...(every === undefined ? {} : { every }) }],
+    });
+    const staging: IAutoMovieStaging = { ...staged, statements: [relation("once"), relation("often", "steps")] };
+    const paths: readonly string[][] = [["once", "1"], ["often", "1"], ["often", "9"], ["once", "2"], ["often", "0"], ["often", "01"]];
+    const before: IAutoMovieStagingReport = {
+      ...report([]), statements: paths.map((path: string[]): IAutoMovieStagingReportStatement => ({
+        ...report(["once"]).statements[0]!, statement: { path, passes: [] },
+      })),
+    };
+    const result: IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> = AutoMovieKinematicsReportLocating.locate({ staging, report: before });
+    assert.deepEqual(refuseStaged(result).map(({ segments }) => segments[2]), [3, 4, 5]);
+    assert.deepEqual(result.value.statements, before.statements.map((row, index) => (index < 3 ? { ...row, location } : row)));
   });
 
   test("a moved line reaches the report and changes nothing else", (): void => {

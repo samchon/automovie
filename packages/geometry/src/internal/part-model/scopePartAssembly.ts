@@ -79,6 +79,9 @@ function nameLeaf(
     scene: {
       ...source.scene,
       parts,
+      ...(source.scene.fits && { fits: source.scene.fits.map((fit) => ({
+        ...fit, parts: fit.parts.map((part) => names.get(part) ?? part),
+      })) }),
       ...(source.scene.drawingGroups && {
         drawingGroups: source.scene.drawingGroups.map((group) => ({
           ...group, partId: names.get(group.partId) ?? group.partId,

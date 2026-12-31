@@ -2,11 +2,11 @@ import { describe, test } from "vitest";
 
 import type { IAuthoredCount } from "../../internal/test/archetypes/IAuthoredCount";
 import { assertAuthoredCount } from "../../internal/test/archetypes/assertAuthoredCount";
-import { AutoMovieArchetypeFork } from "../../models/props/household/AutoMovieArchetypeFork";
-import { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
-import { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
-import { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
-import { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import { AutoMovieArchetypeFork } from "../../templates/props/AutoMovieArchetypeFork";
+import { AutoMovieArchetypeHairCare } from "../../templates/props/AutoMovieArchetypeHairCare";
+import { AutoMovieArchetypeKitchenUtensil } from "../../templates/props/AutoMovieArchetypeKitchenUtensil";
+import { AutoMovieArchetypeStandingLamp } from "../../templates/props/AutoMovieArchetypeStandingLamp";
+import { AutoMovieArchetypeTabletopSocialProps } from "../../templates/props/AutoMovieArchetypeTabletopSocialProps";
 
 /** Every object here has a stated mass, which what is left of it keeps. */
 const kg = 0.5;

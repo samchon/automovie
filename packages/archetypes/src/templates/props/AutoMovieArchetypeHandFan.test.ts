@@ -1,14 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../internal/test/equipment-parts/assertDrawnSizes";
 import { trialBand } from "../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import * as equipment from "../../models/props/equipment/AutoMovieArchetypeHandFan";
 import { AutoMovieArchetypeHandFan } from "./AutoMovieArchetypeHandFan";
 
 // The rivet stands 7 mm over the blades' feet and one blade's thickness past the 21 blades.
@@ -78,9 +76,9 @@ test("weighs the fans of the reference sizes by their matter", () =>
   ));
 
 test("opens two guards without an intermediate blade and rejects a fractional rib", () => {
-  const fan = (ribs: number) => equipment.AutoMovieArchetypeHandFan.create({ ...AutoMovieArchetypeHandFan.REFERENCE.folding, kind: "folding", ribs });
-  const { site } = prepareArchetype(fan(2));
-  const tip = site("tip", { spread: [90] });
-  assertTriple([tip.x, tip.y, tip.z], [-0.23, 0.007, 0.001], "outer guard");
-  assertArchetypeFault(fan(2.5), /rib|whole|integer/i);
+  const fan = (ribs: number) => AutoMovieArchetypeHandFan.part({ ...AutoMovieArchetypeHandFan.REFERENCE.folding, kind: "folding", ribs });
+  readObjects({ fan: fan(2) }, ({ site }) => {
+    assertTriple(site("fan", "tip", { spread: 90 }).at, [-0.23, 0.007, 0.001], "outer guard");
+  });
+  refusePart(fan(2.5), /rib|whole|integer/i);
 });

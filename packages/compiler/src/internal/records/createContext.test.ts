@@ -46,6 +46,45 @@ test("sibling family access expires with its query even if the entry stays open"
   }
 });
 
+test("a query runs named stages through the host's kept results, unless the session has providers of its own", (): void => {
+  const staged: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [box()], 2);
+  assert.ok(staged.success);
+  const forest: IForest = staged.value;
+  const place: IPlace = { entry: "", view: "0::", base: forest, forest, chain: [], owner: undefined };
+  const asked: string[] = [];
+  const keep: NonNullable<IAutoMovieCompilerQueryContext["keep"]> = <Input, Output>(
+    name: string, run: (input: Input) => Output, input: Input,
+  ): Output => {
+    asked.push(name);
+    return run(input);
+  };
+  function open(props: Parameters<typeof createStore>[0]): [IAutoMovieCompilerQueryContext, IRequest] {
+    const request: IRequest = {
+      store: createStore(props), number: 1, base: forest, bases: new Set([forest]), running: new Map(),
+      aside: new Map(), units: new Set(), admitted: new Set(), loose: new Set(),
+    };
+    const frame = new Frame(place, place, [], `${String(forest.stamp).length}:${forest.stamp}`, null, { used: false });
+    const context: IAutoMovieCompilerQueryContext = createContext(request, frame);
+    request.context = context;
+    return [context, request];
+  }
+  const double = (value: number): number => 2 * value;
+  const [context, request] = open({ keep });
+  assert.equal(context.keep!("double", double, 3), 6);
+  assert.deepEqual(asked, ["double"]);
+  request.context = undefined;
+  assert.throws(() => context.keep!("late", double, 3), /Expired compiler context/);
+  assert.deepEqual(asked, ["double"]);
+  // A kept answer cannot see the code of a provider of the session.
+  for (const props of [
+    {},
+    { keep, modelFactories: {} },
+    { keep, generators: [{ version: "1" } as never] },
+    { keep, environmentKinds: new Map([["room", {} as never]]) },
+  ])
+    assert.equal(open(props)[0].keep, undefined);
+});
+
 test("only a computation that is kept writes down what it reads", (): void => {
   const staged: ReturnType<typeof stage> = stage(emptyForest(DECLARATION_KINDS, 1), [box()], 2);
   assert.ok(staged.success);

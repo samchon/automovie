@@ -15,7 +15,7 @@ import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { multiply } from "../rotation/quaternion/multiply";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { readBasisQuaternion } from "../rotation/readBasisQuaternion";
-import { cross, dot, scale, subtract } from "../vectors/vector3";
+import { cross, dot, normalize, scale, subtract } from "../vectors/vector3";
 
 /**
  * Convert an authored part frame (explicit unit quaternion, facing directions with optional
@@ -43,21 +43,19 @@ export function partFrameToTransform(
         `${label}.out`,
         resolveAim,
       );
-      const outLen: number = hypotBinary64(rawOut.x, rawOut.y, rawOut.z);
-      if (outLen === 0 || outLen === Infinity) {
+      if (rawOut.x === 0 && rawOut.y === 0 && rawOut.z === 0) {
         throw new RangeError(`Facing ${label}.out must be a nonzero finite direction.`);
       }
-      const yAxis: IAutoMovieVector3 = scale(rawOut, 1 / outLen);
+      const yAxis: IAutoMovieVector3 = normalize(rawOut);
 
       const rawAlong: IAutoMovieVector3 =
         frame.along === undefined
           ? { x: 1, y: 0, z: 0 }
           : resolveDirection(frame.along, translation, `${label}.along`, resolveAim);
-      const alongLen: number = hypotBinary64(rawAlong.x, rawAlong.y, rawAlong.z);
-      if (alongLen === 0 || alongLen === Infinity) {
+      if (rawAlong.x === 0 && rawAlong.y === 0 && rawAlong.z === 0) {
         throw new RangeError(`Facing ${label}.along must be a nonzero finite direction.`);
       }
-      const alongUnit: IAutoMovieVector3 = scale(rawAlong, 1 / alongLen);
+      const alongUnit: IAutoMovieVector3 = normalize(rawAlong);
       const perp: IAutoMovieVector3 = subtract(
         alongUnit,
         scale(yAxis, dot(alongUnit, yAxis)),
@@ -246,17 +244,15 @@ function resolveDirection(
   }
   const target: IAutoMovieVector3 = resolveAim(spec as IAutoMoviePartFrameAim);
   const ray: IAutoMovieVector3 = subtract(target, origin);
-  const dist: number = hypotBinary64(ray.x, ray.y, ray.z);
-  const scaleRef: number = Math.max(
-    1,
-    hypotBinary64(origin.x, origin.y, origin.z),
-    hypotBinary64(target.x, target.y, target.z),
-  );
-  if (dist <= weldDistance(scaleRef) || dist === Infinity) {
+  // Equal represented coordinates give no direction. A common translation
+  // cannot justify discarding a nonzero local displacement.
+  if (ray.x === 0 && ray.y === 0 && ray.z === 0)
     throw new RangeError(
       `Aim target on ${label} coincides with the frame origin and defines no direction.`,
     );
-  }
+  // Opposite coordinates can overflow before the direction is normalized.
+  if (overflowsBinary64(ray.x) || overflowsBinary64(ray.y) || overflowsBinary64(ray.z))
+    return subtract(scale(target, 0.5), scale(origin, 0.5));
   return ray;
 }
 

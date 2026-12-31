@@ -12,8 +12,8 @@ import { keepWays } from "./keepWays";
 import { layBases } from "./layBases";
 import { layStart } from "./layStart";
 import { measurePair } from "./measurePair";
+import { prepareRootReads } from "./prepareRootReads";
 import { readBase } from "./readBase";
-import { readRootFrame } from "./readRootFrame";
 import { unpackMemory } from "./unpackMemory";
 
 /**
@@ -83,19 +83,14 @@ function keepShapes(
   only: ReadonlySet<number> | null,
 ): Float64Array {
   const kept: Float64Array = bases.slice();
+  const rootOf: (index: number) => Float64Array | null = prepareRootReads(one, rigids, one.props.interval.start, "right");
   for (
     const [number, { index, declared, first, count }] of
     one.matters.entries()
   ) {
     if (only !== null && !only.has(number)) continue;
     if (isHeld(declared)) continue;
-    const root: Float64Array | null = readRootFrame(
-      one,
-      index,
-      rigids,
-      one.props.interval.start,
-      "right",
-    );
+    const root: Float64Array | null = rootOf(index);
     if (root === null) continue;
     for (let at: number = 3 * first; at < 3 * (first + count); at += 3)
       kept.set(turnInto(root, 0, places[at] - root[0], places[at + 1] - root[1], places[at + 2] - root[2]), at);

@@ -1,15 +1,16 @@
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
-import { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
+import { AutoMovieArchetypeStartingGate } from "../../templates/sport/field/AutoMovieArchetypeStartingGate";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { partReaches } from "./internal/partReaches";
 import { faultyCases } from "./internal/faultyCases";
+import { asPartCase } from "./internal/asPartCase";
 
 const PITCH: number = AutoMovieArchetypeStartingGate.REFERENCE.pitch!;
 
 /** The horse-racing starting gate: stalls, front leaves and rear doors. */
 export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
   "starting-gate-3-stalls": {
-    create: () => AutoMovieArchetypeStartingGate.create({ ...SPORT_INPUTS.startingGate, stalls: 3 }, 8),
+    create: () => asPartCase("case", AutoMovieArchetypeStartingGate.part({ ...SPORT_INPUTS.startingGate, massKg: SPORT_INPUTS.startingGate.mass, stalls: 3 }), { seed: 8 }),
     promises: [
       {
         name: "the first and last stalls are two pitches apart",
@@ -59,7 +60,7 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "starting-gate-doors-open-together": {
-    create: () => AutoMovieArchetypeStartingGate.create({ ...SPORT_INPUTS.startingGate, stalls: 2 }, 8),
+    create: () => asPartCase("case", AutoMovieArchetypeStartingGate.part({ ...SPORT_INPUTS.startingGate, massKg: SPORT_INPUTS.startingGate.mass, stalls: 2 }), { seed: 8 }),
     state: { door0: 60 },
     promises: [
       {
@@ -80,8 +81,8 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
   // turns about the face it opens to.
   "starting-gate-own-pitch": {
     create: () =>
-      AutoMovieArchetypeStartingGate.create({
-        ...SPORT_INPUTS.startingGate,
+      AutoMovieArchetypeStartingGate.part({
+        ...SPORT_INPUTS.startingGate, massKg: SPORT_INPUTS.startingGate.mass,
         stalls: 2,
         pitch: 1.2,
         swing: 90,
@@ -107,9 +108,9 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases(
-    (changes: Partial<AutoMovieArchetypeStartingGate.IParams>) =>
-      AutoMovieArchetypeStartingGate.create({
-        ...SPORT_INPUTS.startingGate,
+    (changes: Partial<AutoMovieArchetypeStartingGate.IPartParams>) =>
+      AutoMovieArchetypeStartingGate.part({
+        ...SPORT_INPUTS.startingGate, massKg: SPORT_INPUTS.startingGate.mass,
         stalls: 2,
         ...changes,
       }),
@@ -119,12 +120,12 @@ export const startingGateCases: Readonly<Record<string, IArchetypeCase>> = {
     },
   ),
   "starting-gate-stalls-not-a-count": {
-    create: () => AutoMovieArchetypeStartingGate.create({ ...SPORT_INPUTS.startingGate, stalls: 2.5 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStartingGate.part({ ...SPORT_INPUTS.startingGate, massKg: SPORT_INPUTS.startingGate.mass, stalls: 2.5 }), { seed: 1 }),
     faults: "A gate has stalls.",
   },
   "starting-gate-of-24-stalls": {
     create: () =>
-      AutoMovieArchetypeStartingGate.create({ ...SPORT_INPUTS.startingGate, stalls: 24 }, 1),
+      asPartCase("case", AutoMovieArchetypeStartingGate.part({ ...SPORT_INPUTS.startingGate, massKg: SPORT_INPUTS.startingGate.mass, stalls: 24 }), { seed: 1 }),
     promises: [
       {
         name: "24 stalls stand a pitch apart",

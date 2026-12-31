@@ -15,6 +15,7 @@ export function digestAnswer(store: IStore, answer: IAnswer, frozen = false): st
   const { bytes } = AutoMovieGeometryPlainContentOperations.encodePlainContent(
     repeats?.length ? [answer, repeats] : answer, undefined,
     { get: (item) => store.kept.get(item)?.prepared ?? store.partDigests.get(item) },
+    trial,
   );
   const release = trial?.hold(bytes.buffer);
   try {

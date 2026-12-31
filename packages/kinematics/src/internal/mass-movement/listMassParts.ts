@@ -1,5 +1,6 @@
 import { AutoMovieGeometryPhysicalMassPropertiesOperations } from "@automovie/geometry";
 import type {
+  IAutoMovieMotionInterval,
   IAutoMoviePrincipalTensorFrame,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedRig,
@@ -13,6 +14,7 @@ import { AutoMoviePhysicsContentsWeighing } from "@automovie/physics";
 import type { IMassPart } from "./IMassPart";
 import { MASS_READING } from "./MASS_READING";
 import { declaredMasses } from "./declaredMasses";
+import { foldRigidMasses } from "./foldRigidMasses";
 import { refuseMass } from "./refuseMass";
 
 /**
@@ -20,6 +22,9 @@ import { refuseMass } from "./refuseMass";
  *
  * A vessel can gain or lose a part as it fills. Keep its place among the
  * constant parts so the order of summation stays the order of the bodies.
+ *
+ * @param interval Seconds to which every reading belongs. Links that stay fixed to each other throughout it make one part.
+ *   Absent, each link makes its own.
  */
 export function listMassParts(
   staging: IAutoMovieResolvedStaging,
@@ -27,17 +32,21 @@ export function listMassParts(
   pieces: readonly IAutoMovieResolvedPieces[],
   centresOnly = false,
   weighted?: Map<number, Int32Array | null>,
+  interval?: IAutoMovieMotionInterval,
 ): IAutoMovieStagingResult<(start: number) => Weigh> {
   const fixed: IMassPart[] = [];
   const vessels: IVessel[] = [];
   for (const body of bodies) {
     const { id, rig } = staging.bodies[body]!;
-    const masses: readonly IAutoMovieRigMass[] | string = declaredMasses(rig);
-    if (typeof masses === "string")
-      return refuseMass(MASS_READING, "missing", body, `The mass of ${masses}`, `The rig of ${id} does not state what ${masses} weighs, so nobody can tell whether ${id} stays on its contacts.`, `State the mass of ${masses}, 0 kilograms when it has none.`);
+    const declared: readonly IAutoMovieRigMass[] | string = declaredMasses(rig);
+    if (typeof declared === "string")
+      return refuseMass(MASS_READING, "missing", body, `The mass of ${declared}`, `The rig of ${id} does not state what ${declared} weighs, so nobody can tell whether ${id} stays on its contacts.`, `State the mass of ${declared}, 0 kilograms when it has none.`);
     const hasContents: boolean = rig.rig.links.some((
       { contents }: IAutoMovieRigLink,
     ): number | undefined => contents?.length);
+    const masses: readonly IAutoMovieRigMass[] = hasContents || !interval
+      ? declared
+      : foldRigidMasses(staging.bodies[body]!, body, pieces.filter((one) => one.body === body), interval, declared, centresOnly);
     if (weighted !== undefined) {
       const needed: Set<number> = new Set([0]);
       for (let link: number = 1; link < masses.length; ++link)

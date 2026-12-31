@@ -49,14 +49,15 @@ export function influencesOnFlight(props: {
   readonly root: IAutoMovieResolvedPose.IBody["root"];
   readonly centre: IAutoMovieVector3;
   readonly carried: readonly number[];
+  readonly end?: number;
   readonly doubt: (statement: number, finding: IPasses.IFinding) => void;
   readonly tell: IPasses["tell"];
 }): AutoMoviePhysicsInfluencePreparing.IProps | null {
-  const { timed, pieces, flight: { body, interval: { start } }, root, centre, carried, doubt, tell } = props;
+  const { timed, pieces, flight: { body, interval: { start } }, root, centre, carried, end, doubt, tell } = props;
   const { staging, schedule: { seconds } } = timed;
   const interval: IAutoMovieMotionInterval = {
     start,
-    end: seconds[staging.bodies[body]!.to]!,
+    end: end ?? seconds[staging.bodies[body]!.to]!,
   };
   const group: readonly number[] = [body, ...carried];
   const laws: ReturnType<typeof readLaws> = readLaws({

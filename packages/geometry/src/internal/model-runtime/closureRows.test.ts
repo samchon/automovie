@@ -100,6 +100,26 @@ describe("The rows of a closed loop", () => {
     assert.ok(calls < oldCalls / 3, `expected >3x fewer probes (${calls} vs ${oldCalls})`);
   });
 
+  test("an explicit follower is asked with the place that the rows before predict", () => {
+    // A follower of half the driver has rows on one line, so two of them predict the next exactly.
+    const miss = (driver: number, followed: number): number => followed - driver / 2;
+    const asked: [number, number][] = [];
+    const { rows, stops } = closureRows({
+      ...crankAndSlider(0.05, 0.15, 90),
+      miss,
+      opening: openingOf(miss, 1e-12),
+      solve: (driver: number, near: number): number => {
+        asked.push([driver, near]);
+        return driver / 2;
+      },
+    });
+    assert.deepEqual(stops, []);
+    assert.equal(asked.length, rows.length - 1);
+    // Rest alone gives no rate, so the first station is asked from the resting place.
+    assert.equal(asked[0]![1], 0);
+    for (const [driver, near] of asked.slice(1)) assert.equal(near, driver / 2);
+  });
+
   test("a loop without a dead centre is followed to its end with a few readings for each row", () => {
     const loop = crankAndSlider(0.05, 0.15, 90);
     const { rows, stops } = closureRows(loop);

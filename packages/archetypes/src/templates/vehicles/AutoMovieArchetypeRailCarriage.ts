@@ -1,30 +1,55 @@
-import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
-import { declareRailCarriagePart } from "../../internal/templates/railCarriage/declareRailCarriagePart";
+import type { AutoMovieModelUnit, IAutoMovieModelBand, IAutoMoviePartAssembly } from "@automovie/interface";
 
-/** A level-boarding rail carriage with sliding side doors and rolling wheels. */
+import {
+  RAIL_CARRIAGE_BANDS,
+  RAIL_CARRIAGE_BUILD,
+  RAIL_CARRIAGE_COLORS,
+  RAIL_CARRIAGE_REFERENCE,
+  RAIL_CARRIAGE_UNITS,
+  declareRailCarriagePart,
+  type IRailCarriageBuild,
+  type IRailCarriagePartInput,
+  type IRailCarriageReference,
+  type IRailDoorway,
+  type IRailTruck,
+  type IRailTruckPlace,
+  type RailCarriageAffordance,
+  type RailCarriageColored,
+  type RailCarriageDimension,
+  type RailCarriageDoorwayId,
+  type RailCarriageTruckId,
+} from "../../internal/templates/railCarriage/declareRailCarriagePart";
+import { declareRailCarriagePlatformPart } from "../../internal/templates/railCarriage/declareRailCarriagePlatformPart";
+import type { AutoMovieArchetypeRailPlatform } from "./AutoMovieArchetypeRailPlatform";
+
+/** A level-boarding rapid-transit rail carriage on swiveling trucks with paired sliding side doors. */
 export namespace AutoMovieArchetypeRailCarriage {
-  export type Affordance =
-    | "threshold" | "doorway" | "aisle" | "seat" | "grabRail"
-    | "leftDoor" | "rightDoor"
-    | "frontLeftSpin" | "frontRightSpin" | "rearLeftSpin" | "rearRightSpin";
-  export type Dimension = "length" | "width" | "height" | "floor" | "seatHeight" | "doorWidth" | "doorHeight" | "wheelDiameter" | "mass";
-  export type Colored = "body" | "roof" | "floor" | "glass" | "seat" | "trim";
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    body: "#d7d9dc", roof: "#aeb2b6", floor: "#7a7f85", glass: "#9fc4d8", seat: "#365a8c", trim: "#5b6168",
-  };
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    length: "m", width: "m", height: "m", floor: "m", seatHeight: "m", doorWidth: "m",
-    doorHeight: "m", wheelDiameter: "m", mass: "kg",
-  };
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    length: 22.86, width: 2.65, height: 3.4, floor: 1.016, seatHeight: 0.45, doorWidth: 1.3,
-    doorHeight: 2.05, wheelDiameter: 0.72, mass: 32000,
-  };
-  export interface IPartParams extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
-    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  export type Dimension = RailCarriageDimension;
+  export type Colored = RailCarriageColored;
+  export type DoorwayId = RailCarriageDoorwayId;
+  export type TruckId = RailCarriageTruckId;
+  export type Affordance = RailCarriageAffordance;
+  export type IDoorway = IRailDoorway;
+  export type ITruck = IRailTruck;
+  export type ITruckPlace = IRailTruckPlace;
+  export type IBuild = IRailCarriageBuild;
+  export type IReference = IRailCarriageReference;
+  export type IPartParams = IRailCarriagePartInput;
+  export type IPlatformPartParams = AutoMovieArchetypeRailPlatform.IPartParams;
+
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> = RAIL_CARRIAGE_BANDS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = RAIL_CARRIAGE_UNITS;
+  export const BUILD: Readonly<IBuild> = RAIL_CARRIAGE_BUILD;
+  export const COLORS: Readonly<Record<Colored, string>> = RAIL_CARRIAGE_COLORS;
+  export const REFERENCE: Readonly<IReference> = RAIL_CARRIAGE_REFERENCE;
+
+  /** Declare the rail carriage part with paired sliding doors, bogie trucks, steel wheel rolling bands and optional standing fittings. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRailCarriagePart(params);
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareRailCarriagePart(params, { colors: COLORS, reference: REFERENCE });
+
+  /** Declare the matching level-boarding station platform part. */
+  export function partPlatform(params?: IPlatformPartParams): IAutoMoviePartAssembly {
+    return declareRailCarriagePlatformPart(params);
   }
 }

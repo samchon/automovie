@@ -4,15 +4,16 @@ import { OBSTACLE_INPUTS } from "./internal/OBSTACLE_INPUTS";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
-import { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
-import { AutoMovieArchetypeRopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
-import { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
+import { AutoMovieArchetypeWall } from "../../templates/architecture/AutoMovieArchetypeWall";
+import { AutoMovieArchetypeCrosstie } from "../../templates/architecture/AutoMovieArchetypeCrosstie";
+import { AutoMovieArchetypeRopeStanchions } from "../../templates/architecture/AutoMovieArchetypeRopeStanchions";
+import { AutoMovieArchetypeSandbag } from "../../templates/architecture/AutoMovieArchetypeSandbag";
 import { BREACHING } from "./internal/BREACHING";
 import { WALL_INPUTS } from "./internal/WALL_INPUTS";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
+import { asPartCase } from "./internal/asPartCase";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 // A millimetre, the tolerance of a placed contact.
@@ -34,9 +35,9 @@ const obstacleCompiler = new AutoMovieCompiler();
 afterAll(() => obstacleCompiler.close());
 
 describe("a wall", (): void => {
-  function build(params: AutoMovieArchetypeWall.IParams) {
+  function build(params: AutoMovieArchetypeWall.IPartParams) {
     const publication = requireArchetypeFixture(
-      obstacleCompiler.model.compile(AutoMovieArchetypeWall.create(params)),
+      obstacleCompiler.model.compile(asPartCase("case", AutoMovieArchetypeWall.part(params))),
     );
     const reader = requireArchetypeFixture(obstacleCompiler.model.prepare(publication, {
       tables: ["extent", "broken", "direction"], sites: ["face"],
@@ -209,10 +210,10 @@ describe("a wall", (): void => {
   });
 
   const reports = (
-    params: AutoMovieArchetypeWall.IParams,
+    params: AutoMovieArchetypeWall.IPartParams,
     ...axes: (string | number)[]
   ): void => {
-    const faulty = obstacleCompiler.model.compile(AutoMovieArchetypeWall.create(params));
+    const faulty = obstacleCompiler.model.compile(asPartCase("case", AutoMovieArchetypeWall.part(params)));
     const faults = requireDrawnFaults(faulty, JSON.stringify(params));
     // What follows from a wrong statement of the draw is named beside it.
     const stated = faults.filter(({ segments }) => segments[0] === "draw");
@@ -276,7 +277,7 @@ function obstacleSpan(
 describe("a crosstie", (): void => {
   test("lies on the ground before the origin with its top and front ledge on its upper face", (): void => {
     const tie = requireArchetypeFixture(
-      obstacleCompiler.model.compile(AutoMovieArchetypeCrosstie.create({ ...OBSTACLE_INPUTS.crosstie }, 1)),
+      obstacleCompiler.model.compile(asPartCase("case", AutoMovieArchetypeCrosstie.part({ ...OBSTACLE_INPUTS.crosstie }), { seed: 1 })),
     );
     const { length, height, width } = tie.model.dimensions;
     const [left, right] = obstacleSpan(tie, "x");
@@ -298,11 +299,11 @@ describe("a crosstie", (): void => {
   test("builds a named section and tieLength and reports a nonpositive mass", (): void => {
     const tie = requireArchetypeFixture(
       obstacleCompiler.model.compile(
-        AutoMovieArchetypeCrosstie.create({
+        asPartCase("case", AutoMovieArchetypeCrosstie.part({
           ...OBSTACLE_INPUTS.crosstie,
           section: "6x8in",
           tieLength: "9ft",
-        }),
+        })),
       ),
     );
     const [left, right] = obstacleSpan(tie, "x");
@@ -313,7 +314,7 @@ describe("a crosstie", (): void => {
     near(front, 8 * INCH, "8in width", 1e-12);
     requireDrawnFaults(
       obstacleCompiler.model.compile(
-        AutoMovieArchetypeCrosstie.create({ ...OBSTACLE_INPUTS.crosstie, mass: 0 }, 1),
+        asPartCase("case", AutoMovieArchetypeCrosstie.part({ ...OBSTACLE_INPUTS.crosstie, mass: 0 }), { seed: 1 }),
       ),
     );
   });
@@ -329,7 +330,7 @@ describe("rope stanchions", (): void => {
 
   test("stand their posts on their bases and grip each shaft at mid height", (): void => {
     const stanchions = requireArchetypeFixture(
-      obstacleCompiler.model.compile(AutoMovieArchetypeRopeStanchions.create({ ...OBSTACLE_INPUTS.ropeAndPosts }, 3)),
+      obstacleCompiler.model.compile(asPartCase("case", AutoMovieArchetypeRopeStanchions.part({ ...OBSTACLE_INPUTS.ropeAndPosts }), { seed: 3 })),
     );
     const thickness: number = OBSTACLE_INPUTS.ropeAndPosts.plate;
     for (const [id, x] of [
@@ -358,7 +359,7 @@ describe("rope stanchions", (): void => {
 
   test("hang the rope with its top at the post tops between the shafts", (): void => {
     const stanchions = requireArchetypeFixture(
-      obstacleCompiler.model.compile(AutoMovieArchetypeRopeStanchions.create({ ...OBSTACLE_INPUTS.ropeAndPosts }, 3)),
+      obstacleCompiler.model.compile(asPartCase("case", AutoMovieArchetypeRopeStanchions.part({ ...OBSTACLE_INPUTS.ropeAndPosts }), { seed: 3 })),
     );
     const [left, right] = obstacleSpan(stanchions, "x", ["rope"]);
     near(right - left, LENGTH - POST, "rope run");
@@ -372,10 +373,10 @@ describe("rope stanchions", (): void => {
   });
 
   const slack = (change: Partial<Record<AutoMovieArchetypeRopeStanchions.Dimension, number>>) =>
-    obstacleCompiler.model.compile(AutoMovieArchetypeRopeStanchions.create({
+    obstacleCompiler.model.compile(asPartCase("case", AutoMovieArchetypeRopeStanchions.part({
       ...OBSTACLE_INPUTS.ropeAndPosts,
       ...change,
-    }, 3));
+    }), { seed: 3 }));
 
   test("hang a slack rope from the post tops down to its author's sag", (): void => {
     const sag = 0.25;
@@ -413,7 +414,7 @@ describe("rope stanchions", (): void => {
 describe("a sandbag", (): void => {
   test("lies on the ground with a carrying handle across each end's top", (): void => {
     const bag = requireArchetypeFixture(
-      obstacleCompiler.model.compile(AutoMovieArchetypeSandbag.create({ ...OBSTACLE_INPUTS.sandbag }, 1)),
+      obstacleCompiler.model.compile(asPartCase("case", AutoMovieArchetypeSandbag.part({ ...OBSTACLE_INPUTS.sandbag }), { seed: 1 })),
     );
     const { length, height, width } = bag.model.dimensions;
     near(obstacleSpan(bag, "y")[0], 0, "ground");
@@ -433,10 +434,10 @@ describe("a sandbag", (): void => {
   });
 
   const own = (change: Partial<Record<AutoMovieArchetypeSandbag.Dimension, number>>) =>
-    obstacleCompiler.model.compile(AutoMovieArchetypeSandbag.create({
+    obstacleCompiler.model.compile(asPartCase("case", AutoMovieArchetypeSandbag.part({
       length: 0.55, height: 0.14, width: 0.33, edge: 0.04, mass: 22,
       ...change,
-    }));
+    })));
 
   test("takes its author's sizes and is stepped on inside its cut edges", (): void => {
     const bag = requireArchetypeFixture(own({}));

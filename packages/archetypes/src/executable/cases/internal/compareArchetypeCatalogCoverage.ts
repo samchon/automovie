@@ -68,34 +68,67 @@ export function compareArchetypeCatalogCoverage(props: {
     ...activeEntries.map((call) => keyOf({ ...call, method: null })),
   ]);
   const recorded: Map<string, IArchetypeMigrationEntry> = new Map();
+  const recordedByCall: Map<string, IArchetypeMigrationEntry> = new Map();
+  const baselineByCall: Map<string, IArchetypeBaselineManifest.ICall> = new Map(
+    props.baseline.calls.map((call) => [callKey(call), call]),
+  );
+  const originalByCall: Map<string, IArchetypePublishedGraph["entries"][number]> = new Map(
+    props.graph.entries.map((call) => [callKey(call), call]),
+  );
+  const liveByCall: Map<string, IArchetypePublishedGraph["entries"][number]> = new Map(
+    activeEntries.map((call) => [callKey(call), call]),
+  );
+  const publishedByCall: Set<string> = new Set([
+    ...liveByCall.keys(),
+    ...activeEntries.map((call) => callKey({ ...call, method: null })),
+  ]);
+  const originalOf = (key: string) =>
+    original.get(key) ?? originalByCall.get(callKeyFromInventoryKey(key));
+  const liveOf = (key: string) =>
+    live.get(key) ?? liveByCall.get(callKeyFromInventoryKey(key));
+  const baselineHas = (key: string) =>
+    baseline.has(key) || baselineByCall.has(callKeyFromInventoryKey(key));
+  const publishedHas = (key: string) =>
+    published.has(key) || publishedByCall.has(callKeyFromInventoryKey(key));
   for (const entry of props.inventory) {
     const key: string = keyOf(entry);
     if (recorded.has(key)) report("duplicate-entry", key);
     recorded.set(key, entry);
-    if (entry.module.startsWith("models/garment/"))
+    recordedByCall.set(callKey(entry), entry);
+    if (
+      entry.module.startsWith("models/garment/") ||
+      entry.module.startsWith("primitives/garment/") ||
+      entry.module.startsWith("templates/garments/")
+    )
       report("excluded-entry", key);
-    else if (!baseline.has(key) && !original.has(key) && entry.package !== "environments") report("unknown-entry", key);
+    else if (
+      !baselineHas(key) &&
+      !original.has(key) &&
+      entry.package !== "environments"
+    )
+      report("unknown-entry", key);
   }
 
   for (const key of new Set([...baseline.keys(), ...original.keys()])) {
-    const entry: IArchetypeMigrationEntry | undefined = recorded.get(key);
+    const entry: IArchetypeMigrationEntry | undefined =
+      recorded.get(key) ?? recordedByCall.get(callKeyFromInventoryKey(key));
     if (entry === undefined) {
       report("omitted-export", key);
       continue;
     }
     for (const variant of new Set([
-      ...(baseline.get(key)?.variants ?? []),
-      ...(original.get(key)?.variants ?? []),
+      ...(baseline.get(key)?.variants ?? baselineByCall.get(callKeyFromInventoryKey(key))?.variants ?? []),
+      ...(originalOf(key)?.variants ?? []),
     ]))
       if (!entry.variants.includes(variant))
         report("omitted-variant", key, variant);
-    for (const input of original.get(key)?.parameters ?? [])
+    for (const input of originalOf(key)?.parameters ?? [])
       if (!entry.parameters.includes(input)) report("omitted-input", key, input);
-    for (const id of original.get(key)?.affordances ?? [])
+    for (const id of originalOf(key)?.affordances ?? [])
       if (!entry.contactNames.includes(id) && !entry.controlNames.includes(id))
         report("omitted-affordance", key, id);
     if (entry.target === null) {
-      for (const user of Object.keys(original.get(key)?.uses ?? {}))
+      for (const user of Object.keys(originalOf(key)?.uses ?? {}))
         if (!(user in entry.uses)) report("omitted-use", key, user);
     }
   }
@@ -108,7 +141,8 @@ export function compareArchetypeCatalogCoverage(props: {
   for (const [builder, keys] of builders)
     if (keys.length > 1)
       for (const key of keys) {
-        const entry: IArchetypeMigrationEntry | undefined = recorded.get(key);
+        const entry: IArchetypeMigrationEntry | undefined =
+          recorded.get(key) ?? recordedByCall.get(callKeyFromInventoryKey(key));
         if (entry !== undefined && entry.sharedBuilder !== builder)
           report("unshared-builder", key, builder);
       }
@@ -135,7 +169,7 @@ export function compareArchetypeCatalogCoverage(props: {
       entries.flatMap((x) => Object.keys(x.uses)),
     );
     const liveUses: Set<string> = new Set(
-      entries.flatMap((x) => Object.keys(original.get(keyOf(x))?.uses ?? {})),
+      entries.flatMap((x) => Object.keys(originalOf(keyOf(x))?.uses ?? {})),
     );
     const allUses: Set<string> = new Set([...recordedUses, ...liveUses]);
     for (const each of liveUses)
@@ -144,7 +178,7 @@ export function compareArchetypeCatalogCoverage(props: {
     // That does not record the reader of this particular public call.
     for (const entry of entries) {
       const key = keyOf(entry);
-      for (const [owner, paths] of Object.entries(original.get(key)?.uses ?? {})) {
+      for (const [owner, paths] of Object.entries(originalOf(key)?.uses ?? {})) {
         if (!recordedUses.has(owner)) continue;
         for (const path of paths)
           if (!entry.uses[owner]?.includes(path)) report("omitted-use", key, path);
@@ -167,7 +201,7 @@ export function compareArchetypeCatalogCoverage(props: {
   for (const [target, entries] of claims) {
     const removed: IArchetypeMigrationEntry[] = entries.filter(
       // Config checks the other root and its catalog exercises the moved variants.
-      (entry) => entry.package !== "environments" && baseline.has(keyOf(entry)) && !published.has(keyOf(entry)),
+      (entry) => entry.package !== "environments" && baselineHas(keyOf(entry)) && !publishedHas(keyOf(entry)),
     );
     const destination: IArchetypeMigrationDestination | undefined =
       planned.get(target);
@@ -177,7 +211,7 @@ export function compareArchetypeCatalogCoverage(props: {
       readonly entry: IArchetypeMigrationEntry;
       readonly call: IArchetypePublishedGraph["entries"][number];
     }[] = entries.flatMap((entry) => {
-      const call = live.get(keyOf(entry));
+      const call = liveOf(keyOf(entry));
       return call === undefined ? [] : [{ entry, call }];
     });
     if (fixtures === undefined) {
@@ -213,13 +247,13 @@ export function compareArchetypeCatalogCoverage(props: {
 
     for (const fixture of fixtures.get(target) ?? []) {
       const key = keyOf(fixture);
-      const call = live.get(key);
-      if (call === undefined || recorded.get(key)?.target !== target) continue;
+      const call = liveOf(key);
+      if (call === undefined || (recorded.get(key) ?? recordedByCall.get(callKeyFromInventoryKey(key)))?.target !== target) continue;
       // A name alone proves neither role. Baseline calls may still serve the
       // name but cannot prove their replacement implements a given variant.
       const names = new Set(fixture.expectedAffordances);
       const bucket =
-        fixture.variant !== undefined && !baseline.has(key) &&
+        fixture.variant !== undefined && !baselineHas(key) &&
         call.variants.includes(fixture.variant)
           ? variantBucket(fixture.variant)
           : null;
@@ -278,9 +312,9 @@ export function compareArchetypeCatalogCoverage(props: {
   }
 
   return {
-    added: [...live.keys()].filter((key) => !baseline.has(key)).sort(order),
+    added: [...live.keys()].filter((key) => !baselineHas(key)).sort(order),
     removed: [...baseline.keys()]
-      .filter((key) => !published.has(key))
+      .filter((key) => !publishedHas(key))
       .sort(order),
     findings: findings.sort(
       (a, b) =>
@@ -293,6 +327,15 @@ export function compareArchetypeCatalogCoverage(props: {
 
 function keyOf(call: IArchetypeCall): string {
   return `${call.module}#${call.exportName}${call.method === null ? "" : `.${call.method}`}`;
+}
+
+function callKey(call: Pick<IArchetypeCall, "exportName" | "method">): string {
+  return `${call.exportName}${call.method === null ? "" : `.${call.method}`}`;
+}
+
+function callKeyFromInventoryKey(key: string): string {
+  const hash = key.indexOf("#");
+  return hash === -1 ? key : key.slice(hash + 1);
 }
 
 function order(a: string, b: string): number {

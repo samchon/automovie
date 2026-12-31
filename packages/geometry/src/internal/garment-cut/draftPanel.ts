@@ -34,17 +34,34 @@ import { prepareCutStep } from "./prepareCutStep";
  * Prepare the drafting of a panel from its landmarks. Y of the chart points up.
  *
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): points shifted and turned about others, on a screen whose Y points down
- * @returns A function that draws the panel with some figures. It draws again only the points, runs,
+ * @returns `draw`, which draws the panel with some figures, and `measure`, which answers the
+ *   lengths of the named runs and lips and draws no others. Both draw again only the points, runs,
  *   inner darts and openings that read something else than the last time.
  */
 export function draftPanel(
   piece: IAutoMovieGarmentDeclaration.IPiece,
-): (values: ICutSource<number>) => ICutChart {
+): {
+  draw: (values: ICutSource<number>) => ICutChart;
+  measure: (values: ICutSource<number>, wanted: ReadonlySet<string>) => ReadonlyMap<string, number>;
+} {
   const placeOf = prepareCutStep<IPlace>();
   const runOf = prepareCutStep<IDrawnRun>();
   const dartOf = prepareCutStep<IAutoMovieGarmentInnerDart>();
   const openingOf = prepareCutStep<IDrawnOpening>();
-  return (values) => {
+  /** The darts of each run, in stated order. */
+  const dartsByRun: Map<string, IAutoMovieGarmentDeclaration.IDart[]> = new Map();
+  for (const dart of piece.darts ?? []) {
+    const row: IAutoMovieGarmentDeclaration.IDart[] | undefined = dartsByRun.get(dart.run);
+    if (row) row.push(dart);
+    else dartsByRun.set(dart.run, [dart]);
+  }
+  return {
+    draw: (values) => draft(values),
+    measure: (values, wanted) => draft(values, wanted).lengths,
+  };
+
+  /** Draw the panel. With wanted names, the chart holds only their runs and openings. */
+  function draft(values: ICutSource<number>, wanted?: ReadonlySet<string>): ICutChart {
     const landmarks: Map<string, IAutoMovieVector2> = new Map();
     const headings: Map<string, IAutoMovieVector2> = new Map();
     /** Where on its curve each landmark lies that was found on one. */
@@ -67,9 +84,13 @@ export function draftPanel(
     const edges: IAutoMovieGarmentEdge[] = [];
     const lengths: Map<string, number> = new Map();
     const darts: IAutoMovieGarmentDart[] = [];
+    /** The names of the runs and lips, whether they are drawn or not. */
+    const names: Set<string> = new Set();
     for (const [i, run] of runs.entries()) {
-      if (!run.id || lengths.has(run.id))
+      if (!run.id || names.has(run.id))
         throw new RangeError(`Repeated or empty run name ${run.id}`);
+      names.add(run.id);
+      if (wanted && !wanted.has(run.id)) continue;
       const next: IAutoMovieGarmentDeclaration.IRun = runs[(i + 1) % runs.length]!;
       // A station belongs to the record of its landmark, so the step need not note it apart.
       const drawn: IDrawnRun = runOf([run, next], sources, (known) =>
@@ -79,32 +100,37 @@ export function draftPanel(
       darts.push(...drawn.darts);
     }
     for (const dart of piece.darts ?? [])
-      if (!lengths.has(dart.run) && cutPresent(values, dart.when))
+      if (!names.has(dart.run) && cutPresent(values, dart.when))
         throw new RangeError(`Missing dart run ${dart.run}`);
     const innerDarts: IAutoMovieGarmentInnerDart[] = [];
-    for (const dart of piece.innerDarts ?? []) {
+    // No length of a run or of a lip reads an inner dart.
+    for (const dart of wanted ? [] : piece.innerDarts ?? []) {
       if (!cutPresent(values, dart.when)) continue;
       if (!dart.id || innerDarts.some((other) => other.id === dart.id))
         throw new RangeError(`Repeated or empty dart name ${dart.id}`);
       innerDarts.push(dartOf([dart], sources, (known) => drawInnerDart(dart, known)));
     }
     const openings: IAutoMovieGarmentPanelOpening[] = [];
+    const opened: Set<string> = new Set();
     for (const opening of piece.openings ?? []) {
       if (!cutPresent(values, opening.when)) continue;
       const { id, legs } = opening;
-      if (!id || openings.some((other) => other.id === id))
+      if (!id || opened.has(id))
         throw new RangeError(`Repeated or empty opening name ${id}`);
+      opened.add(id);
       const wrong: IAutoMovieGarmentDeclaration.ILip | undefined = legs.find(
-        (lip, i) => !lip.id || lengths.has(lip.id) || (i > 0 && lip.id === legs[0].id),
+        (lip, i) => !lip.id || names.has(lip.id) || (i > 0 && lip.id === legs[0].id),
       );
       if (wrong) throw new RangeError(`Repeated or empty lip name ${wrong.id}`);
+      for (const lip of legs) names.add(lip.id);
+      if (wanted && !legs.some((lip) => wanted.has(lip.id))) continue;
       const drawn: IDrawnOpening = openingOf([opening], sources, (known) =>
         drawOpening(opening, known));
       for (const [i, lip] of legs.entries()) lengths.set(lip.id, drawn.lengths[i]!);
       openings.push(drawn.opening);
     }
     const { point, read } = cutCoordinates(values, sources);
-    const place: IAutoMovieGarmentDeclaration.IPlacement | undefined = piece.placement;
+    const place: IAutoMovieGarmentDeclaration.IPlacement | undefined = wanted ? undefined : piece.placement;
     const placement: IAutoMovieGarmentCut.IPlacement | undefined = place && {
       pivot: reflect(point(place.pivot ?? { x: 0, y: 0 })),
       translation: { x: read(place.translation.x), y: read(place.translation.y), z: read(place.translation.z) },
@@ -132,7 +158,7 @@ export function draftPanel(
       lengths,
       ...(placement ? { placement } : {}),
     };
-  };
+  }
 
   /** Draw a run up to the start of the next one, with the darts on it. */
   function drawRun(
@@ -179,12 +205,12 @@ export function draftPanel(
     points[0] = a;
     if (corners) points.push(b);
     else points[points.length - 1] = b;
-    const length: number = cutLength(points);
-    const at: (distance: number) => IAutoMovieVector2 = prepareCutStation(points);
+    const at: ReturnType<typeof prepareCutStation> = prepareCutStation(points);
+    const length: number = at.total;
     let finished: number = length;
     const darts: IAutoMovieGarmentDart[] = [];
-    for (const dart of piece.darts ?? []) {
-      if (dart.run !== run.id || !cutPresent(known.values, dart.when)) continue;
+    for (const dart of dartsByRun.get(run.id) ?? []) {
+      if (!cutPresent(known.values, dart.when)) continue;
       const intake: number = read(dart.intake);
       if ((dart.depth === undefined) === (dart.tip === undefined))
         throw new RangeError(`Choose the depth or the tip of the dart on run ${run.id}`);

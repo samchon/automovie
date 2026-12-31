@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareBayonetPart } from "../../../internal/templates/weapons/declareBayonetPart";
+import { declareBayonetPart } from "../../internal/templates/weapons/declareBayonetPart";
 
 /** A stage socket bayonet with its slotted socket, blade and places. */
 export namespace AutoMovieArchetypeStageBayonet {
@@ -26,6 +26,9 @@ export namespace AutoMovieArchetypeStageBayonet {
     readonly barrelRadius?: PartMeasure;
     readonly crank?: PartMeasure;
     readonly width?: PartMeasure;
+    readonly back?: PartMeasure;
+    readonly ridge?: PartMeasure;
+    readonly slot?: PartMeasure;
     readonly wall?: PartMeasure;
     readonly kg?: PartMeasure;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;

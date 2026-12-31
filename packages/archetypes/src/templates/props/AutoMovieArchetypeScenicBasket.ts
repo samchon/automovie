@@ -170,10 +170,10 @@ export namespace AutoMovieArchetypeScenicBasket {
    */
   export const PART_REFERENCE = { diameter: 0.4, height: 0.4, mass: 1 } as const;
 
-  /** Kind, piece, sizes and mass of a basket. */
-  export interface IPartParams {
+  /** Kind, piece, sizes, build, colors and mass of a coil basket part. */
+  export interface ICoilPartParams {
     /** The kind; a coil basket when absent. */
-    readonly kind?: Kind;
+    readonly kind?: "coilBasket";
 
     /** The piece of a coil basket, `whole` when absent. The sizes are those of the whole one. */
     readonly piece?: Piece;
@@ -181,8 +181,20 @@ export namespace AutoMovieArchetypeScenicBasket {
     /** Outer diameter at the mouth, metres. */
     readonly diameter?: PartMeasure;
 
+    /** Outer width along X when elliptical, metres; falls back to `diameter`. */
+    readonly width?: PartMeasure;
+
+    /** Outer depth along Z when elliptical, metres; falls back to `diameter`. */
+    readonly depth?: PartMeasure;
+
     /** Height of the whole basket with its lid, metres. */
     readonly height?: PartMeasure;
+
+    /** What the coil basket is made to, over {@link BUILDS}.coilBasket. */
+    readonly build?: Partial<ICoilBuild>;
+
+    /** What differs from {@link COLORS}.coilBasket. */
+    readonly colors?: Readonly<Partial<IColors["coilBasket"]>>;
 
     /**
      * Mass of the piece, kilograms. Absent, the basket of the default sizes has the mass of
@@ -190,6 +202,39 @@ export namespace AutoMovieArchetypeScenicBasket {
      */
     readonly kg?: number;
   }
+
+  /** Kind, sizes, build, colors and mass of a fish basket part. */
+  export interface IFishPartParams {
+    /** Selects the flared willow fish basket. */
+    readonly kind: "woodenFishBasket";
+
+    /** Outer diameter at the mouth, metres. */
+    readonly diameter?: PartMeasure;
+
+    /** Outer width along X when elliptical, metres; falls back to `diameter`. */
+    readonly width?: PartMeasure;
+
+    /** Outer depth along Z when elliptical, metres; falls back to `diameter`. */
+    readonly depth?: PartMeasure;
+
+    /** Height of the basket, metres. */
+    readonly height?: PartMeasure;
+
+    /** What the fish basket is made to, over {@link BUILDS}.woodenFishBasket. */
+    readonly build?: Partial<IFishBuild>;
+
+    /** What differs from {@link COLORS}.woodenFishBasket. */
+    readonly colors?: Readonly<Partial<IColors["woodenFishBasket"]>>;
+
+    /**
+     * Mass of the basket, kilograms. Absent, the basket of the default sizes has the mass of
+     * {@link PART_REFERENCE} and any other one weighs by its walls.
+     */
+    readonly kg?: number;
+  }
+
+  /** Kind, piece, sizes, build, colors and mass of a basket. */
+  export type IPartParams = ICoilPartParams | IFishPartParams;
 
   /**
    * Declare a round basket standing on the origin.

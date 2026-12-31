@@ -81,7 +81,11 @@ export function readAccessorFloat32(
       }
     }
   }
-  return Float32Array.from(readAccessor(source, accessorIndex));
+  return readAccessor(
+    source,
+    accessorIndex,
+    (length: number): Float32Array => new Float32Array(length),
+  );
 }
 
 const IS_LITTLE_ENDIAN: boolean =

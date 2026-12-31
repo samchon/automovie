@@ -2,18 +2,18 @@ import { PALETTE_SIZES } from "../../internal/handheld-accessories/PALETTE_SIZES
 import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
 import { WRIST_INPUTS } from "./internal/WRIST_INPUTS";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
-import { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
-import { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
-import { AutoMovieArchetypeClipboard } from "../../models/props/equipment/AutoMovieArchetypeClipboard";
-import { AutoMovieArchetypeFingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
-import { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
-import { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
-import { AutoMovieArchetypeLipstick } from "../../models/props/equipment/AutoMovieArchetypeLipstick";
-import { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
-import { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
-import { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
-import { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
-import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
+import { AutoMovieArchetypeComb } from "../../templates/props/AutoMovieArchetypeComb";
+import { AutoMovieArchetypeArmour } from "../../templates/weapons/AutoMovieArchetypeArmour";
+import { AutoMovieArchetypeClipboard } from "../../templates/props/AutoMovieArchetypeClipboard";
+import { AutoMovieArchetypeFingerRing } from "../../templates/props/AutoMovieArchetypeFingerRing";
+import { AutoMovieArchetypeHandcuffs } from "../../templates/props/AutoMovieArchetypeHandcuffs";
+import { AutoMovieArchetypeLighter } from "../../templates/props/AutoMovieArchetypeLighter";
+import { AutoMovieArchetypeLipstick } from "../../templates/props/AutoMovieArchetypeLipstick";
+import { AutoMovieArchetypeMedal } from "../../templates/props/AutoMovieArchetypeMedal";
+import { AutoMovieArchetypeNecklace } from "../../templates/props/AutoMovieArchetypeNecklace";
+import { AutoMovieArchetypePalette } from "../../templates/props/AutoMovieArchetypePalette";
+import { AutoMovieArchetypeSpectacles } from "../../templates/props/AutoMovieArchetypeSpectacles";
+import { AutoMovieArchetypeWatch } from "../../templates/props/AutoMovieArchetypeWatch";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
@@ -22,6 +22,7 @@ import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The model's lowest point is on the surface it is placed on. */
 const RESTING: IArchetypePromise = {
@@ -99,8 +100,8 @@ const CLIP_ON_BOARD: readonly IArchetypePromise[] = [
 
 /** A slim lipstick of an author's sizes. */
 function ownLipstick(change: Partial<AutoMovieArchetypeLipstick.IParams>) {
-  return AutoMovieArchetypeLipstick.create({
-    ...CARE_INPUTS.lipstick,
+  return AutoMovieArchetypeLipstick.part({
+    ...CARE_INPUTS.lipstick, kg: CARE_INPUTS.lipstick.mass,
     tipDiameter: 0.011,
     exposure: 0.018,
     width: 0.018,
@@ -125,7 +126,7 @@ const THUMB_PASSES: IArchetypePromise = {
 
 /** A choker of an author's sizes. */
 function ownNecklace(change: Partial<AutoMovieArchetypeNecklace.IParams>) {
-  return AutoMovieArchetypeNecklace.create({
+  return AutoMovieArchetypeNecklace.part({
     kind: "chain",
     length: 0.38,
     breadth: 0.1,
@@ -140,7 +141,7 @@ function ownNecklace(change: Partial<AutoMovieArchetypeNecklace.IParams>) {
 
 /** A large palette of an author's sizes. */
 function ownPalette(change: Partial<AutoMovieArchetypePalette.IParams>) {
-  return AutoMovieArchetypePalette.create({
+  return AutoMovieArchetypePalette.part({
     kind: "palette",
     fixed: { width: 0.5, depth: 0.36, thickness: 0.006, inset: 0.05, thumbHole: 0.03, mass: 0.42 },
     ...change,
@@ -149,7 +150,7 @@ function ownPalette(change: Partial<AutoMovieArchetypePalette.IParams>) {
 
 /** A small board with an author's own sizes. */
 function ownClipboard(change: Partial<AutoMovieArchetypeClipboard.IParams>) {
-  return AutoMovieArchetypeClipboard.create({
+  return AutoMovieArchetypeClipboard.part({
     size: { width: 0.17, length: 0.23, thickness: 0.004, mass: 0.12 },
     ...change,
   });
@@ -157,7 +158,7 @@ function ownClipboard(change: Partial<AutoMovieArchetypeClipboard.IParams>) {
 
 /** A small school medal of an author's sizes. */
 function ownMedal(change: Partial<AutoMovieArchetypeMedal.IParams>) {
-  return AutoMovieArchetypeMedal.create({
+  return AutoMovieArchetypeMedal.part({
     diameter: 0.05,
     ribbon: 0.38,
     mass: 0.09,
@@ -172,7 +173,7 @@ function ownMedal(change: Partial<AutoMovieArchetypeMedal.IParams>) {
 
 /** A pair of small cuffs on a long chain, of an author's sizes. */
 function ownHandcuffs(change: Partial<AutoMovieArchetypeHandcuffs.IOwnParams>) {
-  return AutoMovieArchetypeHandcuffs.create({
+  return AutoMovieArchetypeHandcuffs.part({
     perimeter: 0.14,
     chain: 0.38,
     mass: 0.33,
@@ -192,7 +193,7 @@ function ownHandcuffs(change: Partial<AutoMovieArchetypeHandcuffs.IOwnParams>) {
 /** The facts that make each worn or carried personal thing right. */
 export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   "personal-watch": {
-    create: () => AutoMovieArchetypeWatch.create({ ...WEARABLE_INPUTS.watch }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWatch.part({ ...WEARABLE_INPUTS.watch }), { seed: 1 }),
     promises: [
       RESTING,
       spans("z", "depth", ["strap"]),
@@ -202,7 +203,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-spectacles": {
-    create: () => AutoMovieArchetypeSpectacles.create({ ...WEARABLE_INPUTS.spectacles }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSpectacles.part({ ...WEARABLE_INPUTS.spectacles, kg: WEARABLE_INPUTS.spectacles.mass }), { seed: 1 }),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -221,7 +222,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-finger-ring": {
-    create: () => AutoMovieArchetypeFingerRing.create({ circumference: 0.058, wire: 0.002, mass: 0.005 }),
+    create: () => AutoMovieArchetypeFingerRing.part({ circumference: 0.058, wire: 0.002, kg: 0.005 }),
     promises: [
       {
         // The band is faceted, so the law is read on the wire's centreline.
@@ -243,11 +244,9 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-medal": {
     create: () =>
-      AutoMovieArchetypeMedal.create(
+      asPartCase("case", AutoMovieArchetypeMedal.part(
         {
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       spans("y", "ribbon", ["ribbon"]),
       spans("x", "diameter", ["disc"]),
@@ -299,7 +298,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "personal-clipboard": {
-    create: () => AutoMovieArchetypeClipboard.create({ }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeClipboard.part({ }), { seed: 1 }),
     promises: [
       RESTING,
       spans("x", "width"),
@@ -364,7 +363,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "personal-lipstick": {
-    create: () => AutoMovieArchetypeLipstick.create({ ...CARE_INPUTS.lipstick }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeLipstick.part({ ...CARE_INPUTS.lipstick, kg: CARE_INPUTS.lipstick.mass }), { seed: 1 }),
     promises: [RESTING, spans("x", "width"), spans("z", "length")],
   },
   "personal-lipstick-turned-in": {
@@ -441,12 +440,10 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "personal-necklace": {
     create: () =>
-      AutoMovieArchetypeNecklace.create(
+      asPartCase("case", AutoMovieArchetypeNecklace.part(
         {
           kind: "chain",
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the pendant hangs on the midline at the loop's front",
@@ -529,7 +526,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "personal-palette": {
     create: () =>
-      AutoMovieArchetypePalette.create({
+      AutoMovieArchetypePalette.part({
         kind: "palette",
       }),
     promises: [
@@ -593,20 +590,20 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "personal-sewing-cloth": {
     create: () =>
-      AutoMovieArchetypePalette.create({
+      AutoMovieArchetypePalette.part({
         kind: "cloth",
       }),
     promises: [spans("x", "width"), spans("z", "depth")],
   },
   "personal-ceremonial-ribbon": {
     create: () =>
-      AutoMovieArchetypePalette.create({
+      AutoMovieArchetypePalette.part({
         kind: "ribbon",
       }),
     promises: [spans("x", "width"), spans("z", "depth")],
   },
   "personal-armour-cuirass": {
-    create: () => AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met23084" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeArmour.part({ kind: "cuirass", model: "met23084" }), { seed: 1 }),
     promises: [
       spans("x", "width"),
       spans("y", "height"),
@@ -621,7 +618,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-close-helmet": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ kind: "closedHelmet", model: "met26508", thickness: 0.0015 }, 1),
+      asPartCase("case", AutoMovieArchetypeArmour.part({ kind: "closedHelmet", model: "met26508", thickness: 0.0015 }), { seed: 1 }),
     promises: [
       spans("x", "width"),
       spans("y", "height"),
@@ -630,7 +627,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-close-helmet-raised": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ kind: "closedHelmet", model: "met26508", thickness: 0.0015 }, 1),
+      asPartCase("case", AutoMovieArchetypeArmour.part({ kind: "closedHelmet", model: "met26508", thickness: 0.0015 }), { seed: 1 }),
     state: travelEndState("visor"),
     promises: [
       travelPromise("visor"),
@@ -638,17 +635,17 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-visor-in-its-crown-faulty": {
     create: () =>
-      AutoMovieArchetypeArmour.create({
+      asPartCase("case", AutoMovieArchetypeArmour.part({
         kind: "closedHelmet",
         model: "met26508",
         thickness: 0.0015,
         build: { visor: { proud: 1.003, temple: 10, pin: 0.006, lift: 70 } },
-      }, 1),
+      }), { seed: 1 }),
     faults: true,
   },
   "personal-armour-sallet-visor": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ kind: "openHelmet", model: "met25388", thickness: 0.0015 }, 1),
+      asPartCase("case", AutoMovieArchetypeArmour.part({ kind: "openHelmet", model: "met25388", thickness: 0.0015 }), { seed: 1 }),
     promises: [
       spans("x", "width"),
       spans("y", "height"),
@@ -658,7 +655,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-armet-own-rim": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ kind: "closedHelmet", model: "met23232", thickness: 0.0015, build: { rim: 50, brow: -20 } }, 1),
+      asPartCase("case", AutoMovieArchetypeArmour.part({ kind: "closedHelmet", model: "met23232", thickness: 0.0015, build: { rim: 50, brow: -20 } }), { seed: 1 }),
     promises: [
       spans("x", "width"),
       spans("y", "height"),
@@ -667,7 +664,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-cabasset-own-crown": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ kind: "brimmedHelmet", model: "met26512", thickness: 0.0015, build: { crown: 0.4 } }, 1),
+      asPartCase("case", AutoMovieArchetypeArmour.part({ kind: "brimmedHelmet", model: "met26512", thickness: 0.0015, build: { crown: 0.4 } }), { seed: 1 }),
     promises: [
       spans("x", "width"),
       spans("y", "height"),
@@ -677,13 +674,13 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-cuirass-open": {
     create: () =>
-      AutoMovieArchetypeArmour.create({
+      asPartCase("case", AutoMovieArchetypeArmour.part({
         kind: "cuirass", model: "met23084", thickness: 0.002,
         build: {
           torso: { neck: 0.4, shoulder: 0.2, arm: 0.4, spread: 1 / 3 },
           opening: { cuirass: 90, limb: 120 },
         },
-      }, 1),
+      }), { seed: 1 }),
     state: travelEndState("open"),
     promises: [
       travelPromise("open"),
@@ -694,14 +691,14 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-gauntlet-closed": {
     create: () =>
-      AutoMovieArchetypeArmour.create({
+      asPartCase("case", AutoMovieArchetypeArmour.part({
         kind: "gauntlet", model: "met23255", thickness: 0.0015, side: "right",
         build: {
           hand: {
             cuff: 0.4, palm: 0.6, depth: 0.7, thumb: 0.3, fingerBend: 90, thumbBend: 50,
           },
         },
-      }, 1),
+      }), { seed: 1 }),
     state: travelEndState({ fingers: "travel", thumb: "travel" }),
     promises: [
       travelPromise("fingers"),
@@ -714,7 +711,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-gauntlet-left": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ kind: "gauntlet", model: "met23256", thickness: 0.0015 }, 1),
+      asPartCase("case", AutoMovieArchetypeArmour.part({ kind: "gauntlet", model: "met23256", thickness: 0.0015 }), { seed: 1 }),
     promises: [
       spans("y", "height"),
       ...placedAt("fingers", { x: -0.0635 }),
@@ -723,10 +720,10 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-greave-open": {
     create: () =>
-      AutoMovieArchetypeArmour.create({
+      asPartCase("case", AutoMovieArchetypeArmour.part({
         kind: "greave", model: "met22970", thickness: 0.0015, side: "right",
         build: { opening: { cuirass: 100, limb: 90 } },
-      }, 1),
+      }), { seed: 1 }),
     state: travelEndState("open"),
     promises: [
       travelPromise("open"),
@@ -737,9 +734,9 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-cuisse-own-form": {
     create: () =>
-      AutoMovieArchetypeArmour.create({
+      AutoMovieArchetypeArmour.part({
         form: { shell: "limb", segment: "upperLeg" }, side: "right",
-        height: 0.3, width: 0.19, depth: 0.2, thickness: 0.0015, mass: 1.2,
+        height: 0.3, width: 0.19, depth: 0.2, thickness: 0.0015, kg: 1.2,
       }),
     state: travelEndState("open"),
     promises: [
@@ -751,7 +748,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-armour-vambrace-open": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ kind: "vambrace", model: "met24896", thickness: 0.0015 }, 1),
+      asPartCase("case", AutoMovieArchetypeArmour.part({ kind: "vambrace", model: "met24896", thickness: 0.0015 }), { seed: 1 }),
     state: travelEndState("open"),
     promises: [
       travelPromise("open"),
@@ -759,7 +756,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-cuirass": {
-    create: () => AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met23084" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeArmour.part({ kind: "cuirass", model: "met23084" }), { seed: 1 }),
     promises: [
       spans("y", "height"),
       {
@@ -771,7 +768,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-gauntlet": {
-    create: () => AutoMovieArchetypeArmour.create({ kind: "gauntlet", thickness: 0.0015 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeArmour.part({ kind: "gauntlet", thickness: 0.0015 }), { seed: 1 }),
     promises: [
       spans("y", "height"),
       {
@@ -783,7 +780,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-greave": {
-    create: () => AutoMovieArchetypeArmour.create({ kind: "greave", thickness: 0.0015 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeArmour.part({ kind: "greave", thickness: 0.0015 }), { seed: 1 }),
     promises: [
       spans("y", "height"),
       {
@@ -796,7 +793,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "personal-costume-helmet": {
     create: () =>
-      AutoMovieArchetypeArmour.create({ kind: "openHelmet", thickness: 0.002 }, 1),
+      asPartCase("case", AutoMovieArchetypeArmour.part({ kind: "openHelmet", thickness: 0.002 }), { seed: 1 }),
     promises: [
       spans("y", "height"),
       {
@@ -808,7 +805,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-mail": {
-    create: () => AutoMovieArchetypeArmour.create({ kind: "mail", depth: 0.28 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeArmour.part({ kind: "mail", depth: 0.28 }), { seed: 1 }),
     promises: [
       spans("y", "height"),
       {
@@ -820,7 +817,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-costume-vambrace": {
-    create: () => AutoMovieArchetypeArmour.create({ kind: "vambrace", thickness: 0.0015 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeArmour.part({ kind: "vambrace", thickness: 0.0015 }), { seed: 1 }),
     promises: [
       spans("y", "height"),
       {
@@ -832,7 +829,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-comb-with-its-length-ahead": {
-    create: () => AutoMovieArchetypeComb.create({ ...CARE_INPUTS.comb }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeComb.part({ ...CARE_INPUTS.comb, kg: CARE_INPUTS.comb.mass }), { seed: 1 }),
     promises: [
       spans("z", "length"),
       spans("y", "width"),
@@ -840,7 +837,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-watch-with-its-dial-up": {
-    create: () => AutoMovieArchetypeWatch.create({ ...WEARABLE_INPUTS.watch }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWatch.part({ ...WEARABLE_INPUTS.watch }), { seed: 1 }),
     promises: [
       RESTING,
       {
@@ -852,7 +849,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-smoking-lighter": {
-    create: () => AutoMovieArchetypeLighter.create({}, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeLighter.part({}), { seed: 1 }),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -861,7 +858,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-handcuffs": {
-    create: () => AutoMovieArchetypeHandcuffs.create({ ...WRIST_INPUTS["700C"] }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHandcuffs.part({ ...WRIST_INPUTS["700C"] }), { seed: 1 }),
     promises: [
       RESTING,
       spans("x", "length"),
@@ -874,7 +871,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-handcuffs-opened": {
-    create: () => AutoMovieArchetypeHandcuffs.create({ ...WRIST_INPUTS["700C"] }),
+    create: () => AutoMovieArchetypeHandcuffs.part({ ...WRIST_INPUTS["700C"] }),
     state: travelEndState({ swing: "travel", linkedSwing: "travel" }),
     promises: [
       travelPromise("swing"),
@@ -889,7 +886,7 @@ export const personalCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "personal-handcuffs-tightened": {
-    create: () => AutoMovieArchetypeHandcuffs.create({ ...WRIST_INPUTS["700C"] }),
+    create: () => AutoMovieArchetypeHandcuffs.part({ ...WRIST_INPUTS["700C"] }),
     state: travelEndState({ swing: "reverse", linkedSwing: "reverse" }),
     promises: [
       travelPromise("swing", "reverse"),

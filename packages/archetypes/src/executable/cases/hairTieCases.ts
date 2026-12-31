@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeHairTie } from "../../models/props/equipment/AutoMovieArchetypeHairTie";
+import * as LegacyHairTie from "../../models/props/equipment/AutoMovieArchetypeHairTie";
+import { AutoMovieArchetypeHairTie } from "../../templates/props/AutoMovieArchetypeHairTie";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -8,13 +9,13 @@ import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 
-const REFERENCE = AutoMovieArchetypeHairTie.REFERENCE;
+const REFERENCE = LegacyHairTie.AutoMovieArchetypeHairTie.REFERENCE;
 
 const tie = (
   kind: AutoMovieArchetypeHairTie.Kind,
   changes: Partial<Record<AutoMovieArchetypeHairTie.Dimension, number>> = {},
 ) =>
-  AutoMovieArchetypeHairTie.create({
+  LegacyHairTie.AutoMovieArchetypeHairTie.create({
     kind,
     ...REFERENCE[kind],
     ...changes,
@@ -45,7 +46,7 @@ export const hairTieCases: Readonly<Record<string, IArchetypeCase>> = {
   // Its kind alone gives every size.
   "hairTie-scrunchie-by-kind": {
     create: () =>
-      AutoMovieArchetypeHairTie.create({
+      AutoMovieArchetypeHairTie.part({
         kind: "scrunchie",
       }),
     promises: [

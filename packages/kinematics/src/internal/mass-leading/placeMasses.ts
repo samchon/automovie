@@ -10,7 +10,7 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { prepareCentreRank } from "./prepareCentreRank";
 import { readMass } from "./readMass";
-import { supportsAt } from "./supportsAt";
+import { activeSupports, type supportsAt } from "./supportsAt";
 
 /**
  * Tell a solve at one second where each common mass has to be.
@@ -38,10 +38,10 @@ export function placeMasses(
   isRootOpen: boolean = false,
   rank?: ReturnType<typeof prepareCentreRank>,
   measured?: ReturnType<typeof supportsAt>,
-): IAutoMovieStagingResult<readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> {
-  const now: readonly IMovement.IMass[] = masses.filter(
+  now: readonly IMovement.IMass[] = masses.filter(
     ({ interval: { start, end } }) => start <= second && second <= end,
-  );
+  ),
+): IAutoMovieStagingResult<readonly AutoMovieKinematicsPoseSolve.IMassPlace[]> {
   if (now.length === 0) return { success: true, value: [] };
 
   const latest = new Map<number, number>();
@@ -63,20 +63,21 @@ export function placeMasses(
   const weakest: AutoMovieStagingRank = centres
     ? (rank ?? prepareCentreRank(timed))(balance)
     : balance;
-  const readings = measured ?? (loaded ? supportsAt(timed, { pieces, masses: now }, second) : []);
-  const supports = new Map(readings.map(({ record, support }) => [record, support] as const));
+  const readings = measured ?? (loaded ? activeSupports(timed, pieces, now, second) : []);
+  const supports = new Map(readings.map((one) => [one.record, one] as const));
   const placed: AutoMovieKinematicsPoseSolve.IMassPlace[] = [];
   for (const record of now) {
     const { bodies } = record;
+    const reading = supports.get(record);
     // Of two records that meet, the later one tells the place.
     if (centres && heard(record)) {
       const side: AutoMovieCompilerSide = second === record.interval.end &&
         record.interval.start < second ? "left" : "right";
-      const { value: { x, y, z }, rate: velocity } = readMass(record, second, side);
+      const { value: { x, y, z }, rate: velocity } = reading?.centre ?? readMass(record, second, side);
       placed.push({ bodies, centre: [x, y, z], velocity, edges: [], rank: weakest });
     }
 
-    const support = supports.get(record);
+    const support = reading?.support;
     if (
       support !== undefined &&
       support.edges.length > 0 &&

@@ -1,7 +1,12 @@
-import type { IAutoMovieGarmentSite } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentSite,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeGarmentClosure } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentClosure";
-import { AutoMovieArchetypeShirt } from "../../../../../templates/garments/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../../../../../templates/garments/AutoMovieArchetypeShirt";
+import { collarPart } from "./collarPart";
+import { cuffPart } from "./cuffPart";
 import { shirtHemPlies } from "./shirtHemPlies";
 import { shirtPatch } from "./shirtPatch";
 import { shirtPocket } from "./shirtPocket";
@@ -16,18 +21,18 @@ import { shirtPocket } from "./shirtPocket";
  *   usual one
  */
 export function shirtStyle(
-  params: AutoMovieArchetypeShirt.IDraft,
+  params: AutoMovieArchetypeShirt.IDraft<IAutoMovieGarmentDeclaration.Formula>,
   attachedWaist: boolean = false,
 ): AutoMovieArchetypeShirt.IStyle {
   const { collar, breastPocket, button = AutoMovieArchetypeGarmentClosure.FASTENERS.shirtButton } = params;
   const closed: boolean = params.closed === true;
   const sleeveless: boolean = params.sleeveless === true;
-  const stations: readonly number[] = closed ? [] : (params.stations ?? []);
+  const stations: readonly IAutoMovieGarmentDeclaration.Formula[] = closed ? [] : (params.stations ?? []);
   const buttons = AutoMovieArchetypeGarmentClosure.placket({
     prefix: "button",
     piece: "left.placket",
-    marks: stations.map((y) => ({
-      point: { x: 0, y },
+    marks: stations.map((y, i) => ({
+      point: { x: 0, y: typeof y === "number" ? y : { at: 0, plus: { [`station.${i}`]: 1 } } },
       toward: { x: 0, y: 0 },
     })),
     body: button,
@@ -38,13 +43,13 @@ export function shirtStyle(
           (side): IAutoMovieGarmentSite => ({
             type: "socket",
             id: `${side}Armhole`,
-            depth: params.depth,
+            depth: typeof params.depth === "number" ? params.depth : { at: 0, plus: { depth: 1 } },
             at: { type: "opening", opening: `${side}.armhole` },
           }),
         ),
         solids: [],
       }
-    : AutoMovieArchetypeShirt.cuffs({
+    : cuffPart({
         left: params.left,
         ...(params.right === undefined ? {} : { right: params.right }),
         ...(closed ? {} : { button }),
@@ -63,7 +68,7 @@ export function shirtStyle(
     ...(attachedWaist ? { attachedWaist: true } : {}),
     ...(closed ? { closed: true } : attachedWaist ? {} : { lapped: "stand" as const }),
     ...(collar === undefined ? {} : {
-      neck: AutoMovieArchetypeShirt.collar({
+      neck: collarPart({
         body: params,
         collar,
         ...(closed || attachedWaist ? {} : { lap: params.placket }),

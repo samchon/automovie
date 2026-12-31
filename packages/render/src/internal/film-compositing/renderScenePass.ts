@@ -144,6 +144,8 @@ export function renderScenePass(
         isPanorama ? camera : view,
         passKind,
         unboundedByMaterial,
+        // A renderer's own clip planes can cut the wall but not what it hides.
+        (renderer.clippingPlanes?.length ?? 0) === 0,
       );
       const passFlags = { shadowsActive, panorama: isPanorama };
       const proxyOverrides = collectImageProxyOverrides(

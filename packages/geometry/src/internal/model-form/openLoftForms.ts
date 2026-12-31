@@ -91,8 +91,9 @@ export function openLoftForms(
     const crossed: number[] = [];
     const forms: IModelForm[] = [];
     let abandoned: boolean = false;
+    const countOnly: boolean = best !== undefined;
     for (let k: number = 1; k < sections.length; ++k) {
-      const stretch = stretchForms(sections[k - 1]!, sections[k]!, faces);
+      const stretch = stretchForms(sections[k - 1]!, sections[k]!, faces, countOnly);
       if (stretch.crossed) {
         crossed.push(k);
         // A later attempt wins only with strictly fewer crossings; stop once tied.
@@ -101,10 +102,15 @@ export function openLoftForms(
           break;
         }
       }
-      forms.push(...stretch.forms);
+      if (!countOnly) forms.push(...stretch.forms);
     }
-    if (!abandoned && (!best || crossed.length < best.crossed.length))
+    if (!abandoned && (!best || crossed.length < best.crossed.length)) {
+      if (countOnly) {
+        for (let k: number = 1; k < sections.length; ++k)
+          forms.push(...stretchForms(sections[k - 1]!, sections[k]!, faces).forms);
+      }
       best = { forms, crossed };
+    }
     if (!abandoned && !crossed.length) break;
   }
   if (!best) {
@@ -149,8 +155,9 @@ export function openLoftForms(
       const crossed: number[] = [];
       const forms: IModelForm[] = [];
       let abandoned: boolean = false;
+      const countOnly: boolean = best !== undefined;
       for (let k: number = 1; k < lifted.length; ++k) {
-        const stretch = stretchForms(lifted[k - 1]!, lifted[k]!, faces);
+        const stretch = stretchForms(lifted[k - 1]!, lifted[k]!, faces, countOnly);
         if (stretch.crossed) {
           crossed.push(k);
           if (best && crossed.length >= best.crossed.length) {
@@ -158,7 +165,7 @@ export function openLoftForms(
             break;
           }
         }
-        forms.push(...stretch.forms);
+        if (!countOnly) forms.push(...stretch.forms);
       }
       if (abandoned) continue;
       const defect = parted.success
@@ -167,8 +174,13 @@ export function openLoftForms(
             field: parted.errors[0]!.path.includes("holes") ? "holes" : "outer",
             reason: parted.errors[0]!.reason,
           };
-      if (!best || crossed.length < best.crossed.length)
+      if (!best || crossed.length < best.crossed.length) {
+        if (countOnly) {
+          for (let k: number = 1; k < lifted.length; ++k)
+            forms.push(...stretchForms(lifted[k - 1]!, lifted[k]!, faces).forms);
+        }
         best = { forms, crossed, ...(defect ? { defect } : {}) };
+      }
       if (!crossed.length) break;
     }
   }

@@ -3,6 +3,7 @@ import type { IAutoMovieFrameReference } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { after } from "../../../internal/statement/after";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertJoined } from "../../../internal/test/staging/assertJoined";
@@ -16,6 +17,7 @@ import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { readActs } from "../../../internal/test/staging/readActs";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { sharedDraws } from "../../../internal/test/staging/sharedDraws";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
@@ -109,6 +111,69 @@ describe("Legged gaits through the SDK", (): void => {
         assert.deepEqual([departures, trunk, reads - departures - trunk], [0, 0, count]);
       }
     }
+  });
+
+  test("the engine asks each candidate of the shared maximum as often whatever the feet and their positive phases", () => {
+    const readings = new Set<number>();
+    const walker = placeWalker({ id: "walker", legs: 22, height: 0.52, speed: 0.08 });
+    // Zero-phase feet first, then the positive ones over a quarter, a half and three quarters, so that several tie.
+    // An edit moves the last foot later than every other one.
+    for (const [count, positive] of [[8, 0], [8, 4], [22, 19]] as const) for (const [edited, leaves] of [[false, undefined], [false, 0.125], [false, 1], [true, 0.125], [false, 0.125]] as const) {
+      const phases = Array.from({ length: count }, (_, i) => (i < count - positive ? 0 : ((i % 3) + 1) / 4));
+      const stated = edited ? phases.map((phase, i) => (i === count - 1 ? 0.875 : phase)) : phases;
+      const last = Math.max(...stated);
+      const act = crawl({ feet: Object.fromEntries(stated.map((phase, i) => [`foot${i}`, phase])), ...(leaves === undefined ? {} : { leaves }) });
+      const { members } = findStatement(act, "way/steps/way/pass", "cycle");
+      const { course } = findStatement(act, "way/steps/way/carries", "path");
+      assert.ok(course.type === "points");
+      const distance = course.points.at(-1)?.shift?.z;
+      assert.ok(typeof distance === "object" && distance.type === "sum");
+      const latest = distance.by?.[0]?.terms.at(-1)?.value;
+      assert.ok(typeof latest === "object" && latest.type === "greatest");
+      assert.equal(latest.terms.length, count);
+      const visits = latest.terms.map(() => 0);
+      for (const [index, term] of latest.terms.entries()) {
+        const { value } = term;
+        Object.defineProperty(term, "value", { enumerable: true, get() { ++visits[index]!; return value; } });
+      }
+      const moments = (): number[] => {
+        const second = secondsOf(act);
+        const departures = members.map((member) => {
+          const stand = member.before?.find((one) => one.type === "relation");
+          assert.ok(stand?.type === "relation" && stand.during.to !== null);
+          // Without a stated limit the stand lasts to the end of the first pass of its own foot.
+          if (leaves !== undefined) return second(stand.during.to);
+          assert.ok(stand.during.to.type === "edge" && stand.during.to.side === "end");
+          return 0;
+        });
+        const trunk = course.points.slice(1, -1).map((point) => second(point.at ?? assert.fail("no moment")));
+        return [...departures, ...trunk, second("end")];
+      };
+      const first = moments();
+      const expected = [...stated.map((phase) => (leaves === undefined ? 0 : Math.min(leaves, phase) * 2)), 0.5, 1, (2 + last) * 2];
+      assert.equal(first.length, expected.length);
+      for (const [index, second] of first.entries()) assertNear(second, expected[index]!, `moment ${index}`, 1e-12);
+      assert.deepEqual(moments(), first, "a replay gives the same seconds");
+      assert.ok(visits.every((n) => n === 0), "no departure, trunk or end moment reads the maximum");
+      assertNear(numberOf(distance), (2 + last) * 0.16, "last displacement", 1e-12);
+
+      // The engine resolves every number of the act. Each candidate is asked for the point that states the maximum, not once a foot.
+      const resolved = (more: Parameters<typeof readActs>[1]) => {
+        visits.fill(0);
+        readActs([ground, walker], [act, ...more]);
+        return [...visits];
+      };
+      const asked = resolved([]);
+      assert.equal(new Set(asked).size, 1, `${asked}`);
+      assert.ok(asked[0]! > 0, "the reading did not resolve the maximum");
+      readings.add(asked[0]!);
+      assert.deepEqual(resolved([]), asked, "a replay asks as often");
+      // Control: a moment that states the maximum for each foot that departs on its own costs the product.
+      const departing = stated.filter((phase) => phase > 0).length;
+      const restated = Array.from({ length: departing }, (_, i) => after(`maximum${i}`, STAGE_START, { type: "sum", terms: [distance.by![0]!.terms.at(-1)!] }));
+      for (const [index, n] of resolved(restated).entries()) assert.ok(n >= asked[index]! + departing, `candidate ${index}: ${n}`);
+    }
+    assert.equal(readings.size, 1, `asked ${[...readings].join(" and ")} times`);
   });
 
   test.each([8, 16])("a varied period is one shared quantity of the cycle and of every moment counted in passes, with %i feet", (count) => {

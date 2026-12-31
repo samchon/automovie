@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
+import { AutoMovieArchetypeHairClip } from "../../templates/props/AutoMovieArchetypeHairClip";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -39,17 +39,19 @@ const ACROSS = {
 };
 
 const claw = (changes: Partial<typeof REFERENCE.clawClip> = {}) =>
-  AutoMovieArchetypeHairClip.create({
+  AutoMovieArchetypeHairClip.part({
     kind: "clawClip",
     ...REFERENCE.clawClip,
     ...changes,
+    kg: changes.mass ?? REFERENCE.clawClip.mass,
   });
 
 const bobby = (changes: Partial<typeof REFERENCE.bobbyPin> = {}) =>
-  AutoMovieArchetypeHairClip.create({
+  AutoMovieArchetypeHairClip.part({
     kind: "bobbyPin",
     ...REFERENCE.bobbyPin,
     ...changes,
+    kg: changes.mass ?? REFERENCE.bobbyPin.mass,
   });
 
 /** What the claw clip, bobby pin and headband promise. */
@@ -113,9 +115,10 @@ export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "hairClip-headband": {
     create: () =>
-      AutoMovieArchetypeHairClip.create({
+      AutoMovieArchetypeHairClip.part({
         kind: "headband",
         ...REFERENCE.headband,
+        kg: REFERENCE.headband.mass,
       }),
     promises: [
       RESTING_PROMISE,
@@ -174,9 +177,10 @@ export const hairClipCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "hairClip-headband-own-sizes": {
     create: () =>
-      AutoMovieArchetypeHairClip.create({
+      AutoMovieArchetypeHairClip.part({
         kind: "headband",
         ...OWN.headband,
+        kg: OWN.headband.mass,
       }),
     promises: [
       RESTING_PROMISE,

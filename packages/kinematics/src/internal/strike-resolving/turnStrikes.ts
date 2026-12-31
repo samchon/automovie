@@ -14,6 +14,7 @@ import { frameMotion } from "../frame-moving/frameMotion";
 import { rigidFrame } from "../frame-moving/rigidFrame";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { findPieces } from "../pose-joining/findPieces";
 import { restateAim } from "../target-solving/restateAim";
 import { pushOfStrike } from "./pushOfStrike";
 
@@ -42,6 +43,7 @@ export function turnStrikes(
 ): IAutoMovieStagingResult<ITimed> {
   const { staging, schedule: { seconds } } = timed;
   const strikes: number[] = [];
+  let timeline: Parameters<typeof frameMotion>[0] | undefined;
   let turned: ITimed = timed;
   for (const statement of new Set(statements)) {
     const { statement: goal, frames, from } = staging.statements[statement]!;
@@ -70,8 +72,9 @@ export function turnStrikes(
     )
       continue;
     const second: number = seconds[from]!;
+    timeline ??= { ...timed, framePieces: findPieces.reader(pieces) };
     const around: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
-      timed,
+      timeline,
       pieces,
       [frames[0]!],
       second,

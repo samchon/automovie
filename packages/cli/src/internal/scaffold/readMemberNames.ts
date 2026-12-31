@@ -37,8 +37,9 @@ export function readMemberNames(
       path.dirname(file).split(path.sep).join("/"),
     )
     .filter((folder: string): boolean => folder !== except);
+  // Patterns may match one folder again. Linked folders keep their own paths.
   return new Set(
-    [".", ...folders]
+    [...new Set([".", ...folders])]
       .map((folder: string): string | null =>
         readPackageName(path.join(root, folder)),
       )

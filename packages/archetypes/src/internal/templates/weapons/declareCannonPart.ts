@@ -1,16 +1,19 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeCannon } from "../../../templates/weapons/AutoMovieArchetypeCannon";
+import { CANNON_MORTAR_MODELS } from "./CANNON_MORTAR_MODELS";
 import { buildAssembly } from "./buildAssembly";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Part = Parameters<typeof buildAssembly>[0]["parts"][string];
 
-/** Declare a field gun, naval gun, mortar or swivel gun with its carriage and controls. */
+/** Declare a field gun, naval gun, mortar or swivel gun with model sizing, wheels, rolling bands and controls. */
 export function declareCannonPart(input: {
-  readonly kind?: "fieldGun" | "navalGun" | "mortar" | "swivelGun";
+  readonly kind?: AutoMovieArchetypeCannon.Kind;
   readonly model?: string;
   readonly served?: boolean;
   readonly length?: Measure;
@@ -19,9 +22,13 @@ export function declareCannonPart(input: {
   readonly colors?: Readonly<Partial<Record<"tube" | "wood" | "iron", string>>>;
 } = {}): IAutoMoviePartAssembly {
   const kind = input.kind ?? "fieldGun";
-  const length = input.length ?? (kind === "fieldGun" ? 1.93 : kind === "navalGun" ? 2.9 : kind === "mortar" ? 1.83 : 0.9);
-  const bore = input.bore ?? (kind === "fieldGun" ? 0.093 : kind === "navalGun" ? 0.16 : 0.077);
-  const axis = input.kg === undefined ? 1.1 : 1.1;
+  const mortarModels: Readonly<Record<string, { readonly bore: number; readonly length: number }>> = CANNON_MORTAR_MODELS;
+  const preset = kind === "mortar" && input.model !== undefined && Object.hasOwn(mortarModels, input.model)
+    ? mortarModels[input.model]
+    : undefined;
+  const length = input.length ?? preset?.length ?? (kind === "fieldGun" ? 1.93 : kind === "navalGun" ? 2.9 : kind === "mortar" ? 1.83 : 0.9);
+  const bore = input.bore ?? preset?.bore ?? (kind === "fieldGun" ? 0.093 : kind === "navalGun" ? 0.16 : 0.077);
+  const axis = 1.1;
   const radius = AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([0.5, bore]), 0.05]);
   const inner = AutoMovieArchetypeMeasure.product([0.5, bore]);
   const colors = {
@@ -30,16 +37,19 @@ export function declareCannonPart(input: {
     iron: input.colors?.iron ?? "#3f4246",
   };
   const parts: Record<string, Part> = {};
-  const sites: Record<string, IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.ISurface, string>> = {};
+  const sites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>> = {};
+  const partSites: Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>> = {};
+  const bands: Record<string, NonNullable<IAutoMoviePartAssembly["bands"]>[string]> = {};
   const barrelFrame = AutoMovieArchetypeLocalFrame.turns([0, axis, 0], [{ axis: "x", degrees: 90 }]);
   const tubeStations = (end: Measure) => [
     { y: 0, outer: radius, inner },
     { y: end, outer: radius, inner },
   ];
   if (kind === "mortar") {
+    const mortarStep = AutoMovieArchetypeMeasure.product([Math.SQRT1_2, length]);
+    const ventStep = AutoMovieArchetypeMeasure.product([Math.SQRT1_2, 0.2]);
     parts.mortar = {
       shape: { type: "tube", stations: tubeStations(length) },
-      at: [0, 0.25, 0],
       frame: AutoMovieArchetypeLocalFrame.turns([0, 0.25, 0], [{ axis: "x", degrees: 45 }]),
       material: "iron", color: colors.tube, weight: { type: "allocated" },
     };
@@ -49,10 +59,10 @@ export function declareCannonPart(input: {
       material: "wood", color: colors.wood, weight: { type: "allocated" },
     };
     sites.mouth = AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.facing([0, 0.6035533905932737, 0.3535533905932738], [0, Math.SQRT1_2, Math.SQRT1_2], [1, 0, 0]),
+      frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.sum([0.25, mortarStep]), mortarStep], [0, Math.SQRT1_2, Math.SQRT1_2], [1, 0, 0]),
     });
     sites.vent = AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.facing([0, 0.3914213562373095, 0.1414213562373095], [0, Math.SQRT1_2, -Math.SQRT1_2], [1, 0, 0]),
+      frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.sum([0.25, ventStep]), ventStep], [0, Math.SQRT1_2, -Math.SQRT1_2], [1, 0, 0]),
     });
     return buildAssembly({ parts, sites, totalKg: input.kg ?? 1670 });
   }
@@ -82,6 +92,7 @@ export function declareCannonPart(input: {
   }
   const track = kind === "navalGun" ? 0.7 : 1.524;
   const wheelRadius = kind === "navalGun" ? 0.2 : 0.7239;
+  const wheelHalfWidth = kind === "navalGun" ? 0.05 : 0.035;
   const halfTrack = AutoMovieArchetypeMeasure.product([0.5, track]);
   parts.barrel = {
     shape: { type: "tube", stations: tubeStations(length) },
@@ -91,7 +102,10 @@ export function declareCannonPart(input: {
     weight: { type: "allocated" },
     motion: { type: "slide", range: [0, kind === "fieldGun" ? 1.6 : 0.5], control: "recoil" },
   };
-  for (const [name, sign, control] of [["leftWheel", 1, "leftSpin"], ["rightWheel", -1, "rightSpin"]] as const) {
+  const wheelSite = AutoMovieArchetypeContact.point({
+    frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []),
+  });
+  for (const [name, sign, control, road] of [["leftWheel", 1, "leftSpin", "leftRoad"], ["rightWheel", -1, "rightSpin", "rightRoad"]] as const) {
     parts[name] = {
       shape: {
         type: "torus",
@@ -104,6 +118,18 @@ export function declareCannonPart(input: {
       ),
       material: "wood", color: colors.wood, weight: { type: "allocated" },
       motion: { type: "hinge", range: "endless", control },
+      sites: { hub: wheelSite },
+    };
+    partSites[name] = AutoMovieArchetypePart.ref(name, "hub");
+    partSites[control] = AutoMovieArchetypePart.ref(name, "hub");
+    bands[road] = {
+      at: AutoMovieArchetypePart.ref(name, "base"),
+      axis: { joint: name },
+      coaxialGap: 0,
+      coaxialAngle: 0,
+      radius: wheelRadius,
+      interval: [-wheelHalfWidth, wheelHalfWidth],
+      material: "iron",
     };
   }
   parts.carriage = {
@@ -144,14 +170,6 @@ export function declareCannonPart(input: {
   sites.limber = AutoMovieArchetypeContact.point({
     frame: AutoMovieArchetypeLocalFrame.turns([0, wheelRadius, -2.2], []),
   });
-  sites.leftWheel = AutoMovieArchetypeContact.point({
-    frame: AutoMovieArchetypeLocalFrame.turns([halfTrack, wheelRadius, 0], []),
-  });
-  sites.rightWheel = AutoMovieArchetypeContact.point({
-    frame: AutoMovieArchetypeLocalFrame.turns([AutoMovieArchetypeMeasure.product([-1, halfTrack]), wheelRadius, 0], []),
-  });
-  sites.leftSpin = sites.leftWheel;
-  sites.rightSpin = sites.rightWheel;
   sites.screw = AutoMovieArchetypeContact.point({
     frame: AutoMovieArchetypeLocalFrame.turns([0, wheelRadius + 0.06, -0.9], []),
   });
@@ -169,10 +187,29 @@ export function declareCannonPart(input: {
     sites.primer = sites.vent;
   }
   if (kind === "navalGun") {
-    for (const [name, x, z] of [["foreLeftSpin", 1, 0.6], ["foreRightSpin", -1, 0.6], ["hindLeftSpin", 1, -0.6], ["hindRightSpin", -1, -0.6]] as const) {
-      sites[name] = AutoMovieArchetypeContact.point({
-        frame: AutoMovieArchetypeLocalFrame.turns([x * 0.5, 0.2, z], []),
-      });
+    for (const [name, x, z, spin] of [
+      ["foreLeftWheel", 1, 0.6, "foreLeftSpin"],
+      ["foreRightWheel", -1, 0.6, "foreRightSpin"],
+      ["hindLeftWheel", 1, -0.6, "hindLeftSpin"],
+      ["hindRightWheel", -1, -0.6, "hindRightSpin"],
+    ] as const) {
+      parts[name] = {
+        shape: { type: "tube", stations: [{ y: -0.05, outer: 0.2 }, { y: 0.05, outer: 0.2 }] },
+        frame: AutoMovieArchetypeLocalFrame.turns([x * 0.5, 0.2, z], [{ axis: "z", degrees: 90 }]),
+        material: "wood", color: colors.wood, weight: { type: "allocated" },
+        motion: { type: "hinge", range: "endless", control: spin },
+        sites: { hub: wheelSite },
+      };
+      partSites[spin] = AutoMovieArchetypePart.ref(name, "hub");
+      bands[`${spin}Road`] = {
+        at: AutoMovieArchetypePart.ref(name, "base"),
+        axis: { joint: name },
+        coaxialGap: 0,
+        coaxialAngle: 0,
+        radius: 0.2,
+        interval: [-0.05, 0.05],
+        material: "wood",
+      };
     }
     parts.trucks = {
       shape: { type: "box", width: 1, height: 0.16, depth: 1.6 },
@@ -183,6 +220,8 @@ export function declareCannonPart(input: {
   return buildAssembly({
     parts,
     sites,
+    partSites,
+    bands,
     totalKg: input.kg ?? (kind === "fieldGun" ? 809.3 : 3540),
   });
 }

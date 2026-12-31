@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryModel,
   AutoMovieGeometryQuaternion,
   type IAutoMovieGeometryPartCompiled,
 } from "@automovie/geometry";
@@ -11,8 +12,8 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { setOwnProperty } from "../../records/setOwnProperty";
 import type { ISlotCheckOutcome } from "./ISlotCheckOutcome";
-import type { createSlotExtentCache } from "./createSlotExtentCache";
 
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 type Path = readonly (string | number)[];
@@ -27,7 +28,7 @@ export function checkPartSlot(
   slot: IAutoMoviePartSlot,
   localRotation: IAutoMovieQuaternion,
   at: Path,
-  measureExtent: ReturnType<typeof createSlotExtentCache>,
+  measureExtent: ReturnType<typeof AutoMovieGeometryModel.prepareSlotExtent>,
 ): ISlotCheckOutcome {
   const errors: Finding[] = [];
   const demand = slot.demand;
@@ -35,6 +36,7 @@ export function checkPartSlot(
   let mountPort: IAutoMovieGeometryPartCompiled.IPort | undefined;
 
   if (demand !== undefined) {
+    let publishedPorts: readonly string[] | undefined;
     // 1. Mount port check.
     if (demand.mount !== undefined) {
       const targetName: string = names?.ports && Object.hasOwn(names.ports, demand.mount)
@@ -43,7 +45,8 @@ export function checkPartSlot(
       if (Object.hasOwn(compiled.ports, targetName)) {
         mountPort = compiled.ports[targetName]!;
       } else {
-        const available: readonly string[] = Object.keys(compiled.ports);
+        const available = Object.keys(compiled.ports);
+        publishedPorts = available;
         errors.push(
           slotFinding(
             "reference",
@@ -60,7 +63,6 @@ export function checkPartSlot(
 
     // 2. Demanded ports check.
     if (demand.ports !== undefined) {
-      const available: readonly string[] = Object.keys(compiled.ports);
       for (const [role, req] of Object.entries(demand.ports)) {
         const targetName: string = names?.ports && Object.hasOwn(names.ports, role)
           ? names.ports[role]!
@@ -68,6 +70,8 @@ export function checkPartSlot(
         if (!Object.hasOwn(compiled.ports, targetName)) {
           // Avoid duplicate missing error if already reported as missing mount with the exact same role.
           if (role === demand.mount) continue;
+          publishedPorts ??= Object.keys(compiled.ports);
+          const available = publishedPorts;
           errors.push(
             slotFinding(
               "reference",
@@ -99,12 +103,15 @@ export function checkPartSlot(
 
     // 3. Demanded sites check.
     if (demand.sites !== undefined) {
-      const available: readonly string[] = Object.keys(compiled.sites);
+      let available: readonly string[] | undefined;
+      let sceneIndex: ReturnType<typeof indexAffordances> | undefined;
+      let modelIndex: ReturnType<typeof indexAffordances> | undefined;
       for (const [role, req] of Object.entries(demand.sites)) {
         const targetName: string = names?.sites && Object.hasOwn(names.sites, role)
           ? names.sites[role]!
           : role;
         if (!Object.hasOwn(compiled.sites, targetName)) {
+          available ??= Object.keys(compiled.sites);
           errors.push(
             slotFinding(
               "reference",
@@ -118,13 +125,21 @@ export function checkPartSlot(
           );
           continue;
         }
+        if (req.surface === undefined) continue;
         const site = compiled.sites[targetName]!;
-        const affordance =
-          compiled.scene.affordances?.find((a) => a.id === targetName) ??
-          compiled.model.affordances.find((a) => a.id === targetName);
+        const scene = compiled.scene.affordances;
+        if (scene) sceneIndex ??= indexAffordances(scene);
+        const sceneRow = sceneIndex?.(targetName);
+        let affordance: IAutoMovieModelPlace | undefined;
+        if (sceneRow !== undefined) affordance = scene![sceneRow];
+        else {
+          modelIndex ??= indexAffordances(compiled.model.affordances);
+          const row = modelIndex(targetName);
+          if (row !== undefined) affordance = compiled.model.affordances[row];
+        }
         const actualSurface =
           affordance?.surface?.type ?? compiledSurfaceKind(site.surface);
-        if (req.surface !== undefined && actualSurface !== req.surface) {
+        if (actualSurface !== req.surface) {
           errors.push(
             slotFinding(
               "conflict",
@@ -141,12 +156,13 @@ export function checkPartSlot(
 
     // 4. Demanded controls check.
     if (demand.controls !== undefined) {
-      const available: readonly string[] = Object.keys(compiled.controls);
+      let available: readonly string[] | undefined;
       for (const [role, req] of Object.entries(demand.controls)) {
         const targetName: string = names?.controls && Object.hasOwn(names.controls, role)
           ? names.controls[role]!
           : role;
         if (!Object.hasOwn(compiled.controls, targetName)) {
+          available ??= Object.keys(compiled.controls);
           errors.push(
             slotFinding(
               "reference",
@@ -194,11 +210,7 @@ export function checkPartSlot(
           : localRotation;
         const extent = measureExtent(compiled, relativeRotation);
         if (extent !== null) {
-          const spans: Readonly<Record<"x" | "y" | "z", number>> = {
-            x: extent.max.x - extent.min.x,
-            y: extent.max.y - extent.min.y,
-            z: extent.max.z - extent.min.z,
-          };
+          const spans = AutoMovieGeometryModel.slotSpans(extent);
           for (const [axis, bound] of axes) {
             const measured: number = spans[axis];
             if (measured > bound) {
@@ -256,20 +268,39 @@ function remapCompiledNames(
   };
 }
 
+/** Stop at the requested row. Later lookups share the first occurrence of each id. */
+function indexAffordances(source: readonly IAutoMovieModelPlace[]) {
+  const rows = new Map<string, number>();
+  let cursor = 0;
+  return (id: string): number | undefined => {
+    const known = rows.get(id);
+    if (known !== undefined) return known;
+    while (cursor < source.length) {
+      const row = cursor++;
+      const name = source[row]!.id;
+      if (!rows.has(name)) rows.set(name, row);
+      if (name === id) return row;
+    }
+    return undefined;
+  };
+}
+
 function remapAffordances<Item extends IAutoMovieModelPlace>(
   source: Item[],
   map: Readonly<Record<string, string>> | undefined,
 ): Item[] {
   if (map === undefined) return source;
   let next: Item[] | undefined;
+  let index: ReturnType<typeof indexAffordances> | undefined;
   for (const [role, target] of Object.entries(map)) {
     if (role === target) continue;
-    const found: Item | undefined = source.find((item) => item.id === target);
-    if (found === undefined) continue;
+    index ??= indexAffordances(source);
+    const row = index(target);
+    if (row === undefined) continue;
     next ??= [...source];
-    const existingIndex: number = next.findIndex((item) => item.id === role);
-    const aliased: Item = { ...found, id: role };
-    if (existingIndex >= 0) next[existingIndex] = aliased;
+    const existingIndex = index(role);
+    const aliased: Item = { ...source[row]!, id: role };
+    if (existingIndex !== undefined) next[existingIndex] = aliased;
     else next.push(aliased);
   }
   return next ?? source;
@@ -301,10 +332,9 @@ function remapRecord<Value>(
   if (map === undefined) return source;
   let changed: Record<string, Value> | undefined;
   for (const [role, target] of Object.entries(map)) {
-    if (!Object.hasOwn(source, target)) continue;
-    if (role === target && Object.hasOwn(source, role)) continue;
+    if (role === target || !Object.hasOwn(source, target)) continue;
     changed ??= { ...source };
-    changed[role] = source[target]!;
+    setOwnProperty(changed, role, source[target]!);
   }
   return changed ?? source;
 }

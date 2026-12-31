@@ -122,6 +122,7 @@ export function easeLoads(
   const goesOn = (index: number): boolean => stretches[index]!.pushes.length === 0 &&
     stretches[index]!.joins.length === 0;
 
+  let sortedStopKeys: readonly number[] | undefined;
   const eased: readonly IEased[] = stretches.flatMap((
     { law, begin, end },
     index,
@@ -165,9 +166,54 @@ export function easeLoads(
   };
 
   function along(edges: readonly IEased[]): IMassTrack["read"] {
+    if (edges.length <= 4) {
+      return (second, side, bearer) => {
+        let { place, rate }: IMassPoint = read(second, side, bearer);
+        for (let i: number = 0; i < edges.length; ++i) {
+          const { edge, sign, length, lack, profile } = edges[i]!;
+          const v: number = (sign * (second - edge)) / length;
+          if (v <= 0 || v >= 1) continue;
+          const [way, pace]: readonly [number, number] = addedAt(v, profile);
+          place = AutoMovieGeometryVector3.addScaled(place, lack, length * length * way);
+          rate = AutoMovieGeometryVector3.addScaled(rate, lack, sign * length * pace);
+        }
+        return { place, rate };
+      };
+    }
+    const ordered = edges
+      .map((item, order) => ({
+        item,
+        order,
+        start: item.sign > 0 ? item.edge : item.edge - item.length,
+        end: item.sign > 0 ? item.edge + item.length : item.edge,
+      }))
+      .sort((a, b) => a.start - b.start || a.order - b.order);
+    const maxEnd: Float64Array = new Float64Array(ordered.length);
+    let furthest: number = -Infinity;
+    for (let i: number = 0; i < ordered.length; ++i) {
+      const end: number = ordered[i]!.end;
+      if (end > furthest) furthest = end;
+      maxEnd[i] = furthest;
+    }
     return (second, side, bearer) => {
       let { place, rate }: IMassPoint = read(second, side, bearer);
-      for (const { edge, sign, length, lack, profile } of edges) {
+      let lo: number = 0;
+      let hi: number = ordered.length;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (ordered[mid]!.start < second) lo = mid + 1;
+        else hi = mid;
+      }
+      if (lo === 0 || maxEnd[lo - 1]! <= second) return { place, rate };
+      // Collect matching spans in original declaration order for bit-identical sums.
+      const hits: typeof ordered = [];
+      for (let i: number = lo - 1; i >= 0 && maxEnd[i]! > second; --i) {
+        const entry = ordered[i]!;
+        if (second < entry.end) hits.push(entry);
+      }
+      if (hits.length > 1) hits.sort((a, b) => a.order - b.order);
+      for (let i: number = 0; i < hits.length; ++i) {
+        const { edge, sign, length, lack, profile } = hits[i]!.item;
         const v: number = (sign * (second - edge)) / length;
         if (v <= 0 || v >= 1) continue;
         const [way, pace]: readonly [number, number] = addedAt(v, profile);
@@ -423,11 +469,30 @@ export function easeLoads(
   function stopBehind(edge: number, speed: number): number {
     const threshold: number = -STILL * speed;
     const sinks = (second: number): boolean => read(second, "left").rate.y < threshold;
-    const keys: readonly number[] = [...verticalSeconds, ...stretches.map(({ end }) => end)]
-      .filter((second) => second > edge + near).sort((a, b) => a - b);
-    const index: number = keys.findIndex((second) => !sinks(second));
-    if (index < 0) return Infinity;
-    let [from, to]: [number, number] = [keys[index - 1] ?? edge, keys[index]!];
+    if (sortedStopKeys === undefined) {
+      const combined: number[] = [...verticalSeconds];
+      for (let i: number = 0; i < stretches.length; ++i)
+        combined.push(stretches[i]!.end);
+      combined.sort((a, b) => a - b);
+      sortedStopKeys = combined;
+    }
+    const cutoff: number = edge + near;
+    let lo: number = 0;
+    let hi: number = sortedStopKeys.length;
+    while (lo < hi) {
+      const mid: number = (lo + hi) >>> 1;
+      if (sortedStopKeys[mid]! <= cutoff) lo = mid + 1;
+      else hi = mid;
+    }
+    let found: number = -1;
+    for (let i: number = lo; i < sortedStopKeys.length; ++i) {
+      if (!sinks(sortedStopKeys[i]!)) {
+        found = i;
+        break;
+      }
+    }
+    if (found < 0) return Infinity;
+    let [from, to]: [number, number] = [found === lo ? edge : sortedStopKeys[found - 1]!, sortedStopKeys[found]!];
     const span: number = to - from;
     if (span <= near) return to - edge;
     const r0: number = read(from, "right").rate.y - threshold;

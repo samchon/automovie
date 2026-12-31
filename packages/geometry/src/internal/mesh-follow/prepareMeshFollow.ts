@@ -17,8 +17,8 @@ import { boxMeshSheet } from "./boxMeshSheet";
 import { findMeshPlace } from "./findMeshPlace";
 import { frameMeshFace } from "./frameMeshFace";
 import { measureMeshFace } from "./measureMeshFace";
+import { prepareMeshReach } from "./prepareMeshReach";
 import { prepareMeshSheet } from "./prepareMeshSheet";
-import { spreadMeshSheet } from "./spreadMeshSheet";
 
 /**
  * Bind points to a neutral skin, so that they keep their place on it and their
@@ -129,6 +129,17 @@ export function prepareMeshFollow(
             shares: [shares[0]!, shares[1]!, shares[2]!],
           };
       const home: Vector = placeOf(own);
+      let search: ReturnType<typeof prepareMeshReach> | undefined;
+      let around: readonly number[] | undefined;
+      const reach = () => search ??= prepareMeshReach(sheet, positions, own.face, home);
+      const joined = (place: IMeshPlace): boolean => {
+        if (own.face === place.face) return true;
+        const [x, y, z] = placeOf(place);
+        return reach().includes(
+          place.face,
+          hypotBinary64(x - home[0], y - home[1], z - home[2]) + detour,
+        );
+      };
       const cell: number[] = [0, 1, 2].map((axis) =>
         Math.floor(points[i + axis]! / spacing),
       );
@@ -148,8 +159,8 @@ export function prepareMeshFollow(
         const at: Vector = [spot[0]! * spacing, spot[1]! * spacing, spot[2]! * spacing];
         let place: IMeshPlace | undefined = free.get(corner);
         if (!place) free.set(corner, place = nearest(at));
-        if (!joined(own.face, home, place))
-          place = nearestRound(own.face, home, at);
+        if (!joined(place))
+          place = nearestRound(around ??= reach().within(radius), at, joined);
         const key: string = `${corner} ${place.face}`;
         let id: number | undefined = known.get(key);
         if (id === undefined) {
@@ -208,34 +219,19 @@ export function prepareMeshFollow(
     return [along(0), along(1), along(2)];
   }
 
-  /** Whether the skin hangs together from a point's own face to a place, no further away than that place. */
-  function joined(face: number, home: Vector, place: IMeshPlace): boolean {
-    if (face === place.face) return true;
-    const [x, y, z] = placeOf(place);
-    const reach: number = hypotBinary64(x - home[0], y - home[1], z - home[2]) +
-      detour;
-    return spreadMeshSheet(
-      sheet,
-      positions,
-      face,
-      home,
-      reach,
-      (next) => next === place.face,
-    );
-  }
-
   function nearestRound(
-    from: number,
-    home: Vector,
+    faces: readonly number[],
     point: Vector,
+    joined: (place: IMeshPlace) => boolean,
   ): IMeshPlace {
+    let connected: boolean | undefined;
     const weights: Float64Array = new Float64Array(3);
     let place: IMeshPlace = {
-      face: from,
+      face: faces[0]!,
       shares: [0, 0, 0],
       distance: Infinity,
     };
-    spreadMeshSheet(sheet, positions, from, home, radius, (face) => {
+    for (const face of faces) {
       const distance: number = measureMeshFace(
         sheet.indices,
         positions,
@@ -243,9 +239,10 @@ export function prepareMeshFollow(
         ...point,
         weights,
       );
-      if (distance < place.distance)
+      if (distance < place.distance) {
+        connected = undefined;
         place = { face, shares: [weights[0]!, weights[1]!, weights[2]!], distance };
-      else if (distance === place.distance) {
+      } else if (distance === place.distance) {
         const candidate: IMeshPlace = {
           face,
           shares: [weights[0]!, weights[1]!, weights[2]!],
@@ -254,13 +251,14 @@ export function prepareMeshFollow(
         // Match the hierarchy on a shared edge, even when a closer
         // disconnected sheet made us approach it from the other face,
         // without jumping across a gap to an unjoined wall.
-        const reach: boolean = joined(from, home, candidate);
-        const kept: boolean = joined(from, home, place);
-        if ((reach && !kept) || (reach === kept && face < place.face))
+        const reach = joined(candidate);
+        connected ??= joined(place);
+        if ((reach && !connected) || (reach === connected && face < place.face)) {
           place = candidate;
+          connected = reach;
+        }
       }
-      return false;
-    });
+    }
     return place;
   }
 }

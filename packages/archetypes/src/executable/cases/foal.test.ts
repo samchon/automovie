@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeFoal } from "../../models/animals/equid/AutoMovieArchetypeFoal";
+import { AutoMovieArchetypeFoal } from "../../templates/animals/AutoMovieArchetypeFoal";
 
 // Semina Ciências Agrárias 47(1), 2026, Table 6. Male means at birth
 // and months one through three. A month stands as thirty days.

@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { CRICKET_BAT_REFERENCE } from "../../internal/sport-implements/CRICKET_BAT_REFERENCE";
 import { FIELD_HOCKEY_STICK_REFERENCE } from "../../internal/sport-implements/FIELD_HOCKEY_STICK_REFERENCE";
 import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";

@@ -50,6 +50,7 @@ import { cutSurfaceOutline } from "./cutSurfaceOutline";
 import { prepareScreenMediaLayer } from "./prepareScreenMediaLayer";
 import { prepareSurfaceClip } from "./prepareSurfaceClip";
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
+import { prepareSharedGraphicLayers } from "./prepareSharedGraphicLayers";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { decodeSurfaceFeedPatch } from "./decodeSurfaceFeedPatch";
 import { findSeen } from "./findSeen";
@@ -113,6 +114,7 @@ export async function prepare(
   const textures: Map<string, THREE.Texture> = new Map();
   const roots: THREE.Group[] = [];
   const keyGroups: THREE.Group[][] = [];
+  const placeShared: (((group: THREE.Group) => void) | undefined)[] = [];
   const activeTracks: IAutoMovieSurfaceGraphicTrack[] = [];
   const feeds: ISurfaceGraphicFeed[] = [];
   interface ISurfaceGraphicShotMedia {
@@ -399,6 +401,7 @@ export async function prepare(
         batches.slice(1);
       const sheets: ISurfaceGraphicSheet[] = [];
       const activeTrackIndex: number = activeTracks.length;
+      const shared = track.keys.length > 1 ? prepareSharedGraphicLayers() : undefined;
       const groups: THREE.Group[] = track.keys.map(
         (
           key: IAutoMovieSurfaceGraphicTrack["keys"][number],
@@ -433,6 +436,7 @@ export async function prepare(
             });
           }
           const built: ReturnType<typeof buildSurfaceGraphicKey> = buildSurfaceGraphicKey({
+            ...(shared === undefined ? {} : { shared }),
             graphic: key.graphic,
             path: `${path}.keys[${keyIndex}].graphic`,
             feed: (layer: IAutoMovieSurfaceGraphicLayerFeed): THREE.Texture => {
@@ -563,6 +567,7 @@ export async function prepare(
       );
       if (relief !== undefined) followSurfaceGraphic(root, relief.cells, sheets);
       keyGroups.push(groups);
+      placeShared.push(shared?.finish());
       activeTracks.push(track);
     }
   } catch (error) {
@@ -677,10 +682,31 @@ export async function prepare(
         throw new RangeError("Unexpected surface graphic shot");
       activeShotSecond = view.shotSecond ?? 0;
       resolvedByTrack.clear();
+      let byNodeSurface:
+        | Map<
+            string,
+            Map<string, (typeof view.surfaceGraphics)[number]>
+          >
+        | undefined;
+      if (activeTracks.length > 4 && view.surfaceGraphics.length > 4) {
+        byNodeSurface = new Map();
+        for (const item of view.surfaceGraphics) {
+          let surfaces = byNodeSurface.get(item.node);
+          if (surfaces === undefined) {
+            surfaces = new Map();
+            byNodeSurface.set(item.node, surfaces);
+          }
+          if (!surfaces.has(item.surface)) surfaces.set(item.surface, item);
+        }
+      }
       for (const [index, track] of activeTracks.entries()) {
-        const entry = view.surfaceGraphics.find(
-          (item) => item.node === track.node && item.surface === track.surface,
-        );
+        const entry =
+          byNodeSurface !== undefined
+            ? byNodeSurface.get(track.node)?.get(track.surface)
+            : view.surfaceGraphics.find(
+                (item) =>
+                  item.node === track.node && item.surface === track.surface,
+              );
         const shown: number | undefined = entry?.key;
         if (entry?.screenLayers !== undefined) {
           const map: Map<number, IAutoMovieFilmView.IScreenLayer> = new Map();
@@ -693,8 +719,10 @@ export async function prepare(
           code: "graphic-key-unknown",
           message: `The surface "${track.surface}" of "${track.node}" shows no graphic: it has no key ${shown ?? "for this moment"}.`,
         });
-        for (const [key, group] of keyGroups[index]!.entries())
+        for (const [key, group] of keyGroups[index]!.entries()) {
           group.visible = key === shown;
+          if (group.visible) placeShared[index]?.(group);
+        }
       }
     },
     ready: async (viewer?: THREE.Camera, depth: number = 0): Promise<void> => {

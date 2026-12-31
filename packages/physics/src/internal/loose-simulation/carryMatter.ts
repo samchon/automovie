@@ -5,22 +5,20 @@ import { readPoint } from "../influence/readPoint";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMatter } from "./ILooseMatter";
 import { createUpright } from "./createUpright";
-import { readRootFrame } from "./readRootFrame";
 import { readSpeed } from "./readSpeed";
 
 /**
  * Let a part that is not moved here go with the root of its body in its rest shape.
  *
- * @param states Thirteen numbers for each rigid body at the end.
+ * @param rootOf Reads the root of a body at the end, from the left, once for all parts of that body.
  */
 export function carryMatter(
   one: ILooseCase,
   { index, part, count, rest }: ILooseMatter,
-  states: Float64Array,
+  rootOf: (index: number) => Float64Array | null,
 ): ICarried {
   const { interval } = one.props;
-  const frame: Float64Array = readRootFrame(one, index, states, interval.end, "left") ??
-    createUpright();
+  const frame: Float64Array = rootOf(index) ?? createUpright();
   const places: Float64Array = new Float64Array(3 * count);
   const speeds: Float64Array = new Float64Array(3 * count);
   for (let at: number = 0; at < places.length; at += 3) {

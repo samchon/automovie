@@ -15,10 +15,12 @@ export namespace AutoMovieArchetypeHighJump {
   export const CHOICES = { kind: ["highJump", "poleVault"] as const } as const;
   export interface IBarParams extends Readonly<Partial<Record<"length" | "diameter" | "endLength" | "endWidth" | "barKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly kind?: Kind;
-    readonly colors?: Readonly<Partial<Record<"bar", string>>>;
+    readonly colors?: Readonly<Partial<Record<"bar" | "end", string>>>;
   }
   export interface IPartParams extends IBarParams, Readonly<Partial<Record<Exclude<Dimension, "mass" | "length" | "diameter"> | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly holds?: Holds; readonly box?: boolean; readonly crossbar?: boolean;
+    /** Energy of a touch that knocks the crossbar off as `barOff`, joules. */
+    readonly dislodge?: number;
     readonly colors?: Readonly<Partial<Record<"upright" | "bar" | "end" | "box", string>>>;
   }
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly { return declareHighJumpPart(params); }

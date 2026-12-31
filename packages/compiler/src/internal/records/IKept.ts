@@ -29,6 +29,8 @@ export interface IKept {
   /** Storage allocated only on demand. Release never asks for a digest. */
   metadataBytes?: number;
   encoding?: ArrayBufferLike;
+  /** Full encoding kept between a size request and the first digest request. */
+  pendingContent?: Uint8Array;
   /** Already prepared for use as an input. Reading this never initiates encoding. */
   prepared?: Pick<IKept, "digest" | "bytes" | "named">;
 

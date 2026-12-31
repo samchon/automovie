@@ -2,10 +2,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { test } from "vitest";
 
 import { assertBoundPart } from "../../internal/test/archetypes/assertBoundPart";
-import { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchetypeCableMachine";
-import { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
-import { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
-import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeCableMachine } from "../../templates/gym/AutoMovieArchetypeCableMachine";
+import { AutoMovieArchetypeClimbingRope } from "../../templates/gym/AutoMovieArchetypeClimbingRope";
+import { AutoMovieArchetypeResistanceBand } from "../../templates/gym/AutoMovieArchetypeResistanceBand";
+import { AutoMovieArchetypeCar } from "../../templates/vehicles/AutoMovieArchetypeCar";
 
 type BoundMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
 

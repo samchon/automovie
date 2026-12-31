@@ -25,8 +25,10 @@ export function responseFrame(
   let selected = -1;
   const used = new Set<number>();
   for (const { b } of meets) if (solids[b].rigid < 0) used.add(carriers[b]);
-  for (const [i, { move, readFrame }] of movers.entries()) {
-    if (used.size && !used.has(i)) continue;
+  for (const i of used) {
+    const carrier = movers[i];
+    if (!carrier) return null;
+    const { move, readFrame } = carrier;
     work?.debit("operations");
     if (readFrame || !standsWithin(move.attitude, from, to, "right")) return null;
     if (standsWithin(move.place, from, to, "right")) {
@@ -34,16 +36,29 @@ export function responseFrame(
       continue;
     }
     const place = move.place;
-    if (!used.has(i) || place.repeats || (shared && shared !== place)) return null;
-    if (shared) continue;
+    if (place.repeats) return null;
+    if (place === shared) continue;
     const { times } = place;
-    for (let k = times.length - 2; k >= 0; --k)
-      if (times[k] <= from) {
-        if (times[k + 1] < to || (times[k + 1] === to && (k + 2 < times.length || place.terminal))) return null;
-        selected = k;
-        break;
-      }
-    if (selected < 0) return null;
+    let low = 0;
+    let high = times.length - 1;
+    if (high <= 0 || times[0]! > from) return null;
+    while (high - low > 1) {
+      const middle = Math.floor((low + high) / 2);
+      if (times[middle]! <= from) low = middle;
+      else high = middle;
+    }
+    if (times[high]! < to || (times[high] === to && (high + 1 < times.length || place.terminal))) return null;
+    if (shared) {
+      // A constant separation of the carriers supplies no power in
+      // their common frame. Compare derivatives in the same time basis.
+      if (shared.times[selected] !== times[low]) return null;
+      for (let axis = 0; axis < 3; ++axis)
+        for (let power = 1; power <= 3; ++power)
+          if (shared.coefficients[4 * (3 * selected + axis) + power] !==
+            place.coefficients[4 * (3 * low + axis) + power]) return null;
+      continue;
+    }
+    selected = low;
     shared = place;
   }
   if (!shared) return { velocity: [0, 0, 0], speed: 0, acceleration: 0 };

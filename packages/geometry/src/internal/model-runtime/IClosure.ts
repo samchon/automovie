@@ -11,8 +11,12 @@ export interface IClosure {
    */
   readonly opening: (from: IClosure.Row, to: IClosure.Row) => number;
 
-  /** Exact branch through rest where known. Null means the branch ends before this station. */
-  readonly solve?: (driver: number) => number | null;
+  /**
+   * Exact branch through rest where known. Null means the branch ends before this station.
+   *
+   * @param near The followed joint as the rows before it predict, which picks among equal places.
+   */
+  readonly solve?: (driver: number, near: number) => number | null;
 
   /** Both ends of the driving joint, the first one at or below 0 and the last one at or above it. */
   readonly ends: readonly [number, number];

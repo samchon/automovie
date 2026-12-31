@@ -1,5 +1,5 @@
 import { attentionParts } from "../../../internal/social/attentionParts";
-import { AutoMovieArchetypeBow, AutoMovieArchetypeHolster, AutoMovieArchetypeProjectile } from "@automovie/archetypes";
+import { AutoMovieArchetypeBow, AutoMovieArchetypeHolster, AutoMovieArchetypeProjectile, AutoMovieArchetypeUnits } from "@automovie/archetypes";
 import type { IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
@@ -178,7 +178,7 @@ function fullDraw(anchor: string, metres: number): readonly IAutoMovieStagingSta
 /** A horse bow and a war arrow. What holds them places them. */
 function equipment(): readonly IPlacedModel[] {
   return [
-    inHand.loose(partModel("bow", AutoMovieArchetypeBow.part({ kind: "horseBow", length: AutoMovieArchetypeBow.MODELS.horseBow.warrior.length, drawTravel: 0.64 })), [{ of: "string", value: 0 }]),
+    inHand.loose(partModel("bow", AutoMovieArchetypeBow.part({ kind: "horseBow", length: 53 * AutoMovieArchetypeUnits.INCH, drawTravel: 0.64 })), [{ of: "string", value: 0 }]),
     inHand.loose(partModel("arrow", AutoMovieArchetypeProjectile.part({ kind: "arrow", model: "westminster", length: 0.78, pinch: 0.04 }))),
   ];
 }

@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { prepareInspectionPatterns } from "../inspection-identity/prepareInspectionPatterns";
-import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
+import { traverseInspectionPaths } from "../inspection-identity/traverseInspectionPaths";
 import type { ITrack } from "./ITrack";
 
 /**
@@ -16,11 +16,7 @@ export function selectTracks(
 ): ITrack[] {
   clearDrawFaults(scene, "trail-unmatched");
   const first: Map<string, THREE.Object3D> = new Map();
-  scene.traverse((object: THREE.Object3D): void => {
-    const path: string = readRenderInspectionPath({
-      root: scene,
-      object,
-    });
+  traverseInspectionPaths(scene, (object, path): void => {
     if (!first.has(path)) first.set(path, object);
   });
   const selected: Map<string, ITrack> = new Map();

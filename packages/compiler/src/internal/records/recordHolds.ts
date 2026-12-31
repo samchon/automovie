@@ -67,7 +67,7 @@ export function recordHolds(
       if (edge.type === "record") {
         if (edge.record.version !== edge.version || edge.record.serial !== edge.serial ||
             !enter(edge.record, at)) return false;
-      } else if (!inputHolds(at?.forest ?? forest, edge, selection, false)) {
+      } else if (!inputHolds(at?.forest ?? forest, edge, selection, false, trial)) {
         // A miss under a shadow cannot be used to reopen the entry lender.
         if (at === inner?.place) changed?.(edge);
         return false;

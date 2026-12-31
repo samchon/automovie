@@ -90,14 +90,20 @@ test("isBeyondRoot identifies a root pinned in all six directions with an out-of
   const state = readState(problem, stated.pose);
   assert.equal(isBeyondRoot(problem, state), true);
 
-  const nearStated = stateBodies({
-    bodies: [{ rig: drawChain("leg", [{ length: 0.45 }, { length: 0.425 }]), fixed: false }],
-    statements: [
-      wishFrame({ id: "root", of: onBody("leg"), hold: { x: 0, y: 0, z: 0, turnX: 0, turnY: 0, turnZ: 0 } }),
-      wishFrame({ id: "near", of: onBody("leg", "tip"), hold: { x: 0, y: 0.5, z: 0, turnX: 0, turnY: 0, turnZ: 0 } }),
-    ],
-  });
-  const nearProblem = stateProblem(askPose(nearStated));
-  const nearState = readState(nearProblem, nearStated.pose);
-  assert.equal(isBeyondRoot(nearProblem, nearState), false);
+  const near = (hold: Parameters<typeof wishFrame>[0]["hold"]): boolean => {
+    const nearStated = stateBodies({
+      bodies: [{ rig: drawChain("leg", [{ length: 0.45 }, { length: 0.425 }]), fixed: false }],
+      statements: [
+        wishFrame({ id: "root", of: onBody("leg"), hold: { x: 0, y: 0, z: 0, turnX: 0, turnY: 0, turnZ: 0 } }),
+        wishFrame({ id: "near", of: onBody("leg", "tip"), hold }),
+      ],
+    });
+    const nearProblem = stateProblem(askPose(nearStated));
+    return isBeyondRoot(nearProblem, readState(nearProblem, nearStated.pose));
+  };
+  // With the attitude of the tip open the knee may fold, so the place is within reach.
+  assert.equal(near({ x: 0, y: 0.5, z: 0 }), false);
+  // With the attitude held the lower leg stands upright below the tip, so the knee would be 0.075 m from the hip,
+  // while the thigh holds it at 0.45 m. The place is too near.
+  assert.equal(near({ x: 0, y: 0.5, z: 0, turnX: 0, turnY: 0, turnZ: 0 }), true);
 });

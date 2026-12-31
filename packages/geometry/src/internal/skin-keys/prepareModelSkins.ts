@@ -26,13 +26,12 @@ import type { IModelSkin } from "./IModelSkin";
 import type { IModelSkins } from "./IModelSkins";
 import type { IPreparedSkin } from "./IPreparedSkin";
 import type { ISkinRequest } from "./ISkinRequest";
-import type { ISkinSolver } from "./ISkinSolver";
 import { listSkinReach } from "./listSkinReach";
 import { nameSkinLinks } from "./nameSkinLinks";
+import { prepareScaleTargets } from "./prepareScaleTargets";
 import { prepareSkinSolver } from "./prepareSkinSolver";
 import { roundSolvedSkin } from "./roundSolvedSkin";
 import { solveSkinTracks } from "./solveSkinTracks";
-import { prepareScaleTargets } from "./prepareScaleTargets";
 
 /**
  * Prepare the skins of a model that have correctives, contacts or a strain.
@@ -189,11 +188,7 @@ export function prepareModelSkins(
       },
       signals: prepareSignals(),
       solve: (posed, weights, bones) => prepared.solver().solve(requestOf(posed, weights, bones)),
-      draw: (posed, weights) => {
-        const request: ISkinRequest = requestOf(posed, weights);
-        const solver: ISkinSolver = prepared.solver();
-        return solver.light(request, solver.solve(request));
-      },
+      draw: (posed, weights, bones) => prepared.solver().draw(requestOf(posed, weights, bones)),
       shade: (posed, solved, bones) => roundSolvedSkin(solved.offsets === null
         ? solved
         : prepared.solver().light({ bones: bones ?? linkBones(poser.rig, posed.frames) }, solved)),

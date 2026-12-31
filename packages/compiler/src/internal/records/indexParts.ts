@@ -13,6 +13,7 @@ import { sampleWorking } from "./sampleWorking";
 export function indexParts(store: IStore, kept: IKept): void {
   if (kept.parts !== undefined || kept.bytes === undefined) return;
   const { bytes, named } = kept;
+  const trial = store.activeTrial;
   const recorded: Set<object> = new Set();
   kept.parts = recorded;
   // Reused bytes omit the children from this encoding. Follow their original
@@ -24,6 +25,7 @@ export function indexParts(store: IStore, kept: IKept): void {
       const next: IIndexedPart = pending.pop()!;
       ++next.references;
       for (const child of next.inner) {
+        trial?.debit("dependencies");
         if (recorded.has(child)) continue;
         const known = store.partDigests.get(child);
         if (known === undefined) continue;
@@ -33,6 +35,7 @@ export function indexParts(store: IStore, kept: IKept): void {
     }
   }
   for (const [i, { item, digest, start, end, first }] of named.entries()) {
+    trial?.debit("dependencies");
     if (recorded.has(item) || store.kept.has(item)) continue;
     const part: IIndexedPart | undefined = store.partDigests.get(item);
     recorded.add(item);
@@ -44,6 +47,7 @@ export function indexParts(store: IStore, kept: IKept): void {
     // child instead of copying its descendants into every ancestor.
     const inner: object[] = [];
     for (let j = i - 1; j >= first;) {
+      trial?.debit("dependencies");
       const child = named[j]!;
       if (recorded.has(child.item)) {
         inner.push(child.item);

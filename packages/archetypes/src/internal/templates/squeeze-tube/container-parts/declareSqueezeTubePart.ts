@@ -14,7 +14,8 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { capPiece } from "../object-parts/capPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { rodPiece } from "../object-parts/rodPiece";
-import { passedOn } from "../part-templates/mechanism/passedOn";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 
 type Measure = IObjectPart.Measure;
 
@@ -124,32 +125,39 @@ export function declareSqueezeTubePart(
       },
     },
   });
-  return passedOn(tube, {
-    bindings: {
-      ...(params.width !== undefined && { width: params.width }),
-      ...(params.length !== undefined && { length: params.length }),
-      capLength: params.capLength ?? reference.capLength,
-      capDiameter: params.capDiameter ?? reference.capDiameter,
-      capTravel: params.capTravel ?? reference.capTravel,
-    },
-    draw: {
-      family: "squeezeTube",
-      units: { width: "m", length: "m", capLength: "m", capDiameter: "m", capTravel: "degrees" },
-      choices: {
-        model: {
-          value: params.model ?? "alltub25",
-          options: {
-            ...models,
-            specimen: {
-              limits: {
-                width: authoredLimit<string>("m", "A specimen states its barrel diameter."),
-                length: authoredLimit<string>("m", "A specimen states its capped length."),
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: {
+      drawn: AutoMovieArchetypePart.use(tube, {
+        bindings: {
+          ...(params.width !== undefined && { width: params.width }),
+          ...(params.length !== undefined && { length: params.length }),
+          capLength: params.capLength ?? reference.capLength,
+          capDiameter: params.capDiameter ?? reference.capDiameter,
+          capTravel: params.capTravel ?? reference.capTravel,
+        },
+        draw: {
+          family: "squeezeTube",
+          units: { width: "m", length: "m", capLength: "m", capDiameter: "m", capTravel: "degrees" },
+          choices: {
+            model: {
+              value: params.model ?? "alltub25",
+              options: {
+                ...models,
+                specimen: {
+                  limits: {
+                    width: authoredLimit<string>("m", "A specimen states its barrel diameter."),
+                    length: authoredLimit<string>("m", "A specimen states its capped length."),
+                  },
+                },
               },
             },
           },
         },
-      },
+      }),
     },
+    joins: {},
+    ...forwarded("drawn", tube),
   });
 }
 

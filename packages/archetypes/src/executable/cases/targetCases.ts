@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovieArchetypeTarget";
+import { AutoMovieArchetypeTarget } from "../../templates/sport/field/AutoMovieArchetypeTarget";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { pairedPartCases } from "./internal/pairedPartCases";
 

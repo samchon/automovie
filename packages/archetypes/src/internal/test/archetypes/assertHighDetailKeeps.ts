@@ -2,7 +2,7 @@ import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type { IAutoMovieModel, IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import type { IPartFixture } from "./IPartFixture";
 import { assertDrawnExtent } from "./assertDrawnExtent";
 import { openPartFixture } from "./openPartFixture";

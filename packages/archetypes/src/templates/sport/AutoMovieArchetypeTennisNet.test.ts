@@ -6,6 +6,16 @@ import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { AutoMovieArchetypeTennisNet } from "./AutoMovieArchetypeTennisNet";
 
+function nearValues(actual: readonly number[], expected: readonly number[], tolerance = 1e-6): void {
+  assert.equal(actual.length, expected.length);
+  for (let i = 0; i < actual.length; ++i) {
+    assert.ok(
+      Math.abs(actual[i]! - expected[i]!) <= tolerance,
+      `index ${i}: ${actual[i]} is not within ${tolerance} of ${expected[i]}`,
+    );
+  }
+}
+
 test("declares a tennis net with posts, top and hem sites", () => {
   readPart(AutoMovieArchetypeTennisNet.part({ hemEdges: true }), (tennis) => {
     assert.ok(Math.abs(tennis.weigh().mass - 30) <= 1e-6);
@@ -29,10 +39,10 @@ test("binds panels, posts, cords and tape to measured sizes and colors", () => {
     net.stands("rightPost", [-4.6, 0.56, 0]);
   });
   readPartPieces(part, (extent, points) => {
-    assert.deepEqual([extent("post-left").x.size], [0.08]);
-    assert.deepEqual([extent("strap").x.size], [0.04]);
-    assert.deepEqual([extent("tape-left").z.size], [0.01]);
-    assert.deepEqual([extent("net-left").z.size], [0.006]);
+    nearValues([extent("post-left").x.size], [0.08]);
+    nearValues([extent("strap").x.size], [0.04]);
+    nearValues([extent("tape-left").z.size], [0.01]);
+    nearValues([extent("net-left").z.size], [0.006]);
     const z = points("twine-left").map(([, , value]) => value);
     assert.ok(Math.abs(Math.max(...z) - Math.min(...z) - 0.002) <= 1e-4);
   });

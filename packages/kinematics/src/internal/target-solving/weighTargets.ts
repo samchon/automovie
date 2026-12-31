@@ -13,14 +13,16 @@ import type { IMassGroup } from "../mass-leading/IMassGroup";
 import { askLed } from "../mass-leading/askLed";
 import { findMassGroups } from "../mass-leading/findMassGroups";
 import { findOpenRoots } from "../mass-leading/findOpenRoots";
-import { isRootSettled } from "../mass-leading/isRootSettled";
+import { prepareRootSettlement } from "../mass-leading/isRootSettled";
 import { moveMasses } from "../mass-leading/moveMasses";
 import { placeMasses } from "../mass-leading/placeMasses";
 import { prepareCentreRank } from "../mass-leading/prepareCentreRank";
+import { prepareMassRecords } from "../mass-leading/prepareMassRecords";
 import { supportAtRest } from "../mass-leading/supportAtRest";
 import { supportFlights } from "../mass-leading/supportFlights";
-import { supportsAt } from "../mass-leading/supportsAt";
+import { activeSupports } from "../mass-leading/supportsAt";
 import { measureOutside } from "../outside-influence/measureOutside";
+import { findPieces } from "../pose-joining/findPieces";
 
 /**
  * Tell the poses of some targets what bears the bodies to whose root nothing gives a place.
@@ -58,14 +60,20 @@ export function weighTargets(
   const { staging, schedule } = timed;
   const places: Map<number, readonly IPlace[]> = new Map();
   // A way that goals settle asks for no mass, but its poses must not tip over either.
-  const open: ReturnType<typeof findOpenRoots> = findOpenRoots(timed);
+  const settled = prepareRootSettlement(timed);
+  const open = settled.partition(findOpenRoots(timed));
   const asked: readonly IMassAsked[] = askLed(timed, step, open);
   if (asked.length === 0) return { success: true, value: places };
-  /** Whether goals state where a root is during a phase, so that no mass has to be moved for its pose. */
-  const isStated = (body: number, { interval: { start, end } }: IMassGroup.IPhase): boolean => open.some((one) =>
-    one.body === body && one.interval.start <= start && end <= one.interval.end &&
-    isRootSettled(timed, body, one.interval),
-  );
+  const stated = new Map<number, IMovement.ILed["interval"][]>();
+  const led = open.filter(({ body, interval }) => {
+    if (!settled(body, interval)) return true;
+    const list = stated.get(body);
+    if (list) list.push(interval);
+    else stated.set(body, [interval]);
+    return false;
+  });
+  const isStated = (body: number, { interval: { start, end } }: IMassGroup.IPhase): boolean =>
+    stated.get(body)?.some((one) => one.start <= start && end <= one.end) ?? false;
   const { timed: silent } = holdFindings(timed);
   // The rounds measure along the way that the targets give, so this one serves only here.
   const outside: IMovement["outside"] = measureOutside(
@@ -80,9 +88,19 @@ export function weighTargets(
     step,
     asked,
     outside,
+    led,
   );
   if (!found.success) return found;
   const { groups, holds } = found.value;
+  const holdsByGroup: (typeof holds[number])[][] = Array.from(
+    { length: groups.length },
+    () => [],
+  );
+  for (let i: number = 0; i < holds.length; ++i) {
+    const hold = holds[i]!;
+    holdsByGroup[hold.a]!.push(hold);
+    if (hold.b !== hold.a) holdsByGroup[hold.b]!.push(hold);
+  }
 
   /** What bears or loads a group during one of its phases, as one text. */
   const bondsOf = (
@@ -90,20 +108,28 @@ export function weighTargets(
     { bodies, contacts, burdens, interval }: IMassGroup.IPhase,
   ): string => {
     const middle: number = (interval.start + interval.end) / 2;
-    const relations: ReadonlySet<number> = new Set([
-      ...contacts.map(({ at }) => at.relation),
-      ...burdens.map(({ relation }) => relation),
-      ...holds
-        .filter(({ a, b, interval: { start, end } }) => (a === index || b === index) && start < middle && middle < end)
-        .map(({ relation }) => relation),
-    ]);
+    const relations: Set<number> = new Set();
+    for (let i: number = 0; i < contacts.length; ++i)
+      relations.add(contacts[i]!.at.relation);
+    for (let i: number = 0; i < burdens.length; ++i)
+      relations.add(burdens[i]!.relation);
+    const groupHolds = holdsByGroup[index]!;
+    for (let i: number = 0; i < groupHolds.length; ++i) {
+      const { interval: { start, end }, relation } = groupHolds[i]!;
+      if (start < middle && middle < end) relations.add(relation);
+    }
     return `${bodies.join(",")}/${[...relations].sort((a, b) => a - b).join(",")}`;
   };
-  const isHeld = (index: number, second: number): boolean =>
-    holds.some(
-      ({ a, b, interval: { start, end } }) => (a === index || b === index) && start <= second && second <= end,
-    );
+  const isHeld = (index: number, second: number): boolean => {
+    const groupHolds = holdsByGroup[index]!;
+    for (let i: number = 0; i < groupHolds.length; ++i) {
+      const { interval: { start, end } } = groupHolds[i]!;
+      if (start <= second && second <= end) return true;
+    }
+    return false;
+  };
 
+  const framePieces = findPieces.reader(movement.pieces);
   const changed: Map<number, readonly number[]> = new Map();
   const flights = groups.map((group) =>
     group.isLed ? supportFlights(timed, group) : [],
@@ -112,12 +138,8 @@ export function weighTargets(
     const own: IPlace[] = [];
     for (const [index, { body, isLed, phases }] of groups.entries()) {
       if (!isLed) continue;
-      const before: IMassGroup.IPhase | undefined = phases.find(
-        ({ interval: { start, end } }) => start < second && second <= end,
-      );
-      const behind: IMassGroup.IPhase | undefined = phases.find(
-        ({ interval: { start, end } }) => start <= second && second < end,
-      );
+      const before = phaseAt(phases, second, false);
+      const behind = phaseAt(phases, second, true);
       const phase: IMassGroup.IPhase | undefined = before ?? behind;
       if (phase === undefined) continue;
       const { from, to, start } = staging.bodies[body]!;
@@ -141,6 +163,7 @@ export function weighTargets(
         movement.pieces,
         phase,
         second,
+        framePieces,
       );
       if (!support.success) return support;
       if (support.value === null) continue;
@@ -169,16 +192,18 @@ export function weighTargets(
     [],
     "/before",
     undefined,
-    { pieces: movement.pieces, outside, asked, groups, holds },
+    { pieces: movement.pieces, outside, asked, groups, holds, plan: { timed: silent, led } },
   );
   if (!moved.success) return moved;
   const { movement: preview } = moved.value;
   const rank = prepareCentreRank(silent);
+  const records = prepareMassRecords(preview.masses);
   // Every group gets a movement, also where its contacts do not bear it. At a second where a body
   // would fall in the preview, its pose hears no place of it because that pose is what brings the
   // contacts under it; other seconds of the same body that are borne keep their previewed places.
   for (const [second, bodies] of changed) {
-    const readings = supportsAt(silent, preview, second);
+    const now = records(second);
+    const readings = activeSupports(silent, preview.pieces, now, second);
     const fallen: ReadonlySet<number> = new Set(
       readings.flatMap(({ record, support }) =>
         support.reserve >= -staging.staging.tolerance.distance
@@ -201,7 +226,7 @@ export function weighTargets(
     changed.set(second, borne);
     // Finish both sides of this transfer together. The observer receives the
     // completed preview and no later placement depends on that map.
-    const there = placeMasses(silent, preview, second, true, rank, readings);
+    const there = placeMasses(silent, preview, second, true, rank, readings, now);
     if (!there.success) return there;
     places.set(second, [
       ...places.get(second)!,
@@ -222,6 +247,23 @@ export function weighTargets(
     onMoved(changed, preview.pieces, arrivals);
   }
   return { success: true, value: places };
+}
+
+/** The phases of a mass group are consecutive. Keep the two sides distinct at a cut. */
+function phaseAt(
+  phases: readonly IMassGroup.IPhase[], second: number, right: boolean,
+): IMassGroup.IPhase | undefined {
+  let low = 0;
+  let high = phases.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    const end = phases[middle]!.interval.end;
+    if (right ? end <= second : end < second) low = middle + 1;
+    else high = middle;
+  }
+  const phase = phases[low];
+  if (!phase) return undefined;
+  return (right ? phase.interval.start <= second : phase.interval.start < second) ? phase : undefined;
 }
 
 type IPlace = AutoMovieKinematicsPoseSolve.IMassPlace;

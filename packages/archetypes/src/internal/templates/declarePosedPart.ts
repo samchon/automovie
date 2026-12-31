@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypePosed } from "../../templates/AutoMovieArchetypePosed";
+import type { AutoMovieArchetypePosed } from "../../templates/mechanisms/AutoMovieArchetypePosed";
 import { mountJoint } from "./mountJoint";
 
 const IDENTITY = { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } as const;
@@ -137,6 +137,8 @@ export function declarePosedPart(input: AutoMovieArchetypePosed.IInput): IAutoMo
     ...(Object.keys(bands).length === 0 && input.publish?.bands === undefined
       ? {}
       : { bands: { ...(input.publish?.bands ?? {}), ...bands } }),
+    ...(input.publish?.draw === undefined ? {} : { draw: input.publish.draw }),
+    ...(input.publish?.ground === undefined ? {} : { ground: input.publish.ground }),
     ...(input.publish?.totalKg === undefined ? {} : { totalKg: input.publish.totalKg }),
     ...(rig === undefined ? {} : { rig }),
     ...(variants.length === 0 ? {} : { variants }),

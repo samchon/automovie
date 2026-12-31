@@ -1,13 +1,14 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import { AutoMovieArchetypeBoat } from "../../templates/vehicles/AutoMovieArchetypeBoat";
 import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { readArchetypeMeasure } from "./internal/readArchetypeMeasure";
 import { WATERCRAFT_INPUTS } from "./internal/WATERCRAFT_INPUTS";
+import { asPartCase } from "./internal/asPartCase";
 
 /** One inch, metres. */
 const INCH: number = AutoMovieArchetypeUnits.INCH;
@@ -32,13 +33,11 @@ function near(actual: number, expected: number, label: string): void {
 describe("a rowboat's oars", (): void => {
   const publication = requireArchetypeFixture(
     archetypeFamilyCompiler.model.compile(
-      AutoMovieArchetypeBoat.create(
+      asPartCase("case", AutoMovieArchetypeBoat.part(
         {
           kind: "rowboat",
           measurements: WATERCRAFT_INPUTS.boatMeasurements,
-        },
-        3,
-      ),
+        }), { seed: 3 }),
     ),
   );
   const boat = publication.model;

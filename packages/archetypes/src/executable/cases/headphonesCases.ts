@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHeadphones } from "../../models/props/instrument/AutoMovieArchetypeHeadphones";
+import { AutoMovieArchetypeHeadphones } from "../../templates/props/AutoMovieArchetypeHeadphones";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -13,10 +13,11 @@ const headphones = (
   kind: AutoMovieArchetypeHeadphones.Kind,
   changes: Partial<Record<AutoMovieArchetypeHeadphones.Dimension, number>> = {},
 ) =>
-  AutoMovieArchetypeHeadphones.create({
+  AutoMovieArchetypeHeadphones.part({
     kind,
     ...AutoMovieArchetypeHeadphones.REFERENCE[kind],
     ...changes,
+    kg: changes.mass ?? AutoMovieArchetypeHeadphones.REFERENCE[kind].mass,
   });
 
 /** A child's small pair of an author's own, its pads and turn stated. */

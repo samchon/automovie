@@ -63,6 +63,8 @@ export interface IShotReader {
   }>;
   /** Image ids carried directly on drawn placement models when image graphic layers exist. */
   readonly carriedImageIds?: ReadonlyMap<string, ReadonlySet<string>>;
+  /** First declaration in source order, if the shot has any events. */
+  readonly eventDeclarations?: ReadonlyMap<string, NonNullable<IBinding["shot"]["events"]>[number]>;
   /** The picture at a film second. Null where the scene has no pose or the camera no place. */
   read(
     second: number,
@@ -78,6 +80,11 @@ export interface IShotReader {
    * active timed environment state applied to environment targets (#8922).
    */
   follow?(second: number, side?: AutoMovieCompilerSide): ICameraSample | null;
+  /** Lens and subject frames from one camera sample when no display finding is possible. */
+  focusSample?(
+    second: number,
+    side?: AutoMovieCompilerSide,
+  ): IFilmResult<IShotReader.IFocus, IShotReader.IFocus | null> | undefined;
   /**
    * Lightweight validity check matching `read` errors and warnings without
    * evaluating flames, lighting, materials, graphics or scene display views.
@@ -86,4 +93,12 @@ export interface IShotReader {
     second: number,
     side?: AutoMovieCompilerSide,
   ): IFilmResult<true, true | null>;
+}
+
+export namespace IShotReader {
+  export interface IFocus extends Pick<IAutoMovieFilmView,
+    "camera" | "projection" | "lens" | "settings" | "focus" | "focusPoint" | "pupilDiameter" | "exposure"
+  > {
+    readonly followed: ICameraSample;
+  }
 }

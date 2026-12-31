@@ -282,7 +282,8 @@ export function placeContact(
     reach
       ? wanted.spots.map((spot) => ({ ...spot, x: spot.x - beside.x, z: spot.z - beside.z, height: spot.height - height - beside.y }))
       : [], reach ?? ANY, limits, aside,
-    touchesGround(directions[1]!, tolerance.distance) ? listTaken(staging, sides, standing, tolerance) : [], tolerance.distance, findings,
+    touchesGround(directions[1]!, tolerance.distance) ? listTaken(staging, sides, standing, tolerance, props.outline) : [], tolerance.distance, findings,
+    props.outline,
   );
   const half: readonly [number, number] = [
     AutoMovieGeometryMath.sin(yaw / 2),

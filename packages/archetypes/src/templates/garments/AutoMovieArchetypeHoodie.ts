@@ -1,4 +1,4 @@
-import { IBlock } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import type { AutoMovieArchetypeGarmentPiece } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMovieGarmentSolid } from "@automovie/interface";
 import { HUEY_HOOD } from "../../internal/templates/garments/AutoMovieArchetypeHoodie/garment-hoodie/HUEY_HOOD";
 import { declareHoodie } from "../../internal/templates/garments/AutoMovieArchetypeHoodie/garment-hoodie/declareHoodie";
@@ -53,9 +53,10 @@ export namespace AutoMovieArchetypeHoodie {
   export const HOOD: Readonly<IHood> = HUEY_HOOD;
 
   /** Dimensions both kinds have. */
-  export interface IBase
-    extends Omit<
-      AutoMovieArchetypeShirt.IParams,
+  export interface IBase<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > extends Omit<
+      AutoMovieArchetypeShirt.IParams<Measure>,
       "collar" | "breastPocket" | "stations" | "button"
     > {
     /** Girth of the wearer's head above the ears, from which the hood is cut. */
@@ -75,17 +76,21 @@ export namespace AutoMovieArchetypeHoodie {
   }
 
   /** A hoodie whose front is sewn together. */
-  export interface IPullover extends IBase {
+  export interface IPullover<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > extends IBase<Measure> {
     readonly kind?: "pullover";
     readonly stations?: undefined;
     readonly slider?: undefined;
   }
 
   /** A hoodie that opens in front. */
-  export interface IZipUp extends IBase {
+  export interface IZipUp<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > extends IBase<Measure> {
     readonly kind?: "zipUp";
     /** Heights of the zipper's teeth above the hem, increasing. */
-    readonly stations: readonly number[];
+    readonly stations: readonly Measure[];
     /**
      * The slider of the zipper, in the frame of the site `zip`: `+X` down the teeth, `+Y` away
      * from the left front and `+Z` out of it. Absent: an estimated metal one with a pull 30 mm
@@ -98,14 +103,16 @@ export namespace AutoMovieArchetypeHoodie {
    * Positive cut dimensions. Without a right side it mirrors the left. A hoodie that
    * states the teeth of a zipper opens in front, and any other is closed.
    */
-  export type IParams = IPullover | IZipUp;
+  export type IParams<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > = IPullover<Measure> | IZipUp<Measure>;
 
   /**
    * Expose the same hem or waist ports as {@link AutoMovieArchetypeShirt.block}.
    * An attached waist leaves the wear site to the lower part.
    */
   export function block(
-    params: IParams,
+    params: IParams<IAutoMovieGarmentDeclaration.Formula>,
     options?: AutoMovieArchetypeShirt.IBlockOptions,
   ): AutoMovieArchetypeGarmentPiece.IBlock {
     const [cut, style] = declareHoodie(params, options?.attachedWaist);
@@ -127,7 +134,7 @@ export namespace AutoMovieArchetypeHoodie {
    */
   export function draft(
     location: IAutoMovieCompilerLocation | undefined,
-    params: IParams,
+    params: IParams<IAutoMovieGarmentDeclaration.Formula>,
   ): IAutoMovieGarmentDeclaration {
     return AutoMovieArchetypeShirt.draft(location, ...declareHoodie(params));
   }

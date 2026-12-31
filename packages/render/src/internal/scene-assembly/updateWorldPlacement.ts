@@ -11,8 +11,8 @@ import type * as THREE from "three";
  * without the mark. Here every matrix on the way is computed.
  *
  * A mark that was set stays when the children are not updated, because they
- * still wait for it. When they are, they go through `updateMatrixWorld`, the
- * only one of the two that gives a skinned mesh its bind matrix again.
+ * still wait for it. When they are, they go through `updateMatrixWorld`,
+ * which also refreshes the inverse bind on stock Three skinned meshes.
  *
  * @param object Camera, mesh or group to read afterwards.
  * @param descendants Whether everything below the object follows as well.

@@ -1,5 +1,5 @@
-import { block, pocket, IBlock } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
-import { sew } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import { AutoMovieArchetypeGarmentPiece } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import { pocketOpening } from "../garment-pattern/pocketOpening";
 import type {
   IAutoMovieGarmentDeclaration,
@@ -58,7 +58,7 @@ const FACE = { front: "Front", back: "Back" } as const;
  *   trouser block, and the waist without a waistband
  */
 export function declareTrousers(
-  params: AutoMovieArchetypeTrousers.IParams,
+  params: AutoMovieArchetypeTrousers.IParams<IAutoMovieGarmentDeclaration.Formula>,
   options?: AutoMovieArchetypeTrousers.IBlockOptions,
 ): AutoMovieArchetypeGarmentPiece.IBlock {
   const attached: boolean = options?.attachedWaist ?? false;
@@ -216,9 +216,9 @@ export function declareTrousers(
               ? []
               : [
                   {
-                    runs: waistRuns(params, side, face).map((run) => ({
+                    runs: waistRuns(params, side, face).map((one) => ({
                       piece: `${side}${FACE[face]}`,
-                      run,
+                      ...one,
                     })),
                     // A run counts without the mouths of its darts.
                     equals: `${side}.${face}.waistArc`,
@@ -235,9 +235,9 @@ export function declareTrousers(
           lengths: [
             ...lengths,
             {
-              runs: waistRuns(params, side, "front").map((run) => ({
+              runs: waistRuns(params, side, "front").map((one) => ({
                 piece: `${side}${FACE.front}`,
-                run,
+                ...one,
               })),
               equals: `${side}.front.waistArc`,
             },
@@ -307,7 +307,25 @@ export function declareTrousers(
       ...(params[side].passageFit && { fit: params[side].passageFit }),
     })),
     sites: [
-      ...trouserSites(attached ? undefined : waistRuns(params, "left", "front").at(-1)!),
+      ...(attached
+        ? trouserSites(undefined)
+        : waistRuns(params, "left", "front").some((one) => one.run === "waistband.in" && one.when)
+          ? [
+              {
+                type: "ledge" as const,
+                id: "frontWaistband",
+                when: { figure: "left.front.intake", positive: false },
+                at: { type: "run" as const, piece: "leftFront", run: "waistband", from: 1 / 2 },
+              },
+              {
+                type: "ledge" as const,
+                id: "frontWaistband",
+                when: { figure: "left.front.intake", positive: true },
+                at: { type: "run" as const, piece: "leftFront", run: "waistband.in", from: 1 / 2 },
+              },
+              ...trouserSites(undefined),
+            ]
+          : trouserSites(waistRuns(params, "left", "front").at(-1)!.run)),
       ...bags.flatMap(({ sites }) => sites),
       ...fastened,
     ],
@@ -354,7 +372,7 @@ export function declareTrousers(
 }
 
 function piece(
-  params: AutoMovieArchetypeTrousers.IParams,
+  params: AutoMovieArchetypeTrousers.IParams<IAutoMovieGarmentDeclaration.Formula>,
   side: Side,
   face: Face,
   attached: boolean,
@@ -367,9 +385,14 @@ function piece(
     : { allowance: waist, opening: "waist" };
   const shin = { figure: `${side}.shin`, positive: true };
   const short = { ...shin, positive: false };
-  const dart: AutoMovieArchetypeTrousers.IDart | undefined = params.darts.find(
-    (one) => one.quarter === quarters(side)[FACES.indexOf(face)],
-  );
+  const quarter = quarters(side)[FACES.indexOf(face)];
+  const dart: AutoMovieArchetypeTrousers.IDart<IAutoMovieGarmentDeclaration.Formula> | undefined =
+    params.darts.find((one) => one.quarter === quarter);
+  const optional = dart?.optional === true;
+  const darted = (positive: boolean): IAutoMovieGarmentDeclaration.IPresence => ({
+    figure: `${side}.${face}.intake`,
+    positive,
+  });
   // The front's top as it lies once its leg meets the back's.
   const top = (id: string): string => (face === "front" ? `${id}.fit` : id);
   const hip: string = face === "front" ? "side.out" : "side";
@@ -422,8 +445,21 @@ function piece(
             },
           ]
         : [
+            ...(optional
+              ? [
+                  {
+                    id: "waistband",
+                    when: darted(false),
+                    from: top("waistOut"),
+                    bend: [top("waistOutHandle"), top("waistInHandle")] as const,
+                    segments,
+                    ...band,
+                  },
+                ]
+              : []),
             {
               id: "waistband.out",
+              ...(optional && { when: darted(true) }),
               from: top("waistOut"),
               bend: [top("waistOutHandle"), top("dartMouthOutCp")] as const,
               segments,
@@ -431,12 +467,14 @@ function piece(
             },
             {
               id: "mouth",
+              ...(optional && { when: darted(true) }),
               from: top("dartMouthOut"),
               allowance: waist,
               opening: attached ? "dart" : "waist",
             },
             {
               id: "waistband.in",
+              ...(optional && { when: darted(true) }),
               from: top("dartMouthIn"),
               bend: [top("dartMouthInCp"), top("waistInHandle")] as const,
               segments,
@@ -521,10 +559,13 @@ function piece(
             // length, so the dart takes the whole mouth run by its measure.
             {
               run: "mouth",
+              ...(optional && { when: darted(true) }),
               at: mouthWidth(top, 1 / 2),
               from: "start",
               intake: mouthWidth(top, 1),
-              depth: dart.depth,
+              depth: typeof dart.depth === "number"
+                ? dart.depth
+                : { at: 0, plus: { [`${side}.${face}.dartDepth`]: 1 } },
             },
           ],
   };
@@ -550,14 +591,22 @@ function mouthWidth(
 
 /** The runs that make up the waist of a piece: one, or two beside a dart. */
 function waistRuns(
-  params: AutoMovieArchetypeTrousers.IParams,
+  params: AutoMovieArchetypeTrousers.IParams<IAutoMovieGarmentDeclaration.Formula>,
   side: Side,
   face: Face,
-): readonly string[] {
+): readonly ISeamRun[] {
   const quarter = quarters(side)[FACES.indexOf(face)]!;
-  return params.darts.some((one) => one.quarter === quarter)
-    ? ["waistband.out", "mouth", "waistband.in"]
-    : ["waistband"];
+  const dart = params.darts.find((one) => one.quarter === quarter);
+  if (dart === undefined) return [{ run: "waistband" }];
+  if (dart.optional !== true)
+    return [{ run: "waistband.out" }, { run: "mouth" }, { run: "waistband.in" }];
+  const hasDart: IAutoMovieGarmentDeclaration.IPresence = { figure: `${side}.${face}.intake`, positive: true };
+  return [
+    { run: "waistband", when: { figure: `${side}.${face}.intake`, positive: false } },
+    { run: "waistband.out", when: hasDart },
+    { run: "mouth", when: hasDart },
+    { run: "waistband.in", when: hasDart },
+  ];
 }
 
 /** The front and the back quarter of one side. */
@@ -589,7 +638,7 @@ function wideWaist(
  * seat. One curve over the whole hip has no length to state there, and keeps the average corner.
  */
 function corners(
-  params: AutoMovieArchetypeTrousers.IParams,
+  params: AutoMovieArchetypeTrousers.IParams<IAutoMovieGarmentDeclaration.Formula>,
   side: Side,
   face: Face,
 ): readonly { when?: IAutoMovieGarmentDeclaration.IPresence; lengths: readonly IAutoMovieGarmentDeclaration.ILength[] }[] {
@@ -626,7 +675,9 @@ function outseam(side: Side, face: Face): readonly ISeamRun[] {
   ];
 }
 
-function limits(params: AutoMovieArchetypeTrousers.IParams): IAutoMovieGarmentLimit[] {
+function limits(
+  params: AutoMovieArchetypeTrousers.IParams<IAutoMovieGarmentDeclaration.Formula>,
+): IAutoMovieGarmentLimit[] {
   const positive = { above: 0, reason: "a measure is positive" };
   return [
     ...garmentLimits("block", trouserBlock(params), ["leg"], { above: 0, below: 1, reason: "both faces share the leg" }),
@@ -694,35 +745,57 @@ function limits(params: AutoMovieArchetypeTrousers.IParams): IAutoMovieGarmentLi
         reason: "the eased arc stays positive before selecting the widest quarter",
       })),
     ]),
-    ...params.darts.flatMap((dart, i) => [
-      { path: `darts[${i}].intake`, value: dart.intake, ...positive },
-      {
-        path: `darts[${i}].depth`,
-        value: dart.depth,
-        above: 0,
-        below: params.depth,
-        reason: "a dart ends above the full seat",
-      },
-      {
-        path: `darts[${i}].centre`,
-        value: dart.centre,
-        above: `darts.${i}.half`,
-        reason: "the inner leg of a dart stays outside the centre seam",
-      },
-      {
-        path: `darts[${i}].quarter`,
-        value: params.darts.filter((one) => one.quarter === dart.quarter).length,
-        maximum: 1,
-        reason: "a quarter has at most one dart",
-      },
-    ]),
+    ...params.darts.flatMap((dart, i) => {
+      const id = QUARTER[dart.quarter];
+      const when = dart.optional === true ? { when: { figure: `${id}.intake`, positive: true } } : {};
+      const coord = (value: IAutoMovieGarmentDeclaration.Formula, fig: string): IAutoMovieGarmentDeclaration.Coordinate =>
+        typeof value === "number" ? value : { at: 0, plus: { [fig]: 1 } };
+      return [
+        { path: `darts[${i}].intake`, value: coord(dart.intake, `${id}.intake`), ...when, ...positive },
+        {
+          path: `darts[${i}].depth`,
+          value: coord(dart.depth, `${id}.dartDepth`),
+          ...when,
+          above: 0,
+          below: params.depth,
+          reason: "a dart ends above the full seat",
+        },
+        {
+          path: `darts[${i}].centre`,
+          value: coord(dart.centre, `${id}.dartCentre`),
+          ...when,
+          above: `darts.${i}.half`,
+          reason: "the inner leg of a dart stays outside the centre seam",
+        },
+        {
+          path: `darts[${i}].quarter`,
+          value: params.darts.filter((one) => one.quarter === dart.quarter).length,
+          maximum: 1,
+          reason: "a quarter has at most one dart",
+        },
+      ];
+    }),
     ...SIDES.flatMap((side) => [
       ...garmentLimits(
         side,
         params[side],
-        ["thigh", "knee", "kneeGirth", "hem", "passage", "inseam"],
+        ["thigh", "kneeGirth", "hem", "passage"],
         positive,
       ),
+      {
+        path: `${side}.knee`,
+        value: typeof params[side].knee === "number"
+          ? params[side].knee
+          : { at: 0, plus: { [`${side}.legKnee`]: 1 } },
+        ...positive,
+      },
+      {
+        path: `${side}.inseam`,
+        value: typeof params[side].inseam === "number"
+          ? params[side].inseam
+          : { at: 0, plus: { [`${side}.legInseam`]: 1 } },
+        ...positive,
+      },
       {
         path: `${side}.ease`,
         value: { at: 0, plus: { [`${side}.thigh`]: 1 } },

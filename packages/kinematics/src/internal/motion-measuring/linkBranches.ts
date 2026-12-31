@@ -27,15 +27,22 @@ export function linkBranches(
   to: number,
   interval: IAutoMovieMotionInterval,
 ): ILinkBranches {
-  const [a, b]: readonly (readonly number[])[] = [linkChain(rig, from), linkChain(rig, to)];
-  const links: readonly number[] = [
-    ...a!.filter((link) => !b!.includes(link)),
-    ...b!.filter((link) => !a!.includes(link)),
-  ];
+  const a = linkChain(rig, from);
+  const b = linkChain(rig, to);
+  // The two paths end with exactly the same ancestors, in root-last
+  // order. Keep the original order of both branches and of their union.
+  let left = a.length;
+  let right = b.length;
+  while (left > 0 && right > 0 && a[left - 1] === b[right - 1]) {
+    --left;
+    --right;
+  }
+  const other = b.slice(0, right);
+  const links: readonly number[] = [...a.slice(0, left), ...other];
   return {
     links,
-    all: [...new Set([...a!, ...b!])],
-    common: a!.find((link) => b!.includes(link))!,
+    all: [...a, ...other],
+    common: a[left]!,
     parted: parted?.some(({ link, interval: off }) =>
       links.includes(link) &&
       (interval.start < interval.end

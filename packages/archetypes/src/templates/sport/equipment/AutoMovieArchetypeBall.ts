@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelLimit, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
+﻿import type { IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelLimit, IAutoMovieModelValue, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { declareBallPart } from "../../../internal/templates/sport-equipment/declareBallPart";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeBall {
     readonly sizes?: "published" | "specimen";
     readonly color?: string;
     readonly id?: string;
-    readonly location?: import("@automovie/interface").IAutoMovieCompilerLocation;
+    readonly location?: IAutoMovieCompilerLocation;
     readonly detail?: "low" | "high";
   }
   const s = (reason: string) => ({ type: "estimate" as const, reason });
@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeBall {
     readonly wall?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly restitution?: number;
     readonly rolling?: number;
-    readonly drawing?: import("@automovie/interface").IAutoMoviePartLeaf["drawing"];
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
   export interface IKindPartParams extends IPartSizes { readonly kind: Kind }
   export interface ISpecimenPartParams extends IPartSizes {
@@ -117,3 +117,5 @@ export namespace AutoMovieArchetypeBall {
     kind: ["football", "futsal", "basketball", "volleyball", "handball", "tennis", "tableTennis", "padel", "squash", "baseball", "softball", "golf", "cricket", "bowling", "pool", "rugby", "americanFootball", "fieldHockey", "lacrosse", "puck"] as const,
   } as const;
 }
+
+

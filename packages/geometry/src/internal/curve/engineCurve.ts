@@ -20,9 +20,11 @@ export { nearestContourIntervals64 } from "./engineCurve/nearestContourIntervals
 export { planContourSlabs64 } from "./engineCurve/planContourSlabs64";
 export { planContourWalks64 } from "./engineCurve/planContourWalks64";
 export { planLocalHermite64 } from "./engineCurve/planLocalHermite64";
+export { prepareBernstein64 } from "./engineCurve/prepareBernstein64";
 export { prepareBicubicAtlasBoundary64 } from "./engineCurve/prepareBicubicAtlasBoundary64";
 export { prepareContourBoundaries64 } from "./engineCurve/prepareContourBoundaries64";
 export { prepareContourDocument64 } from "./engineCurve/prepareContourDocument64";
+export { prepareCurve64 } from "./engineCurve/prepareCurve64";
 export { realizeContourLoft64 } from "./engineCurve/realizeContourLoft64";
 export { refineContourInteractions64 } from "./engineCurve/refineContourInteractions64";
 export { rootsCubicBernstein64 } from "./engineCurve/rootsCubicBernstein64";

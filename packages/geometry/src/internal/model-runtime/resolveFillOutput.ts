@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ModelIssues } from "./ModelIssues";
+import { checkFillAmount } from "./checkFillAmount";
 import { prepareFillRoom } from "./prepareFillRoom";
 
 /**
@@ -19,6 +20,7 @@ export function resolveFillOutput(
   rooms?: Map<IAutoMovieModelPart, ReturnType<typeof prepareFillRoom>>,
 ): IAutoMovieModelOutputFill | null {
   const { repose, density, mass } = to;
+  const before: number = issues.errors.length;
   if (repose !== undefined && (repose < 0 || repose > 90)) {
     issues.tell(
       "model.output",
@@ -27,7 +29,6 @@ export function resolveFillOutput(
       `What lies in ${part.id} needs an angle of repose between 0 and 90 degrees.`,
       repose,
     );
-    return null;
   }
   if (density !== undefined && mass !== undefined) {
     issues.tell(
@@ -37,7 +38,6 @@ export function resolveFillOutput(
       `What lies in ${part.id} cannot state both density and mass.`,
       mass,
     );
-    return null;
   }
   const depth: number | undefined = "depth" in to ? to.depth : undefined;
   const shareInput: number | undefined = to.share;
@@ -49,7 +49,6 @@ export function resolveFillOutput(
       `What lies in ${part.id} cannot state both share and depth.`,
       depth,
     );
-    return null;
   }
   if (depth === undefined && shareInput === undefined) {
     issues.tell(
@@ -59,20 +58,24 @@ export function resolveFillOutput(
       `What lies in ${part.id} needs either share or depth.`,
       null,
     );
+  }
+  if (depth !== undefined && depth < 0)
+    issues.tell("model.output", "range", [...path, "to", "depth"],
+      `What lies in ${part.id} needs a depth of at least 0.`, depth);
+  if (shareInput !== undefined && (shareInput < 0 || shareInput > 1))
+    issues.tell("model.output", "range", [...path, "to", "share"],
+      `What lies in ${part.id} needs a resting share between 0 and 1.`, shareInput);
+
+  // Only retained outputs reach modelFills. Check an omitted output's
+  // independent weight fields here, without preparing a room for it.
+  function omit(): null {
+    if (density !== undefined) checkFillAmount("density", density, part.id, path, issues);
+    if (mass !== undefined) checkFillAmount("mass", mass, part.id, path, issues);
     return null;
   }
+  if (issues.errors.length !== before) return omit();
   let share: number;
   if (depth !== undefined) {
-    if (depth < 0) {
-      issues.tell(
-        "model.output",
-        "range",
-        [...path, "to", "depth"],
-        `What lies in ${part.id} needs a depth of at least 0.`,
-        depth,
-      );
-      return null;
-    }
     let prepared: ReturnType<typeof prepareFillRoom>;
     if (rooms !== undefined && rooms.has(part)) {
       prepared = rooms.get(part)!;
@@ -88,20 +91,10 @@ export function resolveFillOutput(
         `What lies in ${part.id} needs a closed room to measure a depth.`,
         depth,
       );
-      return null;
+      return omit();
     }
     share = prepared.shareAtDepth(depth);
   } else {
-    if (shareInput! < 0 || shareInput! > 1) {
-      issues.tell(
-        "model.output",
-        "range",
-        [...path, "to", "share"],
-        `What lies in ${part.id} needs a resting share between 0 and 1.`,
-        shareInput ?? null,
-      );
-      return null;
-    }
     share = shareInput!;
   }
   return {

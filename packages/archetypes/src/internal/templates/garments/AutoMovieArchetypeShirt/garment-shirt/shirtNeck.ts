@@ -22,17 +22,26 @@ import { shirtBlock } from "./shirtBlock";
  *   straight up to the neck
  */
 export function shirtNeck(
-  params: AutoMovieArchetypeShirt.IDraft,
-  shoulder: number,
+  params: AutoMovieArchetypeShirt.IDraft<IAutoMovieGarmentDeclaration.Formula>,
+  shoulder: IAutoMovieGarmentDeclaration.Formula,
   face: "front" | "back",
   lap: IAutoMovieGarmentDeclaration.Coordinate = 0,
   lapel: boolean = false,
+  side?: "left" | "right",
 ): {
   points: readonly IAutoMovieGarmentDeclaration.Construction[];
   curve: IAutoMovieGarmentDeclaration.ICurve;
 } {
   const { torso, halfNeck } = params;
   const { neck } = shirtBlock(params);
+  const coord = (
+    value: IAutoMovieGarmentDeclaration.Formula,
+    id: string,
+  ): IAutoMovieGarmentDeclaration.Coordinate =>
+    typeof value === "number" ? value : { at: 0, plus: { [id]: 1 } };
+  const shoulderCoord = coord(shoulder, `${side ?? "left"}.shoulder`);
+  const torsoCoord = coord(torso, "torso");
+  const halfNeckCoord = coord(halfNeck, "halfNeck");
   const level: IAutoMovieGarmentDeclaration.Coordinate = {
     at: 0,
     plus: { [`${face}.neck`]: 1 },
@@ -50,21 +59,21 @@ export function shirtNeck(
     curve,
     points: [
       // 81-93. The caller measures up to the shoulder's tip instead of the neck.
-      { type: "point", id: "tip", x: shoulder, y: torso },
+      { type: "point", id: "tip", x: shoulderCoord, y: torsoCoord },
       {
         type: "shift",
         id: "slope",
         from: "tip",
         degrees: { at: 0, plus: { [`${face}.slopeTurn`]: 1 } },
-        length: shoulder,
+        length: shoulderCoord,
       },
       {
         type: "meet",
         id: "neck",
         a: ["tip", "slope"],
         b: [
-          { x: halfNeck, y: 0 },
-          { x: halfNeck, y: torso },
+          { x: halfNeckCoord, y: 0 },
+          { x: halfNeckCoord, y: torsoCoord },
         ],
       },
       // 186-187 and 197-202: square to the shoulder, down to the neck's depth.
@@ -80,7 +89,7 @@ export function shirtNeck(
         type: "meet",
         id: "neckCorner",
         a: ["neck", "neckDown"],
-        b: ["neckline", { x: halfNeck, y: level }],
+        b: ["neckline", { x: halfNeckCoord, y: level }],
       },
       ...(lapel ? [{ type: "toward", id: "neckMiddle", from: "neck", to: "neckline", fraction: 1 / 2 } as const] : []),
       ...(face === "front"

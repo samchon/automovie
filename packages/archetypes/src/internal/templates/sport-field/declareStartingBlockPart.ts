@@ -1,13 +1,26 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartPort,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 
-import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
-import { buildAssembly } from "./buildAssembly";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { SPORT_FIELD_DRAWINGS } from "./fieldDrawings";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 
-/** Declare starting blocks on a rail with sliding front and rear clamps. */
+const MATTER = { "PBS-01": "steel", "PBS15-02-W": "aluminium" } as const;
+
+const MODELS = {
+  "PBS-01": { rail: 0.075, railLength: 0.85, plateWidth: 0.115, plateHeight: 0.19, mass: 7.7 },
+  "PBS15-02-W": { rail: 0.08, railLength: 0.908, plateWidth: 0.13, plateHeight: 0.245, mass: 5.4 },
+} as const;
+
+/** Declare starting blocks on a pinned rail with sliding front and rear clamp assemblies. */
 export function declareStartingBlockPart(input: {
   readonly model?: "PBS-01" | "PBS15-02-W";
   readonly frontFoot?: "left" | "right";
@@ -31,9 +44,7 @@ export function declareStartingBlockPart(input: {
   readonly colors?: Readonly<Partial<Record<"rail" | "fitting" | "plate" | "cover", string>>>;
 } = {}): IAutoMoviePartAssembly {
   const model = input.model ?? "PBS-01";
-  const modelSize = model === "PBS15-02-W"
-    ? { rail: 0.08, railLength: 0.908, plateWidth: 0.13, plateHeight: 0.245, mass: 5.4 }
-    : { rail: 0.075, railLength: 0.85, plateWidth: 0.115, plateHeight: 0.19, mass: 7.7 };
+  const modelSize = MODELS[model];
   const rail = input.rail ?? modelSize.rail;
   const railLength = input.railLength ?? modelSize.railLength;
   const plateWidth = input.plateWidth ?? modelSize.plateWidth;
@@ -45,112 +56,247 @@ export function declareStartingBlockPart(input: {
   const clampHeight = input.clampHeight ?? 0.04;
   const setback = input.setback ?? 0.1;
   const spacing = input.spacing ?? 0.25;
+  const angle = input.angle ?? 25;
+  const rearAngle = input.rearAngle ?? angle;
   const spikeLength = input.spikeLength ?? 0.009;
   const spikeDiameter = input.spikeDiameter ?? 0.004;
+  const massKg = input.massKg ?? modelSize.mass;
   const colors = {
     rail: input.colors?.rail ?? "#8a8d91",
     fitting: input.colors?.fitting ?? "#5b5f64",
     plate: input.colors?.plate ?? "#2c2f33",
     cover: input.colors?.cover ?? "#a3342b",
   };
-  const metal = model === "PBS15-02-W" ? "aluminium" : "steel";
-  const parts: Record<string, {
-    readonly shape: IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.Shape, string>;
-    readonly at?: readonly [Measure, Measure, Measure];
-    readonly frame?: IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartDeclaredFrame, string>;
-    readonly material?: string;
-    readonly color?: string;
-    readonly weight?: IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.Weight, string>;
-    readonly motion?: {
-      readonly type: "slide";
-      readonly range: [Measure, Measure];
-      readonly control?: string;
-    };
-  }> = {
-    rail: {
+  const metal = MATTER[model];
+  const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
+  const slideAxis = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "x", degrees: 90 }]);
+  const halfRailH = AutoMovieArchetypeMeasure.product([0.5, railHeight]);
+  const halfRailLen = AutoMovieArchetypeMeasure.product([-0.5, railLength]);
+  const spikeR = AutoMovieArchetypeMeasure.product([0.5, spikeDiameter]);
+  const spikeZ = AutoMovieArchetypeMeasure.product([
+    AutoMovieArchetypeMeasure.ratio(
+      AutoMovieArchetypeMeasure.difference(-0.5, { dimension: "{spike}" }),
+      { dimension: "{spike.count}" },
+    ),
+    railLength,
+  ]);
+  const spikeFrame = AutoMovieArchetypeLocalFrame.turns([0, 0, spikeZ], [{ axis: "x", degrees: 180 }]);
+
+  const railLeaf = AutoMovieArchetypePart.leaf({
+    element: {
       shape: { type: "box", width: rail, height: railHeight, depth: railLength },
-      at: [0, AutoMovieArchetypeMeasure.product([0.5, railHeight]), AutoMovieArchetypeMeasure.product([-0.5, railLength])],
-      material: metal, color: colors.rail, weight: { type: "allocated" },
+      material: metal,
+      color: colors.rail,
+      weight: { type: "allocated" },
     },
+    ports: { base: { frame: identity, accepts: "both" } },
+    drawing: SPORT_FIELD_DRAWINGS.startingRail,
+  });
+
+  const blockFramePorts: Record<string, IAutoMoviePartPort> = {
+    base: { frame: identity, accepts: "both" },
+    railMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, halfRailH, halfRailLen], []), accepts: "base" },
   };
-  const spikes = input.spikes ?? 5;
-  for (let index = 0; index < spikes; index += 1) {
-    const share = index / spikes;
-    parts[`spike${index}`] = {
-      shape: {
-        type: "tube",
-        stations: [
-          { y: 0, outer: AutoMovieArchetypeMeasure.product([0.5, spikeDiameter]) },
-          { y: spikeLength, outer: AutoMovieArchetypeMeasure.product([0.5, spikeDiameter]) },
-        ],
-      },
-      frame: AutoMovieArchetypeLocalFrame.turns(
-        [0, 0, AutoMovieArchetypeMeasure.product([-share, railLength])],
-        [{ axis: "x", degrees: 180 }],
-      ),
-      material: metal, color: colors.fitting, weight: { type: "allocated" },
-    };
-  }
-  const frontSide = input.frontFoot === "left" ? 1 : -1;
-  for (const [name, side, back, control, low, high] of [
-    ["frontClamp", frontSide, setback, "frontSlide", -0.1, 0.15],
-    ["rearClamp", -frontSide, AutoMovieArchetypeMeasure.sum([setback, spacing]), "rearSlide", -0.25, 0.1],
-  ] as const) {
+  const uses: Record<string, IAutoMoviePartUse> = {
+    rail: AutoMovieArchetypePart.use(railLeaf),
+  };
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+  const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
+  const sites: Record<string, IAutoMoviePartAssembly.IRef> = {};
+
+  const between = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.difference(spacing, clampLength)]);
+  const behind = AutoMovieArchetypeMeasure.sum([setback, spacing]);
+  const deep = AutoMovieArchetypeMeasure.sum([plateThickness, coverThickness]);
+  const ahead: 1 | -1 = input.frontFoot === "left" ? 1 : -1;
+
+  for (const { name, side, back, lean, range } of [
+    {
+      name: "front",
+      side: ahead,
+      back: setback,
+      lean: angle,
+      range: [AutoMovieArchetypeMeasure.product([-1, between]), setback] as const,
+    },
+    {
+      name: "rear",
+      side: -ahead,
+      back: behind,
+      lean: rearAngle,
+      range: [
+        AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.sum([behind, clampLength]), railLength),
+        between,
+      ] as const,
+    },
+  ]) {
     const x = AutoMovieArchetypeMeasure.product([0.5 * side, AutoMovieArchetypeMeasure.sum([rail, plateWidth])]);
-    const coverX = x;
-    const plateAt: readonly [Measure, Measure, Measure] = [x, AutoMovieArchetypeMeasure.sum([railHeight, AutoMovieArchetypeMeasure.product([0.2, plateHeight])]), back];
-    parts[`${name}Clamp`] = {
-      shape: { type: "box", width: rail, height: clampHeight, depth: clampLength },
-      at: [0, AutoMovieArchetypeMeasure.sum([railHeight, AutoMovieArchetypeMeasure.product([0.5, clampHeight])]), back],
-      material: metal, color: colors.fitting, weight: { type: "allocated" },
-    };
-    parts[`${name}Plate`] = {
-      shape: { type: "box", width: plateWidth, height: plateHeight, depth: plateThickness },
-      at: plateAt,
-      material: metal, color: colors.plate, weight: { type: "allocated" },
-    };
-    parts[`${name}Cover`] = {
-      shape: { type: "box", width: plateWidth, height: plateHeight, depth: coverThickness },
-      at: [coverX, plateAt[1], AutoMovieArchetypeMeasure.sum([back, plateThickness])],
-      material: "rubber", color: colors.cover, weight: { type: "allocated" },
-      motion: {
-        type: "slide",
-        range: [low, high],
-        control,
+    const negLean = AutoMovieArchetypeMeasure.product([-1, lean]);
+    const offset = AutoMovieArchetypeMeasure.product([deep, AutoMovieArchetypeMeasure.cos(lean)]);
+    const edgeZ = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([-1, back]), offset);
+    const halfH = AutoMovieArchetypeMeasure.product([0.5, plateHeight]);
+    const clampY = AutoMovieArchetypeMeasure.sum([railHeight, AutoMovieArchetypeMeasure.product([0.5, clampHeight])]);
+    const clampZ = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([-0.5, clampLength]), back);
+    const clampPortFrame = AutoMovieArchetypeLocalFrame.turns([0, clampY, clampZ], slideAxis.turns);
+    const mountName = `${name}ClampMount`;
+    blockFramePorts[mountName] = { frame: clampPortFrame, accepts: "support" };
+
+    const clampFrame = AutoMovieArchetypePart.frame({
+      base: { frame: clampPortFrame, accepts: "base" },
+      clampMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, clampY, clampZ], []), accepts: "base" },
+      plateMount: { frame: AutoMovieArchetypeLocalFrame.turns([x, railHeight, edgeZ], [{ axis: "x", degrees: negLean }]), accepts: "base" },
+      coverMount: { frame: AutoMovieArchetypeLocalFrame.turns([x, railHeight, edgeZ], [{ axis: "x", degrees: negLean }]), accepts: "base" },
+    });
+    const clampLeaf = AutoMovieArchetypePart.leaf({
+      element: {
+        shape: { type: "box", width: rail, height: clampHeight, depth: clampLength },
+        material: metal,
+        color: colors.fitting,
+        weight: { type: "allocated" },
       },
-    };
+      ports: { base: { frame: identity, accepts: "both" } },
+      drawing: SPORT_FIELD_DRAWINGS.sheetY,
+    });
+    const plateLeaf = AutoMovieArchetypePart.leaf({
+      element: {
+        shape: { type: "box", width: plateWidth, height: plateHeight, depth: plateThickness },
+        material: metal,
+        color: colors.plate,
+        weight: { type: "allocated" },
+      },
+      ports: {
+        base: {
+          frame: AutoMovieArchetypeLocalFrame.turns(
+            [0, AutoMovieArchetypeMeasure.product([-1, halfH]), AutoMovieArchetypeMeasure.product([-0.5, plateThickness])],
+            [],
+          ),
+          accepts: "both",
+        },
+      },
+      drawing: SPORT_FIELD_DRAWINGS.sheetZ,
+    });
+    const coverLeaf = AutoMovieArchetypePart.leaf({
+      element: {
+        shape: { type: "box", width: plateWidth, height: plateHeight, depth: coverThickness },
+        material: "rubber",
+        color: colors.cover,
+        weight: { type: "allocated" },
+      },
+      ports: {
+        base: {
+          frame: AutoMovieArchetypeLocalFrame.turns(
+            [
+              0,
+              AutoMovieArchetypeMeasure.product([-1, halfH]),
+              AutoMovieArchetypeMeasure.difference(
+                AutoMovieArchetypeMeasure.product([-1, plateThickness]),
+                AutoMovieArchetypeMeasure.product([0.5, coverThickness]),
+              ),
+            ],
+            [],
+          ),
+          accepts: "both",
+        },
+      },
+      sites: {
+        [name]: AutoMovieArchetypeContact.pad({
+          frame: AutoMovieArchetypeLocalFrame.facing(
+            [0, 0, AutoMovieArchetypeMeasure.product([0.5, coverThickness])],
+            [0, 0, 1],
+            [1, 0, 0],
+          ),
+          width: plateWidth,
+          depth: plateHeight,
+        }),
+      },
+      drawing: SPORT_FIELD_DRAWINGS.footFace,
+    });
+
+    const clampAssembly = AutoMovieArchetypePart.assemble({
+      base: "clampFrame",
+      uses: {
+        clampFrame: AutoMovieArchetypePart.use(clampFrame),
+        clamp: AutoMovieArchetypePart.use(clampLeaf),
+        plate: AutoMovieArchetypePart.use(plateLeaf),
+        cover: AutoMovieArchetypePart.use(coverLeaf),
+      },
+      joins: {
+        clamp: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("clampFrame", "clampMount"), AutoMovieArchetypePart.ref("clamp", "base")),
+        plate: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("clampFrame", "plateMount"), AutoMovieArchetypePart.ref("plate", "base")),
+        cover: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("clampFrame", "coverMount"), AutoMovieArchetypePart.ref("cover", "base")),
+      },
+      ports: {
+        base: AutoMovieArchetypePart.ref("clampFrame", "base"),
+      },
+      sites: {
+        [name]: AutoMovieArchetypePart.ref("cover", name),
+      },
+    });
+
+    const clampKey = `${name}Clamp`;
+    uses[clampKey] = AutoMovieArchetypePart.use(clampAssembly);
+    joins[`${name}Slide`] = AutoMovieArchetypePart.slide(
+      AutoMovieArchetypePart.ref("frame", mountName),
+      AutoMovieArchetypePart.ref(clampKey, "base"),
+      range,
+    );
+    controls[`${name}Slide`] = { joint: `${name}Slide` };
+    sites[name] = AutoMovieArchetypePart.ref(clampKey, name);
   }
-  const sites: Record<string, IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.ISurface, string>> = {
-    front: AutoMovieArchetypeContact.pad({
-      frame: AutoMovieArchetypeLocalFrame.facing(
-        [
-          AutoMovieArchetypeMeasure.product([0.5 * frontSide, AutoMovieArchetypeMeasure.sum([rail, plateWidth])]),
-          AutoMovieArchetypeMeasure.sum([railHeight, AutoMovieArchetypeMeasure.product([0.5, plateHeight])]),
-          setback,
-        ],
-        [0, 0, 1],
-        [1, 0, 0],
-      ),
-      width: plateWidth,
-      depth: plateHeight,
-    }),
-    rear: AutoMovieArchetypeContact.pad({
-      frame: AutoMovieArchetypeLocalFrame.facing(
-        [
-          AutoMovieArchetypeMeasure.product([-0.5 * frontSide, AutoMovieArchetypeMeasure.sum([rail, plateWidth])]),
-          AutoMovieArchetypeMeasure.sum([railHeight, AutoMovieArchetypeMeasure.product([0.5, plateHeight])]),
-          AutoMovieArchetypeMeasure.sum([setback, spacing]),
-        ],
-        [0, 0, 1],
-        [1, 0, 0],
-      ),
-      width: plateWidth,
-      depth: plateHeight,
-    }),
-  };
-  return buildAssembly({
-    parts,
+
+  uses.frame = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(blockFramePorts));
+  joins.rail = AutoMovieArchetypePart.fixed(
+    AutoMovieArchetypePart.ref("frame", "railMount"),
+    AutoMovieArchetypePart.ref("rail", "base"),
+  );
+
+  const spikeLeaf = AutoMovieArchetypePart.leaf({
+    element: {
+      shape: { type: "tube", stations: [{ y: 0, outer: spikeR }, { y: spikeLength, outer: spikeR }] },
+      material: metal,
+      color: colors.fitting,
+      weight: { type: "allocated" },
+    },
+    ports: { base: { frame: identity, accepts: "both" } },
+    drawing: SPORT_FIELD_DRAWINGS.spikeTip,
+  });
+  const spikeMount = AutoMovieArchetypePart.frame({
+    base: { frame: identity, accepts: "both" },
+    tip: { frame: spikeFrame, accepts: "base" },
+  });
+
+  const groups: IAutoMoviePartAssembly.IGroup[] = [{
+    index: "spike",
+    count: {
+      name: "spikes",
+      value: input.spikes ?? 5,
+      least: 0,
+      reason: "The rail can lack spikes.",
+    },
+    each: {
+      uses: {
+        "spikeMount{spike}": AutoMovieArchetypePart.use(spikeMount),
+        "spike{spike}": AutoMovieArchetypePart.use(spikeLeaf),
+      },
+      joins: {
+        "spikeMount{spike}": AutoMovieArchetypePart.fixed(
+          AutoMovieArchetypePart.ref("frame", "base"),
+          AutoMovieArchetypePart.ref("spikeMount{spike}", "base"),
+        ),
+        "spike{spike}": AutoMovieArchetypePart.fixed(
+          AutoMovieArchetypePart.ref("spikeMount{spike}", "tip"),
+          AutoMovieArchetypePart.ref("spike{spike}", "base"),
+        ),
+      },
+    },
+  }];
+
+  return AutoMovieArchetypePart.assemble({
+    base: "frame",
+    uses,
+    groups,
+    joins,
+    ports: { base: AutoMovieArchetypePart.ref("frame", "base") },
     sites,
-    totalKg: input.massKg ?? modelSize.mass,
+    controls,
+    totalKg: massKg,
   });
 }

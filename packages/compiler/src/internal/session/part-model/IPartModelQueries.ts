@@ -31,7 +31,11 @@ export interface IPartModelQueries {
   readonly boundRoot: (
     context: IAutoMovieCompilerQueryContext,
     key: IPartModelKey,
-  ) => IAutoMoviePartUse | undefined;
+  ) => IAutoMovieResult<
+    IAutoMoviePartUse,
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    IAutoMoviePartUse | null
+  >;
 
   readonly publish: (
     context: IAutoMovieCompilerQueryContext,

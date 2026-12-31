@@ -10,6 +10,7 @@ import type {
   IAutoMovieStagingReportStatement,
   IAutoMovieStagingResult,
   IAutoMovieStagingStatement,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
@@ -47,9 +48,12 @@ import { untestedAnswer } from "./untestedAnswer";
  * Nothing that is handed on changes a number. It names causes and decisions, and what the work
  * before could not test where nothing here tests it either. A part that the staging does not
  * ask for is not worked out.
+ *
+ * @param work Charged before every row and reading of this report. It changes no answer.
  */
 export function reportStaging(
   props: AutoMovieKinematicsStagingReporting.IProps,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<IAutoMovieStagingReport> {
   const { assumed, held, laid, masses, measured = [], motion, rounds, schedule, staging, tracks = [], untested, violations = [], wanted = [] } = props;
   const { id, report: asked = [] } = staging.staging;
@@ -78,10 +82,10 @@ export function reportStaging(
     if (!read.success) return read;
     reads = read.value;
   }
-  const context: IMeasureContext = {
-    ...createContext({ staging, schedule, motion, tracks }, laid),
-    ...(props.ranges && { ranges: prepareRanges(props.ranges) }),
-  };
+  const context: IMeasureContext = createContext({ staging, schedule, motion, tracks }, laid);
+  // Spreading the context would read both lazy lists before any measure asks.
+  if (work) Object.assign(context, { work });
+  if (props.ranges) Object.assign(context, { ranges: prepareRanges(props.ranges) });
   const basis: IReportBasis = {
     context,
     reads,
@@ -148,6 +152,7 @@ export function reportStaging(
   const empty = held.length ? { ...basis, held: [] } : basis;
   const statements: readonly IAutoMovieStagingReportStatement[] = staging.statements.map(
     ({ address, location, statement }, number) => {
+      work?.debit("operations");
       const local = obstacles[number] ? { ...basis, held: obstacles[number]! } : empty;
       const found: readonly IAutoMovieStagingAnswer[] = reportHeld(
         local,
@@ -184,7 +189,8 @@ export function reportStaging(
     },
   );
   const pairFindings: StagedFinding[] = [];
-  const pairs = reportPairs(context, isAsked("near"), measured, pairFindings);
+  const passages: NonNullable<Parameters<typeof reportPairs>[4]> = new Map();
+  const pairs = reportPairs(context, isAsked("near"), measured, pairFindings, passages);
   const warnings = pairFindings.length === 0
     ? undefined
     : distinctFindings(pairFindings.map((finding) =>
@@ -199,7 +205,7 @@ export function reportStaging(
       ...(asked.some((part) => typeof part === "object") && { samples: reportSamples(context, asked) }),
       statements,
       corrections,
-      limits: reportLimits(basis, { untested, violations }, isAsked("effort")),
+      limits: reportLimits(basis, { untested, violations }, isAsked("effort"), passages),
       pairs,
       comfort: isAsked("comfort") ? reportComfort(context) : null,
       rounds: [...rounds].sort((a, b) => a.interval.start - b.interval.start),

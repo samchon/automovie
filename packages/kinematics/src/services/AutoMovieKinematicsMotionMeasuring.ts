@@ -87,6 +87,13 @@ export namespace AutoMovieKinematicsMotionMeasuring {
     IProps,
     "staging" | "schedule" | "motion" | "tracks" | "statement" | "measure"
   > {
+    /**
+     * Additional instants at which the curve takes the value of the original measure, read on each adjacent
+     * side. A travelled length whose whole curve is proved within the tolerance needs none of them. Those
+     * outside of the interval are not read.
+     */
+    readonly instants?: readonly number[];
+
     /** Seconds over which it is written. They have to last. */
     readonly interval: IAutoMovieMotionInterval;
 
@@ -134,8 +141,8 @@ export namespace AutoMovieKinematicsMotionMeasuring {
    * curve jumps at that knot.
    *
    * While the measure has no value the curve keeps the nearest known one, and a warning names
-   * what is missing. Only a measure that has no value at any second of the interval, or that
-   * the statement does not have, gives no curve.
+   * what is missing. Only a
+   * measure that has no value at any second of the interval, or that the statement does not have, gives no curve.
    */
   export function trace(
     props: ITraceProps,

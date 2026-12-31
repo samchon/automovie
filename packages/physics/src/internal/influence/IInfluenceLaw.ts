@@ -22,6 +22,9 @@ export interface IInfluenceLaw {
   /** Whether its force is one constant vector at each centre of mass. */
   readonly even: boolean;
 
+  /** Maximum lift against gravity in newtons, only for otherwise dissipative drag. */
+  readonly buoyancy?: number;
+
   /** Seconds at which something that it reads may change its cubic. */
   readonly seconds: readonly number[];
 

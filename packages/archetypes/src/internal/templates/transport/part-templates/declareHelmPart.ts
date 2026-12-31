@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWheelModule } from "../../../../templates/vehicles/AutoMovieArchetypeWheelModule";
+import type { AutoMovieArchetypeWheelModule } from "../../../../templates/vehicles/AutoMovieArchetypeWheelModule";
+import { declareSpokedRingPart } from "./declareSpokedRingPart";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { zeroOffset } from "../vehicle-structures/zeroOffset";
@@ -26,7 +27,7 @@ export function declareHelmPart(
   const wheelUse =
     params.wheel !== undefined
       ? asPartUse(params.wheel)
-      : AutoMovieArchetypePart.use(AutoMovieArchetypeWheelModule.spokedRing());
+      : AutoMovieArchetypePart.use(declareSpokedRingPart());
 
   const column: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
     element: {

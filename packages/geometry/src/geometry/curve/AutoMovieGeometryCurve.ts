@@ -26,6 +26,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieTessellateContourPath64,
   IAutoMovieTessellateParametricAtlas64,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import * as implementation from "../../internal/curve/engineCurve";
@@ -234,6 +235,20 @@ export namespace AutoMovieGeometryCurve {
   }
 
   /**
+   * Snapshot a Bernstein piece for repeated evaluation on [0, 1].
+   *
+   * @param piece Complete local coefficients as for `evaluateBernstein64`.
+   * @returns A reader of owned millimetre points and derivatives per unit t.
+   * @throws Error during preparation for an invalid piece or during a read
+   *   for a parameter outside the domain or unrepresentable arithmetic.
+   */
+  export function prepareBernstein64(
+    piece: IAutoMovieBernsteinCurvePiece64,
+  ): (t: number) => IAutoMovieEvaluateBernstein64.IResult {
+    return implementation.prepareBernstein64(piece);
+  }
+
+  /**
    * Evaluate a millimetre curve and its tangent in the declared phase chart.
    *
    * A finite nonnegative phase lies within the summed piece widths, or one turn
@@ -251,6 +266,23 @@ export namespace AutoMovieGeometryCurve {
     parameter: number,
   ): IAutoMovieEvaluateCurve64.IResult {
     return implementation.evaluateCurve64(curve, parameter);
+  }
+
+  /**
+   * Snapshot a curve and its phase chart for repeated point and tangent reads.
+   *
+   * Interior seams select the following piece. The final endpoint selects
+   * local 1 on the last piece. An analytic oval spans one turn.
+   *
+   * @param curve Complete coefficients and phase chart as for `evaluateCurve64`.
+   * @returns A reader of owned millimetre points and tangents per phase unit.
+   * @throws Error during preparation for an invalid curve or during a read
+   *   for a phase outside the chart or unrepresentable arithmetic.
+   */
+  export function prepareCurve64(
+    curve: IAutoMovieCurvePrimitive64,
+  ): (parameter: number) => IAutoMovieEvaluateCurve64.IResult {
+    return implementation.prepareCurve64(curve);
   }
 
   /**
@@ -361,12 +393,16 @@ export namespace AutoMovieGeometryCurve {
    *
    * @param curve Admitted curve in millimetres.
    * @param deviationMm Permitted deviation of the length, millimetres.
+   * @param work Optional observer of this measurement alone, charged before each
+   *   part of a span. It is not kept and changes no answer. One that throws
+   *   leaves no answer.
    */
   export function measureCubicCurveLength64(
     curve: IAutoMovieCubicBezierCurve64,
     deviationMm: number,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieCurveLengthMeasurement64 {
-    return implementation.measureCubicCurveLength64(curve, deviationMm);
+    return implementation.measureCubicCurveLength64(curve, deviationMm, work);
   }
 
   /**

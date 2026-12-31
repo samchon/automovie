@@ -8,6 +8,7 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerMotion,
   IAutoMovieCompilerParts,
+  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerSharedStore,
   IAutoMovieError,
   IAutoMovieGarmentDeclaration,
@@ -80,7 +81,9 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
    * Measure one job experiment including nested jobs using the same trial.
    *
    * Overrides may tighten the research ceilings. An invalid allowance throws
-   * before dispatch. A breach rejects the experiment without truncating results.
+   * before dispatch. Observation records overruns without truncating results.
+   * In bounded mode a breach stops new work at a safe boundary. Jobs return
+   * a finding and direct synchronous requests throw before accepting a partial answer.
    */
   public static readonly createJobTrial: typeof createJobTrial = createJobTrial;
 
@@ -345,6 +348,13 @@ export declare namespace AutoMovieCompiler {
 
     /** Observe work independently of authored events. Omit for no telemetry. */
     readonly observe?: IAutoMovieCompilerExecution.Observe;
+
+    /**
+     * Optional host-kept results of named stages, which a query may run through.
+     * It must answer what the stage would answer. A session with
+     * `modelFactories`, `generators` or `environmentKinds` offers its queries none.
+     */
+    readonly keep?: IAutoMovieCompilerQueryContext["keep"];
 
     /**
      * Optional trial for the caller's current operation. A synchronous request

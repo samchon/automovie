@@ -37,24 +37,31 @@ vi.mock("@automovie/compiler", () => ({
 }));
 
 vi.mock("@automovie/archetypes", () => {
+  const AutoMovieArchetypePart = {
+    model: (id: string, root: unknown) => ({ type: "part-model", id, root }),
+    use: (part: unknown, options: Record<string, unknown> = {}) => ({ part, ...options }),
+  };
   const AutoMovieArchetypePanel = {
-    create: () => ({ type: "model" }),
-    part: () => ({}),
+    part: () => ({ type: "assembly" }),
     REFERENCE: { width: 2 },
     PART_REFERENCE: { width: 3 },
   };
   const AutoMovieArchetypeFrame = {
-    create: () => ({ type: "model" }),
+    part: () => ({ type: "assembly" }),
     CHOICES: { style: ["plain"] },
     PRODUCERS: { plain: AutoMovieArchetypePanel.part },
   };
   const AutoMovieArchetypeWall = {
-    create: () => ({ type: "model" }),
+    part: () => ({ type: "assembly" }),
     CHOICES: { style: ["panel"] },
     PRODUCERS: { panel: AutoMovieArchetypePanel },
   };
-  const fixtures = { AutoMovieArchetypePanel, AutoMovieArchetypeFrame, AutoMovieArchetypeWall };
-  return { ...fixtures, AutoMovieArchetypeFamilies: { fixtures } };
+  return {
+    AutoMovieArchetypePart,
+    AutoMovieArchetypePanel,
+    AutoMovieArchetypeFrame,
+    AutoMovieArchetypeWall,
+  };
 });
 
 test("stops reading groups after resolving the first displayed subject", () => {
@@ -90,6 +97,6 @@ test("preserves saved dispatcher IDs for a concrete owner reached by part or nam
     const alias = ArchetypeRegistry.get(id);
     assert.equal(alias?.id, id);
     assert.equal(alias?.call, root.call);
-    assert.deepEqual(alias?.reference, { width: 2 });
+    assert.deepEqual(alias?.reference, { width: 3 });
   }
 });

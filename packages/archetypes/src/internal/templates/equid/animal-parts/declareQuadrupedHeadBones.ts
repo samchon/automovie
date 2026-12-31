@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeQuadrupedBody } from "../../../../templates/animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../../../templates/animals/AutoMovieArchetypeQuadrupedBody";
+import { QUADRUPED_BODY_TAIL } from "../quadruped-anatomy/QUADRUPED_BODY_CONSTANTS";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { turnedForm } from "../detail-forms/turnedForm";
 import type { IBoneTree } from "../part-templates/IBoneTree";
@@ -222,7 +223,7 @@ export function declareQuadrupedHeadBones(
       ? {}
       : Object.fromEntries(([["leftEar", 1], ["rightEar", -1]] as const).map(pair))),
     ...Object.fromEntries(
-      AutoMovieArchetypeQuadrupedBody.TAIL.map((bone, k): [string, IBoneTree.IBone] => [
+      QUADRUPED_BODY_TAIL.map((bone, k): [string, IBoneTree.IBone] => [
         bone,
         {
           ...(k === 0
@@ -232,7 +233,7 @@ export function declareQuadrupedHeadBones(
                 turn: { turns: [{ axis: "x", degrees: MEASURE.less(tail.lean, QUADRUPED_RUMP_LEAN) }] },
               }
             : {
-                parent: AutoMovieArchetypeQuadrupedBody.TAIL[k - 1]!,
+                parent: QUADRUPED_BODY_TAIL[k - 1]!,
                 at: [0, tail.length, 0],
               }),
           axes: axes(bone, "tail", tail.lean, k === 0 ? QUADRUPED_RUMP_LEAN : tail.lean),

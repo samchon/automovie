@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeRotor } from "../../templates/AutoMovieArchetypeRotor";
-import type { IAutoMovieArchetypeMounted } from "../../templates/IAutoMovieArchetypeMounted";
+import type { AutoMovieArchetypeRotor } from "../../templates/mechanisms/AutoMovieArchetypeRotor";
+import type { IAutoMovieArchetypeMounted } from "../../templates/mechanisms/IAutoMovieArchetypeMounted";
 import { mountParts } from "./mountParts";
 
 /** One endless revolving hub with mounted members carried on its own ports. */

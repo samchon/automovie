@@ -31,7 +31,8 @@ export function posedPoint(
   if ("site" in value) {
     if (!sites.has(value.site))
       throw new RangeError(`Unprepared site ${value.site}`);
-    const index: number = record.model.affordances.findIndex((a) => a.id === value.site);
+    const index: number = posed.pointIndex?.site(value.site) ??
+      record.model.affordances.findIndex((a) => a.id === value.site);
     const site = index >= 0
       ? (posed.site ? posed.site(index) : posed.affordances[index])
       : posed.affordances.find((a) => a.id === value.site);
@@ -40,7 +41,8 @@ export function posedPoint(
     return siteFrame(site, value).translation;
   }
   if ("part" in value) {
-    const index: number = record.model.parts.findIndex((p) => p.id === value.part);
+    const index: number = posed.pointIndex?.part(value.part) ??
+      record.model.parts.findIndex((p) => p.id === value.part);
     const part = index >= 0
       ? (posed.part ? posed.part(index) : posed.parts[index])
       : posed.parts.find((p) => p.id === value.part);
@@ -59,7 +61,7 @@ export function posedPoint(
       const row = record.moments[part.id]!;
       const delta: IAutoMovieTransform = compose(
         part.transform ?? identity(),
-        invertFrame(record.model.parts[i]!.transform ?? identity()),
+        posed.pointIndex?.inverse(i) ?? invertFrame(record.model.parts[i]!.transform ?? identity()),
       );
       const at = preparePoint({
         position: delta.translation,

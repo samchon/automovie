@@ -1,4 +1,5 @@
 import type {
+  AutoMovieVector2Tuple,
   IAutoMovieConstructionLoft,
   IAutoMovieGeometryError,
   IAutoMovieOrientedPlane,
@@ -22,6 +23,7 @@ import { readSectionRates } from "../section-form/readSectionRates";
 import { add, cross, dot, length, scale, subtract } from "../vectors/vector3";
 import { mergeAxisMarks } from "../view-loft-inputs/mergeAxisMarks";
 import type { ILoftBoundaryEnd } from "./ILoftBoundaryEnd";
+import type { ILoftTangents } from "./ILoftTangents";
 import { prepareLoftAxes } from "./prepareLoftAxes";
 import { preparePartPlacement } from "./preparePartPlacement";
 
@@ -104,6 +106,9 @@ export function evaluateLoftBoundaryEnd(
   // Matches meshSections.ts outward triangle winding rule.
   const forward: boolean = ((advance > 0) !== hole) === (turn === 1);
   const outwardSign: 1 | -1 = forward ? 1 : -1;
+  // A reflection turns a cross product of two reflected tangents over.
+  const [mx, my, mz] = size.mirror ?? [1, 1, 1];
+  const linkSign: 1 | -1 = mx * my * mz > 0 === forward ? 1 : -1;
 
   const { point: toLinkPoint, direction: toLinkDir } = preparePartPlacement({ ...size, frameInLink });
 
@@ -115,7 +120,7 @@ export function evaluateLoftBoundaryEnd(
   };
   const outwardAxis: IAutoMovieVector3 = toLinkDir(outwardAxisLocal);
 
-  const stationTol: number = weldDistance(Math.max(1, Math.abs(endStation)));
+  const stationTol: number = weldDistance(Math.max(axialSpan, Math.abs(endStation)));
   let holeCountAtEnd: number = 0;
   let outerCountAtEnd: number = 0;
   for (const candidate of loft.loops) {
@@ -132,12 +137,14 @@ export function evaluateLoftBoundaryEnd(
   const liftLocal = (f: IAutoMovieOrientedPlane, pt: IAutoMovieVector2): IAutoMovieVector3 =>
     add(f.origin, add(scale(f.x, pt.x), scale(f.y, pt.y)));
 
+  let outlineReach: number = 0;
   const marks: ILoftBoundaryEnd["marks"][number][] = endSection.outline.map(
     (
       knot: IAutoMovieConstructionLoft.IKnot,
       index: number,
     ): ILoftBoundaryEnd["marks"][number] => {
       const phase: number = endOutline.phases[index]!;
+      outlineReach = Math.max(outlineReach, Math.abs(knot.point[0]), Math.abs(knot.point[1]));
       const ptLocal: IAutoMovieVector3 = liftLocal(secFrameLocal, {
         x: knot.point[0],
         y: knot.point[1],
@@ -151,6 +158,9 @@ export function evaluateLoftBoundaryEnd(
     },
   );
 
+  // A ring derivative is measured in metres per turn. The station
+  // derivative is dimensionless and their cross product scales with both.
+  const ringTolerance: number = weldDistance(outlineReach);
   const read2D = (
     phase: number,
     within: number,
@@ -172,6 +182,24 @@ export function evaluateLoftBoundaryEnd(
       outerCountAtEnd,
       turn,
       marks,
+      knots: drawn.knots,
+      enclose: crossing && ((from: number, to: number): ILoftTangents => {
+        const { place, drift, radius }: ReturnType<typeof drawn.enclose> = drawn.enclose(end, from, to);
+        const along: number = linkSign * Math.sign(to - from);
+        const across = ([x, y]: AutoMovieVector2Tuple): IAutoMovieVector3 =>
+          add(scale(secFrameLocal.x, x), scale(secFrameLocal.y, y));
+        return {
+          ring: [0, 1, 2].map((i): IAutoMovieVector3 => toLinkDir(scale(
+            across([place[i + 1]![0] - place[i]![0], place[i + 1]![1] - place[i]![1]]),
+            along,
+          ))),
+          station: place.map(([x, y], i): IAutoMovieVector3 => toLinkDir(add(
+            add(crossing.origin, add(scale(crossing.x, x), scale(crossing.y, y))),
+            scale(across(drift[i]!), crossing.station),
+          ))),
+          radius: Math.abs(crossing.station) * radius,
+        };
+      }),
       point(phase: number, within: number = phase): IAutoMovieVector3 {
         const [[x, y]] = read2D(phase, within);
         return toLinkPoint(liftLocal(secFrameLocal, { x: x / 1000, y: y / 1000 }));
@@ -220,9 +248,9 @@ export function evaluateLoftBoundaryEnd(
           outwardSign,
         );
         const normalLen: number = length(normalRawLocal);
-        const tangentTol: number = weldDistance(1);
         const degenerateTangent: boolean =
-          ringLen <= tangentTol || statLen <= tangentTol || normalLen <= tangentTol;
+          ringLen <= ringTolerance || statLen <= weldDistance(1) ||
+          normalLen <= weldDistance(ringLen) * statLen;
         const ringTangent: IAutoMovieVector3 = degenerateTangent
           ? { x: 0, y: 0, z: 0 }
           : toLinkDir(scale(tRingLocal, 1 / ringLen));

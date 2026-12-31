@@ -57,8 +57,10 @@ export namespace AutoMovieKinematicsStagingReading {
    * known yet. A cycle that ends at a moment is unrolled for as many passes as
    * its bounds can need, and the moments of passes that turn out not to run are
    * dropped by the solve of the times. A repeated frame moves by the step of its
-   * cycle. A drawn deviation depends on the seed, the id and the pass, so it is
-   * the same after any edit elsewhere.
+   * cycle. A drawn number depends on the seed, on its key and on what its `per`
+   * names: the occurrence of the statement, the body, or the pass of the
+   * innermost cycle around it, where a staging outside every cycle is one pass.
+   * So an edit elsewhere never changes it.
    *
    * The first moment is the begin and the second one the end. The others follow
    * in the author's order, then by pass. An offset or a share of a time is a

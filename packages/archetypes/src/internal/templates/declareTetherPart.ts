@@ -9,8 +9,9 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeMeasure } from "../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeTether } from "../../templates/AutoMovieArchetypeTether";
+import type { AutoMovieArchetypeTether } from "../../templates/mechanisms/AutoMovieArchetypeTether";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Vec = readonly [Measure, Measure, Measure];
@@ -152,6 +153,8 @@ export function declareTetherPart(input: AutoMovieArchetypeTether.IInput): IAuto
     ...(Object.keys(controls).length ? { controls } : {}),
     ...(Object.keys(bands).length ? { bands } : {}),
     lines,
+    ...(input.publish?.draw === undefined ? {} : { draw: input.publish.draw }),
+    ...(input.publish?.ground === undefined ? {} : { ground: input.publish.ground }),
     ...(input.publish?.totalKg === undefined ? {} : { totalKg: input.publish.totalKg }),
     ...(input.publish?.rig === undefined ? {} : { rig: input.publish.rig }),
   });
@@ -247,27 +250,27 @@ function cross(a: Vec, b: Vec): Vec {
 }
 
 function dot(a: Vec, b: Vec): Measure {
-  return add(add(multiply(a[0], b[0]), multiply(a[1], b[1])), multiply(a[2], b[2]));
-}
-
-function add(left: Measure, right: Measure): Measure {
-  return { operator: "+", left, right };
+  return AutoMovieArchetypeMeasure.sum([
+    AutoMovieArchetypeMeasure.product([a[0], b[0]]),
+    AutoMovieArchetypeMeasure.product([a[1], b[1]]),
+    AutoMovieArchetypeMeasure.product([a[2], b[2]]),
+  ]);
 }
 
 function subtract(left: Measure, right: Measure): Measure {
-  return { operator: "-", left, right };
+  return AutoMovieArchetypeMeasure.difference(left, right);
 }
 
 function multiply(left: Measure, right: Measure): Measure {
-  return { operator: "*", left, right };
+  return AutoMovieArchetypeMeasure.product([left, right]);
 }
 
 function divide(left: Measure, right: Measure): Measure {
-  return { operator: "/", left, right };
+  return AutoMovieArchetypeMeasure.ratio(left, right);
 }
 
 function sqrt(value: Measure): Measure {
-  return { function: "sqrt", of: value };
+  return AutoMovieArchetypeMeasure.sqrt(value);
 }
 
 function asUse(

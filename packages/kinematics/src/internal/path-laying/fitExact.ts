@@ -1,4 +1,5 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { Bounds } from "../path-playing/Bounds";
 import type { ICurveState } from "./ICurveState";
@@ -27,6 +28,7 @@ const SWING = 4 / 27;
  * @param turning For the four numbers of an attitude, which mean the same with the other sign: those
  *   from which the stretch goes on, or `null`. Absent for any other curve.
  * @param allowed Greatest distance of the spline from the curve.
+ * @param work Charged an attempt for each spline, and each read and bound of the curve before it.
  * @returns The spline, a bound of its distance, and whether every interval that misses could still
  *   be halved.
  *
@@ -38,20 +40,25 @@ export function fitExact(
   ends: { readonly rests: readonly [begin: boolean, end: boolean]; readonly bend: readonly number[] | null },
   turning: { readonly former: readonly number[] | null } | undefined,
   allowed: number,
+  work?: IAutoMovieWorkObserver,
 ): { readonly part: IWayPart; readonly missed: number; readonly divisible: boolean } {
   const { cubicRate, cubicValue } = AutoMovieGeometryCubicPieceOperations;
   const [before, after]: readonly Map<number, ICurveState>[] = [new Map(), new Map()];
   /** The curve at a parameter on the side of an interval, read once. */
   const read = (at: number, other: number): ICurveState => {
     const side: Map<number, ICurveState> = other > at ? after! : before!;
-    const known: ICurveState = side.get(at) ?? exact.read(at, at + (other - at) / 2);
-    side.set(at, known);
-    return known;
+    const known: ICurveState | undefined = side.get(at);
+    if (known) return known;
+    work?.debit("operations");
+    const state: ICurveState = exact.read(at, at + (other - at) / 2);
+    side.set(at, state);
+    return state;
   };
   const sizes: Map<number, { readonly to: number; readonly bounds: Bounds | null }> = new Map();
   const boundsOf = (from: number, to: number): Bounds | null => {
     const known = sizes.get(from);
     if (known?.to === to) return known.bounds;
+    work?.debit("operations");
     const bounds: Bounds | null = exact.bounds(from, to);
     sizes.set(from, { to, bounds });
     return bounds;
@@ -59,6 +66,7 @@ export function fitExact(
   let spots: readonly number[] = knots;
   let kept: ReturnType<typeof fitExact> | null = null;
   for (;;) {
+    work?.debit("attempts");
     const last: number = spots.length - 1;
     let former: readonly number[] | null = turning?.former ?? null;
     const part: IWayPart = fitSpline(spots.map((at, index) => {
@@ -75,15 +83,35 @@ export function fitExact(
         bend: end === 0 ? ends.bend : null,
         hard: false,
       };
-    }));
+    }), undefined, work);
     // Knots this near to each other have no spline, so the one before them is kept.
     if (part.unresolved) return kept ?? { part, missed: Infinity, divisible: false };
-    const cubics: Float64Array = Float64Array.from(part.coefficients);
+    work?.debit("operations", part.coefficients.length);
+    const release = work?.reserve(part.coefficients.length * Float64Array.BYTES_PER_ELEMENT);
+    let judged: ReturnType<typeof judge>;
+    try {
+      judged = judge(part, Float64Array.from(part.coefficients), spots);
+    } finally {
+      release?.();
+    }
+    const { added, missed, divisible } = judged;
+    if (added.length === 0 || spots.length + added.length > MOST_KNOTS)
+      return { part, missed, divisible };
+    kept = { part, missed, divisible: false };
+    spots = [...spots, ...added].sort((a, b) => a - b);
+  }
+
+  /** How far a spline is from the curve, and the middles of the intervals that miss. */
+  function judge(
+    part: IWayPart,
+    cubics: Float64Array,
+    spots: readonly number[],
+  ): { readonly added: readonly number[]; readonly missed: number; readonly divisible: boolean } {
     const added: number[] = [];
     let missed: number = 0;
     let divisible: boolean = true;
     let piece: number = 0;
-    for (let index: number = 1; index <= last; ++index) {
+    for (let index: number = 1; index < spots.length; ++index) {
       const [from, to]: readonly [number, number] = [spots[index - 1]!, spots[index]!];
       const bounds: Bounds | null = boundsOf(from, to);
       let worst: number = 0;
@@ -96,10 +124,7 @@ export function fitExact(
       if (from < middle && middle < to) added.push(middle);
       else divisible = false;
     }
-    if (added.length === 0 || spots.length + added.length > MOST_KNOTS)
-      return { part, missed, divisible };
-    kept = { part, missed, divisible: false };
-    spots = [...spots, ...added].sort((a, b) => a - b);
+    return { added, missed, divisible };
 
     /** The proven distance on one piece of the spline, which lies in an interval of the length `width`. */
     function miss(piece: number, width: number, bounds: Bounds): number {

@@ -25,12 +25,17 @@ export function prepareSkinBlend(
   prepareOffsets: ((
     mesh: IAutoMovieMesh,
     rest: readonly IAutoMovieResolvedBone[],
-  ) => (posed: readonly IAutoMovieResolvedBone[]) => Float64Array) | undefined,
-  transforms = prepareJointTransforms(mesh.skin!.joints, rest),
+  ) => (
+    posed: readonly IAutoMovieResolvedBone[],
+    transforms?: ReturnType<typeof prepareJointTransforms>,
+    requested?: ArrayLike<number>,
+  ) => Float64Array) | undefined,
+  transforms?: ReturnType<typeof prepareJointTransforms>,
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   residual?: IPostStrainMorph,
   offsets?: Float64Array,
+  current?: ReturnType<typeof prepareJointTransforms>,
 ) => (
   subset: ArrayLike<number> | undefined,
   matrices?: Float64Array,
@@ -69,7 +74,9 @@ export function prepareSkinBlend(
   let pose = 0;
   const direct = new Float64Array(12);
   let map: Float64Array = direct;
+  let ownTransforms = transforms;
   let joints: readonly IJointTransform[];
+  const resolvedJoints = (): readonly IJointTransform[] => joints;
   let bones: readonly IAutoMovieResolvedBone[];
   let shift: Float64Array | undefined;
   let correct: ReturnType<NonNullable<typeof prepareOffsets>> | undefined;
@@ -79,10 +86,15 @@ export function prepareSkinBlend(
     posed: readonly IAutoMovieResolvedBone[],
     residual?: IPostStrainMorph,
     offsets?: Float64Array,
+    current?: ReturnType<typeof prepareJointTransforms>,
   ): typeof evaluate => {
     bones = posed;
     shift = offsets;
-    joints = transforms(posed);
+    if (current) joints = current(posed);
+    else {
+      ownTransforms ??= prepareJointTransforms(skin.joints, rest);
+      joints = ownTransforms(posed);
+    }
     extra = residual;
     if (shared && ++pose > 0xffffffff) {
       shared.stamps.fill(0);
@@ -143,12 +155,19 @@ export function prepareSkinBlend(
       positions = morph(morphWeights, undefined, subset, needed);
       if (extra) vectors = morph(extra.weights, extra.vectors, subset, needed);
     }
+    // Offsets for a subset are valid for this read alone, so they are not kept
+    // as the offsets of the pose.
+    let moved: Float64Array | undefined = shift;
     if (
       positions !== undefined &&
       skin.correctives !== undefined &&
-      prepareOffsets !== undefined
-    )
-      shift ??= (correct ??= prepareOffsets(mesh, rest))(bones);
+      prepareOffsets !== undefined &&
+      moved === undefined
+    ) {
+      correct ??= prepareOffsets(mesh, rest);
+      moved = correct(bones, resolvedJoints, subset);
+      if (subset === undefined) shift = moved;
+    }
 
     // Fast scalar-register path for pure position skinning (prepareSkinMesh /
     // prepareSkinMeshInto) without Jacobian/residual outputs.
@@ -161,7 +180,7 @@ export function prepareSkinBlend(
       needed === undefined &&
       plain === undefined
     ) {
-      const activeShift: Float64Array | undefined = shift;
+      const activeShift: Float64Array | undefined = moved;
       if (dual) {
         for (let at: number = 0; at < length; ++at) {
           const vertex: number = subset !== undefined ? subset[at]! : at;
@@ -342,10 +361,23 @@ export function prepareSkinBlend(
         plain[offset + 1] = map[3]! * x + map[4]! * y + map[5]! * z + map[10]!;
         plain[offset + 2] = map[6]! * x + map[7]! * y + map[8]! * z + map[11]!;
       }
-      if (shift !== undefined) {
-        x += shift[offset]!;
-        y += shift[offset + 1]!;
-        z += shift[offset + 2]!;
+      if (moved !== undefined) {
+        x += moved[offset]!;
+        y += moved[offset + 1]!;
+        z += moved[offset + 2]!;
+      }
+      // A stationary rim has only one image. Compare the actual inputs
+      // including signed zero, since a caller can supply offsets on the rim.
+      if (
+        plain &&
+        Object.is(x, positions[offset]) &&
+        Object.is(y, positions[offset + 1]) &&
+        Object.is(z, positions[offset + 2])
+      ) {
+        out[offset] = plain[offset]!;
+        out[offset + 1] = plain[offset + 1]!;
+        out[offset + 2] = plain[offset + 2]!;
+        continue;
       }
       out[offset] = map[0]! * x + map[1]! * y + map[2]! * z + map[9]!;
       out[offset + 1] = map[3]! * x + map[4]! * y + map[5]! * z + map[10]!;

@@ -11,6 +11,7 @@ import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeM
 import { InspectionScene } from "../test/render/InspectionScene";
 import { RENDER_PASSES } from "./RENDER_PASSES";
 import { describeRenderPasses } from "./describeRenderPasses";
+import { findRenderPass } from "./findRenderPass";
 import { listRenderPasses } from "./listRenderPasses";
 
 describe("listRenderPasses", (): void => {
@@ -47,6 +48,32 @@ describe("listRenderPasses", (): void => {
       return count;
     });
     assert.deepEqual(counts, [8, 16]);
+  });
+
+  test("checks a list again only when it holds other passes", (): void => {
+    let reads: number = 0;
+    const counted = (id: string): IAutoMovieRenderPass => ({
+      ...speed("base"),
+      get id(): string {
+        ++reads;
+        return id;
+      },
+    });
+    const own: IAutoMovieRenderPass[] = [counted("custom.a"), counted("custom.b")];
+    const first = listRenderPasses(own);
+    reads = 0;
+    assert.equal(listRenderPasses(own), first);
+    assert.equal(reads, 0);
+    assert.ok(Object.isFrozen(first));
+
+    own[1] = counted("custom.c");
+    const changed = listRenderPasses(own);
+    assert.deepEqual(changed.slice(RENDER_PASSES.length), own);
+    assert.equal(findRenderPass("custom.c", own), own[1]);
+    assert.throws(() => findRenderPass("custom.b", own), /"custom.b" is not one of /u);
+    own.push(counted("depth"));
+    for (let time: number = 0; time < 2; ++time)
+      assert.throws(() => listRenderPasses(own), /"depth" has the id of another pass/u);
   });
 
   test("adds the subject's passes after the built-in ones and describes them as data", (): void => {

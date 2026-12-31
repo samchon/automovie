@@ -1,13 +1,15 @@
 ﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
-import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
+import { SPORT_DRAWINGS } from "./sportDrawings";
+import { SPORT_FRAMES } from "./sportFrames";
 
-/** Declare the relay baton as one hollow turned tube with explicit hand and end sites. */
+/** Declare the relay baton as one hollow turned tube with rolled-in rim finish and hand/end sites. */
 export function declareRelayBatonPart(input: {
   readonly length?: IAutoMovieModelDeclaration.IExpression<string>;
   readonly diameter?: IAutoMovieModelDeclaration.IExpression<string>;
@@ -33,33 +35,34 @@ export function declareRelayBatonPart(input: {
       { y: 0, radius, bore },
       { y: length, radius, bore },
     ],
-    ...(input.drawing === undefined ? {} : { drawing: input.drawing }),
+    drawing: input.drawing ?? SPORT_DRAWINGS.relayBatonTube,
   });
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const grip = AutoMovieArchetypeContact.grip({
-    frame: AutoMovieArchetypeLocalFrame.facing(
+    frame: AutoMovieArchetypeLocalFrame.quaternion(
       [0, AutoMovieArchetypeMeasure.product([0.5, length]), 0],
-      [0, 0, -1],
-      [0, 1, 0],
+      SPORT_FRAMES.OUT_NEG_Z_ALONG_POS_Y,
     ),
     length,
     radius,
   });
-  const front = AutoMovieArchetypeContact.point({
-    frame: AutoMovieArchetypeLocalFrame.facing([0, length, 0], [0, 1, 0], [1, 0, 0]),
+  const front = AutoMovieArchetypeContact.round({
+    frame: AutoMovieArchetypeLocalFrame.turns([0, length, 0], []),
+    radius,
   });
-  const back = AutoMovieArchetypeContact.point({
-    frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, -1, 0], [1, 0, 0]),
+  const back = AutoMovieArchetypeContact.round({
+    frame: AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], SPORT_FRAMES.Y_TO_NEG_Y),
+    radius,
   });
   const frame = AutoMovieArchetypePart.frame(
     {
-      base: { frame: identity, accepts: "both" },
-      mount: { frame: identity, accepts: "base" },
-      grip: { frame: grip.frame, accepts: "support" },
-      front: { frame: front.frame, accepts: "support" },
-      back: { frame: back.frame, accepts: "support" },
-      frontTip: { frame: front.frame, accepts: "support" },
-      backTip: { frame: back.frame, accepts: "support" },
+      base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
+      mount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+      grip: AutoMovieArchetypeLocalFrame.port(grip.frame, "support"),
+      front: AutoMovieArchetypeLocalFrame.port(front.frame, "support"),
+      back: AutoMovieArchetypeLocalFrame.port(back.frame, "support"),
+      frontTip: AutoMovieArchetypeLocalFrame.port(front.frame, "support"),
+      backTip: AutoMovieArchetypeLocalFrame.port(back.frame, "support"),
     },
     { grip, front, back, frontTip: front, backTip: back },
   );
@@ -92,5 +95,3 @@ export function declareRelayBatonPart(input: {
     },
   });
 }
-
-

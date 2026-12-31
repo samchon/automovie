@@ -9,6 +9,7 @@ import type {
   IAutoMovieStagingAttitudeAlong,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { Bounds } from "../path-playing/Bounds";
@@ -50,6 +51,7 @@ import { turnByStep } from "./turnByStep";
  * @param start The attitude at the begin. A way that never moves keeps it, and one that is
  *   steep from begin to end takes its upright axis.
  * @param findings Gets an upright axis that was assumed, and an attitude that it can miss.
+ * @param work Charged the numbers of the way before they are read, and each spline of the attitude.
  */
 export function turnAlong(
   way: IAutoMovieStagedCurve,
@@ -58,7 +60,9 @@ export function turnAlong(
   { backward, up }: Pick<IFollower, "backward" | "up">,
   tolerance: number,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
+  work?.debit("operations", way.coefficients.length);
   const V = AutoMovieGeometryVector3;
   const Q = AutoMovieGeometryQuaternion;
   const forward: IAutoMovieVector3 = V.normalize(axis);
@@ -142,6 +146,7 @@ export function turnAlong(
           HALF_EASED_STEP.bends,
           tolerance,
           findings,
+          work,
         ),
       );
       if (unresolved) return refuse();
@@ -155,13 +160,14 @@ export function turnAlong(
       known,
       tolerance,
       findings,
+      work,
     ));
     if (unresolved) return refuse();
     known = endOf();
     first = last;
   }
   if (waiting !== null)
-    append(turnByStep(known!, known!, waiting, exit, HALF_EASED_STEP.bends, tolerance, findings));
+    append(turnByStep(known!, known!, waiting, exit, HALF_EASED_STEP.bends, tolerance, findings, work));
   return {
     success: true,
     value: {

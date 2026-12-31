@@ -1,16 +1,37 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
 
 import { declareGarmentStoragePart } from "../../internal/templates/garment-storage/declareGarmentStoragePart";
 
 /** Clothes hangers and garment racks. */
 export namespace AutoMovieArchetypeGarmentStorage {
+  type Measure = IAutoMovieModelDeclaration.IExpression<string>;
   export type Kind = "clothesHanger" | "garmentRack";
   export type Dimension = "width" | "height" | "thickness" | "stock" | "shoulderStock" | "hookHeight" | "hookWire" | "hookRadius" | "depth" | "postDiameter" | "railDiameter" | "lowerRailHeight" | "mass";
   export type Affordance = "hook" | "leftShoulder" | "rightShoulder" | "trouserBar" | "rail" | "leftPost" | "rightPost";
   export interface IArmSection { readonly out: number; readonly fall: number; readonly joint: number; readonly tip: number; }
   export interface IHangerBuild { readonly arm: readonly IArmSection[]; readonly support: number; readonly flat: { readonly across: number; readonly up: number }; }
-  export type IPartParams = Record<string, unknown>;
-  export type IParams = Record<string, unknown>;
+  export interface IPartParams {
+    readonly kind?: Kind;
+    readonly width?: Measure;
+    readonly height?: Measure;
+    readonly thickness?: Measure;
+    readonly stock?: Measure;
+    readonly shoulderStock?: Measure;
+    readonly hookHeight?: Measure;
+    readonly hookWire?: Measure;
+    readonly hookRadius?: Measure;
+    readonly depth?: Measure;
+    readonly postDiameter?: Measure;
+    readonly railDiameter?: Measure;
+    readonly lowerRailHeight?: Measure;
+    readonly mass?: number;
+    readonly build?: Partial<IHangerBuild>;
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
   export const BUILD = {
     arm: [
       { out: 0, fall: 0, joint: 1, tip: 0 }, { out: 0.2, fall: 0.08, joint: 0.86, tip: 0.14 },

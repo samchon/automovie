@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { declareServiceJackPart } from "../../internal/templates/transport/part-templates/wheel-service/declareServiceJackPart";
 import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
 /** Constructs the crank-driven rack jack that lifts a hub. */
@@ -38,6 +39,6 @@ export namespace AutoMovieArchetypeServiceJack {
 
   /** The same jack as a part, whose `turn` winds its `lift` from its port `base` on the floor. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return AutoMovieArchetypeWheelService.partJack(params);
+    return declareServiceJackPart(params);
   }
 }

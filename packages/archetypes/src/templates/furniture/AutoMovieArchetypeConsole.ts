@@ -25,10 +25,6 @@ export namespace AutoMovieArchetypeConsole {
     readonly mass?: number;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
-  export interface IParams extends Record<string, unknown> {
-    readonly mass: number;
-    readonly detail?: "low" | "high";
-  }
   export const COLORS: Readonly<Record<Colored, string>> = { surface: "#8a6a4a", panels: "#8a6a4a", bay: "#7f858a" };
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
     width: "m", height: "m", depth: "m", reach: "m", slab: "m", panel: "m", sheet: "m", mass: "kg",

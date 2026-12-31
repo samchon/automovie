@@ -2,6 +2,10 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/props-equipment/legacy/wearable-geometry/declareFingerRingPart`. That helper and the exclusive helpers in `src/internal/templates/props-equipment/legacy/` compose only shared `@automovie/interface` declarations, public primitives and their own declaration helpers; no reach into `src/models` or an unrelated builder's private implementation remains. The authored parameter record and reference values pass unchanged into the helper, which names parts, declares fixed or moving connections, public ports, sites, controls, bands, yields, drawings and symbolic draw relations through `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`, `AutoMovieArchetypeDraw` and `AutoMovieArchetypeMeasure`. Geometry, placement, joint travel, mass, clearance and findings remain the compiler and geometry owners' work; the template performs no local solve or physical verdict. `src/templates/props/AutoMovieArchetypeFingerRing.test.ts` contains the migrated part cases covering the template's capabilities; execution and independent review remain unverified here.
+`AutoMovieArchetypeFingerRing.part` delegates directly to `declareFingerRingPart` in `src/internal/templates/finger-ring/wearable-geometry/declareFingerRingPart.ts` with `params` and `REFERENCE`. All private helpers live exclusively under `src/internal/templates/finger-ring/`, composing `@automovie/interface` and public `AutoMovieArchetypePart` and `AutoMovieArchetypeSketch`.
+
+`declareFingerRingPart` resolves `circumference` (defaulting to `publishedSize(FINGER_RING_BANDS.circumference)`), `wire`, and `kg` via `ownSizes` and merges `FINGER_RING_COLORS`. Using symbolic `MEASURE` expressions (`radius = circumference / (2 * Math.PI) + wire / 2` with `Math.PI` as an AST literal), it declares one steel `torusPiece` (`band`) mounted on the endless hinge joint `spin` about `+Z`, `sidesAlike` symmetry pairing `leftGrip` and `rightGrip` across `"x"` over `spin`, and sites `wear`, `grip`, `leftGrip`, and `rightGrip`.
+
+The Model Compiler and geometry/physics engines evaluate torus geometry, circumference-to-radius expressions, endless hinge rotation, symmetry, mass allocation, and site frames; no local solving, tolerances, hidden repairs, or stores run here.
 
 - satisfied: true

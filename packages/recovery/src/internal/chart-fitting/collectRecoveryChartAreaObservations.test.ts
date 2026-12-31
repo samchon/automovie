@@ -4,6 +4,7 @@ import type { IAutoMovieRecoveryChartAreaObservations } from "../contracts";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
 import { collectRecoveryChartAreaObservations } from "./collectRecoveryChartAreaObservations";
+import type { IRecoveryChartAreaPart } from "./IRecoveryChartAreaPart";
 
 const triangle: IAutoMovieRecoveryChartAreaObservations.IInput = {
   verticesMm: [[0, 0, 0], [4, 0, 0], [0, 2, 0]],
@@ -113,6 +114,36 @@ test("integrates without a limit or a slope where these have no meaning", (): vo
   assert.ok(!told.success);
   assert.deepEqual(told.value, plain);
   assert.deepEqual(told.errors.map((finding) => finding.path), ["$input.maxObservations", "$input.physicalGradientLengthMm"]);
+});
+
+test("keeps the rows of a triangle on a rectangle while the rectangle stays", (): void => {
+  type Bounds = [number, number, number, number];
+  const retained: IRecoveryChartAreaPart.Retained = new Map();
+  const whole: Bounds[] = [[0, 0.5, 0, 1], [0.5, 1, 0, 1]];
+  const split: Bounds[] = [[0, 0.5, 0, 0.5], [0, 0.5, 0.5, 1], [0.5, 1, 0, 1]];
+  const input = { ...triangle, maxObservations: undefined };
+  const first = requireRecoveryValue(collectRecoveryChartAreaObservations({ ...input, rectangles: whole }, retained));
+  assert.equal(retained.size, 2);
+
+  // Dividing the left cell moves the right one to another patch number.
+  const second = requireRecoveryValue(collectRecoveryChartAreaObservations({ ...input, rectangles: split }, retained));
+  assert.deepEqual(second, requireRecoveryValue(collectRecoveryChartAreaObservations({ ...input, rectangles: split })));
+  const before = first.observations.filter(({ patch }) => patch === 1);
+  const after = second.observations.filter(({ patch }) => patch === 2);
+  assert.equal(after.length, before.length);
+  after.forEach((row, index) => assert.equal(row.pointMm, before[index]!.pointMm));
+  assert.deepEqual([...retained.keys()].sort(), ["0,0.5,0,0.5", "0,0.5,0.5,1", "0.5,1,0,1"]);
+
+  // Nothing moved, so every row is the one that was kept or its renumbered copy.
+  const third = requireRecoveryValue(collectRecoveryChartAreaObservations({ ...input, rectangles: split }, retained));
+  third.observations.forEach((row, index) => assert.equal(row.pointMm, second.observations[index]!.pointMm));
+
+  // A budget refuses kept rows where it refuses integrated ones.
+  const limited = { ...triangle, rectangles: split, maxObservations: 98 };
+  assert.deepEqual(
+    collectRecoveryChartAreaObservations(limited, retained),
+    collectRecoveryChartAreaObservations(limited),
+  );
 });
 
 test("refuses the first child that would exceed the row budget and rejects reversed UV winding", (): void => {

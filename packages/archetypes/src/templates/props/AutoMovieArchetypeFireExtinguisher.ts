@@ -1,11 +1,11 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/props-equipment/legacy/authored-measures/kindsOf";
+import { kindsOf } from "../../internal/templates/fire-extinguisher/authored-measures/kindsOf";
 
-import { declareFireExtinguisherPart } from "../../internal/templates/props-equipment/legacy/hand-prop-parts/declareFireExtinguisherPart";
-import { FIRE_EXTINGUISHER_COLORS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/FIRE_EXTINGUISHER_COLORS";
+import { declareFireExtinguisherPart } from "../../internal/templates/fire-extinguisher/hand-prop-parts/declareFireExtinguisherPart";
+import { FIRE_EXTINGUISHER_COLORS } from "../../internal/templates/fire-extinguisher/handheld-accessories/FIRE_EXTINGUISHER_COLORS";
 
-import type { FIRE_EXTINGUISHER_MODELS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/FIRE_EXTINGUISHER_MODELS";
+import type { FIRE_EXTINGUISHER_MODELS } from "../../internal/templates/fire-extinguisher/handheld-accessories/FIRE_EXTINGUISHER_MODELS";
 
 
 export namespace AutoMovieArchetypeFireExtinguisher {
@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
 /**
    * The extinguisher as a composable part, the 5 lb unit where the author states no other.
    *
-   * It stands as {@link create} stands it and has the same places and controls, and its lever
+   * It stands on its base with its horn toward `+Z` and named places and controls, and its lever
    * stays locked until the pin has left the web. A unit's mass holds for the unit's sizes, and
    * any other extinguisher weighs by its matter unless `kg` states it.
    */

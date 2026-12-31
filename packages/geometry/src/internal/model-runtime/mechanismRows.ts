@@ -11,11 +11,14 @@ import type {
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import { jointTraits } from "../affordance-admission/jointTraits";
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
+import { acosBinary64 } from "../binary64/binary64Operations/acosBinary64";
+import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { ILineStop } from "../model-lines/ILineStop";
 import { tautLine } from "../model-lines/tautLine";
 import { axis } from "../rigid-transforms/transform";
 import { rotateVector } from "../rotation/quaternion";
-import { cross, distance, dot, length, normalize, subtract } from "../vectors/vector3";
+import { add, cross, distance, dot, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { IClosure } from "./IClosure";
 import type { ILineDrive } from "./ILineDrive";
 import type { ILineStanding } from "./ILineStanding";
@@ -197,8 +200,56 @@ export function mechanismRows(
         const [a, b] = [near, far].map(({ move, at }) => move.rates(at, from, to));
         return bowOf(a!.speed + b!.speed, a!.acceleration + b!.acceleration);
       },
-      slide,
+      (leads) => slide(leads) ?? swing(leads),
     );
+
+    /**
+     * Intersect the circle on which a hinge carries one point with the sphere or the plane that
+     * the loop keeps, on the branch that the rows before predict.
+     */
+    function swing(leads: boolean): IClosure["solve"] {
+      if (!jointTraits(leads ? follower : leader).turns) return undefined;
+      const moving = leads ? near : far;
+      const driver = leads ? far : near;
+      const rides = (move: IMechanismMove): boolean => leads ? move.follows : move.leads;
+      const driven = (move: IMechanismMove): boolean => leads ? move.leads : move.follows;
+      if (!rides(moving.move) || driven(moving.move) || rides(driver.move)) return undefined;
+      // The point turns as `centre + u cos φ + v sin φ`, read at three places of the hinge.
+      const placed = (angle: number): IAutoMovieVector3 =>
+        moving.move.place(moving.at, leads ? 0 : angle, leads ? angle : 0);
+      const [start, quarter, half] = [placed(0), placed(90), placed(180)];
+      const centre: IAutoMovieVector3 = scale(add(start, half), 0.5);
+      const u: IAutoMovieVector3 = scale(subtract(start, half), 0.5);
+      const v: IAutoMovieVector3 = subtract(quarter, centre);
+      const met: number = ROUNDING * size;
+      const radius: number = length(u);
+      if (radius <= met || (way && hypotBinary64(dot(way, u), dot(way, v)) <= ROUNDING * radius * length(way)))
+        return undefined;
+      // The span takes the near point from the far one.
+      const sense: number = leads ? 1 : -1;
+      return (at: number, predicted: number): number | null => {
+        const point: IAutoMovieVector3 =
+          driver.move.place(driver.at, leads ? at : 0, leads ? 0 : at);
+        const offset: IAutoMovieVector3 = subtract(centre, point);
+        // `a cos φ + b sin φ = c` keeps the distance, or the travel along the stated direction.
+        const [a, b, c]: readonly [number, number, number] = way
+          ? [dot(way, u), dot(way, v), sense * rest - dot(way, offset)]
+          : [2 * dot(offset, u), 2 * dot(offset, v), rest * rest - dot(offset, offset) - radius * radius];
+        const reach: number = hypotBinary64(a, b);
+        const closes = (followed: number): boolean =>
+          Math.abs(span(leads ? at : followed, leads ? followed : at) - rest) <= met;
+        if (reach === 0) return closes(predicted) ? predicted : null;
+        const middle: number = atan2Binary64(b, a) * (180 / Math.PI);
+        const apart: number = acosBinary64(Math.max(-1, Math.min(1, c / reach))) * (180 / Math.PI);
+        const nearest = (angle: number): number =>
+          angle + 360 * Math.round((predicted - angle) / 360);
+        const [first, second] = [nearest(middle - apart), nearest(middle + apart)];
+        const followed: number =
+          Math.abs(first - predicted) <= Math.abs(second - predicted) ? first : second;
+        // Beyond the reach of the circle, its nearest place closes the loop by rounding alone.
+        return Math.abs(c) <= reach || closes(followed) ? followed : null;
+      };
+    }
 
     /** Intersect an independent slider's line with the rod sphere, on the side occupied at rest. */
     function slide(leads: boolean): IClosure["solve"] {

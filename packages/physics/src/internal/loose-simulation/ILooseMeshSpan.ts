@@ -90,6 +90,8 @@ export interface ILooseMeshSpan {
     crosses?: ReadonlyMap<number, ILooseCross>;
     partners?: number[][];
     asks?: boolean[];
+    /** For each matter the number of its group. Pairs never join two groups. */
+    groups?: Int32Array;
   };
 
   /** Per-sheet prepared thread stiffness/retardation and single-cell masks cached per rest shape. */

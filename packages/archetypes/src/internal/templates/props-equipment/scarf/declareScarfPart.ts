@@ -14,7 +14,8 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ellipsePoint } from "../object-parts/ellipsePoint";
 import { product } from "../object-parts/product";
-import { passedOn } from "../part-templates/mechanism/passedOn";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { SCARF_LOOK } from "./SCARF_LOOK";
 import { SCARF_TURNS } from "./SCARF_TURNS";
 import { rollSection } from "./rollSection";
@@ -94,7 +95,12 @@ export function declareScarfPart(
         }),
       },
     });
-    return passedOn(flat, { draw: FLAT_SCARF_DRAW, bindings });
+    return AutoMovieArchetypePart.assemble({
+      base: "drawn",
+      uses: { drawn: AutoMovieArchetypePart.use(flat, { draw: FLAT_SCARF_DRAW, bindings }) },
+      joins: {},
+      ...forwarded("drawn", flat),
+    });
   }
 
   const drape = params.drape;
@@ -219,18 +225,26 @@ export function declareScarfPart(
   }
 
   const scarf = declareObjectPart({ kg, pieces, sites });
-  return passedOn(open ? end.bind(scarf) : scarf, {
-    draw: scarfDraw(knotted, turn),
-    bindings: {
-      ...bindings,
-      neckRadius: params.neckRadius ?? ref.neckRadius,
-      gatherDiameter: params.gatherDiameter ?? ref.gatherDiameter,
-      tailWidth: params.tailWidth ?? ref.tailWidth,
-      leftTailLength: params.leftTailLength ?? ref.leftTailLength,
-      ...(params.drape === "parisKnot" ? {
-        knotSize: params.knotSize ?? reference.parisKnot.knotSize,
-        ...(params.knotCut === undefined ? {} : { knotCut: params.knotCut }),
-      } : {}),
+  const bound = open ? end.bind(scarf) : scarf;
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: {
+      drawn: AutoMovieArchetypePart.use(bound, {
+        draw: scarfDraw(knotted, turn),
+        bindings: {
+          ...bindings,
+          neckRadius: params.neckRadius ?? ref.neckRadius,
+          gatherDiameter: params.gatherDiameter ?? ref.gatherDiameter,
+          tailWidth: params.tailWidth ?? ref.tailWidth,
+          leftTailLength: params.leftTailLength ?? ref.leftTailLength,
+          ...(params.drape === "parisKnot" ? {
+            knotSize: params.knotSize ?? reference.parisKnot.knotSize,
+            ...(params.knotCut === undefined ? {} : { knotCut: params.knotCut }),
+          } : {}),
+        },
+      }),
     },
+    joins: {},
+    ...forwarded("drawn", bound),
   });
 }

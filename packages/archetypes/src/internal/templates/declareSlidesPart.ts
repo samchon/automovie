@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartGuide } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import type { IAutoMovieArchetypeMounted } from "../../templates/IAutoMovieArchetypeMounted";
-import type { AutoMovieArchetypeSlides } from "../../templates/AutoMovieArchetypeSlides";
+import type { IAutoMovieArchetypeMounted } from "../../templates/mechanisms/IAutoMovieArchetypeMounted";
+import type { AutoMovieArchetypeSlides } from "../../templates/mechanisms/AutoMovieArchetypeSlides";
 import { mountParts } from "./mountParts";
 
 /** Sliding members with separate travel and a rest coordinate at each rail. */

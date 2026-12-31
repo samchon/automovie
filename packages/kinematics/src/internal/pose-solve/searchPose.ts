@@ -15,6 +15,7 @@ import type { IPoseState } from "./IPoseState";
 import type { ISolvedSteps } from "./ISolvedSteps";
 import { MET } from "./MET";
 import { SETTLED } from "./SETTLED";
+import { SMALL } from "./SMALL";
 import { aimPins } from "./aimPins";
 import { aimTurn } from "./aimTurn";
 import { beginPose } from "./beginPose";
@@ -29,6 +30,7 @@ import { keepsPins } from "./keepsPins";
 import { leaveSaddle } from "./leaveSaddle";
 import { movePose } from "./movePose";
 import { placeOfAsk } from "./placeOfAsk";
+import { prepareBalance } from "./prepareBalance";
 import { proveMisses } from "./proveMisses";
 import { readState } from "./readState";
 import { rowError } from "./rowError";
@@ -260,10 +262,32 @@ function aimHinge(problem: IPoseProblem, start: IPoseState): IPoseState | null {
     : null;
 }
 
+/**
+ * Whether a pose is centred in all ranks and nothing beside it is easier.
+ *
+ * Without a departure that is plain. With one, the equations have to hold it in place: the easiest pose along
+ * their slopes is then this pose, as where a fold in closed form leaves no freedom. That takes one small matrix,
+ * and no other pose is read for it. A corner of a law and a bound that presses are left to the steps.
+ */
+function atRest(problem: IPoseProblem, state: IPoseState): boolean {
+  if (state.findings.length || state.misses.some(({ most }) => most > SETTLED)) return false;
+  const { offsets, weights } = state.ease;
+  if (offsets.every((offset) => offset === 0)) return true;
+  const held: IPoseRow[] = state.rows.flat().filter(({ lower, upper }) => lower === upper);
+  if (!held.length || held.some(({ along }) => along !== null)) return false;
+  const free: Uint8Array = new Uint8Array(offsets.length).fill(1);
+  const { load, pull } = prepareBalance(held.map(({ change }) => change), weights, free, undefined, problem.work);
+  const wanted: Float64Array = Float64Array.from(held, ({ change }) =>
+    change.reduce((sum, slope, unknown) => sum + slope * offsets[unknown]!, 0));
+  return pull(load(wanted)).every((change, unknown) =>
+    Math.abs(change - offsets[unknown]!) <= SMALL * problem.freedoms[unknown]!.width);
+}
+
 function searchFrom(problem: IPoseProblem, start: IPoseState): ISolvedSteps {
   const { props, ranks } = problem;
   const { rounds: limit, solids } = props;
   let begun: IPoseState = start;
+  if (atRest(problem, start)) return { state: start, rounds: 0, stopped: "settled", eased: true };
 
   // A start that was led to the contacts, or a former answer, stands in them already.
   const from: IPoseState["misses"] | null = props.former === undefined
@@ -323,6 +347,7 @@ function searchFrom(problem: IPoseProblem, start: IPoseState): ISolvedSteps {
       // A pin follows a curved path in joint space. Judge its restored pose
       // here, as a straight interpolation of the angles would break the pin.
       if (!warmed.findings.length && comparePoses(warmed, begun, gathered)) begun = warmed;
+      if (atRest(problem, begun)) return { state: begun, rounds: restored, stopped: "settled", eased: true };
     }
   }
 
@@ -386,6 +411,7 @@ function searchFrom(problem: IPoseProblem, start: IPoseState): ISolvedSteps {
     return { state, rounds: spent, stopped: "settled", eased: true };
   // A pose that meets every wish is no lost way. The ranked steps ease it as far as the rounds allow.
   if (met !== undefined) {
+    if (atRest(problem, met)) return { state: met, rounds: spent, stopped: "settled", eased: true };
     const eased: ISolvedSteps = solveSteps(problem, met, limit - spent);
     return { ...eased, rounds: spent + eased.rounds };
   }

@@ -2,7 +2,7 @@ import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import { readRequestEffects } from "../inspection-identity/readRequestEffects";
-import { listRenderPasses } from "../render-passes/listRenderPasses";
+import { prepareRenderPasses } from "../render-passes/prepareRenderPasses";
 import { readPassTraits } from "../render-passes/readPassTraits";
 
 /**
@@ -18,9 +18,9 @@ export function blendsTransition(
   request: IAutoMovieInspectionRequest,
   own?: readonly IAutoMovieRenderPass[],
 ): boolean {
-  const pass: IAutoMovieRenderPass | undefined = listRenderPasses(own).find(
-    ({ id }: IAutoMovieRenderPass): boolean => id === request.shade,
-  );
+  const { passes, positions } = prepareRenderPasses(own);
+  const pass: IAutoMovieRenderPass | undefined =
+    passes[positions.get(request.shade) ?? -1];
   return (
     pass !== undefined &&
     readPassTraits(pass).layers === "blend" &&

@@ -47,6 +47,7 @@ export function playStagingMotion(
   const findings: AutoMovieKinematicsStepPlaying.IFinding[] = [];
   const passes: AutoMovieKinematicsStepPlaying.IPasses = {
     ...services,
+    ...(resolved.point && { requestedSecond: resolved.point.second }),
     tell: (finding) => findings.push(finding),
   };
   const whole: IAutoMovieStagingResult<IPlayedLegs, IPlayedLegs.IFailed> = playLegs({

@@ -19,6 +19,9 @@ export interface IArchive {
   /** What was stored, by `archiveKey`. Two entries can ask one input with other declarations. */
   readonly saved: ReadonlyMap<string, IArchiveRow[]>;
 
+  /** Resolve conflicting duplicates once, when this query is first requested. */
+  readonly lookup?: (key: string) => IArchiveRow[] | undefined;
+
   /** What the result was made from, each answer once by `rowKey`. */
   readonly asked: Map<string, Omit<IArchiveRow, "answer"> & { readonly answer: IAnswer }>;
 

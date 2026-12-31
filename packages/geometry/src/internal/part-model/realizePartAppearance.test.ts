@@ -149,6 +149,28 @@ test("a finish grows and turns over with its part, its metres and its wall too",
       }
 });
 
+test("occurrences alike in drawing, reflection and scale share one placed mesh", () => {
+  const part = finished(bar, { form: { type: "block", edge: 0.01, cut: true } });
+  for (const [scale, mirror] of [[2, undefined], [1, "x"], [0.5, "x"]] as const) {
+    const made = AutoMovieGeometryModel.assemblePart({ id: "pair", detail: "high", root: {
+      scale, ...(mirror && { mirror }),
+      part: {
+        type: "assembly", base: "a",
+        uses: { a: { part }, b: { part } },
+        joins: { b: { type: "fixed", from: { use: "a", name: "seat" }, to: { use: "b", name: "seat" } } },
+      },
+    } });
+    assert.ok(made.success, JSON.stringify(made.success || made.errors));
+    const shown = AutoMovieGeometryModel.realizePartAppearance(made.value);
+    assert.ok(shown.success, JSON.stringify(shown.success || shown.errors));
+    const [first, second] = shown.value.parts.map(({ geometry }) => {
+      assert.ok(geometry.type === "mesh");
+      return geometry.mesh;
+    });
+    assert.equal(first, second, `two meshes at ${scale} ${mirror}`);
+  }
+});
+
 test("a rigid drawing on a deforming leaf is refused in order, and its sound neighbour is drawn", () => {
   const body: IAutoMovieModelDrawingFinish.IBody = { form: { type: "block", edge: 0.01, cut: true } };
   const soft = (control: string) => finished(bar, body, {

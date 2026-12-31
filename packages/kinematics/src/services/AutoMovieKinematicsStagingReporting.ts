@@ -10,6 +10,7 @@ import type {
   IAutoMovieStagingReport,
   IAutoMovieStagingReportRound,
   IAutoMovieStagingResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type * as iCorrectionFacts from "../internal/staging-reporting/ICorrectionFacts";
@@ -159,10 +160,14 @@ export namespace AutoMovieKinematicsStagingReporting {
    *
    * It refuses a motion that belongs to another staging. The cost is that of
    * measuring every statement and every limit once.
+   *
+   * @param work Optional observer of this report alone, charged before each row and reading.
+   *   It is not kept and changes no answer. One that throws leaves no report.
    */
   export function report(
     props: IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieStagingResult<IAutoMovieStagingReport> {
-    return reportStaging(props);
+    return reportStaging(props, work);
   }
 }

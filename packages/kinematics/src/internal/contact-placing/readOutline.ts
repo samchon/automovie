@@ -57,3 +57,27 @@ export function readOutline(
   );
   return shape ? [hull(shapes.flat())] : shapes;
 }
+
+export namespace readOutline {
+  export type Reader = (...args: Parameters<typeof readOutline>) => ReturnType<typeof readOutline>;
+
+  /** Keep local outlines for one placement. Terrain projection also depends on the supporting pose. */
+  export function prepare(): Reader {
+    const byFrame = new Map<IAutoMovieResolvedFrame, Map<number, ReturnType<typeof readOutline>>>();
+    return (staging, frame, tolerance, terrain) => {
+      let known = byFrame.get(frame);
+      const prior = known?.get(tolerance);
+      if (prior !== undefined) return prior;
+      let projected = false;
+      const result = readOutline(staging, frame, tolerance, (ground) => {
+        projected = true;
+        return terrain?.(ground) ?? null;
+      });
+      if (!projected) {
+        if (!known) byFrame.set(frame, known = new Map());
+        known.set(tolerance, result);
+      }
+      return result;
+    };
+  }
+}

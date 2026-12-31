@@ -1,11 +1,11 @@
-import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
+import { AutoMovieArchetypeWatch } from "../../templates/props/AutoMovieArchetypeWatch";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
 const crowned = (crownDiameter: number, crownSide: "left" | "right") =>
-  AutoMovieArchetypeWatch.create({
+  AutoMovieArchetypeWatch.part({
     depth: 0.22,
     thickness: 0.002,
     strapWidth: 0.018,
@@ -22,11 +22,11 @@ const ownWatch = (
     >
   > = {},
 ) =>
-  AutoMovieArchetypeWatch.create({
+  AutoMovieArchetypeWatch.part({
     width: 0.038,
     caseLength: 0.044,
     height: 0.009,
-    mass: 0.06,
+    kg: 0.06,
     wristDiameter: 0.06,
     wristDepth: 0.042,
     thickness: 0.003,
@@ -143,7 +143,7 @@ export const watchStyleCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "watch-worn": {
     create: () =>
-      AutoMovieArchetypeWatch.create({
+      AutoMovieArchetypeWatch.part({
         wristDiameter: 0.055,
         thickness: 0.002,
         strapWidth: 0.018,

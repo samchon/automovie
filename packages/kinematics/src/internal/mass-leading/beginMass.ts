@@ -16,10 +16,10 @@ import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
 import { massOver } from "./massOver";
+import { prepareMassInputs } from "./prepareMassInputs";
 import { prepareMassReaders } from "./prepareMassReaders";
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
 /**
  * Tell how the common mass of a group moves when its movement sets in.
  *
@@ -42,6 +42,7 @@ export function beginMass(
     timed,
     pieces,
   ),
+  inputs: ReturnType<typeof prepareMassInputs> = prepareMassInputs(timed, pieces),
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IState> {
   const { passes, staging, schedule } = timed;
   const firstPhase = phases[0]!;
@@ -65,25 +66,17 @@ export function beginMass(
       options?.isHeldAtStart !== true &&
       options?.hasStartPush !== true
     ) {
-      const releaseStatement: number = staging.statements.findIndex((one) => {
-        const { statement, to, from, frames } = one;
-        if (statement.type === "relation" && schedule.seconds[to] === start)
-          return frames
-            .slice(0, 2)
-            .some((f) => f.type === "fixed" && f.body === body);
+      let releaseStatement: number = -1;
+      for (const index of inputs.releaseCandidatesOf(body)) {
+        const { statement, to, from } = staging.statements[index]!;
         if (
-          statement.type === "goal" &&
-          statement.aim.type === "frame" &&
-          statement.aim.velocity !== undefined &&
-          schedule.seconds[from] === start
-        )
-          return (
-            frames[1]?.type === "fixed" &&
-            frames[1].body === body &&
-            frames[1].link === 0
-          );
-        return false;
-      });
+          (statement.type === "relation" && schedule.seconds[to] === start) ||
+          (statement.type === "goal" && schedule.seconds[from] === start)
+        ) {
+          releaseStatement = index;
+          break;
+        }
+      }
       if (releaseStatement >= 0) {
         const departed = departureOf(
           timed,
@@ -112,6 +105,7 @@ export function beginMass(
     passes,
     staging,
     pieces,
+    framePieces: inputs.framePieces,
     bodies: [body],
     second: start,
     side: "right",

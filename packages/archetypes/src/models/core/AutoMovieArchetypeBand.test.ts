@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-import { AutoMovieArchetypeBand } from "../../index";
+import { AutoMovieArchetypeDraw } from "../../primitives/assembly/AutoMovieArchetypeDraw";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 
 const compiler = new AutoMovieCompiler();
@@ -33,7 +33,7 @@ const PAGE: IAutoMovieModelSource = { type: "web", title: "A maker's page", addr
 const GUESS: IAutoMovieModelSource = { type: "estimate", reason: "no block was measured" };
 
 test("a published size holds until the author states another, which is no fault", () => {
-  const fixed = AutoMovieArchetypeBand.value("m", 0.5, PAGE);
+  const fixed = AutoMovieArchetypeDraw.value("m", 0.5, PAGE);
   const { model } = requireArchetypeFixture(publish(fixed));
   assert.equal(model.dimensions.length, 0.5);
   assert.deepEqual(model.provenance.bands.length, {
@@ -52,7 +52,7 @@ test("a band keeps the unit its author names", () => {
     name: "block",
     draw: {
       family: "block", seed: 1, units: { mass: "kg" },
-      bands: { mass: AutoMovieArchetypeBand.value("kg", 2, GUESS) },
+      bands: { mass: AutoMovieArchetypeDraw.value("kg", 2, GUESS) },
     },
     parts: [{ id: "block", shape: { type: "box", width: 1, height: 1, depth: 1 }, color: "#975632" }],
     connections: [{ parent: { part: null }, child: { part: "block" } }],
@@ -66,8 +66,8 @@ test("a band keeps the unit its author names", () => {
 
 test("the compiler reports reversed measurements", () => {
   for (const band of [
-    AutoMovieArchetypeBand.of("m", 2, 1, GUESS),
-    AutoMovieArchetypeBand.metres(2, 1, GUESS),
+    AutoMovieArchetypeDraw.band("m", 2, 1, GUESS),
+    AutoMovieArchetypeDraw.band("m", 2, 1, GUESS),
   ]) {
     assert.deepEqual(band, { minimum: 2, maximum: 1, unit: "m", source: GUESS });
     const result = publish(band);
@@ -79,17 +79,17 @@ test("the compiler reports reversed measurements", () => {
 test("spans observed lengths, skips missing lengths and accepts enclosing bounds", () => {
   const rows = { a: { length: 1.2 }, b: {}, c: { length: 1.6 }, d: {} };
   for (const bounds of [{}, { least: 1, most: 2 }]) {
-    const figures: IAutoMovieModelFigures<"length"> = AutoMovieArchetypeBand.across(rows, "length", PAGE, bounds);
+    const figures: IAutoMovieModelFigures<"length"> = AutoMovieArchetypeDraw.across(rows, "length", PAGE, bounds);
     assert.deepEqual(requireArchetypeFixture(publish(figures)).model.provenance.bands.length, {
       minimum: bounds.least ?? 1.2, maximum: bounds.most ?? 1.6, unit: "m", source: PAGE,
     });
   }
-  requireDrawnFaults(publish(AutoMovieArchetypeBand.across(rows, "length", GUESS, { least: 1.5 })));
-  requireDrawnFaults(publish(AutoMovieArchetypeBand.across({}, "length", GUESS)));
+  requireDrawnFaults(publish(AutoMovieArchetypeDraw.across(rows, "length", GUESS, { least: 1.5 })));
+  requireDrawnFaults(publish(AutoMovieArchetypeDraw.across({}, "length", GUESS)));
 });
 
 test("publishes measured ranges and cites the source of an outlying length", () => {
-  const band = AutoMovieArchetypeBand.metres(0.4, 0.6, PAGE);
+  const band = AutoMovieArchetypeDraw.band("m", 0.4, 0.6, PAGE);
   const own = publish(band, 0.8);
   const { model } = requireArchetypeFixture(own);
   assert.equal(model.dimensions.length, 0.8);
@@ -104,7 +104,7 @@ test("publishes measured ranges and cites the source of an outlying length", () 
     name: "block",
     draw: {
       family: "block", seed: 1, units: { mass: "kg" },
-      bands: { mass: AutoMovieArchetypeBand.of("kg", 2, 4, GUESS) },
+      bands: { mass: AutoMovieArchetypeDraw.band("kg", 2, 4, GUESS) },
       fixed: { mass: 3 },
     },
     parts: [{ id: "block", shape: { type: "box", width: 1, height: 1, depth: 1 }, color: "#975632" }],

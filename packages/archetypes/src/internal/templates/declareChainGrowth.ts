@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeChain } from "../../templates/AutoMovieArchetypeChain";
-import type { IAutoMovieArchetypeMounted } from "../../templates/IAutoMovieArchetypeMounted";
+import type { AutoMovieArchetypeChain } from "../../templates/mechanisms/AutoMovieArchetypeChain";
+import type { IAutoMovieArchetypeMounted } from "../../templates/mechanisms/IAutoMovieArchetypeMounted";
 import { mountParts } from "./mountParts";
 
 /** A branch may grow from any earlier branch or terminate in a supplied part. */

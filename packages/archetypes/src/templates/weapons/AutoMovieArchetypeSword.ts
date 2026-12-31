@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareSwordPart } from "../../../internal/templates/weapons/declareSwordPart";
+import { declareSwordPart } from "../../internal/templates/weapons/declareSwordPart";
 
 /** A sword, sabre, katana, rapier, dagger or knife with its blade and hilt places. */
 export namespace AutoMovieArchetypeSword {

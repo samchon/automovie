@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
+import { AutoMovieArchetypeFloorHazardPatch } from "../../templates/architecture/AutoMovieArchetypeFloorHazardPatch";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -13,7 +13,7 @@ const water = (
   kind: AutoMovieArchetypeFloorHazardPatch.Water,
   change: Partial<AutoMovieArchetypeFloorHazardPatch.IWater> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeFloorHazardPatch.create({
+  AutoMovieArchetypeFloorHazardPatch.part({
     kind,
     ...REFERENCE[kind],
     ...change,
@@ -22,7 +22,7 @@ const water = (
 const sign = (
   change: Partial<AutoMovieArchetypeFloorHazardPatch.ISign & Pick<AutoMovieArchetypeFloorHazardPatch.ISignParams, "build">> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeFloorHazardPatch.create({
+  AutoMovieArchetypeFloorHazardPatch.part({
     kind: "wetFloorSign",
     ...REFERENCE.wetFloorSign,
     ...change,

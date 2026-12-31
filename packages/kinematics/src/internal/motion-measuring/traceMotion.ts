@@ -117,7 +117,8 @@ export function traceMotion(
     const begun = schedule.seconds[since];
     if (begun !== undefined && begun < interval.end)
       sharedTrack = memoizeTrack(prepareTrack(context, seen, frame, { start: Math.max(begun, start), end }));
-  } else if (wantsRate) {
+  } else if (wantsRate || (tolerance !== Infinity &&
+      (reader.type === "speed" || (reader.type === "rate" && reader.of.type === "rate")))) {
     let base: IMeasureReader = reader;
     while (base.type === "rate") base = base.of;
     if (
@@ -161,6 +162,7 @@ export function traceMotion(
     // Where every error is allowed nothing is left to prove.
     tolerance === Infinity ? undefined : prepareTraceProof(context, reader, source, sharedTrack, interval),
     "refit",
+    props.instants,
   );
   if (source.findings) findings.push(...source.findings());
   if (rateSource?.findings) findings.push(...rateSource.findings());
@@ -176,11 +178,12 @@ export function traceMotion(
         segments: ["tolerance"],
         value: error,
         expected: `An observed error of at most ${tolerance} ${source.unit}`,
-        reason: `The observed error including measurement uncertainty is bounded by ${error} ${source.unit} at the time resolution of ${staging.staging.tolerance.time} s.`,
+        reason: `The observed error including measurement uncertainty is bounded by ${error} ${source.unit} at the time resolution of ${staging.staging.tolerance.time} s.${unproved === null ? "" : ` From ${unproved.start} to ${unproved.end} s nothing bounds what lies between the readings, so it can be greater there.`}`,
         fix: "Use a finer time resolution for shorter pieces or refine the measured geometry.",
       },
       "warning",
     );
+  // A miss already denies the tolerance to the whole curve, and it names the open time itself.
   else if (unproved !== null)
     tell(
       {
@@ -189,7 +192,7 @@ export function traceMotion(
         value: measure,
         expected: `An error of at most ${tolerance} ${source.unit} at every second`,
         reason: `The curve was compared at single seconds, where it is off by at most ${error} ${source.unit}. From ${unproved.start} to ${unproved.end} s nothing bounds all of what lies between them.`,
-        fix: "Ask for a distance, an angle or a place between two frames, use a finer time resolution, or allow a greater error.",
+        fix: "Use a measure with a bounded range or name the instants at which the curve has to take the value of the measure.",
       },
       "warning",
     );

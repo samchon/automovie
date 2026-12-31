@@ -25,39 +25,62 @@ export function inspectMeshTopology(
     identities,
   }: IWeldMeshCornersResult = welded ?? weldMeshCorners(mesh, "mesh topology");
 
-  const firstEdge: Int32Array = new Int32Array(identities).fill(-1);
   let edgeCap: number = Math.max(16, Math.min(indices.length, identities * 3));
-  let nextEdge: Int32Array = new Int32Array(edgeCap);
-  let edgeOther: Int32Array = new Int32Array(edgeCap);
+  let edgeLow: Int32Array = new Int32Array(edgeCap);
+  let edgeHigh: Int32Array = new Int32Array(edgeCap);
   let edgeUse: Int32Array = new Int32Array(edgeCap);
+  let tableCap: number = 32;
+  while (tableCap < edgeCap * 2) tableCap *= 2;
+  let tableMask: number = tableCap - 1;
+  let slots: Int32Array = new Int32Array(tableCap).fill(-1);
   let edgeCount: number = 0;
+
+  function rehash(): void {
+    tableCap *= 2;
+    tableMask = tableCap - 1;
+    slots = new Int32Array(tableCap).fill(-1);
+    for (let e: number = 0; e < edgeCount; ++e) {
+      let slot: number =
+        (Math.imul(edgeLow[e]!, 2654435761) ^
+          Math.imul(edgeHigh[e]!, 2246822519)) &
+        tableMask;
+      while (slots[slot] !== -1) slot = (slot + 1) & tableMask;
+      slots[slot] = e;
+    }
+  }
 
   function addUndirectedEdge(from: number, to: number): void {
     const low: number = from < to ? from : to;
     const high: number = from < to ? to : from;
-    for (let e: number = firstEdge[low]!; e !== -1; e = nextEdge[e]!) {
-      if (edgeOther[e] === high) {
-        edgeUse[e] = edgeUse[e]! + 1;
+    let slot: number =
+      (Math.imul(low, 2654435761) ^ Math.imul(high, 2246822519)) & tableMask;
+    for (;;) {
+      const existing: number = slots[slot]!;
+      if (existing === -1) break;
+      if (edgeLow[existing] === low && edgeHigh[existing] === high) {
+        edgeUse[existing] = edgeUse[existing]! + 1;
         return;
       }
+      slot = (slot + 1) & tableMask;
     }
     if (edgeCount === edgeCap) {
       edgeCap *= 2;
-      const nextN: Int32Array = new Int32Array(edgeCap);
-      const nextO: Int32Array = new Int32Array(edgeCap);
+      const nextL: Int32Array = new Int32Array(edgeCap);
+      const nextH: Int32Array = new Int32Array(edgeCap);
       const nextU: Int32Array = new Int32Array(edgeCap);
-      nextN.set(nextEdge);
-      nextO.set(edgeOther);
+      nextL.set(edgeLow);
+      nextH.set(edgeHigh);
       nextU.set(edgeUse);
-      nextEdge = nextN;
-      edgeOther = nextO;
+      edgeLow = nextL;
+      edgeHigh = nextH;
       edgeUse = nextU;
     }
     const e: number = edgeCount++;
-    nextEdge[e] = firstEdge[low]!;
-    firstEdge[low] = e;
-    edgeOther[e] = high;
+    edgeLow[e] = low;
+    edgeHigh[e] = high;
     edgeUse[e] = 1;
+    slots[slot] = e;
+    if (edgeCount * 2 >= tableCap) rehash();
   }
 
   for (let index: number = 0; index < indices.length; index += 3) {

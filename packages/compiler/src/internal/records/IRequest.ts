@@ -10,11 +10,13 @@ import type { IRequestPlan } from "./IRequestPlan";
 import type { IStore } from "./IStore";
 import type { IForest } from "./inputs/IForest";
 import type { ISelection } from "./inputs/ISelection";
+import type { publicationCopies } from "./publicationCopies";
 
 /** One outermost request with everything that runs inside it. */
 export interface IRequest extends ISelection {
   readonly store: IStore;
   readonly number: number;
+  readonly publication?: ReturnType<typeof publicationCopies>;
 
   /** The declarations it began with, and those of other entries that it asked. */
   readonly base: IForest;

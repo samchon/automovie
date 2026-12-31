@@ -3,6 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { ILoftTangents } from "./ILoftTangents";
+
 /**
  * Evaluated geometric data of one labelled loft end ring in its owning link frame.
  *
@@ -44,6 +46,12 @@ export interface ILoftBoundaryEnd {
 
   /** The point of the end ring at a curve phase, read on the piece of the curve that `within` lies on. */
   point(phase: number, within?: number): IAutoMovieVector3;
+
+  /** Phases of all knots of all sections of the loop, where a tangent may change its law. */
+  readonly knots: readonly number[];
+
+  /** Enclose both tangents over an interval inside one knot span, `null` where `sample` is. */
+  readonly enclose: ((from: number, to: number) => ILoftTangents) | null;
 
   /** Cubic Bézier controls in link space for an interval inside one knot span. */
   cubic(from: number, to: number): readonly [

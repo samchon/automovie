@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedMotion,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { ICubicExcursion } from "../least-work/ICubicExcursion";
@@ -19,6 +20,7 @@ import type { IDifference } from "./IDifference";
  * @param interval Seconds in which both motions have the body.
  * @param reuse Optional raw per-cell excursion map from a prior report and target map for this run.
  * @param pending For growth only, windows still needing a witness. Cache whole cells even for a partial answer.
+ * @param work Charged for every cell between two knots before the cells are compared.
  */
 export function compareCoordinate(
   played: IAutoMovieStagedMotion,
@@ -32,6 +34,7 @@ export function compareCoordinate(
     readonly into?: Map<string, readonly ICubicExcursion[]>;
   },
   pending?: readonly IAutoMovieMotionInterval[],
+  work?: IAutoMovieWorkObserver,
 ): readonly IDifference[] {
   const [own, other] = [played.bodies[body]!, laid.bodies[body]!];
   const { start, end } = interval;
@@ -39,6 +42,7 @@ export function compareCoordinate(
     ...coordinateKnots(played, own, [coordinate], interval),
     ...coordinateKnots(laid, other, [coordinate], interval),
   ];
+  work?.debit("operations", knots.length + 1);
   const cuts: readonly number[] = [
     start,
     ...[...new Set(knots)].sort((a, b) => a - b),

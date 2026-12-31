@@ -106,13 +106,15 @@ function solveTurnSecond(
   let hi: number = length;
   let t: number = span > 0 ? (length * target) / span : (lo + hi) / 2;
   if (t <= lo || t >= hi) t = (lo + hi) / 2;
-  for (let iter: number = 0; iter < MAX_ITERATIONS; ++iter) {
+  // Newton steps can crawl along one side and leave the bracket open. Past their
+  // cap only halving is left, so no open bracket is answered.
+  for (let iter: number = 0; ; ++iter) {
     const value: number = t * (c1 + t * (c2 + t * c3)) - target;
     if (value === 0) return t;
     if (value < 0) lo = t;
     else hi = t;
     if (hi - lo <= stopWidth) return (lo + hi) / 2;
-    const slope: number = c1 + t * (2 * c2 + 3 * c3 * t);
+    const slope: number = iter < MAX_ITERATIONS ? c1 + t * (2 * c2 + 3 * c3 * t) : 0;
     if (slope > 0) {
       const step: number = value / slope;
       const next: number = t - step;
@@ -129,8 +131,7 @@ function solveTurnSecond(
     if (mid === lo || mid === hi) return mid;
     t = mid;
   }
-  return (lo + hi) / 2;
 }
 
-/** Iteration cap for safeguarded Newton crossing solver. */
+/** Newton steps of the crossing solver before only halving is left. */
 const MAX_ITERATIONS = 32;

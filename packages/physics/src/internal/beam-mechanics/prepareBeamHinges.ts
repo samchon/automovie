@@ -27,6 +27,7 @@ export function prepareBeamHinges(
     INERTIA_PRODUCER,
     joints,
     links,
+    beams.length > 1,
   );
   return beams.map((beam) => hingeOf(beam, carriedBy(beam.link)));
 }

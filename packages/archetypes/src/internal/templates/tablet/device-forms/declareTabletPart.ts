@@ -9,7 +9,8 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
 import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
-import { passedOn } from "../part-templates/mechanism/passedOn";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { deviceCase } from "./deviceCase";
 import { rodPiece } from "../object-parts/rodPiece";
 
@@ -126,5 +127,10 @@ export function declareTabletPart(
       },
     },
   });
-  return passedOn(device, sizing);
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: { drawn: AutoMovieArchetypePart.use(device, sizing) },
+    joins: {},
+    ...forwarded("drawn", device),
+  });
 }

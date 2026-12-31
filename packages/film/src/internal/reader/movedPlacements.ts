@@ -34,11 +34,9 @@ export function movedPlacements(
       },
       carried: (site): IAutoMovieRigidTransform | null => {
         if (carriedCache.has(site)) return carriedCache.get(site)!;
-        const at: ReturnType<typeof carrySite> = carrySite(
-          scene,
-          number,
-          site,
-        );
+        const at = scene.carriedSite
+          ? scene.carriedSite(number, site)
+          : carrySite(scene, number, site);
         const result: IAutoMovieRigidTransform | null =
           at &&
           AutoMovieGeometryRigidTransform.prepareCompose(

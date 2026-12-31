@@ -21,8 +21,8 @@ import type { armsOf } from "./armsOf";
  * excepts each lift declared in the repetitions.
  *
  * Each position follows the preceding one by its own delay. Resting parts stay in one
- * relation with `except` exclusions naming the lift moments, leaving interval splitting to the
- * engine.
+ * relation with one exclusion for each lift of a pass, which comes `every` pass, leaving
+ * its repetition and the interval splitting to the engine.
  */
 export function exerciseSet(
   { who, bodies, set: { count, turns }, rests, seconds, numbered = true, arms }: exerciseSet.IProps,
@@ -71,21 +71,23 @@ export function exerciseSet(
     sets: null,
     ...(sets === null ? {} : { comes: moment(turn, sets) }),
   });
-  /** Named instant of a repetition beat inside `reps`, for relation exclusions. */
-  const momentOf = (
-    pass: number,
-    turn: number,
-    name: string,
-  ): IAutoMovieInstantReference => {
-    const position = (id: string, visit: number) => numbered
-      ? EXERCISE.at(`reps/way/${id}${visit}`)
-      : { ...EXERCISE.at(`reps/way/${id}`), pass: visit };
-    if (name === "begin")
-      return pass === 0 && turn === 0
-        ? EXERCISE.at("reps/begin")
-        : position(lastIdOf(turn === 0 ? turns.length - 1 : turn - 1), turn === 0 ? pass - 1 : pass);
-    return position(name === "end" ? lastIdOf(turn) : `${name}${turn + 1}x`, pass);
+  /** A beat of the first turn of the first pass, at which a resting part is laid. */
+  const first = (name: string): IAutoMovieInstantReference => {
+    if (name === "begin") return EXERCISE.at("reps/begin");
+    const id: string = name === "end" ? lastIdOf(0) : `${name}1x`;
+    return numbered ? EXERCISE.at(`reps/way/${id}0`) : { ...EXERCISE.at(`reps/way/${id}`), pass: 0 };
   };
+  /** A beat of a turn as an exclusion names it that comes in every pass of `reps`. */
+  const everyPass = (turn: number, name: string): IAutoMovieInstantReference => {
+    const position = (id: string) => EXERCISE.at(`reps/way/${id}`);
+    // A pass begins where the last position of the pass before it is reached.
+    if (name === "begin")
+      return turn === 0
+        ? { ...position(lastIdOf(turns.length - 1)), later: -1 }
+        : position(lastIdOf(turn - 1));
+    return position(name === "end" ? lastIdOf(turn) : `${name}${turn + 1}x`);
+  };
+  const passes: string = EXERCISE.edge("reps/way/pass", "begin").statement;
 
   const lifts = new Map<string, { turn: number; lift: IExerciseCourse.ILift }[]>();
   if (rests.length)
@@ -98,15 +100,17 @@ export function exerciseSet(
       }
   const beside: readonly IContact[] = rests.map(({ part, since, sets, on, lay }): IContact => {
     const perPass = lifts.get(part);
-    const contact = on({ from: since, to: null, sets }, lay === undefined ? undefined : momentOf(0, 0, lay));
+    const contact = on({ from: since, to: null, sets }, lay === undefined ? undefined : first(lay));
     if (!perPass) return contact;
-    const except: readonly IAutoMovieStagingRelation.IExclusion[] = Array.from({ length: count }, (_, pass) =>
-      perPass.map(({ turn, lift }): IAutoMovieStagingRelation.IExclusion => ({
-        type: "interval",
-        from: momentOf(pass, turn, lift.leaves),
-        to: momentOf(pass, turn, lift.comes),
-        ...(lift.sets === undefined ? {} : { begin: approached(undefined, momentOf(pass, turn, lift.sets)) }),
-      }))).flat();
+    const except: readonly IAutoMovieStagingRelation.IExclusion[] = perPass.map((
+      { turn, lift },
+    ): IAutoMovieStagingRelation.IExclusion => ({
+      type: "interval",
+      every: passes,
+      from: everyPass(turn, lift.leaves),
+      to: everyPass(turn, lift.comes),
+      ...(lift.sets === undefined ? {} : { begin: approached(undefined, everyPass(turn, lift.sets)) }),
+    }));
     return { ...contact, except };
   });
   return {

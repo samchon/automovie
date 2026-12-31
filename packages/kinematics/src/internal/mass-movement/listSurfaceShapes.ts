@@ -56,6 +56,7 @@ export function listSurfaceShapes(
   plane: IAutoMovieRigidTransform,
   around: readonly IAutoMovieVector3[],
   tolerance: number,
+  surfaces?: ISurfaceShapes,
 ): readonly (readonly IAutoMovieVector3[])[] {
   const enter: (place: IAutoMovieVector3) => IAutoMovieVector3 = AutoMovieGeometryRigidTransform.prepareLocalPoint(plane);
   const from = (
@@ -74,7 +75,7 @@ export function listSurfaceShapes(
 
   if (!solid) {
     const surface: IAutoMovieRigSurface = site?.surface ?? { type: "point" };
-    if (surface.type === "patch") return from(at, cutConvex(surface.outline));
+    if (surface.type === "patch") return from(at, (surfaces?.parts ?? cutConvex)(surface.outline));
     if (surface.type !== "line") return from(at, [[{ x: 0, y: 0, z: 0 }]]);
     const { points, closed, radius } = surface;
     return from(
@@ -88,7 +89,7 @@ export function listSurfaceShapes(
   }
   const { shape } = solid;
   if (shape.kind === "terrain")
-    return drawGround(shape, around, tolerance).map((
+    return drawGround(shape, around, tolerance, surfaces).map((
     face,
   ) => face.map(enter));
 
@@ -175,37 +176,116 @@ function lowerCylinder(
   });
 }
 
+/** A cached whole-ground triangle with its horizontal extent. */
+interface IGroundFace {
+  readonly face: readonly IAutoMovieVector3[];
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+/** Prepared convexity, hole boxes and lazy whole-ground triangulation for one ground solid. */
+interface IGroundCache {
+  readonly convex: boolean;
+  readonly boundary2d: readonly (readonly [number, number])[] | null;
+  readonly holeBounds: readonly {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  }[];
+  whole?: readonly IGroundFace[];
+}
+
+/** Local geometry only. The pose and the region occupied on the ground vary per reading. */
+export interface ISurfaceShapes {
+  readonly parts: typeof cutConvex;
+  readonly terrain: typeof groundCacheOf;
+}
+
+/** Share local patch decomposition and terrain data within one contact reader or course. */
+export function prepareSurfaceShapes(): ISurfaceShapes {
+  const patches = new Map<Parameters<typeof cutConvex>[0], ReturnType<typeof cutConvex>>();
+  const grounds = new Map<IAutoMovieRigSolidGround["ground"], IGroundCache>();
+  return {
+    parts: (outline) => {
+      let parts = patches.get(outline);
+      if (!parts) patches.set(outline, parts = cutConvex(outline));
+      return parts;
+    },
+    terrain: (ground) => {
+      let prepared = grounds.get(ground);
+      if (!prepared) grounds.set(ground, prepared = groundCacheOf(ground));
+      return prepared;
+    },
+  };
+}
+
+function groundCacheOf(ground: IAutoMovieRigSolidGround["ground"]): IGroundCache {
+  const convex: boolean = cutConvex(ground.boundary).length === 1;
+  const holeBounds: {
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+  }[] = [];
+  for (const hole of ground.holes) {
+    if (hole.length === 0) continue;
+    let minX: number = Infinity;
+    let maxX: number = -Infinity;
+    let minZ: number = Infinity;
+    let maxZ: number = -Infinity;
+    for (const { x, z } of hole) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
+    holeBounds.push({ minX, maxX, minZ, maxZ });
+  }
+  const entry: IGroundCache = {
+    convex,
+    boundary2d: convex ? ground.boundary.map(({ x, z }) => [x, z] as const) : null,
+    holeBounds,
+  };
+  return entry;
+}
+
 /**
  * Draw a ground in triangles, in the world.
  *
  * Only the part below the asked places is drawn where the boundary has no hollow and no
- * hole lies there. Else the whole ground is.
+ * hole lies there. Else the whole ground is tessellated once and filtered to the asked region.
  */
 function drawGround(
-  { ground: { rule, boundary, holes } }: IAutoMovieRigSolidGround,
+  { ground }: IAutoMovieRigSolidGround,
   around: readonly IAutoMovieVector3[],
   tolerance: number,
+  surfaces?: ISurfaceShapes,
 ): readonly (readonly IAutoMovieVector3[])[] {
-  const [left, right]: readonly [number, number] = [
-    Math.min(...around.map(({ x }) => x)) - tolerance,
-    Math.max(...around.map(({ x }) => x)) + tolerance,
-  ];
-  const [near, far]: readonly [number, number] = [
-    Math.min(...around.map(({ z }) => z)) - tolerance,
-    Math.max(...around.map(({ z }) => z)) + tolerance,
-  ];
-  const lay = (
-    ring: readonly { readonly x: number; readonly z: number }[],
-  ): IAutoMovieVector3[] => ring.map(({ x, z }) => ({ x, y: 0, z }));
-  const open: boolean = holes.every((hole) =>
-    hole.every(({ x }) => x < left) || hole.every(({ x }) => x > right) || hole.every((
-      { z },
-    ) => z < near) || hole.every((
-      { z },
-    ) => z > far));
-  const part = open && cutConvex(boundary).length === 1
+  const { rule, boundary, holes } = ground;
+  let minAx: number = Infinity;
+  let maxAx: number = -Infinity;
+  let minAz: number = Infinity;
+  let maxAz: number = -Infinity;
+  for (const { x, z } of around) {
+    if (x < minAx) minAx = x;
+    if (x > maxAx) maxAx = x;
+    if (z < minAz) minAz = z;
+    if (z > maxAz) maxAz = z;
+  }
+  const left: number = minAx - tolerance;
+  const right: number = maxAx + tolerance;
+  const near: number = minAz - tolerance;
+  const far: number = maxAz + tolerance;
+  const cache: IGroundCache = (surfaces?.terrain ?? groundCacheOf)(ground);
+  const open: boolean = cache.holeBounds.every(
+    (box) => box.maxX < left || box.minX > right || box.maxZ < near || box.minZ > far,
+  );
+  const part = around.length && open && cache.convex
     ? AutoMovieGeometryPlanarIntersectionOperations.intersectConvexPolygons(
-        boundary.map(({ x, z }) => [x, z] as const),
+        cache.boundary2d!,
         [
           [left, near],
           [right, near],
@@ -214,26 +294,66 @@ function drawGround(
         ],
       )
     : null;
-  if (part?.success && part.value.length < 3) return [];
-  const { value: drawn } = AutoMovieGeometryPrimitiveMeshingOperations.tessellateSurface({
-    id: "ground",
-    kind: "ground",
-    height: rule,
-    polygon: part?.success
-      ? part.value.map(([x, z]) => ({ x, y: 0, z }))
-      : lay(boundary),
-    holes: part?.success ? [] : holes.map(lay),
-  });
-  if (!drawn) return [];
-  const { positions, indices } = drawn;
-  return Array.from({ length: indices.length / 3 }, (_, face) =>
-    [0, 1, 2].map((corner) => {
-      const first: number = 3 * indices[3 * face + corner]!;
-      return {
-        x: positions[first]!,
-        y: positions[first + 1]!,
-        z: positions[first + 2]!,
-      };
-    }),
-  );
+  if (part?.success) {
+    if (part.value.length < 3) return [];
+    const { value: drawn } = AutoMovieGeometryPrimitiveMeshingOperations.tessellateSurface({
+      id: "ground",
+      kind: "ground",
+      height: rule,
+      polygon: part.value.map(([x, z]) => ({ x, y: 0, z })),
+      holes: [],
+    });
+    if (!drawn) return [];
+    const { positions, indices } = drawn;
+    return Array.from({ length: indices.length / 3 }, (_, face) =>
+      [0, 1, 2].map((corner) => {
+        const first: number = 3 * indices[3 * face + corner]!;
+        return {
+          x: positions[first]!,
+          y: positions[first + 1]!,
+          z: positions[first + 2]!,
+        };
+      }),
+    );
+  }
+  if (cache.whole === undefined) {
+    const lay = (
+      ring: readonly { readonly x: number; readonly z: number }[],
+    ): IAutoMovieVector3[] => ring.map(({ x, z }) => ({ x, y: 0, z }));
+    const { value: drawn } = AutoMovieGeometryPrimitiveMeshingOperations.tessellateSurface({
+      id: "ground",
+      kind: "ground",
+      height: rule,
+      polygon: lay(boundary),
+      holes: holes.map(lay),
+    });
+    if (!drawn) {
+      cache.whole = [];
+      return [];
+    }
+    const { positions, indices } = drawn;
+    const whole: IGroundFace[] = [];
+    for (let face: number = 0; face < indices.length / 3; ++face) {
+      const i0: number = 3 * indices[3 * face]!;
+      const i1: number = 3 * indices[3 * face + 1]!;
+      const i2: number = 3 * indices[3 * face + 2]!;
+      const p0: IAutoMovieVector3 = { x: positions[i0]!, y: positions[i0 + 1]!, z: positions[i0 + 2]! };
+      const p1: IAutoMovieVector3 = { x: positions[i1]!, y: positions[i1 + 1]!, z: positions[i1 + 2]! };
+      const p2: IAutoMovieVector3 = { x: positions[i2]!, y: positions[i2 + 1]!, z: positions[i2 + 2]! };
+      whole.push({
+        face: [p0, p1, p2],
+        minX: Math.min(p0.x, p1.x, p2.x),
+        maxX: Math.max(p0.x, p1.x, p2.x),
+        minZ: Math.min(p0.z, p1.z, p2.z),
+        maxZ: Math.max(p0.z, p1.z, p2.z),
+      });
+    }
+    cache.whole = whole;
+  }
+  if (around.length === 0) return cache.whole.map(({ face }) => face);
+  const faces: (readonly IAutoMovieVector3[])[] = [];
+  for (const item of cache.whole)
+    if (item.maxX >= left && item.minX <= right && item.maxZ >= near && item.minZ <= far)
+      faces.push(item.face);
+  return faces;
 }

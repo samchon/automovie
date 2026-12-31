@@ -11,6 +11,7 @@ import type { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFlu
 import { prepareFluidWaves } from "../fluid-waves/prepareFluidWaves";
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { IWaveChange } from "./IWaveChange";
+import type { IWaveReader } from "./IWaveReader";
 import { prepareWaveChange } from "./prepareWaveChange";
 import { turnVector } from "./turnVector";
 
@@ -59,6 +60,8 @@ export function prepareWaveFrame(
       if (changes === undefined) changes = prepareWaveChange(waves, sea);
       return changes;
     },
+    // A caller that names what failed reads and keeps every place by itself.
+    ...(precisionFailure ? {} : { all }),
   });
 
   function write(second: number, place: readonly number[], frame: Float64Array): void {
@@ -74,13 +77,40 @@ export function prepareWaveFrame(
         }
       }
     }
+    const [x, z] = locate(place, frame);
+    lay(frame, x, z, sample(x, z));
+  }
+
+  function all(
+    second: number,
+    places: readonly (readonly number[])[],
+    frames: readonly Float64Array[],
+  ): void {
+    const path: Float64Array = new Float64Array(3 * places.length);
+    for (const [at, place] of places.entries())
+      path.set([...locate(place, frames[at]!), second], 3 * at);
+    for (const [at, found] of sea.series(path).entries())
+      lay(frames[at]!, path[3 * at]!, path[3 * at + 1]!, found);
+  }
+
+  /** Horizontal coordinates of a place along the X and Z axes of the frame that carries the fluid. */
+  function locate(place: readonly number[], frame: Float64Array): readonly [number, number] {
     const [dx, dy, dz]: readonly number[] = [0, 1, 2].map(
       (axis) => place[axis] - frame[axis],
     );
-    const x: number = frame[3] * dx + frame[6] * dy + frame[9] * dz;
-    const z: number = frame[5] * dx + frame[8] * dy + frame[11] * dz;
-    const { height, normal: { x: a, y: b, z: c }, velocity } = sample(x, z);
+    return [
+      frame[3] * dx + frame[6] * dy + frame[9] * dz,
+      frame[5] * dx + frame[8] * dy + frame[11] * dz,
+    ];
+  }
 
+  /** Move the carrying frame onto the surface as it was read at these coordinates. */
+  function lay(
+    frame: Float64Array,
+    x: number,
+    z: number,
+    { height, normal: { x: a, y: b, z: c }, velocity }: AutoMoviePhysicsFluidWaves.ISample,
+  ): void {
     const arm: readonly number[] = turnVector(frame, { x, y: height, z }, 1);
     const flows: readonly number[] = turnVector(frame, velocity, 1);
     const [wx, wy, wz] = frame.subarray(15, 18);
@@ -121,9 +151,7 @@ export function prepareWaveFrame(
 }
 
 /** Writes the frame of the surface as it lies at a place, over the frame that carries the fluid. */
-interface IWaveFrame {
-  (second: number, place: readonly number[], frame: Float64Array): void;
-
+interface IWaveFrame extends IWaveReader {
   /** Prepares how fast the waves can change, or gives `null` where nothing bounds that. */
   readonly change: () => IWaveChange | null;
 }

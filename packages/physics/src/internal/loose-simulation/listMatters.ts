@@ -40,8 +40,19 @@ export function listMatters(
   { bodies, tolerance }: Pick<AutoMoviePhysicsLooseSimulation.IProps, "bodies" | "tolerance">,
   meshes: readonly IPartMesh[],
 ): IListed {
-  const moved: { matter: ILooseMatter; weights: Float64Array }[] = [];
+  const moved: { matter: ILooseMatter; weights: Weights }[] = [];
   const carried: ILooseMatter[] = [];
+  const byBody = new Map<number, Map<number, IPartMesh[]>>();
+  for (const entry of meshes) {
+    let parts = byBody.get(entry.body);
+    if (!parts) {
+      parts = new Map();
+      byBody.set(entry.body, parts);
+    }
+    const own = parts.get(entry.loose);
+    if (own) own.push(entry);
+    else parts.set(entry.loose, [entry]);
+  }
   for (const [index, { body, rig: { rig }, loose }] of bodies.entries())
     for (const part of loose) {
       const found = rig.loose?.[part];
@@ -56,6 +67,12 @@ export function listMatters(
         continue;
       }
       if (found.type === "joints") continue;
+      const cut = byBody.get(body)?.get(part) ?? [];
+      const same = cut.length === 1 ? cut[0]!.previous : undefined;
+      if (same && same.matter.index === index && same.matter.mesh === cut[0]!.mesh) {
+        moved.push({ matter: same.matter, weights: same });
+        continue;
+      }
       const dense: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume = fillDensity(
         report,
         body,
@@ -71,10 +88,7 @@ export function listMatters(
         rest,
       };
       const whole: ILooseMesh = createMesh(declared);
-      const cut: readonly ILooseMesh[] = meshes.flatMap(
-        (one) => (one.body === body && one.loose === part ? [one.mesh] : []),
-      );
-      const mesh: ILooseMesh = cut.find((one) => fits(one, whole)) ?? whole;
+      const mesh: ILooseMesh = cut.find((one) => fits(one.mesh, whole))?.mesh ?? whole;
       if (cut.length > 0 && mesh === whole)
         report.tell(
           "conflict",
@@ -135,7 +149,7 @@ export function listMatters(
       moved.push({ matter, weights });
     }
   let first: number = 0;
-  const masses: Float64Array[] = [];
+  const masses: Weights[] = [];
   const matters: ILooseMatter[] = [];
   for (const strung of [true, false])
     for (const { matter, weights } of moved) {
@@ -174,13 +188,16 @@ function listMaterials(
   }
 }
 
+/** Cell weights on a fresh mesh, assembled point weights on an unchanged one. */
+type Weights = Float64Array | NonNullable<IPartMesh["previous"]>;
+
 /** The loose parts that are made of points. */
 interface IListed {
   /** What is moved: the cords, then sheets and volumes. */
   readonly matters: readonly ILooseMatter[];
 
-  /** Kilograms per cell, already computed when checking that each part can move. */
-  readonly masses: readonly Float64Array[];
+  /** Kilograms per cell or the previous part with its assembled masses, loads and radii. */
+  readonly masses: readonly Weights[];
 
   /** What is only carried by the root of its body, in its rest shape. */
   readonly carried: readonly ILooseMatter[];

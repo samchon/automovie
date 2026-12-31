@@ -1,45 +1,47 @@
 import { GYM_INPUTS } from "./internal/GYM_INPUTS";
-import { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
-import { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
+import { AutoMovieArchetypeBalanceBeam } from "../../templates/gym/AutoMovieArchetypeBalanceBeam";
+import { AutoMovieArchetypeBalancePole } from "../../templates/gym/AutoMovieArchetypeBalancePole";
 import { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
-import { AutoMovieArchetypeBattleRope } from "../../models/gym/AutoMovieArchetypeBattleRope";
-import { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
-import { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchetypeCableMachine";
-import { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
-import { AutoMovieArchetypeCurlBar } from "../../models/gym/AutoMovieArchetypeCurlBar";
+import { AutoMovieArchetypeBattleRope } from "../../templates/gym/AutoMovieArchetypeBattleRope";
+import * as LegacyBench from "../../models/gym/AutoMovieArchetypeBench";
+import { AutoMovieArchetypeBench } from "../../templates/gym/AutoMovieArchetypeBench";
+import { AutoMovieArchetypeCableMachine } from "../../templates/gym/AutoMovieArchetypeCableMachine";
+import { AutoMovieArchetypeClimbingRope } from "../../templates/gym/AutoMovieArchetypeClimbingRope";
+import { AutoMovieArchetypeCurlBar } from "../../templates/gym/AutoMovieArchetypeCurlBar";
 import { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
-import { AutoMovieArchetypeExerciseBall } from "../../models/gym/AutoMovieArchetypeExerciseBall";
-import { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
-import { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
-import { AutoMovieArchetypeFloorSlider } from "../../models/gym/AutoMovieArchetypeFloorSlider";
-import { AutoMovieArchetypeFoamRoller } from "../../models/gym/AutoMovieArchetypeFoamRoller";
-import { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
-import { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
-import { AutoMovieArchetypeJumpRopeHandle } from "../../models/gym/AutoMovieArchetypeJumpRopeHandle";
-import { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
-import { AutoMovieArchetypeLandmine } from "../../models/gym/AutoMovieArchetypeLandmine";
-import { AutoMovieArchetypeLegPress } from "../../models/gym/AutoMovieArchetypeLegPress";
-import { AutoMovieArchetypeLeverMachine } from "../../models/gym/AutoMovieArchetypeLeverMachine";
-import { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
-import { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
-import { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
+import { AutoMovieArchetypeExerciseBall } from "../../templates/gym/AutoMovieArchetypeExerciseBall";
+import { AutoMovieArchetypeExerciseBike } from "../../templates/gym/AutoMovieArchetypeExerciseBike";
+import { AutoMovieArchetypeExerciseMat } from "../../templates/gym/AutoMovieArchetypeExerciseMat";
+import { AutoMovieArchetypeFloorSlider } from "../../templates/gym/AutoMovieArchetypeFloorSlider";
+import { AutoMovieArchetypeFoamRoller } from "../../templates/gym/AutoMovieArchetypeFoamRoller";
+import { AutoMovieArchetypeHeavyBag } from "../../templates/gym/AutoMovieArchetypeHeavyBag";
+import { AutoMovieArchetypeJumpRope } from "../../templates/gym/AutoMovieArchetypeJumpRope";
+import { AutoMovieArchetypeJumpRopeHandle } from "../../templates/gym/AutoMovieArchetypeJumpRopeHandle";
+import { AutoMovieArchetypeKettlebell } from "../../templates/gym/AutoMovieArchetypeKettlebell";
+import { AutoMovieArchetypeLandmine } from "../../templates/gym/AutoMovieArchetypeLandmine";
+import { AutoMovieArchetypeLegPress } from "../../templates/gym/AutoMovieArchetypeLegPress";
+import { AutoMovieArchetypeLeverMachine } from "../../templates/gym/AutoMovieArchetypeLeverMachine";
+import { AutoMovieArchetypeParallelBars } from "../../templates/gym/AutoMovieArchetypeParallelBars";
+import { AutoMovieArchetypePullUpBar } from "../../templates/gym/AutoMovieArchetypePullUpBar";
+import { AutoMovieArchetypeRack } from "../../templates/gym/AutoMovieArchetypeRack";
 import { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
-import { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
-import { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
-import { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovieArchetypeRowingMachine";
-import { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
-import { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
-import { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
-import { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
-import { AutoMovieArchetypeSuspensionTrainer } from "../../models/gym/AutoMovieArchetypeSuspensionTrainer";
-import { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
-import { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
-import { AutoMovieArchetypeTrapBar } from "../../models/gym/AutoMovieArchetypeTrapBar";
-import { AutoMovieArchetypeWeightPlate } from "../../models/gym/AutoMovieArchetypeWeightPlate";
-import { AutoMovieArchetypeWoodenDummy } from "../../models/gym/AutoMovieArchetypeWoodenDummy";
-import { AutoMovieArchetypeWristRoller } from "../../models/gym/AutoMovieArchetypeWristRoller";
+import { AutoMovieArchetypeRhythmicBall } from "../../templates/gym/AutoMovieArchetypeRhythmicBall";
+import { AutoMovieArchetypeRing } from "../../templates/gym/AutoMovieArchetypeRing";
+import { AutoMovieArchetypeRowingMachine } from "../../templates/gym/AutoMovieArchetypeRowingMachine";
+import { AutoMovieArchetypeSled } from "../../templates/gym/AutoMovieArchetypeSled";
+import { AutoMovieArchetypeSpringboard } from "../../templates/gym/AutoMovieArchetypeSpringboard";
+import { AutoMovieArchetypeStillRings } from "../../templates/gym/AutoMovieArchetypeStillRings";
+import { AutoMovieArchetypeStilt } from "../../templates/gym/AutoMovieArchetypeStilt";
+import { AutoMovieArchetypeSuspensionTrainer } from "../../templates/gym/AutoMovieArchetypeSuspensionTrainer";
+import { AutoMovieArchetypeTightrope } from "../../templates/gym/AutoMovieArchetypeTightrope";
+import { AutoMovieArchetypeTrampoline } from "../../templates/gym/AutoMovieArchetypeTrampoline";
+import { AutoMovieArchetypeTrapBar } from "../../templates/gym/AutoMovieArchetypeTrapBar";
+import { AutoMovieArchetypeWeightPlate } from "../../templates/gym/AutoMovieArchetypeWeightPlate";
+import { AutoMovieArchetypeWoodenDummy } from "../../templates/gym/AutoMovieArchetypeWoodenDummy";
+import { AutoMovieArchetypeWristRoller } from "../../templates/gym/AutoMovieArchetypeWristRoller";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 const FLOOR: IArchetypePromise = {
   name: "the model stands on the floor",
@@ -178,7 +180,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-bench-flat": {
-    create: () => AutoMovieArchetypeBench.create({ ...GYM_INPUTS.bench }, 7),
+    create: () => asPartCase("case", AutoMovieArchetypeBench.part({ ...GYM_INPUTS.bench, massKg: GYM_INPUTS.bench.mass }), { seed: 7 }),
     promises: [
       {
         name: "a leg stands on the floor",
@@ -200,7 +202,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-bench-adjustable": {
-    create: () => AutoMovieArchetypeBench.create({ ...GYM_INPUTS.adjustableBench }),
+    create: () => LegacyBench.AutoMovieArchetypeBench.create({ ...GYM_INPUTS.adjustableBench }),
     promises: [
       FLOOR,
       atHeight("top", dimension("height")),
@@ -221,7 +223,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-weight-plate": {
-    create: () => AutoMovieArchetypeWeightPlate.create({ ...GYM_INPUTS.weightPlate }),
+    create: () => AutoMovieArchetypeWeightPlate.part({ ...GYM_INPUTS.weightPlate, massKg: GYM_INPUTS.weightPlate.mass }),
     promises: [
       FLOOR,
       spans("y", "diameter"),
@@ -233,7 +235,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-weight-plate-openings": {
-    create: () => AutoMovieArchetypeWeightPlate.create({ ...GYM_INPUTS.gripPlate }),
+    create: () => AutoMovieArchetypeWeightPlate.part({ ...GYM_INPUTS.gripPlate, massKg: GYM_INPUTS.gripPlate.mass }),
     promises: [FLOOR, spans("y", "diameter"), spans("z", "thickness")],
   },
   "gym-band-loop": {
@@ -261,7 +263,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-cable-crossover": {
-    create: () => AutoMovieArchetypeCableMachine.create({ ...GYM_INPUTS.cableMachine.crossover }),
+    create: () => AutoMovieArchetypeCableMachine.part({ ...GYM_INPUTS.cableMachine.crossover, massKg: GYM_INPUTS.cableMachine.crossover.mass }),
     promises: [
       FLOOR,
       spans("y", "height"),
@@ -280,7 +282,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-cable-pulldown": {
-    create: () => AutoMovieArchetypeCableMachine.create({ ...GYM_INPUTS.cableMachine.pulldown }),
+    create: () => AutoMovieArchetypeCableMachine.part({ ...GYM_INPUTS.cableMachine.pulldown, massKg: GYM_INPUTS.cableMachine.pulldown.mass }),
     promises: [
       FLOOR,
       spans("y", "height"),
@@ -290,27 +292,27 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-cable-row": {
-    create: () => AutoMovieArchetypeCableMachine.create({ ...GYM_INPUTS.cableMachine.row }),
+    create: () => AutoMovieArchetypeCableMachine.part({ ...GYM_INPUTS.cableMachine.row, massKg: GYM_INPUTS.cableMachine.row.mass }),
     promises: [FLOOR, spans("y", "height"), atHeight("seat", dimension("seatHeight")), faces("seat", "y")],
   },
   "gym-stability-ball": {
-    create: () => AutoMovieArchetypeExerciseBall.create({ ...GYM_INPUTS.exerciseBall.stability }),
+    create: () => AutoMovieArchetypeExerciseBall.part({ ...GYM_INPUTS.exerciseBall.stability, massKg: GYM_INPUTS.exerciseBall.stability.mass }),
     promises: [FLOOR, spans("y", "diameter"), atHeight("seat", dimension("diameter")), faces("seat", "y")],
   },
   "gym-medicine-ball": {
-    create: () => AutoMovieArchetypeExerciseBall.create({ ...GYM_INPUTS.exerciseBall.medicine }),
+    create: () => AutoMovieArchetypeExerciseBall.part({ ...GYM_INPUTS.exerciseBall.medicine, massKg: GYM_INPUTS.exerciseBall.medicine.mass }),
     promises: [FLOOR, spans("x", "diameter"), atHeight("grip", scaled("diameter", 0.5)), faces("leftGrip", "x")],
   },
   "gym-foam-roller": {
-    create: () => AutoMovieArchetypeFoamRoller.create({ ...GYM_INPUTS.foamRoller.solid }),
+    create: () => AutoMovieArchetypeFoamRoller.part({ ...GYM_INPUTS.foamRoller.solid, massKg: GYM_INPUTS.foamRoller.solid.mass }),
     promises: [FLOOR, spans("x", "length"), atHeight("top", dimension("diameter")), faces("top", "y")],
   },
   "gym-floor-slider": {
-    create: () => AutoMovieArchetypeFloorSlider.create({ ...GYM_INPUTS.floorSlider }),
+    create: () => AutoMovieArchetypeFloorSlider.part({ ...GYM_INPUTS.floorSlider, massKg: GYM_INPUTS.floorSlider.mass }),
     promises: [FLOOR, spans("y", "thickness"), atHeight("tread", dimension("thickness")), faces("tread", "y")],
   },
   "gym-suspension-trainer": {
-    create: () => AutoMovieArchetypeSuspensionTrainer.create({ ...GYM_INPUTS.suspensionTrainer }),
+    create: () => AutoMovieArchetypeSuspensionTrainer.part({ ...GYM_INPUTS.suspensionTrainer, massKg: GYM_INPUTS.suspensionTrainer.mass }),
     promises: [
       atHeight("hang", dimension("height")),
       {
@@ -323,7 +325,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-battle-rope": {
-    create: () => AutoMovieArchetypeBattleRope.create({ ...GYM_INPUTS.battleRope }),
+    create: () => AutoMovieArchetypeBattleRope.part({ ...GYM_INPUTS.battleRope, massKg: GYM_INPUTS.battleRope.mass }),
     promises: [
       atHeight("anchor", dimension("height")),
       atHeight("leftGrip", scaled("handleDiameter", 0.5)),
@@ -336,7 +338,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-wrist-roller": {
-    create: () => AutoMovieArchetypeWristRoller.create({ ...GYM_INPUTS.wristRoller }),
+    create: () => AutoMovieArchetypeWristRoller.part({ ...GYM_INPUTS.wristRoller, massKg: GYM_INPUTS.wristRoller.mass }),
     promises: [
       spans("x", "length"),
       {
@@ -348,7 +350,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-curl-bar": {
-    create: () => AutoMovieArchetypeCurlBar.create({ ...GYM_INPUTS.curlBar }),
+    create: () => AutoMovieArchetypeCurlBar.part({ ...GYM_INPUTS.curlBar, massKg: GYM_INPUTS.curlBar.mass }),
     promises: [
       spans("x", "length"),
       { name: "the bare bar weighs what it states", read: { type: "mass" }, equals: dimension("mass"), within: 1e-9 },
@@ -356,7 +358,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-trap-bar": {
-    create: () => AutoMovieArchetypeTrapBar.create({ ...GYM_INPUTS.trapBar }),
+    create: () => AutoMovieArchetypeTrapBar.part({ ...GYM_INPUTS.trapBar, massKg: GYM_INPUTS.trapBar.mass }),
     promises: [
       spans("x", "length"),
       {
@@ -369,11 +371,11 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-landmine": {
-    create: () => AutoMovieArchetypeLandmine.create({ ...GYM_INPUTS.landmine }),
+    create: () => AutoMovieArchetypeLandmine.part({ ...GYM_INPUTS.landmine, massKg: GYM_INPUTS.landmine.mass }),
     promises: [FLOOR, atHeight("sleeve", dimension("pivot")), faces("sleeve", "z")],
   },
   "gym-leg-press": {
-    create: () => AutoMovieArchetypeLegPress.create({ ...GYM_INPUTS.legPress }),
+    create: () => AutoMovieArchetypeLegPress.part({ ...GYM_INPUTS.legPress, massKg: GYM_INPUTS.legPress.mass }),
     promises: [
       FLOOR,
       atHeight("seat", dimension("seatHeight")),
@@ -381,7 +383,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-lever-machine-extension": {
-    create: () => AutoMovieArchetypeLeverMachine.create({ ...GYM_INPUTS.leverMachine.extension }),
+    create: () => AutoMovieArchetypeLeverMachine.part({ ...GYM_INPUTS.leverMachine.extension, massKg: GYM_INPUTS.leverMachine.extension.mass }),
     promises: [
       FLOOR,
       atHeight("seat", dimension("seatHeight")),
@@ -389,7 +391,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-lever-machine-chest-press": {
-    create: () => AutoMovieArchetypeLeverMachine.create({ ...GYM_INPUTS.leverMachine.chestPress }),
+    create: () => AutoMovieArchetypeLeverMachine.part({ ...GYM_INPUTS.leverMachine.chestPress, massKg: GYM_INPUTS.leverMachine.chestPress.mass }),
     promises: [FLOOR, atHeight("seat", dimension("seatHeight"))],
   },
   "gym-dumbbell-light": {
@@ -439,7 +441,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-kettlebell": {
-    create: () => AutoMovieArchetypeKettlebell.create({ ...GYM_INPUTS.kettlebell }, 4),
+    create: () => asPartCase("case", AutoMovieArchetypeKettlebell.part({ ...GYM_INPUTS.kettlebell }), { seed: 4 }),
     promises: [
       {
         name: "the bell's body rests on the floor",
@@ -466,7 +468,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-balance-beam": {
-    create: () => AutoMovieArchetypeBalanceBeam.create({ ...GYM_INPUTS.balanceBeam }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBalanceBeam.part({ massKg: GYM_INPUTS.balanceBeam.mass }), { seed: 1 }),
     promises: [
       FLOOR,
       spans("y", "height"),
@@ -509,7 +511,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-balance-pole": {
-    create: () => AutoMovieArchetypeBalancePole.create({ ...GYM_INPUTS.balancePole }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBalancePole.part({ ...GYM_INPUTS.balancePole, massKg: GYM_INPUTS.balancePole.mass }), { seed: 1 }),
     promises: [
       spans("x", "length"),
       {
@@ -537,7 +539,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-climbing-rope": {
-    create: () => AutoMovieArchetypeClimbingRope.create({ ...GYM_INPUTS.climbingRope }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeClimbingRope.part({ ...GYM_INPUTS.climbingRope, massKg: GYM_INPUTS.climbingRope.mass }), { seed: 1 }),
     promises: [
       {
         name: "the rope hangs from its anchor to its free end below",
@@ -577,7 +579,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-exercise-bike": {
-    create: () => AutoMovieArchetypeExerciseBike.create({ ...GYM_INPUTS.bike }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeExerciseBike.part({ ...GYM_INPUTS.bike }), { seed: 1 }),
     promises: [
       FLOOR,
       atHeight("seat", dimension("saddleHeight")),
@@ -586,7 +588,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-exercise-mat-yoga": {
-    create: () => AutoMovieArchetypeExerciseMat.create({ kind: "yoga" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeExerciseMat.part({ kind: "yoga" }), { seed: 1 }),
     promises: [
       FLOOR,
       spans("x", "width"),
@@ -596,7 +598,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-heavy-bag": {
-    create: () => AutoMovieArchetypeHeavyBag.create({ ...GYM_INPUTS.heavyBag }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHeavyBag.part({ ...GYM_INPUTS.heavyBag, massKg: GYM_INPUTS.heavyBag.mass }), { seed: 1 }),
     promises: [
       {
         name: "the bag hangs from its hook at the origin",
@@ -635,7 +637,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-jump-rope": {
-    create: () => AutoMovieArchetypeJumpRope.create({ ...GYM_INPUTS.rope }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeJumpRope.part({ ...GYM_INPUTS.rope, massKg: GYM_INPUTS.rope.mass }), { seed: 1 }),
     promises: [
       FLOOR,
       {
@@ -660,7 +662,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-jump-rope-handle": {
-    create: () => AutoMovieArchetypeJumpRopeHandle.create({ handle: "SR-1", mass: 0.06 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeJumpRopeHandle.part({ handle: "SR-1", massKg: 0.06 }), { seed: 1 }),
     promises: [
       spans("z", "handleLength"),
       {
@@ -678,7 +680,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-parallel-bars": {
-    create: () => AutoMovieArchetypeParallelBars.create({ ...GYM_INPUTS.parallel.parallelBars }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeParallelBars.part({ ...GYM_INPUTS.parallel.parallelBars, massKg: GYM_INPUTS.parallel.parallelBars.mass }), { seed: 1 }),
     promises: [
       FLOOR,
       spans("z", "length"),
@@ -697,7 +699,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-pull-up-bar": {
-    create: () => AutoMovieArchetypePullUpBar.create({ ...GYM_INPUTS.pullUpBar.gym }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePullUpBar.part({ ...GYM_INPUTS.pullUpBar.gym, massKg: GYM_INPUTS.pullUpBar.gym.mass }), { seed: 1 }),
     promises: [
       FLOOR,
       between("upright-right", "upright-left", "length"),
@@ -705,7 +707,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-rhythmic-ball": {
-    create: () => AutoMovieArchetypeRhythmicBall.create({ ...GYM_INPUTS.rhythmic }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeRhythmicBall.part({ massKg: GYM_INPUTS.rhythmic.mass }), { seed: 1 }),
     promises: [
       FLOOR,
       spans("x", "diameter"),
@@ -725,7 +727,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-ring": {
-    create: () => AutoMovieArchetypeRing.create({ ...GYM_INPUTS.ring }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeRing.part({ ...GYM_INPUTS.ring, massKg: GYM_INPUTS.ring.mass }), { seed: 1 }),
     promises: [
       FLOOR,
       atHeight("canvas", dimension("platform")),
@@ -749,7 +751,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-rowing-machine": {
-    create: () => AutoMovieArchetypeRowingMachine.create({ ...GYM_INPUTS.rower }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeRowingMachine.part({ ...GYM_INPUTS.rower }), { seed: 1 }),
     promises: [
       FLOOR,
       atHeight("seat", dimension("seatHeight")),
@@ -778,7 +780,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-sled": {
-    create: () => AutoMovieArchetypeSled.create({ ...GYM_INPUTS.sled }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSled.part({ ...GYM_INPUTS.sled }), { seed: 1 }),
     promises: [
       FLOOR,
       spans("z", "length"),
@@ -798,7 +800,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-springboard": {
-    create: () => AutoMovieArchetypeSpringboard.create({ ...GYM_INPUTS.springboard }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSpringboard.part({ massKg: GYM_INPUTS.springboard.mass }), { seed: 1 }),
     promises: [
       FLOOR,
       spans("x", "width"),
@@ -807,7 +809,12 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-still-rings": {
-    create: () => AutoMovieArchetypeStillRings.create({ ...GYM_INPUTS.rings }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStillRings.part({
+      massKg: GYM_INPUTS.rings.mass,
+      ringKg: GYM_INPUTS.rings.ringMass,
+      strapKg: GYM_INPUTS.rings.strapMass,
+      cableKg: GYM_INPUTS.rings.cableMass,
+    }), { seed: 1 }),
     promises: [
       FLOOR,
       {
@@ -842,7 +849,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-stilt": {
-    create: () => AutoMovieArchetypeStilt.create({ ...GYM_INPUTS.stilt }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStilt.part({ ...GYM_INPUTS.stilt, massKg: GYM_INPUTS.stilt.mass }), { seed: 1 }),
     promises: [
       FLOOR,
       spans("z", "length"),
@@ -861,7 +868,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-tightrope-low-and-long": {
-    create: () => AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope, height: 0.4, span: 12, overhang: 0.2 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeTightrope.part({ ...GYM_INPUTS.tightrope, massKg: GYM_INPUTS.tightrope.mass, height: 0.4, span: 12, overhang: 0.2 }), { seed: 1 }),
     promises: [
       FLOOR,
       between("post-right", "post-left", "span"),
@@ -869,7 +876,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-tightrope": {
-    create: () => AutoMovieArchetypeTightrope.create({ ...GYM_INPUTS.tightrope }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeTightrope.part({ ...GYM_INPUTS.tightrope, massKg: GYM_INPUTS.tightrope.mass }), { seed: 1 }),
     promises: [
       FLOOR,
       between("post-right", "post-left", "span"),
@@ -948,7 +955,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-trampoline": {
-    create: () => AutoMovieArchetypeTrampoline.create({ ...GYM_INPUTS.trampoline }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeTrampoline.part({ ...GYM_INPUTS.trampoline, massKg: GYM_INPUTS.trampoline.mass }), { seed: 1 }),
     promises: [
       FLOOR,
       spans("x", "width", ["bed"]),
@@ -957,7 +964,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-wooden-dummy": {
-    create: () => AutoMovieArchetypeWoodenDummy.create({ ...GYM_INPUTS.woodenDummy }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWoodenDummy.part({ ...GYM_INPUTS.woodenDummy, massKg: GYM_INPUTS.woodenDummy.mass }), { seed: 1 }),
     promises: [
       FLOOR,
       spans("y", "height", ["trunk"]),
@@ -975,9 +982,9 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-rack-squat": {
-    create: () => AutoMovieArchetypeRack.create({
-      ...GYM_INPUTS.rack, pin: 12,
-    }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeRack.part({
+      ...GYM_INPUTS.rack, massKg: GYM_INPUTS.rack.mass, pin: 12,
+    }), { seed: 1 }),
     promises: [
       {
         name: "the bar's axis rests at the stated rest height",

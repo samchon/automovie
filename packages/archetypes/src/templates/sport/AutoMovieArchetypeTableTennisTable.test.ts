@@ -8,6 +8,16 @@ import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeTableTennisTable } from "./AutoMovieArchetypeTableTennisTable";
 
+function nearValues(actual: readonly number[], expected: readonly number[], tolerance = 1e-6): void {
+  assert.equal(actual.length, expected.length);
+  for (let i = 0; i < actual.length; ++i) {
+    assert.ok(
+      Math.abs(actual[i]! - expected[i]!) <= tolerance,
+      `index ${i}: ${actual[i]} is not within ${tolerance} of ${expected[i]}`,
+    );
+  }
+}
+
 test("declares a regulation table tennis table with net, top and end sites", () => {
   readPart(AutoMovieArchetypeTableTennisTable.part(), (table) => {
     assert.ok(Math.abs(table.weigh().mass - 130) <= 1e-6);
@@ -38,14 +48,14 @@ test("places clamped net posts, legs and colored parts from stated sizes", () =>
   }
   readPartPieces(part, (extent, points) => {
     const top = extent("top");
-    assert.deepEqual([top.x.size, top.y.size, top.z.size], [1.4, 0.032, 2.4]);
+    nearValues([top.x.size, top.y.size, top.z.size], [1.4, 0.032, 2.4]);
     const band = extent("netBand");
-    assert.deepEqual([band.x.size, band.y.size, band.z.size], [1.612, 0.017, 0.003]);
+    nearValues([band.x.size, band.y.size, band.z.size], [1.612, 0.017, 0.003]);
     const post = extent("post-left");
-    assert.deepEqual([post.x.size, post.y.size, post.z.size], [0.024, 0.181, 0.024]);
+    nearValues([post.x.size, post.y.size, post.z.size], [0.024, 0.181, 0.024]);
     assert.ok(Math.abs(post.x.high - 0.83) <= 1e-4);
     const clamp = extent("clamp-left");
-    assert.deepEqual([clamp.x.size, clamp.y.size, clamp.z.size], [0.186, 0.009, 0.05]);
+    nearValues([clamp.x.size, clamp.y.size, clamp.z.size], [0.186, 0.009, 0.05]);
     assert.ok(Math.abs(clamp.y.high - top.y.low) <= 1e-9);
     assert.ok(points("netMesh").length > 0);
   });

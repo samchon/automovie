@@ -1,4 +1,4 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
@@ -8,7 +8,29 @@ import { buildAssembly } from "./buildAssembly";
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Part = Parameters<typeof buildAssembly>[0]["parts"][string];
 
-/** Declare a sword, sabre, katana, rapier, dagger or knife with blade and grip places. */
+interface ISwordModel {
+  readonly bladeLength?: number;
+  readonly bladeWidth?: number;
+  readonly hiltLength?: number;
+  readonly mass?: number;
+}
+
+const SWORD_MODELS: Readonly<Record<string, Readonly<Record<string, ISwordModel>>>> = {
+  longsword: {
+    crecy: { bladeLength: 0.9, bladeWidth: 0.05, hiltLength: 0.237, mass: 1.39 },
+    regent: { bladeLength: 0.94, bladeWidth: 0.05, hiltLength: 0.28, mass: 1.59 },
+  },
+  armingSword: {
+    knight: { bladeLength: 0.8, bladeWidth: 0.0524, hiltLength: 0.168, mass: 1.2 },
+    poitiers: { bladeLength: 0.7779, bladeWidth: 0.0556, hiltLength: 0.1698, mass: 1.19 },
+  },
+  sabre: {
+    officer: { mass: 0.83 },
+    trooper: { mass: 0.96 },
+  },
+};
+
+/** Declare a sword, sabre, katana, rapier, dagger or knife with model sizing, blade and grip places. */
 export function declareSwordPart(input: {
   readonly kind?: "longsword" | "armingSword" | "sabre" | "katana" | "rapier" | "dagger" | "knife";
   readonly model?: string;
@@ -18,7 +40,6 @@ export function declareSwordPart(input: {
   readonly hiltLength?: Measure;
   readonly kg?: Measure;
   readonly colors?: Readonly<Partial<Record<"blade" | "guard" | "grip" | "pommel", string>>>;
-  readonly [key: string]: unknown;
 } = {}): IAutoMoviePartAssembly {
   const kind = input.kind ?? "longsword";
   const defaults = {
@@ -30,9 +51,13 @@ export function declareSwordPart(input: {
     dagger: { bladeLength: 0.3, bladeWidth: 0.034, hiltLength: 0.145, mass: 0.35, double: true, reverse: true },
     knife: { bladeLength: 0.18, bladeWidth: 0.03, hiltLength: 0.1236, mass: 0.32, double: false, reverse: true },
   }[kind]!;
-  const bladeLength = input.bladeLength ?? defaults.bladeLength;
-  const bladeWidth = input.bladeWidth ?? defaults.bladeWidth;
-  const hiltLength = input.hiltLength ?? defaults.hiltLength;
+  const kindModels = SWORD_MODELS[kind];
+  const preset = input.model !== undefined && kindModels !== undefined && Object.hasOwn(kindModels, input.model)
+    ? kindModels[input.model]
+    : undefined;
+  const bladeLength = input.bladeLength ?? preset?.bladeLength ?? defaults.bladeLength;
+  const bladeWidth = input.bladeWidth ?? preset?.bladeWidth ?? defaults.bladeWidth;
+  const hiltLength = input.hiltLength ?? preset?.hiltLength ?? defaults.hiltLength;
   const colors = {
     blade: input.colors?.blade ?? "#c9ccd1",
     guard: input.colors?.guard ?? "#8a8d91",
@@ -45,7 +70,8 @@ export function declareSwordPart(input: {
     blade: {
       shape: { type: "box", width: bladeWidth, height: bladeLength, depth: thickness },
       at: [0, AutoMovieArchetypeMeasure.product([0.5, bladeLength]), 0],
-      material: "steel", color: colors.blade, weight: { type: "allocated" },
+      material: "steel", color: colors.blade,
+      weight: input.bladeKg === undefined ? { type: "allocated" } : { type: "measured", kg: input.bladeKg },
     },
     guard: {
       shape: { type: "box", width: AutoMovieArchetypeMeasure.product([1.2, bladeWidth]), height: 0.012, depth: 0.04 },
@@ -54,21 +80,21 @@ export function declareSwordPart(input: {
     },
     grip: {
       shape: { type: "tube", stations: [{ y: 0, outer: 0.016 }, { y: hiltLength, outer: 0.016 }] },
-      frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([-1, halfHilt, 2]), 0], []),
+      frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([-1, hiltLength]), 0], []),
       material: "wood", color: colors.grip, weight: { type: "allocated" },
     },
     pommel: {
       shape: { type: "sphere", radius: 0.018 },
-      at: [0, AutoMovieArchetypeMeasure.product([-1, halfHilt]), 0],
+      at: [0, AutoMovieArchetypeMeasure.product([-1, hiltLength]), 0],
       material: "steel", color: colors.pommel, weight: { type: "allocated" },
     },
   };
-  const sites: Record<string, IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.ISurface, string>> = {
+  const sites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>> = {
     edge: AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.product([0.5, bladeLength]), AutoMovieArchetypeMeasure.product([0.5, bladeWidth])], [0, 0, 1], [0, 1, 0]),
+      frame: AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([0.5, bladeWidth]), AutoMovieArchetypeMeasure.product([0.5, bladeLength]), 0], [1, 0, 0], [0, 1, 0]),
     }),
     flat: AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([0.5, thickness]), AutoMovieArchetypeMeasure.product([0.5, bladeLength]), 0], [1, 0, 0], [0, 1, 0]),
+      frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.product([0.5, bladeLength]), AutoMovieArchetypeMeasure.product([0.5, thickness])], [0, 0, 1], [0, 1, 0]),
     }),
     grip: AutoMovieArchetypeContact.grip({
       frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.product([-1, halfHilt]), 0], [0, 0, -1], [0, 1, 0]),
@@ -81,7 +107,7 @@ export function declareSwordPart(input: {
   };
   if (defaults.double) {
     sites.falseEdge = AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.product([0.5, bladeLength]), AutoMovieArchetypeMeasure.product([-0.5, bladeWidth])], [0, 0, -1], [0, 1, 0]),
+      frame: AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([-0.5, bladeWidth]), AutoMovieArchetypeMeasure.product([0.5, bladeLength]), 0], [-1, 0, 0], [0, 1, 0]),
     });
   }
   if (defaults.reverse) {
@@ -94,6 +120,6 @@ export function declareSwordPart(input: {
   return buildAssembly({
     parts,
     sites,
-    totalKg: input.kg ?? defaults.mass,
+    totalKg: input.kg ?? preset?.mass ?? defaults.mass,
   });
 }

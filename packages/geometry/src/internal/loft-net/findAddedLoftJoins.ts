@@ -8,6 +8,8 @@ import { loftWitnessInReach } from "../loft-solid/loftWitnessInReach";
 import { nearestLoftTriangle } from "../loft-solid/nearestLoftTriangle";
 import { prepareLoftOwners } from "../loft-solid/prepareLoftOwners";
 import { projectLoftTriangleExact } from "../loft-solid/projectLoftTriangleExact";
+import { MESH_LEAF_SIZE } from "../mesh-query-hierarchy/MESH_LEAF_SIZE";
+import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
 import type { ILoftAddedJoin } from "./ILoftAddedJoin";
 import type { ILoftPairContext } from "./ILoftPairContext";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
@@ -109,6 +111,27 @@ export function findAddedLoftJoins(
       box[a + 3] = Math.max(box[a + 3]!, v);
     }
   }
+  // The join belongs to a common ancestor. Its radius cannot exceed the
+  // largest radius in the tree. Preserve the exact test's addition order
+  // so the enlarged limits are monotone even at a rounded equality.
+  let widest = 0;
+  for (const radius of treeIndex.radii) widest = Math.max(widest, radius);
+  let longest = 0;
+  let coarsest = 0;
+  const active: number[] = [];
+  for (let i = 0; i < groups.length; ++i) {
+    if (!groups[i]!.length) continue;
+    active.push(i);
+    longest = Math.max(longest, limits[i]!);
+    coarsest = Math.max(coarsest, stands[i]!.solid.detail);
+  }
+  const hierarchy = active.length <= MESH_LEAF_SIZE ? undefined :
+    buildMeshQueryHierarchy(active.map((owner) => {
+      const box = boxes[owner]!;
+      const low = box.slice(0, 3);
+      const high = box.slice(3);
+      return { owner, low, high, centre: low.map((v, k) => v / 2 + high[k]! / 2) };
+    }));
   const hit = new Float64Array(3);
   const found = new Set<number>();
   const outside = new Set<number>();
@@ -123,16 +146,36 @@ export function findAddedLoftJoins(
         high[a] = Math.max(high[a]!, point[a]!);
       }
     }
-    groups.forEach((ids, one) => {
-      if (!ids.length || same(one, other)) return;
+    const broad = longest + (widest + 2 * LOFT_ROOM * Math.max(detail, coarsest)) + rise;
+    const candidates: number[] = [];
+    if (hierarchy) {
+      const stack = [hierarchy];
+      while (stack.length) {
+        const node = stack.pop()!;
+        if (node.low[0]! > high[0]! + broad || node.high[0]! < low[0]! - broad ||
+          node.low[1]! > high[1]! + broad || node.high[1]! < low[1]! - broad ||
+          node.low[2]! > high[2]! + broad || node.high[2]! < low[2]! - broad) continue;
+        if (node.type === "branch") stack.push(node.left, node.right);
+        else for (const item of node.triangles) candidates.push(item.owner);
+      }
+      // The first added witness for each pair follows declaration order.
+      candidates.sort((a, b) => a - b);
+    }
+    (hierarchy ? candidates : active).forEach((one) => {
+      if (same(one, other)) return;
+      const ids = groups[one]!;
       const pair = Math.min(one, other) * stands.length + Math.max(one, other);
       if (found.has(pair)) return;
       const cell = Math.max(detail, stands[one]!.solid.detail);
       const gap = 2 * LOFT_ROOM * cell;
+      const box = boxes[one]!;
+      const maximum = limits[one]! + (widest + gap) + rise;
+      for (let a = 0; a < 3; ++a)
+        if (box[a]! > high[a]! + maximum || box[a + 3]! < low[a]! - maximum)
+          return;
       const width = treeIndex.joinWidth(one, other);
       const allowance = width + gap;
       const room = limits[one]! + allowance + rise;
-      const box = boxes[one]!;
       for (let a = 0; a < 3; ++a)
         if (
         box[a]! > high[a]! + room || box[a + 3]! < low[a]! - room

@@ -1,7 +1,8 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
+import { types } from "node:util";
 import { test } from "vitest";
 
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
@@ -9,11 +10,10 @@ import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { stationerySite } from "../../internal/test/archetypes/stationerySite";
 import { assertDrawnSizes } from "../../internal/test/equipment-parts/assertDrawnSizes";
 import { assertPlantedOnGround } from "../../internal/test/equipment-parts/assertPlantedOnGround";
-import { prepareMobilityAid } from "../../internal/test/equipment-parts/prepareMobilityAid";
+import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import * as equipment from "../../models/props/equipment/AutoMovieArchetypeCrutch";
 import { AutoMovieArchetypeCrutch } from "./AutoMovieArchetypeCrutch";
 
 const INCH = 0.0254;
@@ -59,29 +59,31 @@ test("places a forearm crutch cuff, ferrule and grip from independent measuremen
     height: 0.88, rise: 0.21, shaft: 0.01, baseHeight: 0.05, baseRadius: 0.019,
     cuffDiameter: 0.09, cuffSection: 0.006, topSetback: 0.07, handleDiameter: 0.034, handleLength: 0.12,
   };
-  const colors = { tip: "#1c2530", frame: "#9097a1", handle: "#473622", cuff: "#474747" };
-  const { reader, model } = prepareMobilityAid(equipment.AutoMovieArchetypeCrutch.create({ ...sizes, mass: 0.62, colors }), 0.62, colors, {
-    tip: ["tip"], frame: ["shaft", "cuffPost"], handle: ["handle"], cuff: ["cuff"],
-  });
-  assertNear(archetypeExtent(reader, "x", ["tip"]).size, 0.038, "foot width");
-  assertNear(archetypeExtent(reader, "y", ["tip"]).high, 0.05, "foot top");
-  assertNear(archetypeExtent(reader, "x", ["shaft"]).size, 0.02, "shaft");
-  assertNear(stationerySite(model, "grip").frame.translation.y, 0.88, "grip");
-  assertNear(stationerySite(model, "cuff").frame.translation.y, 1.09, "cuff");
-  assert.equal(stationerySite(model, "grip").aperture, 0.034);
-  assert.equal(stationerySite(model, "grip").length, 0.12);
-  const setback = prepareMobilityAid(
-    equipment.AutoMovieArchetypeCrutch.create({ ...sizes, topSetback: 0.09, mass: 0.62, colors }), 0.62, colors,
-    { tip: ["tip"], frame: ["shaft", "cuffPost"], handle: ["handle"], cuff: ["cuff"] },
-  );
-  const cuffAt = stationerySite(model, "cuff").frame.translation;
-  const moved = stationerySite(setback.model, "cuff").frame.translation;
-  assertTriple([moved.x - cuffAt.x, moved.y - cuffAt.y, moved.z - cuffAt.z], [0, 0, -0.02], "cuff setback");
-  assert.deepEqual(stationerySite(setback.model, "grip").frame, stationerySite(model, "grip").frame);
   const crutch = AutoMovieArchetypeCrutch.part({ ...sizes, tubeWall: 0.0015 });
+  const setback = AutoMovieArchetypeCrutch.part({ ...sizes, topSetback: 0.09, tubeWall: 0.0015 });
+  const compiler = new AutoMovieCompiler({ brands: types });
+  try {
+    const products = readPartProducts(compiler, crutch);
+    const setbackProducts = readPartProducts(compiler, setback);
+    assert.deepEqual(products.errors, []);
+    assert.deepEqual(setbackProducts.errors, []);
+    const model = { affordances: products.sites! };
+    const setbackModel = { affordances: setbackProducts.sites! };
+    assertNear(stationerySite(model, "grip").frame.translation.y, 0.88, "grip");
+    assertNear(stationerySite(model, "cuff").frame.translation.y, 1.09, "cuff");
+    assert.equal(stationerySite(model, "grip").aperture, 0.034);
+    assert.equal(stationerySite(model, "grip").length, 0.12);
+    const cuffAt = stationerySite(model, "cuff").frame.translation;
+    const moved = stationerySite(setbackModel, "cuff").frame.translation;
+    assertTriple([moved.x - cuffAt.x, moved.y - cuffAt.y, moved.z - cuffAt.z], [0, 0, -0.02], "cuff setback");
+    assert.deepEqual(stationerySite(setbackModel, "grip").frame, stationerySite(model, "grip").frame);
+  } finally {
+    compiler.close();
+  }
   readPartPieces(crutch, (piece) => {
     assertNear(piece("foot").y.high, 0.05, "ferrule height");
     assertNear(piece("foot").x.size, 0.038, "ferrule diameter");
+    assertNear(piece("shaft").x.size, 0.02, "shaft width");
     assertNear(piece("shaft").y.low, 0.009, "foot seat");
     assertNear(piece("shaft").y.high, 0.88, "handle junction");
     assertNear(piece("cuffStem").y.low, 1.0738, "stem meets the inclined post");

@@ -86,6 +86,26 @@ describe("writeScaffold", () => {
     });
   });
 
+  test("with force refuses a path that cannot take its file before writing any", () => {
+    // The last folder target and a file target; instructions would be written ahead of both.
+    for (const { block, message } of [
+      {
+        block: (root: string): void => fs.writeFileSync(path.join(root, "src"), "edited"),
+        message: /src exists and is not a directory\./u,
+      },
+      {
+        block: (root: string): void => { fs.mkdirSync(path.join(root, "package.json")); },
+        message: /package\.json exists and is not a file\./u,
+      },
+    ])
+      withRoot((root: string): void => {
+        block(root);
+        const before = fs.readdirSync(root, { recursive: true });
+        assert.throws(() => writeScaffold(root, PRODUCTION, true), message);
+        assert.deepEqual(fs.readdirSync(root, { recursive: true }), before);
+      });
+  });
+
   test("with force keeps instructions the user changed and says so", () => {
     withRoot((root: string): void => {
       writeScaffold(root, PRODUCTION, false);

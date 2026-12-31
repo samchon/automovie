@@ -13,7 +13,8 @@ import { roundRod } from "../part-templates/roundRod";
 import { chosenBySize } from "../part-templates/chosenBySize";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { followingJoint } from "../part-templates/followingJoint";
-import { passedOn } from "../part-templates/mechanism/passedOn";
+import { forwarded } from "../part-templates/mechanism/forwarded";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 import { strutBetween } from "../part-templates/strutBetween";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { STACK_GUIDE } from "../strength-equipment/STACK_GUIDE";
@@ -548,7 +549,7 @@ export function declareCableMachinePart(
       ...(symPairs.length > 0 ? { symmetries: [declareMirrorSymmetry(symPairs, symFlips)] } : {}),
     },
   });
-  return passedOn(machine, checkEquipmentOptions(chosenBySize({
+  const options = checkEquipmentOptions(chosenBySize({
     family: "cableMachine",
     axis: CARRIAGE.axis,
     zero: CARRIAGE.fixed,
@@ -558,5 +559,11 @@ export function declareCableMachinePart(
     size: shift,
     source: "A pulley that has one height is bolted to its post.",
   }), "handle", spacing !== undefined ? "crossover" : hands === undefined ? "single" : "paired",
-    { crossover: [], single: [], paired: ["hands", "hand"] }, { hands, hand: input.hand }));
+    { crossover: [], single: [], paired: ["hands", "hand"] }, { hands, hand: input.hand });
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: { drawn: AutoMovieArchetypePart.use(machine, options) },
+    joins: {},
+    ...forwarded("drawn", machine),
+  });
 }

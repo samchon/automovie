@@ -1,13 +1,13 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { CHESS_PIECE_BUILD } from "../../internal/templates/props-equipment/legacy/handheld-accessories/CHESS_PIECE_BUILD";
-import { CHESS_PIECE_COLORS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/CHESS_PIECE_COLORS";
+import { CHESS_PIECE_BUILD } from "../../internal/templates/chess-piece/handheld-accessories/CHESS_PIECE_BUILD";
+import { CHESS_PIECE_COLORS } from "../../internal/templates/chess-piece/handheld-accessories/CHESS_PIECE_COLORS";
 
-import { CHESS_PIECE_HEADS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/CHESS_PIECE_HEADS";
-import { CHESS_PIECE_KINDS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/CHESS_PIECE_KINDS";
-import { CHESS_PIECE_SIDES } from "../../internal/templates/props-equipment/legacy/handheld-accessories/CHESS_PIECE_SIDES";
+import { CHESS_PIECE_HEADS } from "../../internal/templates/chess-piece/handheld-accessories/CHESS_PIECE_HEADS";
+import { CHESS_PIECE_KINDS } from "../../internal/templates/chess-piece/handheld-accessories/CHESS_PIECE_KINDS";
+import { CHESS_PIECE_SIDES } from "../../internal/templates/chess-piece/handheld-accessories/CHESS_PIECE_SIDES";
 
-import { declareChessPiecePart } from "../../internal/templates/props-equipment/legacy/table-prop-parts/declareChessPiecePart";
+import { declareChessPiecePart } from "../../internal/templates/chess-piece/table-prop-parts/declareChessPiecePart";
 
 
 export namespace AutoMovieArchetypeChessPiece {

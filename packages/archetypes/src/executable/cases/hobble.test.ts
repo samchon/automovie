@@ -5,8 +5,8 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeHobble } from "../../models/animals/equid/AutoMovieArchetypeHobble";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeHobble } from "../../templates/animals/AutoMovieArchetypeHobble";
 
 /** A cannon's radius, metres. */
 const CANNON: number = 0.03;

@@ -6,6 +6,7 @@ import type { IClearanceGrounds } from "./IClearanceGrounds";
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearanceSolid } from "./IClearanceSolid";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
+import type { IRoundForm } from "./IRoundForm";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
 import { prepareClearancePart } from "./prepareClearancePart";
 import { turnsAboutLine } from "./turnsAboutLine";
@@ -30,6 +31,7 @@ export function prepareClearanceGrounds(): (
     /** By link, for each slack (bounded). */
     const parts: Map<number, Map<number, IClearancePart>> = new Map();
     const invariant: Map<number, IClearancePart> = new Map();
+    const forms: Map<number, IRoundForm> = new Map();
     const parents: Int32Array = new Int32Array(bodies.links.length);
     for (let k: number = 0; k < bodies.links.length; ++k)
       parents[k] = bodies.links[k]!.parent;
@@ -104,7 +106,7 @@ export function prepareClearanceGrounds(): (
               // tree, hull, enclosing ball and symmetry axis by reference.
               shape = { ...base, solids: base.solids.map((solid) => ({ ...solid })) };
             } else {
-              shape = prepareClearancePart(bodies, link, slack);
+              shape = prepareClearancePart(bodies, link, slack, forms);
               if (known !== fixed && !solids.some((solid) => solid.kind === "cylinder"))
                 rememberBounded(fixed, MAX_SHAPES_PER_SLACK, solids, shape);
             }

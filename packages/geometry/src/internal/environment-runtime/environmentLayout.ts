@@ -4,7 +4,6 @@ import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionShape,
-  IAutoMovieEnvironmentCoupling,
   IAutoMovieEnvironmentEntry,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentObject,
@@ -13,10 +12,9 @@ import type {
   IAutoMoviePhysicalShape,
   IAutoMoviePropSpec,
   IAutoMovieRigidTransform,
-  IAutoMovieTransform,
+  IAutoMovieVector3,
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
-
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { placedExtent } from "../family/placedExtent";
@@ -34,39 +32,50 @@ import { prepareAxisAngle } from "../rotation/quaternion";
 import { scale } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEntryFinding } from "./IEntryFinding";
+import type { IEntryRecord } from "./IEntryRecord";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import type { IVisualFinish } from "./IVisualFinish";
 import type { IModelBoxes } from "./IModelBoxes";
 import { appendSpaceLayout } from "./appendSpaceLayout";
+import { applyLayoutCouplings } from "./applyLayoutCouplings";
 import { checkOpenRegionWaterLevels } from "./checkOpenRegionWaterLevels";
 import { checkPlacementSpans } from "./checkPlacementSpans";
 import { checkRegionOverlaps } from "./checkRegionOverlaps";
-import { environmentCouplings } from "./environmentCouplings";
+import { collectTreeModels } from "./collectTreeModels";
 import { environmentFaults } from "./environmentFaults";
 import { environmentFrame } from "./environmentFrame";
 import { environmentLights } from "./environmentLights";
+import { environmentLocalKey } from "./environmentLocalKey";
 import { environmentPose } from "./environmentPose";
 import { environmentProps } from "./environmentProps";
 import { environmentShape } from "./environmentShape";
 import { applyTerrainBorders } from "./applyTerrainBorders";
 import { includeSpacePaths } from "./includeSpacePaths";
+import { prepareEntryRecorder } from "./prepareEntryRecorder";
 import { prepareGroundShapes } from "./prepareGroundShapes";
 import { isUprightFrame } from "./isUprightFrame";
 import { joinEnvironmentLinks } from "./joinEnvironmentLinks";
 import { layPassage } from "./layPassage";
 import { passageEnds } from "./passageEnds";
 import { passageFrame } from "./passageFrame";
+import { placedFrameKey } from "./placedFrameKey";
 import { placedModelPath } from "./placedModelPath";
 import { lowerHostOpenings } from "./lowerHostOpenings";
 import { prepareModelBoxes } from "./prepareModelBoxes";
 import { prepareTerrainCuts } from "./prepareTerrainCuts";
 import { reconcileTerrainBorders } from "./reconcileTerrainBorders";
-import { resolveEnvironmentCoupling } from "./resolveEnvironmentCoupling";
+import { publishEnvironmentLayout } from "./publishEnvironmentLayout";
+import { readEnvironmentFinish } from "./readEnvironmentFinish";
+import { repaintEntryRecord } from "./repaintEntryRecord";
 import { resolveEnvironmentKind } from "./resolveEnvironmentKind";
 import { resolveModelControl } from "./resolveModelControl";
 import { resolveSpaceStations } from "./resolveSpaceStations";
+import { serializeModelTree } from "./serializeModelTree";
 import { stationPathKey } from "./stationPathKey";
+import { stripVisualFinish } from "./stripVisualFinish";
+import { visualFinishKey } from "./visualFinishKey";
 import { routeSites } from "./routeSites";
 
 // SDFormat eb8f9aad src/FrameSemantics.cc:1745-1783, test/integration/frame.cc:504-528.
@@ -81,7 +90,15 @@ import { routeSites } from "./routeSites";
  *
  * `prepared` holds child layouts already laid out at their place in this environment.
  * `watch` hears of every entry's faults with the step that met them, those already told
- * included.
+ * included. A retained evaluation collects its own model bindings in `products`.
+ * With deferred products it binds the root laws, lights and publication keys
+ * after this function returns the physical layout. It then also records what each entry gave
+ * and read, and takes up the record of an entry for which both are as before. An entry whose
+ * look alone changed has its record painted. Openings, props, links, borders and water levels
+ * are always joined over the whole.
+ *
+ * With `apart` an entry that takes part in none of these arrives as it is laid out by itself,
+ * so a layout with relations and one without them hold the same rows of it.
  *
  * @reference [SDFormat](https://github.com/gazebosim/sdformat): the resolution of
  * frames before their poses
@@ -110,15 +127,27 @@ export function environmentLayout(
     readonly path: readonly string[];
     readonly installations?: Map<string, readonly string[]>;
     readonly actuators?: Map<string, { model: IEnvironmentInput.IModel; frame: IAutoMovieRigidTransform }>;
+    /** Bodies of the whole, under qualified ids. The laws and lights of this layout are its own. */
+    readonly bodies?: Pick<environmentLayout.IProducts, "deferred" | "prior">;
   },
   prepared?: ReadonlyMap<IEnvironmentInput.ILayout, environmentLayout.IPrepared>,
   watch?: (finding: IEntryFinding) => void,
   keepLocalBounds: boolean = false,
+  products?: environmentLayout.IProducts,
 ): IEnvironmentState {
   type Frame = IAutoMovieRigidTransform;
   type Path = IAutoMovieEnvironmentAnchor["path"];
   let step: IEntryFinding["step"] = "shape";
   let hostReports: EnvironmentFault[] | undefined;
+  /** The entry at work, with the notes of what it gives and reads. */
+  let active: {
+    readonly id: string;
+    /** Its findings on the way to its place, which are told once every entry has one. */
+    readonly trace?: IEntryRecord.Trace[];
+    readonly notes?: IEntryRecord.IPhase;
+    /** Set where its rows stand already and only what draws it is made anew. */
+    readonly served?: IEntryRecord.IPhase;
+  } | undefined;
   const entries: Map<string, IAutoMovieEnvironmentEntry> = new Map();
   const pending: Set<string> = new Set();
   /** Why each entry that is left out is. */
@@ -141,6 +170,8 @@ export function environmentLayout(
     landings,
     extents,
     ...(shapeBounds && { shapeBounds }),
+    // An entry laid out alone can stand in a layout whose other entries read these.
+    ...(watch && { interiors: new Map(), footprints: new Map() }),
     layout: { id: source.id, scope, placements, spaces, key: "" },
     anchors: [],
     patches: [],
@@ -170,7 +201,11 @@ export function environmentLayout(
     sweeps: { leaves: [], obstacles: [] },
     mechanism: { joints: [], laws: [], slides: [], ways: [] },
   };
-  const things = new Map<string, { path: Path; model: IEnvironmentInput.IModel }>();
+  const things: environmentLayout.IProducts["things"] = products?.things ?? new Map();
+  const deferred: environmentLayout.IDeferred | undefined = products?.deferred;
+  const { deferred: laid, prior: former }: Pick<environmentLayout.IProducts, "deferred" | "prior"> =
+    products ?? namespace?.bodies ?? {};
+  const byModel = laid && new Map<IEnvironmentInput.IModel, environmentLayout.IDefinition>();
   const root: Frame = unit(source.frame ?? environmentFrame(), [
     "frame",
     "rotation",
@@ -185,6 +220,38 @@ export function environmentLayout(
   const installations = namespace?.installations ?? new Map<string, readonly string[]>();
   for (const part of parts ?? [])
     if (part.openingJoints) installations.set(qualify(part.path), part.openingJoints);
+  const couplings: IEnvironmentBuilder["couplings"] = [];
+  const tables: IEntryRecord.ITables = {
+    landings, rooms: state.interiors ?? new Map(), footprints: state.footprints ?? new Map(),
+  };
+  const apart: environmentLayout.IApart | undefined = products?.apart;
+  /** The entries that were laid out apart, whose rows are taken in at their turn. */
+  const pieces = new Map<string, environmentLayout.IPiece>();
+  /** Drawings of retained entries that were painted for this layout. */
+  const repainted = new Set<unknown>();
+  const recorder: prepareEntryRecorder.IRecorder | undefined = laid &&
+    prepareEntryRecorder({ state, placements, spaces, couplings, tables });
+  const traces = new Map<string, IEntryRecord.Trace[]>();
+  /** What each entry was drafted with, and the record from which its draft was taken. */
+  const drafts = new Map<string, {
+    readonly key: string;
+    readonly finish: IVisualFinish | null;
+    readonly models: readonly IEnvironmentInput.IModel[];
+    readonly notes: IEntryRecord.IPhase;
+    readonly record?: IEntryRecord;
+    /** The model objects that its record shows, by those of this request. */
+    readonly held?: ReadonlyMap<IEnvironmentInput.IModel, IEnvironmentInput.IModel>;
+  }>();
+  /** Names below which a child or a way files paths of its own beside those of an entry. */
+  const crossed = new Set<string>();
+  if (recorder) {
+    for (const { path, input } of layouts ?? [])
+      if (path.length) crossed.add(path[0]!);
+      else for (const { id } of input.source.entries) crossed.add(id);
+    for (const { path } of ways ?? []) crossed.add(path[0]);
+  }
+  let occurrences: Map<string, unknown[]> | undefined;
+  const cutsOf = prepareTerrainCuts(source, root);
   const builder: IEnvironmentBuilder = {
     ...boxes,
     state,
@@ -205,12 +272,16 @@ export function environmentLayout(
     sites,
     modelSites,
     ...(postures?.size && { poseAt, postureAt: (path: Path) => postures.get(qualify(path)) }),
-    rooms: new Map(),
-    landings,
+    rooms: shared("rooms", tables.rooms),
+    landings: shared("landings", landings),
     installations,
-    footprints: new Map(),
-    terrainCuts: prepareTerrainCuts(source, root),
-    couplings: [],
+    footprints: shared("footprints", tables.footprints),
+    terrainCuts: (id, frame) => {
+      const rings = cutsOf(id, frame);
+      active?.notes?.readings.push({ type: "cuts", frame, rings });
+      return rings;
+    },
+    couplings,
     report,
     attempt,
   };
@@ -258,7 +329,10 @@ export function environmentLayout(
         }, digest, (fault) => report(new EnvironmentFault(
           ["space", ...path, "layout", ...fault.segments], fault.message, fault.feasible, fault.fix,
           fault.measured, fault.origin, fault.told,
-        )), false, { id: source.id, path, installations, actuators });
+        )), false, {
+          id: source.id, path, installations, actuators,
+          ...(laid && { bodies: { deferred: laid, prior: former } }),
+        });
       }
       children.push(child);
       includeSpacePaths(state.fixtures, path, child.fixtures);
@@ -313,39 +387,44 @@ export function environmentLayout(
     }
   }
   for (const id of entries.keys()) resolve(id);
+  const told = new Set<string>();
+  for (const id of entries.keys()) announce(id);
   step = "content";
   for (const id of entries.keys()) {
     if (failures.has(id)) continue;
-    if (!framesOnly)
-      attempt(["entries", id, "content"], () => emitters.get(id)?.());
+    if (!framesOnly) fill(id);
     for (const row of names.get(id)!) state.anchors.push(row);
   }
   if (framesOnly) return state;
   step = "whole";
-  for (const [i, coupling] of detachModelData<IAutoMovieEnvironmentCoupling[]>(source.couplings ?? []).entries()) {
-    const lowered = resolveEnvironmentCoupling(coupling);
-    if (!lowered.success) {
-      for (const err of lowered.errors) {
-        report(
-          new EnvironmentFault(
-            ["couplings", i, ...layoutCouplingPathSegments(err.path)],
-            err.reason,
-          ),
-        );
-      }
-      continue;
-    }
-    builder.couplings.push({ coupling: lowered.value, segments: ["couplings", i] });
-  }
+
   // Couplings can name a joint of a host fill. Place it before resolving the
   // joint table, retaining the declaration order of coupling, light and cut findings.
   const openings: EnvironmentFault[] = [];
   hostReports = openings;
   lowerHostOpenings(builder, source, root, entries, frames, spaces, digest, placements);
   hostReports = undefined;
-  environmentCouplings(builder, things);
-  environmentLights(source, state, report, namespace ? (id) => qualify([id]) : undefined, 1,
-    (id, part) => things.get(id)?.model.fixed.includes(part) ?? false);
+  // Neither root selection nor joint laws feed the remaining geometric
+  // work. Save the insertion points before appending the child mechanisms.
+  if (deferred) {
+    deferred.native = builder.couplings;
+    deferred.joints = state.mechanism.joints.length;
+    deferred.laws = state.mechanism.laws.length;
+    deferred.couplingAt = deferred.faults.length;
+    for (let i: number = 0; i < state.terrain.length; ++i) {
+      const key: string = state.terrain[i]!.placement;
+      if (!deferred.terrain.has(key)) deferred.terrain.set(key, i);
+    }
+    // The parent sees its own mounts, before child paths and terrain lifts.
+    if (source.entries.some(({ content }) => content.type === "light")) {
+      deferred.anchors = state.anchors.slice();
+      deferred.placements = placements.length;
+    }
+  } else {
+    applyLayoutCouplings(source, state, qualify, things, builder.couplings, report);
+    environmentLights(source, state, report, namespace ? (id) => qualify([id]) : undefined, 1,
+      (id, part) => things.get(id)?.model.fixed.includes(part) ?? false);
+  }
   const declaredSpaceLinks: IAutoMovieEnvironmentSpaceLink[] = state.spaceLinks!;
   for (const link of source.links ?? [])
     declaredSpaceLinks.push(detachModelData<IAutoMovieEnvironmentSpaceLink>(link));
@@ -490,11 +569,22 @@ export function environmentLayout(
   // Reconcile declared terrain borders (#8816).
   const borderParcels: reconcileTerrainBorders.IParcel[] = [];
   let hasDeclaredBorders: boolean = false;
-  for (const [entryId, entry] of entries) {
+  for (const entry of entries.values())
+    if (entry.type === "place" && entry.content.type === "terrain" && entry.content.borders?.length) {
+      hasDeclaredBorders = true;
+      break;
+    }
+  const parcels: Map<string, number> | undefined = hasDeclaredBorders
+    ? new Map() : undefined;
+  if (parcels) for (let i: number = 0; i < state.terrain.length; ++i) {
+    const key: string = state.terrain[i]!.placement;
+    if (!parcels.has(key)) parcels.set(key, i);
+  }
+  if (parcels) for (const [entryId, entry] of entries) {
     if (entry.type !== "place" || entry.content.type !== "terrain") continue;
-    if (entry.content.borders?.length) hasDeclaredBorders = true;
-    const tr = state.terrain.find((t) => t.placement === qualify([entryId]));
-    if (!tr) continue;
+    const at: number | undefined = parcels.get(qualify([entryId]));
+    if (at === undefined) continue;
+    const tr: IEnvironmentState.ITerrain = state.terrain[at]!;
     borderParcels.push({
       id: entryId,
       terrain: entry.content,
@@ -532,42 +622,10 @@ export function environmentLayout(
     for (const [index, child] of children.entries())
       checkPlacementSpans(child.layout.placements, child.extents, report, ["space", ...layouts![index]!.path, "layout"]);
   }
-  const worldKey: string = digest(state.collisions);
-  return {
-    ...state,
-    worldKey,
-    layout: {
-      ...state.layout,
-      key: digest({
-        id: source.id,
-        scope,
-        placements: placements.map(({ model, ...rest }) => ({
-          ...rest,
-          model: model?.key,
-        })),
-        spaces,
-        anchors: state.anchors,
-        collisions: worldKey,
-        lights: state.lights,
-        sets: state.sets,
-        portals: state.portals,
-        links: state.links,
-        fixtures: state.fixtures,
-        tracks: state.tracks,
-        instances: state.instances.map(({ prototypes, ...set }) => ({
-          ...set,
-          prototypes: prototypes.map(({ id, model }) => ({
-            id,
-            key: model.key,
-          })),
-        })),
-        props: state.props,
-        mounts: state.mounts,
-        layers: state.layers,
-        mechanism: state.mechanism,
-      }),
-    },
-  };
+  // Namespaced children and watched entries are inputs to an enclosing
+  // layout. Only that layout publishes the ordered world and layout keys.
+  if (namespace || watch || deferred) return state;
+  return publishEnvironmentLayout(state, digest);
 
   function report(fault: EnvironmentFault): void {
     if (hostReports) hostReports.push(fault);
@@ -575,8 +633,31 @@ export function environmentLayout(
   }
 
   function hear(fault: EnvironmentFault, fatal: boolean): void {
-    watch?.({ fault, step, fatal });
-    if (!fault.told) tell(fault);
+    if (active?.served) return;
+    const finding: IEntryFinding = { fault, step, fatal };
+    if (active?.trace) {
+      active.trace.push(finding);
+      return;
+    }
+    active?.notes?.trace.push(finding);
+    utter(finding);
+  }
+
+  function utter(finding: IEntryFinding): void {
+    watch?.(finding);
+    if (!finding.fault.told) tell(finding.fault);
+  }
+
+  /**
+   * Tell what an entry met on the way to its place, and in between what those met for which
+   * it waited. A retained draft asks for all of them first, so the order is restored here.
+   */
+  function announce(id: string): void {
+    if (told.has(id)) return;
+    told.add(id);
+    for (const row of traces.get(id) ?? [])
+      if ("waits" in row) announce(row.waits);
+      else utter(row);
   }
 
   function attempt<Value>(
@@ -644,7 +725,7 @@ export function environmentLayout(
       throw new EnvironmentFault([], `Missing placed model ${label}`,
         undefined, undefined, undefined, undefined, unavailable?.includes(id));
     }
-    return currentModel([id], model);
+    return currentModel([id], drafts.get(id)?.held?.get(model) ?? model);
   }
 
   function currentModel(path: Path, model: IEnvironmentInput.IModel): IEnvironmentInput.IModel {
@@ -663,7 +744,61 @@ export function environmentLayout(
     return value;
   }
 
+  /** A table of the layout that notes who reads from it and who writes to it. */
+  function shared<Value>(
+    table: keyof IEntryRecord.ITables,
+    target: Map<string, Value>,
+  ): Pick<Map<string, Value>, "get" | "set"> {
+    return {
+      get: (key) => {
+        // Contents drawn since the draft can have written here. What is made anew
+        // for that draft reads what the draft read.
+        const before = active?.served?.readings.find((reading) =>
+          reading.type === "table" && reading.table === table && reading.key === key);
+        if (before?.type === "table") return before.value as Value | undefined;
+        const value: Value | undefined = target.get(key);
+        if (active?.notes && !owns(active.id, table, key))
+          active.notes.readings.push({ type: "table", table, key, value });
+        return value;
+      },
+      set: (key, value) => {
+        if (active?.served) return target;
+        const own: Map<string, unknown> | undefined = active?.notes?.tables[table];
+        own?.set(key, value);
+        return target.set(key, value);
+      },
+    };
+  }
+
+  function owns(id: string, table: keyof IEntryRecord.ITables, key: string): boolean {
+    if (table === "footprints") return key === id;
+    const owner: string = qualify([id]);
+    return key === owner || key.startsWith(owner + "/");
+  }
+
   function anchor(path: Path): Frame {
+    const reader = active;
+    let found: Frame | undefined;
+    try {
+      return found = seek(path);
+    } finally {
+      if (reader && path) {
+        const [id] = path;
+        if (id !== reader.id && names.has(id)) reader.trace?.push({ waits: id });
+        const { notes } = reader;
+        // A refusal can name entries that this one never read.
+        if (notes && !found) notes.settled = false;
+        else if (notes && found) {
+          if (id !== reader.id)
+            notes.readings.push({ type: "anchor", path, frame: found, fixture: pathValue(state.fixtures, path) });
+          // A part can file a site below the name of an entry.
+          else if (!names.get(id)?.some(({ frame }) => frame === found)) notes.settled = false;
+        }
+      } else if (reader?.notes) reader.notes.settled = false;
+    }
+  }
+
+  function seek(path: Path): Frame {
     if (!path) throw new EnvironmentFault([], "Missing anchor path");
     const [id] = path;
     let found = failures.has(id) ? undefined : pathValue(frames, path);
@@ -682,9 +817,12 @@ export function environmentLayout(
   }
 
   function publish(path: Path, frame: Frame): void {
+    if (active?.served) return;
     const at = ["entries", path[0], "content"];
     const node = pathNode(frames, path);
     if (node.value) {
+      // Another owner can have filed it first, and be gone in a later layout.
+      if (active?.notes) active.notes.settled = false;
       report(
         new EnvironmentFault(at, `Duplicate anchor ${JSON.stringify(path)}`),
       );
@@ -692,7 +830,9 @@ export function environmentLayout(
     }
     const placed = unit(frame, at);
     node.value = placed;
-    names.get(path[0])!.push({ path, frame: placed });
+    const row: IAutoMovieEnvironmentAnchor = { path, frame: placed };
+    names.get(path[0])!.push(row);
+    active?.notes?.anchors.push(row);
   }
 
   function resolve(id: string): void {
@@ -702,17 +842,254 @@ export function environmentLayout(
     names.set(id, []);
     // The entry that waits for this one goes on at its own step.
     const waiting = step;
+    const waiter = active;
+    // Its rows would then stand on both sides of those of this entry.
+    if (recorder?.take(waiter?.notes) && waiter?.notes) waiter.notes.settled = false;
     step = "shape";
+    const early: IEntryRecord.Trace[] = [];
+    traces.set(id, early);
+    active = { id, trace: early };
     try {
-      draft(id, entry);
+      if (apart?.takes(id) && entry.type !== "connect" && settle(id, entry)) return;
+      step = "shape";
+      const recorded: boolean = recorder !== undefined && !crossed.has(id) && !apart?.takes(id);
+      const finish = recorded ? readEnvironmentFinish(entry.content) : null;
+      const key: string | undefined = recorded ? keyOf(id, entry, finish) : undefined;
+      const record: IEntryRecord | undefined = key === undefined
+        ? undefined : former?.entries.get(qualify([id]));
+      const shown: IEnvironmentInput.IModel[] = [];
+      if (key !== undefined) collectTreeModels(models.next.get(id), shown);
+      const standing: IEntryRecord | undefined = record && record.key === key
+        ? repaintEntryRecord(record, shown, entry.content, finish, repainted) : undefined;
+      if (key !== undefined && standing && recall(id, standing.draft)) {
+        traces.set(id, standing.draft.trace);
+        // What is drawn anew beside its retained rows shows the same model objects as they do.
+        const held = new Map<IEnvironmentInput.IModel, IEnvironmentInput.IModel>();
+        for (const [i, model] of shown.entries()) if (!held.has(model)) held.set(model, standing.models[i]!);
+        drafts.set(id, {
+          key, finish: standing.finish, models: standing.models, notes: standing.draft, record: standing, held,
+        });
+      } else {
+        const notes: IEntryRecord.IPhase | undefined = key === undefined ? undefined : recorder?.phase();
+        const trace: IEntryRecord.Trace[] = notes?.trace ?? [];
+        traces.set(id, trace);
+        active = { id, trace, ...(notes && { notes }) };
+        draft(id, entry);
+        if (notes && key !== undefined) {
+          recorder?.close(id, notes);
+          drafts.set(id, { key, finish: visualFinishKey(finish, null), models: shown, notes });
+        }
+      }
     } catch (error) {
       const faults = environmentFaults(error, ["entries", id, "content"]);
       failures.set(id, faults[0]!);
       for (const fault of faults) hear(fault, true);
     } finally {
+      recorder?.take(undefined);
+      active = waiter;
       step = waiting;
       pending.delete(id);
     }
+  }
+
+  /**
+   * Take an entry up as it is laid out apart, once its place is known. The answer is `false`
+   * where another owner holds one of its names, and it is then laid out in place.
+   */
+  function settle(id: string, entry: Exclude<IAutoMovieEnvironmentEntry, { type: "connect" }>): boolean {
+    const at = ["entries", id];
+    const placing: IEntryRecord.Trace[] = [];
+    const on = entry.place?.on;
+    active = { id, trace: placing };
+    step = "place";
+    const parent: Frame = on && attempt([...at, "place", "on"], () => anchor(on)) || root;
+    const offset: Frame = unit(
+      {
+        position: entry.place?.offset ?? environmentFrame().position,
+        rotation: entry.place?.turn ?? environmentFrame().rotation,
+      },
+      [...at, "place", "turn"],
+    );
+    const piece = apart!.place(id, parent, offset, ({ anchors: own, layout }) =>
+      !own.some(({ path }) => pathValue(frames, path)) && !layout.spaces.some((row) => spaceIds.has(row.id)));
+    if (!piece) return false;
+    const { findings, worldState } = piece;
+    const fatal: IEntryFinding | undefined = findings.find((finding) => finding.fatal);
+    const trace: IEntryRecord.Trace[] = findings.filter((finding) => finding.step === "shape");
+    // An entry that has no shape never asks where it stands.
+    if (fatal?.step !== "shape")
+      trace.push(...placing, ...findings.filter((finding) => finding.step === "place"));
+    traces.set(id, trace);
+    if (fatal) {
+      failures.set(id, fatal.fault);
+      return true;
+    }
+    const own = names.get(id)!;
+    for (const row of worldState.anchors) {
+      pathNode(frames, row.path).value = row.frame;
+      own.push(row);
+    }
+    includeSpacePaths(state.fixtures, [], worldState.fixtures);
+    for (const [key, value] of worldState.landings ?? []) landings.set(key, value);
+    for (const [key, value] of worldState.interiors ?? []) tables.rooms.set(key, value);
+    for (const [key, value] of worldState.footprints ?? []) tables.footprints.set(key, value);
+    for (const [key, thing] of piece.things ?? []) things.set(key, thing);
+    for (const row of worldState.layout.placements) {
+      const model = piece.things?.get(row.id)?.model;
+      if (model?.joints.length) actuators.set(row.id, { model, frame: row.frame });
+    }
+    admit(id, piece);
+    return true;
+  }
+
+  /** Lay a passage apart once every entry has its place. */
+  function cross(
+    id: string, from: Frame, to: Frame, stops: environmentLayout.IApartWay["stops"],
+  ): boolean {
+    const own = names.get(id)!;
+    // One of its three anchors is missing where another owner holds the name.
+    const piece = apart?.takes(id) && own.length === 3 ? apart.connect(id, {
+      from, to, stops, anchors: own, frameOf: (path) => pathValue(frames, path),
+      fixtures: state.fixtures, landings,
+    }, ({ layout }) => !layout.spaces.some((row) => spaceIds.has(row.id))) : undefined;
+    if (!piece) return false;
+    admit(id, piece);
+    include(id, piece);
+    return true;
+  }
+
+  function admit(id: string, piece: environmentLayout.IPiece): void {
+    pieces.set(id, piece);
+    for (const row of piece.worldState.layout.spaces) spaceIds.add(row.id);
+    for (const [key, value] of piece.worldState.extents ?? []) extents.set(key, value);
+  }
+
+  /** Append the rows of an entry that was laid out apart, and tell what its content met. */
+  function include(id: string, { worldState, findings }: environmentLayout.IPiece): void {
+    for (const finding of findings) if (finding.step === "content") utter(finding);
+    const generated = new Set<string>();
+    for (const row of worldState.layout.placements) if (row.model === null) generated.add(row.id);
+    const first: number = state.drawings.length;
+    const drawn: number[] = [];
+    for (const [i, row] of worldState.drawings.entries()) if (generated.has(row.placement)) drawn.push(first + i);
+    if (deferred && drawn.length) deferred.built.set(id, drawn);
+    // Its anchors have their names already. Emitters and their sets are bound over the whole.
+    appendSpaceLayout(state, placements, spaces, [], { ...worldState, anchors: [], lights: [], sets: [] });
+    recorder?.take(undefined);
+  }
+
+  /** Draw an entry that has its place, or take up what it drew before from the same inputs. */
+  function fill(id: string): void {
+    const piece = pieces.get(id);
+    if (piece) return include(id, piece);
+    const drafted = drafts.get(id);
+    const owner: string = qualify([id]);
+    if (drafted?.record) laid?.shown.set(owner, drafted.record.models);
+    active = { id };
+    if (drafted?.record && laid && recall(id, drafted.record.content)) {
+      for (const row of drafted.record.content.trace) if (!("waits" in row)) utter(row);
+      laid.entries.set(owner, drafted.record);
+      laid.recalled.add(owner);
+      active = undefined;
+      return;
+    }
+    if (drafted?.record) {
+      active = { id, served: drafted.notes };
+      recorder?.redo(() => draft(id, entries.get(id)!));
+      step = "content";
+    }
+    const notes: IEntryRecord.IPhase | undefined = drafted && recorder?.phase();
+    active = { id, ...(notes && { notes }) };
+    recorder?.take(undefined);
+    attempt(["entries", id, "content"], () => emitters.get(id)?.());
+    if (notes && drafted && laid) {
+      const cut = builder.sweepCuts?.get(owner);
+      if (cut) notes.sweepCut = cut;
+      recorder?.close(id, notes);
+      if (notes.settled && drafted.notes.settled)
+        laid.entries.set(owner, {
+          key: drafted.key, finish: drafted.finish, models: drafted.models, draft: drafted.notes, content: notes,
+        });
+    }
+    active = undefined;
+  }
+
+  /** Everything that an entry reads without asking another one, except for how it looks. */
+  function keyOf(
+    id: string, entry: IAutoMovieEnvironmentEntry, finish: ReturnType<typeof readEnvironmentFinish>,
+  ): string {
+    if (!occurrences) {
+      const table = occurrences = new Map<string, unknown[]>();
+      const base: string = qualify([""]);
+      const file = (name: string, row: unknown): void => {
+        if (!name.startsWith(base)) return;
+        const end: number = name.indexOf("/", base.length);
+        const owner: string = end < 0 ? name : name.slice(0, end);
+        const rows = table.get(owner);
+        if (rows) rows.push(row);
+        else table.set(owner, [row]);
+      };
+      for (const [name, { sample, frame, slide }] of postures ?? [])
+        file(name, ["posture", name, sample.state, frame ?? null, slide ?? null]);
+      for (const [name, joints] of installations) file(name, ["installation", name, joints]);
+    }
+    const own: unknown[] | undefined = occurrences.get(qualify([id]));
+    return environmentLocalKey([
+      { ...entry, content: stripVisualFinish(entry.content, finish) },
+      // A sampled pose makes a scene of its own, which has no counterpart in another look.
+      serializeModelTree(models.next.get(id), Boolean(postures?.size && own)), unavailable?.includes(id) ?? false,
+      source.seed ?? null, root, own ?? null,
+    ]);
+  }
+
+  /** Take up a phase of an entry again where all that it read from others has the same answer. */
+  function recall(id: string, phase: IEntryRecord.IPhase): boolean {
+    if (!recorder || !laid) return false;
+    for (const reading of phase.readings) if (!holds(id, reading)) return false;
+    if (phase.anchors.some(({ path }) => pathValue(frames, path)) ||
+      phase.rows.spaces.some((row) => spaceIds.has(row.id))) return false;
+    const own = names.get(id)!;
+    for (const row of phase.anchors) {
+      pathNode(frames, row.path).value = row.frame;
+      own.push(row);
+    }
+    for (const row of phase.rows.spaces) spaceIds.add(row.id);
+    for (const [key, value] of phase.things) things.set(key, value);
+    for (const [key, value] of phase.actuators) actuators.set(key, value);
+    for (const [key, value] of phase.definitions) laid.definitions.set(key, value);
+    for (const [key, value] of phase.bodies) laid.bodies.set(key, value);
+    if (phase.sweepCut) (builder.sweepCuts ??= new Map()).set(qualify([id]), phase.sweepCut);
+    if (entries.get(id)!.content.type === "building") state.buildingFinish ??= new Map();
+    const first: number = state.drawings.length;
+    if (deferred && phase.built.length) deferred.built.set(id, phase.built.map((index) => first + index));
+    recorder.append(id, phase, laid.retained);
+    for (const row of phase.rows.drawings) if (repainted.has(row)) laid.retained.delete(row);
+    return true;
+  }
+
+  function holds(id: string, reading: IEntryRecord.Reading): boolean {
+    if (reading.type === "table") return alike(tables[reading.table].get(reading.key), reading.value);
+    if (reading.type === "cuts") return alike(cutsOf(id, reading.frame), reading.rings);
+    if (reading.type === "rooms") {
+      const entry = entries.get(id)!;
+      return entry.type !== "connect" && alike(
+        resolveEnvironmentKind(entry.content.type, kinds)?.rooms?.(entry.content, entries.values()),
+        reading.rooms,
+      );
+    }
+    let frame: Frame;
+    try {
+      frame = anchor(reading.path);
+    } catch {
+      // The entry is then drafted anew and tells of it.
+      return false;
+    }
+    return placedFrameKey(frame, reading.frame) === reading.frame &&
+      alike(pathValue(state.fixtures, reading.path), reading.fixture);
+  }
+
+  function alike(a: unknown, b: unknown): boolean {
+    return a === b || (a !== undefined && b !== undefined && environmentLocalKey(a) === environmentLocalKey(b));
   }
 
   function draft(id: string, entry: IAutoMovieEnvironmentEntry): void {
@@ -727,7 +1104,9 @@ export function environmentLayout(
       publish([id], passageFrame(start.position, end.position, stops, layerFrame));
       publish([id, "from"], start);
       publish([id, "to"], end);
-      emitters.set(id, () => layPassage(builder, id, body, stops));
+      emitters.set(id, () => {
+        if (!cross(id, start, end, stops)) layPassage(builder, id, body, stops);
+      });
       return;
     }
     const body = entry.content;
@@ -744,6 +1123,7 @@ export function environmentLayout(
     step = "place";
     let room: Path | undefined;
     const rooms = kind.rooms?.(body, entries.values());
+    if (kind.rooms) active?.notes?.readings.push({ type: "rooms", rooms });
     if (rooms) {
       if (request)
         report(new EnvironmentFault([...at, "place"], "A furnished building room already fixes the frame"));
@@ -761,8 +1141,8 @@ export function environmentLayout(
     // What it was to stand on is told, and without that it stands from the site's origin.
     const parent: Frame = inside
       ? required([...at, "content", "room"], () => anchor(inside))
-      : on && attempt([...at, "place", "on"], () => anchor(on)) || root;
-    if (inside && body.type === "furnishing" && !builder.rooms.has(qualify(inside)))
+      : on && attempt([...at, "place", "on"], () => anchor(on)) || (products?.parent ?? root);
+    if (inside && body.type === "furnishing" && !builder.rooms.get(qualify(inside)))
       throw new EnvironmentFault([...at, "content", "room"], "Name a room with an interior floor.");
     const offset: Frame = unit(
       {
@@ -826,9 +1206,12 @@ export function environmentLayout(
     patches: IEnvironmentState.IPatch[],
     frame?: Frame | null,
   ): void {
+    if (active?.served) return;
     const at = ["entries", path[0], "content"];
-    if (spaceIds.has(id))
+    if (spaceIds.has(id)) {
+      if (active?.notes) active.notes.settled = false;
       throw new EnvironmentFault(at, `Duplicate space ${id}`);
+    }
     const surfaces = new Set<string>();
     const kept = patches.filter(
       ({ support: { surfaceId } }) => surfaces.size < surfaces.add(surfaceId).size,
@@ -864,16 +1247,42 @@ export function environmentLayout(
     const id: string = qualify(path);
     model = currentModel(path, model);
     frame = postures?.get(id)?.frame ?? frame;
-    things.set(id, { path, model });
-    if (model.joints.length) actuators.set(id, { model, frame });
+    const notes: IEntryRecord.IPhase | undefined = active?.notes;
+    const thing = { path, model };
+    things.set(id, thing);
+    notes?.things.set(id, thing);
+    if (model.joints.length) {
+      const actuator = { model, frame };
+      actuators.set(id, actuator);
+      notes?.actuators.set(id, actuator);
+    }
     const anchored: boolean = !prop && !moving;
     const fixed: readonly string[] = anchored ? model.fixed : [];
-    const fixedSet: ReadonlySet<string> | undefined = anchored ? fixedParts(model) : undefined;
-    const transform: IAutoMovieTransform = of(frame.position, frame.rotation);
-    const extent = model.scene.parts.length ? boxes.extent(model) : null;
+    // The declaration may have changed elsewhere in the joined layout.
+    // Share local shape readers by publication and actual joint state,
+    // but require the same qualified path and frame for world-space rows.
+    let definition: environmentLayout.IDefinition | undefined = byModel?.get(model);
+    let key: string | undefined;
+    if (laid && !definition) {
+      key = environmentLocalKey([
+        model.structure?.() ?? model.publication.key, model.scene.id, model.state ?? null, model.fixed,
+        Object.keys(model.solids),
+      ]);
+      definition = laid.definitions.get(key) ?? former?.definitions.get(key);
+      if (definition) {
+        byModel!.set(model, definition);
+        laid.definitions.set(key, definition);
+      }
+    }
+    // Each entry that shares a definition records it, since any of them can be the one that stays.
+    if (definition) notes?.definitions.set(definition.key, definition);
+    const prior = definition && former?.bodies.get(id);
+    const retained = prior && prior.definition === definition && prior.anchored === anchored &&
+      placedFrameKey(frame, prior.frame) === prior.frame ? prior : undefined;
+    const extent = definition ? definition.extent : model.scene.parts.length ? boxes.extent(model) : null;
     if (extent) extents.set(id, extent);
-    const bounds: IAutoMovieWorldBounds | null = extent
-      ? placedExtent(extent, transform)
+    const bounds: IAutoMovieWorldBounds | null = retained ? retained.bounds : extent
+      ? placedExtent(extent, of(frame.position, frame.rotation))
       : null;
     if (
       extent &&
@@ -913,20 +1322,47 @@ export function environmentLayout(
       anchored,
       anchoredParts: fixed,
     });
-    const { surfaces, material, substances } = model.publication.model;
-    for (const [part, shapes] of Object.entries(model.solids)) {
-      const partAnchored: boolean = fixedSet !== undefined && fixedSet.has(part);
-      const surface = Object.hasOwn(surfaces, part) ? surfaces[part] ?? material : material;
-      for (const [index, shape] of shapes.entries()) {
-        let measure: Measure | undefined = sourceBounds?.get(shape);
-        if (!measure) {
-          measure = preparePhysicalShapeBoundsFromFrame(shape);
-          (sourceBounds ??= new Map()).set(shape, measure);
-        }
-        const solid: IAutoMovieEnvironmentCollisionShape =
-          environmentShape(id, part, index, frame, shape, partAnchored, surface, substances, measure);
-        shapeBounds?.set(solid.geometry, measure);
+    if (retained && laid) {
+      for (const solid of retained.solids) {
         state.collisions.push(solid);
+        laid.retained.add(solid);
+      }
+      laid.bodies.set(id, retained);
+      notes?.bodies.set(id, retained);
+    } else {
+      const fixedSet: ReadonlySet<string> | undefined = anchored ? fixedParts(model) : undefined;
+      const first: number = state.collisions.length;
+      const readers: Measure[] | undefined = laid && !definition ? [] : undefined;
+      const { surfaces, material, substances } = model.publication.model;
+      for (const [name, shapes] of Object.entries(model.solids)) {
+        const partAnchored: boolean = fixedSet !== undefined && fixedSet.has(name);
+        const surface = Object.hasOwn(surfaces, name) ? surfaces[name] ?? material : material;
+        for (const [index, shape] of shapes.entries()) {
+          let measure: Measure | undefined =
+            definition?.readers[state.collisions.length - first] ?? sourceBounds?.get(shape);
+          if (!measure) {
+            measure = preparePhysicalShapeBoundsFromFrame(shape);
+            (sourceBounds ??= new Map()).set(shape, measure);
+          }
+          readers?.push(measure);
+          const solid: IAutoMovieEnvironmentCollisionShape =
+            environmentShape(id, name, index, frame, shape, partAnchored, surface, substances, measure);
+          shapeBounds?.set(solid.geometry, measure);
+          state.collisions.push(solid);
+        }
+      }
+      if (laid) {
+        if (!definition) {
+          definition = { key: key!, extent, readers: readers! };
+          byModel!.set(model, definition);
+          laid.definitions.set(definition.key, definition);
+          notes?.definitions.set(definition.key, definition);
+        }
+        const body: environmentLayout.IBody = {
+          definition, frame, anchored, bounds, solids: state.collisions.slice(first),
+        };
+        laid.bodies.set(id, body);
+        notes?.bodies.set(id, body);
       }
     }
     const scene = prop ? { ...model.scene, id } : model.scene;
@@ -994,11 +1430,115 @@ export function environmentLayout(
         box: shape.kind === "box" ? { ...shape, transform: solid.frame } : null,
       });
     }
+    if (deferred && step === "content") {
+      const indices: number[] | undefined = deferred.built.get(path[0]);
+      if (indices) indices.push(state.drawings.length);
+      else deferred.built.set(path[0], [state.drawings.length]);
+      if (recorder && active?.notes) active.notes.built.push(recorder.drawn(active.notes));
+    }
     state.drawings.push({ placement: id, model: scene });
   }
 }
 
 export namespace environmentLayout {
+  /** The bindings belong to the occurrence, including the selected poses of its fills. */
+  export interface IProducts {
+    readonly things: Map<string, {
+      readonly path: IAutoMovieEnvironmentAnchor["path"];
+      readonly model: IEnvironmentInput.IModel;
+    }>;
+    readonly deferred?: IDeferred;
+    /** Read only during construction. The new result owns its own tables. */
+    readonly prior?: IDeferred;
+    /** Lays out the entries that no relation of this layout reaches into. */
+    readonly apart?: IApart;
+    /** The resolved anchor of an entry that is laid out alone, beside the frame of its site. */
+    readonly parent?: IAutoMovieRigidTransform;
+  }
+
+  /**
+   * The source of entries laid out one by one. `fits` tells whether no other owner holds
+   * a name of the result, and a result that does not fit is not kept.
+   */
+  export interface IApart {
+    readonly takes: (id: string) => boolean;
+
+    /** Called on the way to its place, with the anchor that carries the entry. */
+    readonly place: (
+      id: string,
+      parent: IAutoMovieRigidTransform,
+      offset: IAutoMovieRigidTransform,
+      fits: (state: IEnvironmentState) => boolean,
+    ) => IPiece | undefined;
+
+    /** Called once every entry has its place. */
+    readonly connect: (
+      id: string,
+      way: IApartWay,
+      fits: (state: IEnvironmentState) => boolean,
+    ) => IPiece | undefined;
+  }
+
+  /** What a passage reads of the entries at its ends. */
+  export interface IApartWay {
+    readonly from: IAutoMovieRigidTransform;
+    readonly to: IAutoMovieRigidTransform;
+    readonly stops: readonly (IAutoMovieVector3 | undefined)[];
+
+    /** Its own anchors, its middle first. */
+    readonly anchors: readonly IAutoMovieEnvironmentAnchor[];
+    readonly frameOf: (path: IAutoMovieEnvironmentAnchor["path"]) => IAutoMovieRigidTransform | undefined;
+    readonly fixtures: IEnvironmentState["fixtures"];
+    readonly landings: Pick<ReadonlyMap<string, string>, "get">;
+  }
+
+  /** One entry in the world, with what it met at each step. Its rows are shared and never changed. */
+  export interface IPiece {
+    readonly worldState: IEnvironmentState;
+    readonly findings: readonly IEntryFinding[];
+    readonly things?: IProducts["things"] | undefined;
+  }
+
+  /** Ordered shape readers of a placed model in its own coordinates. */
+  export interface IDefinition {
+    /** The structure, posed state, fixed parts and solid order that it was read from. */
+    readonly key: string;
+    readonly extent: ReturnType<IModelBoxes["extent"]> | null;
+    readonly readers: readonly ReturnType<typeof preparePhysicalShapeBoundsFromFrame>[];
+  }
+
+  /** A single occurrence before any host removes material from it. */
+  export interface IBody {
+    readonly definition: IDefinition;
+    readonly frame: IAutoMovieRigidTransform;
+    readonly anchored: boolean;
+    readonly bounds: IAutoMovieWorldBounds | null;
+    readonly solids: readonly IAutoMovieEnvironmentCollisionShape[];
+  }
+
+  /** Root contributions before child rows are appended in the combined layout. */
+  export interface IDeferred {
+    readonly faults: EnvironmentFault[];
+    readonly built: Map<string, number[]>;
+    readonly terrain: Map<string, number>;
+    readonly definitions: Map<string, IDefinition>;
+    readonly bodies: Map<string, IBody>;
+    /** What each entry gave, under its qualified id, for the next layout. */
+    readonly entries: Map<string, IEntryRecord>;
+    /** The entries of this layout that stand entirely as an earlier one made them. */
+    readonly recalled: Set<string>;
+    /** The models that the rows of a retained entry show, where these are older objects. */
+    readonly shown: Map<string, readonly IEnvironmentInput.IModel[]>;
+    /** Solids, supports, routes and drawings that an earlier layout made. */
+    readonly retained: Set<unknown>;
+    native: IEnvironmentBuilder["couplings"];
+    joints: number;
+    laws: number;
+    anchors: IAutoMovieEnvironmentAnchor[];
+    placements: number;
+    couplingAt: number;
+  }
+
   /** A child laid out in the world before the whole, with its paths still its own. */
   export interface IPrepared {
     readonly state: IEnvironmentState;
@@ -1006,15 +1546,4 @@ export namespace environmentLayout {
     /** Its findings in their order, each at its place in the enclosing declaration. */
     readonly faults: readonly EnvironmentFault[];
   }
-}
-
-function layoutCouplingPathSegments(path: string): (string | number)[] {
-  const out: (string | number)[] = [];
-  const trimmed: string = path.replace(/^\$input\.?/, "");
-  if (!trimmed) return out;
-  for (const match of trimmed.matchAll(/([^.[\]]+)|\[(\d+)\]/g)) {
-    if (match[1] !== undefined) out.push(match[1]);
-    else if (match[2] !== undefined) out.push(Number(match[2]));
-  }
-  return out;
 }

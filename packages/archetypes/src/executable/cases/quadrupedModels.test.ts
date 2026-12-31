@@ -5,11 +5,11 @@ import { describe, test } from "vitest";
 import { CAT_SPECIES } from "../../internal/quadruped-anatomy/CAT_SPECIES";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeCat } from "../../models/animals/domestic/AutoMovieArchetypeCat";
-import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
-import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
-import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypeCat } from "../../templates/animals/AutoMovieArchetypeCat";
+import { AutoMovieArchetypeDog } from "../../templates/animals/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeOx } from "../../templates/animals/AutoMovieArchetypeOx";
+import { AutoMovieArchetypeCamel } from "../../templates/animals/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "../../templates/animals/AutoMovieArchetypeDeer";
 
 const COLLAR = {
   width: 0.02,

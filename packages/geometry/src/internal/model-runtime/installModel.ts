@@ -55,6 +55,7 @@ import type { IModelSlot } from "./IModelSlot";
 import type { IModelTables } from "./IModelTables";
 import { LENT_PRODUCT } from "./LENT_PRODUCT";
 import { MODEL_CONTENTS } from "./MODEL_CONTENTS";
+import { MODEL_STRUCTURE } from "./MODEL_STRUCTURE";
 import { MODEL_TABLES } from "./MODEL_TABLES";
 import { PUBLISH_PART } from "./PUBLISH_PART";
 import { admitModelAsset } from "./admitModelAsset";
@@ -76,6 +77,7 @@ import { modelProduct } from "./modelProduct";
 import { modelReader } from "./modelReader";
 import { modelResult } from "./modelResult";
 import { modelState } from "./modelState";
+import { modelStructureKey } from "./modelStructureKey";
 import { modelSurface } from "./modelSurface";
 import { mountModel } from "./mountModel";
 import { planMount } from "./planMount";
@@ -114,6 +116,8 @@ export function installModel(
     readonly properties: () => IAutoMovieCompiledModel["properties"];
     /** The content key of the record, made at its first read and kept with the publication. */
     readonly key: () => string;
+    /** The key of the record without its look, which the content key is made of. */
+    readonly structure: () => string;
   };
   /** Private slot bound only to publications exposed by this install; uncopyable by descriptors. */
   class RetainedPublication implements IAutoMovieModelPublication {
@@ -550,16 +554,20 @@ export function installModel(
       parts: record.model.parts, cells: record.model.cells, solids: record.solids,
     });
     let key: string | undefined;
+    let structure: string | undefined;
     let properties: IAutoMovieCompiledModel["properties"] | undefined;
     const resolvedProperties = (): IAutoMovieCompiledModel["properties"] =>
       properties === undefined
         ? (properties = resolveModelProperties(record))
         : properties;
+    const structureOf = (): string =>
+      (structure ??= modelStructureKey(record, resolvedProperties()));
     return {
       record,
       frozen: () => frozen,
       properties: resolvedProperties,
-      key: () => (key ??= modelKey(record, resolvedProperties())),
+      key: () => (key ??= modelKey(record, resolvedProperties(), structureOf())),
+      structure: structureOf,
     };
   }
   // A publication holds the kept record itself, so content projections compute
@@ -632,6 +640,7 @@ export function installModel(
         seed?: number,
       ) => Result<IAutoMovieModelPublication>;
       [LENT_PRODUCT]: typeof product;
+      [MODEL_STRUCTURE]: (publication: IAutoMovieModelPublication) => (() => string) | undefined;
     } = {
       compile: (source) => view[ENVIRONMENT_MODEL](source),
       [PART_CARRIER](target) {
@@ -681,6 +690,8 @@ export function installModel(
       },
       product,
       [LENT_PRODUCT]: (...args) => project(args, (value) => value),
+      // The reader holds the record alone, so it can outlive this request.
+      [MODEL_STRUCTURE]: (publication) => RetainedPublication.read(publication)?.structure,
       checkForm(source, expectation) {
         // The input of a query is told apart by its content, which a function has none of.
         // Form checks read only `record.scene`, so providers need not dispatch unrelated tables.

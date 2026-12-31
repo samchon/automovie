@@ -93,7 +93,7 @@ export function testRecord(
 
       request.store.activeTrial?.debit("dependencies");
       const at: IPlace = layOver(request, step.place, edge.inner);
-      if (edge.type === "input") step.changed = !inputHolds(at.forest, edge, request);
+      if (edge.type === "input") step.changed = !inputHolds(at.forest, edge, request, true, request.store.activeTrial);
       else {
         const child: IRecord = edge.record;
         if (child.released || child.busy || child.retry || child.version !== edge.version) {

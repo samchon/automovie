@@ -2,10 +2,10 @@ import type { IAutoMovieMeshSkinCorrectives } from "@automovie/interface";
 
 import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovieGeometryImplicitSkinning";
 import { prepareMeshContact } from "../implicit-surface/prepareMeshContact";
-import type { IPreparedFoldOffsets } from "../skinning/IPreparedFoldOffsets";
 import type { ISkinMiss } from "../skinning/ISkinMiss";
 import { prepareFoldOffsets } from "../skinning/prepareFoldOffsets";
 import { prepareSkinNormals } from "../skinning/prepareSkinNormals";
+import { prepareSkinPose } from "../skinning/prepareSkinPose";
 import { withSkinMiss } from "../skinning/withSkinMiss";
 import { INT16_STEPS } from "./INT16_STEPS";
 import type { ISkinRequest } from "./ISkinRequest";
@@ -39,7 +39,7 @@ export function prepareSkinSolver(
   const isResting = prepareRestingLinks(rest, nameSkinLinks(mesh));
   const presses: boolean = mesh.contact !== undefined ||
     mesh.skin?.strain !== undefined;
-  let correct: IPreparedFoldOffsets | undefined;
+  let correct: ReturnType<typeof prepareFoldOffsets> | undefined;
   let press: AutoMovieGeometryImplicitSkinning.IProjectMeshContact | undefined;
   /** Where the strain writes what it adds to the normals. */
   let strain: Float64Array | undefined;
@@ -60,20 +60,40 @@ export function prepareSkinSolver(
     turns: NO_TURNS,
     regions: 0,
   };
-  return { solve, light };
+  const pose = prepareSkinPose(mesh, rest);
+  return {
+    solve: (request) => evaluate(request, false),
+    draw: (request) => evaluate(request, true),
+    light({ bones }, solved) {
+      // A key may be lit after other poses have been evaluated.
+      if (solved.offsets === null) return solved;
+      pose.begin();
+      const { moved }: IAutoMovieMeshSkinCorrectives = correctives!;
+      spread ??= new Float64Array(size);
+      for (let i: number = 0; i < moved.length; ++i)
+        for (let k: number = 0; k < 3; ++k)
+          spread[3 * moved[i]! + k] = solved.offsets[3 * i + k]!;
+      return illuminate(bones, solved, spread);
+    },
+  };
 
-  function solve({ bones, driven, resolved }: ISkinRequest): ISolvedSkin {
+  function evaluate(
+    { bones, driven, resolved }: ISkinRequest,
+    draw: boolean,
+  ): ISolvedSkin {
+    pose.begin();
     const resting: boolean = isResting(bones);
     if (resting && resolved.every((weight) => weight === 0)) return still;
-    const offsets: Float64Array | undefined =
-      correctives === undefined || resting
-        ? undefined
-        : (correct ??= parts?.folds() ?? prepareFoldOffsets(mesh, rest)).offsets(bones);
+    let offsets: Float64Array | undefined;
+    if (correctives && !resting) {
+      correct ??= parts?.folds() ?? prepareFoldOffsets(mesh, rest);
+      offsets = correct.evaluate(bones, pose.read);
+    }
     if (presses)
       press ??= prepareMeshContact(mesh, rest, {
         ...(index && { index }),
         ...(parts && { strain: parts.strain }),
-      }).instantiate();
+      }, pose).instantiate();
     if (mesh.skin?.strain !== undefined) strain ??= new Float64Array(size);
     // A resting link can have active morphs. Its known zero correction
     // must not trigger another fold preparation inside the projector.
@@ -84,60 +104,54 @@ export function prepareSkinSolver(
     const shaded: Int32Array =
       strain === undefined
         ? NO_VERTICES
-        : (pressed?.normalVertices?.slice() ?? NO_VERTICES);
+        : (pressed?.normalVertices ?? NO_VERTICES);
     const missed: ISkinMiss | undefined = withSkinMiss(
       pressed?.missed,
       { short: offsets && correct?.short },
     );
-    return {
-      ...still,
-      ...(offsets && {
-        corrected: Float32Array.from(gather(offsets, reach)),
-        unit: 1,
-        offsets: gather(offsets, correctives!.moved),
-      }),
+    // Only a deferred light needs a copy of the full-precision offsets.
+    const solved: ISolvedSkin = {
+      corrected: offsets ? gather(Float32Array, offsets, reach) : flat,
+      unit: offsets ? 1 : 0,
+      shading: flat,
+      offsets: !draw && offsets
+        ? gather(Float64Array, offsets, correctives!.moved)
+        : null,
       vertices: pressed?.vertices ?? NO_VERTICES,
       shifts: pressed?.positions ?? NO_SHIFTS,
       shaded,
-      turns: shaded.length === 0 ? NO_TURNS : Float32Array.from(gather(strain!, shaded)),
+      turns: shaded.length === 0 ? NO_TURNS : gather(Float32Array, strain!, shaded),
       regions: pressed?.regions ?? 0,
       ...(missed && { missed }),
     };
+    return draw && offsets ? illuminate(bones, solved, offsets) : solved;
   }
 
-  function light({ bones }: Pick<ISkinRequest, "bones">, solved: ISolvedSkin): ISolvedSkin {
-    const { offsets }: ISolvedSkin = solved;
-    if (offsets === null) return solved;
-    const { moved }: IAutoMovieMeshSkinCorrectives = correctives!;
-    spread ??= new Float64Array(size);
-    for (let i: number = 0; i < moved.length; ++i)
-      for (let k: number = 0; k < 3; ++k)
-        spread[3 * moved[i]! +
-        k] = offsets[3 * i +
-        k]!;
+  function illuminate(
+    bones: ISkinRequest["bones"],
+    solved: ISolvedSkin,
+    offsets: Float64Array,
+  ): ISolvedSkin {
     added ??= new Float64Array(size);
     shade ??= parts?.normals() ?? prepareSkinNormals(mesh, reach, rest, smooth);
     // No longer than a stored component reaches, so that a key rounds what is drawn here.
-    const dulled: number = shade(bones, spread, added, INT16_STEPS / SKIN_TURN_STEPS);
+    const dulled: number = shade(bones, offsets, added, INT16_STEPS / SKIN_TURN_STEPS, pose.read);
     const missed: ISkinMiss | undefined = withSkinMiss(solved.missed, { dulled });
-    const shading: Float32Array = Float32Array.from(
-      gather(added, reach),
-      (value) => value * SKIN_TURN_STEPS,
-    );
+    const shading: Float32Array = gather(Float32Array, added, reach, SKIN_TURN_STEPS);
     return { ...solved, shading, offsets: null, ...(missed && { missed }) };
   }
 }
 
-/** The vectors of the listed vertices, one after another. */
-function gather(
+/** Gather directly into the component width retained by this surface. */
+function gather<T extends Float32Array | Float64Array>(
+  Storage: new (length: number) => T,
   vectors: Float64Array,
   vertices: ArrayLike<number>,
-): Float64Array {
-  const out: Float64Array = new Float64Array(3 * vertices.length);
+  scale: number = 1,
+): T {
+  const out: T = new Storage(3 * vertices.length);
   for (let i: number = 0; i < vertices.length; ++i)
     for (let k: number = 0; k < 3; ++k)
-      out[3 * i +
-      k] = vectors[3 * vertices[i]! +
-      k]!;
+      out[3 * i + k] = vectors[3 * vertices[i]! + k]! * scale;
   return out;
 }

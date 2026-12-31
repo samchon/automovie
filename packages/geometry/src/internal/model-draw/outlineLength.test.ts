@@ -40,6 +40,31 @@ describe("outlineLength", (): void => {
     assert.ok(Math.abs(quarterGot - quarterExpected) <= 1e-10);
   });
 
+  test("measures a fixed arc on its first call alone and reads its length unchanged", (): void => {
+    let reads: number = 0;
+    const arc = (counted: boolean) => ({
+      center: { x: 0, y: 0 },
+      radii: counted
+        ? { get x(): number {
+          ++reads;
+          return 3;
+        }, y: 2 }
+        : { x: 3, y: 2 },
+      from: 10,
+      to: 200,
+    });
+    const [kept, other] = [arc(true), arc(false)];
+    const fixed: NonNullable<Parameters<typeof outlineLength>[1]> = new Map([[kept, undefined]]);
+    const expected: number = outlineLength([arc(false), { x: 0, y: 0 }, arc(false)]);
+    assert.equal(outlineLength([kept, { x: 0, y: 0 }, other], fixed), expected);
+    const measured: number = reads;
+    assert.ok(measured > 0);
+    assert.equal(outlineLength([kept, { x: 0, y: 0 }, other], fixed), expected);
+    assert.equal(reads, measured);
+    // An arc that was not named stays unkept.
+    assert.deepEqual([...fixed.keys()], [kept]);
+  });
+
   test("computes finite circular arc length at large radii without intermediate degree-product overflow", (): void => {
     const radius: number = 1e306;
     const got: number = outlineLength([

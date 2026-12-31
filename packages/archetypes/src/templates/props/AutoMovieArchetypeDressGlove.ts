@@ -1,11 +1,11 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/props-equipment/legacy/authored-measures/kindsOf";
-import { DRESS_GLOVE_BUILD } from "../../internal/templates/props-equipment/legacy/dress-glove/DRESS_GLOVE_BUILD";
-import { DRESS_GLOVE_COLORS } from "../../internal/templates/props-equipment/legacy/dress-glove/DRESS_GLOVE_COLORS";
-import { DRESS_GLOVE_UNITS } from "../../internal/templates/props-equipment/legacy/dress-glove/DRESS_GLOVE_UNITS";
+import { kindsOf } from "../../internal/templates/dress-glove/authored-measures/kindsOf";
+import { DRESS_GLOVE_BUILD } from "../../internal/templates/dress-glove/dress-glove/DRESS_GLOVE_BUILD";
+import { DRESS_GLOVE_COLORS } from "../../internal/templates/dress-glove/dress-glove/DRESS_GLOVE_COLORS";
+import { DRESS_GLOVE_UNITS } from "../../internal/templates/dress-glove/dress-glove/DRESS_GLOVE_UNITS";
 
-import { declareDressGlovePart } from "../../internal/templates/props-equipment/legacy/dress-glove/declareDressGlovePart";
+import { declareDressGlovePart } from "../../internal/templates/dress-glove/dress-glove/declareDressGlovePart";
 
 
 export namespace AutoMovieArchetypeDressGlove {

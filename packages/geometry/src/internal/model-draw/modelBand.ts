@@ -6,6 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IModelMeasure } from "./IModelMeasure";
+import type { IModelRange } from "./IModelRange";
+import { closeModelRange } from "./closeModelRange";
 import { modelBound } from "./modelBound";
 import { sourceText } from "./sourceText";
 
@@ -13,20 +15,24 @@ import { sourceText } from "./sourceText";
 export function modelBand(
   input: IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>> | IAutoMovieModelValue | IAutoMovieModelFigures,
   constants?: Map<object, IModelMeasure>,
-): IAutoMovieModelBand {
+): IModelRange {
   if ("minimum" in input) {
     const { minimum, maximum, unit } = input;
     if (typeof minimum === "number" && typeof maximum === "number")
-      return input as IAutoMovieModelBand;
+      return exact(input as IAutoMovieModelBand);
+    const low: IModelMeasure =
+      typeof minimum === "number" ? { value: minimum } : modelBound(minimum, unit, constants);
+    const high: IModelMeasure =
+      typeof maximum === "number" ? { value: maximum } : modelBound(maximum, unit, constants);
     return {
-      ...input,
-      minimum: typeof minimum === "number" ? minimum : modelBound(minimum, unit, constants).value,
-      maximum: typeof maximum === "number" ? maximum : modelBound(maximum, unit, constants).value,
+      band: { ...input, ...closeModelRange(low, high, !!input.whole) },
+      minimumError: low.error ?? 0,
+      maximumError: high.error ?? 0,
     };
   }
   if ("value" in input) {
     const { value, ...rest } = input;
-    return { minimum: value, maximum: value, ...rest };
+    return exact({ minimum: value, maximum: value, ...rest });
   }
   let minimum: number = Infinity;
   let maximum: number = -Infinity;
@@ -39,10 +45,15 @@ export function modelBand(
   if (minimum > maximum || (input.least !== undefined && input.least > minimum)
     || (input.most !== undefined && input.most < maximum))
     throw new RangeError(`Missing or inconsistent observations in ${sourceText(input.source)}`);
-  return {
+  return exact({
     unit: input.unit,
     source: input.source,
     minimum: input.least ?? minimum,
     maximum: input.most ?? maximum,
-  };
+  });
+}
+
+/** Published numbers, which no arithmetic has rounded. */
+function exact(band: IAutoMovieModelBand): IModelRange {
+  return { band, minimumError: 0, maximumError: 0 };
 }

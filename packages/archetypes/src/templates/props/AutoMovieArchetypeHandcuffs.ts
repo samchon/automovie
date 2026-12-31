@@ -1,15 +1,15 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/props-equipment/legacy/authored-measures/kindsOf";
+import { kindsOf } from "../../internal/templates/handcuffs/authored-measures/kindsOf";
 
-import { declareHandcuffsPart } from "../../internal/templates/props-equipment/legacy/hand-prop-parts/declareHandcuffsPart";
+import { declareHandcuffsPart } from "../../internal/templates/handcuffs/hand-prop-parts/declareHandcuffsPart";
 
-import { HANDCUFFS_BANDS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/HANDCUFFS_BANDS";
-import { HANDCUFFS_BUILD } from "../../internal/templates/props-equipment/legacy/wearable-geometry/HANDCUFFS_BUILD";
-import { HANDCUFFS_COLORS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/HANDCUFFS_COLORS";
-import { HANDCUFFS_MODELS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/HANDCUFFS_MODELS";
-import { HANDCUFFS_REFERENCE } from "../../internal/templates/props-equipment/legacy/wearable-geometry/HANDCUFFS_REFERENCE";
-import { HANDCUFFS_UNITS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/HANDCUFFS_UNITS";
+import { HANDCUFFS_BANDS } from "../../internal/templates/handcuffs/wearable-geometry/HANDCUFFS_BANDS";
+import { HANDCUFFS_BUILD } from "../../internal/templates/handcuffs/wearable-geometry/HANDCUFFS_BUILD";
+import { HANDCUFFS_COLORS } from "../../internal/templates/handcuffs/wearable-geometry/HANDCUFFS_COLORS";
+import { HANDCUFFS_MODELS } from "../../internal/templates/handcuffs/wearable-geometry/HANDCUFFS_MODELS";
+import { HANDCUFFS_REFERENCE } from "../../internal/templates/handcuffs/wearable-geometry/HANDCUFFS_REFERENCE";
+import { HANDCUFFS_UNITS } from "../../internal/templates/handcuffs/wearable-geometry/HANDCUFFS_UNITS";
 
 
 export namespace AutoMovieArchetypeHandcuffs {
@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeHandcuffs {
    * The pair as a composable part, the Model 700C of {@link REFERENCE} closed at the middle of
    * the maker's perimeters where the author states no other.
    *
-   * It lies as {@link create} lays it, its chain taut, with the same places, controls, pawls
+   * It lies flat along `X` with its chain taut, exposing its places, controls, pawls
    * and keys. A model's mass holds for the model's sizes at every perimeter. Any other pair
    * weighs by the steel of its solids, which leave out the lockwork, unless `kg` states it.
    */

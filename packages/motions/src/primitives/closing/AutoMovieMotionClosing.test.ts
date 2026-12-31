@@ -15,6 +15,7 @@ import { drawActs } from "../../internal/test/staging/drawActs";
 import { findStatement } from "../../internal/test/staging/findStatement";
 import { listMissed } from "../../internal/test/staging/listMissed";
 import { onPart } from "../../internal/statement/onPart";
+import { sum } from "../../internal/statement/sum";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { playActs } from "../../internal/test/staging/playActs";
@@ -132,7 +133,7 @@ describe("Members that close and members that stand between others", (): void =>
     for (let step = 0; step <= 100; step++) for (const { id } of SIDES) assert.ok(played.value("vice", id, step / 50) >= half - JAW_ERROR, `${id} goes in at ${step / 50}`);
   });
 
-  test.each([0, 0.5, { type: "drawn", law: "even", mean: 0.4, deviation: 0.1, per: "occurrence", seed: 7 }] as const)(
+  test.each([0, sum(0.3, { value: 0.3, factor: -1 }), 0.5, { type: "drawn", law: "even", mean: 0.4, deviation: 0.1, per: "occurrence", seed: 7 }] as const)(
     "a jaw and a stated bend close for %j seconds on one clock", (lasts): void => {
       const group = AutoMovieMotionClosing.close({
         id: "grips", from: STAGE_START, on: { bodies: ["block"] }, arrives: 0.4, closes: 0.6, depth: 0.001, lasts,
@@ -153,7 +154,9 @@ describe("Members that close and members that stand between others", (): void =>
         statements: [group],
       });
       const end = played.second("grips/end");
+      // A sum that comes to nothing has to end where the literal 0 does.
       if (typeof lasts === "number") assertNear(end, 1 + lasts, "end");
+      else if (lasts.type === "sum") assertNear(end, 1, "end of a worked out 0 s");
       else assertNear(end, 1.4, "drawn end", 0.1);
       for (const second of [1, end]) for (const side of ["left", "right"] as const) {
         assertNear(played.value("vice", "left", second, "along", side), 0.03, `left ${second} ${side}`, JAW_ERROR);

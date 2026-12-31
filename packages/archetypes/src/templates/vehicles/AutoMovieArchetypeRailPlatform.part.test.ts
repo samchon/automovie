@@ -3,8 +3,8 @@ import type { IAutoMoviePart, IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeRailPlatform } from "./AutoMovieArchetypeRailPlatform";
 
 const compiler = new AutoMovieCompiler();
@@ -18,27 +18,26 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("RailPlatform declares its default sites and mass", () => {
+test("RailPlatform declares its default sites, exact BUILD constants and concrete mass", () => {
   const product = read(AutoMovieArchetypeRailPlatform.part());
-  assert.ok(product.sites?.some(({ id }) => id === "platform"), "published site");
+  for (const id of ["platform", "platformEdge"]) {
+    assert.ok(product.sites?.some((s) => s.id === id), `published site: ${id}`);
+  }
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
+  assert.ok(Math.abs(AutoMovieArchetypeRailPlatform.BUILD.height - 40 * 0.0254) < 1e-9, "40 in height");
+  assert.ok(Math.abs(AutoMovieArchetypeRailPlatform.BUILD.length - 75 * 0.3048) < 1e-9, "75 ft length");
+  assert.ok(Math.abs(AutoMovieArchetypeRailPlatform.BUILD.depth - 11 * 0.3048) < 1e-9, "11 ft width");
 });
 
-test("RailPlatform responds to length", () => {
+test("RailPlatform responds to length and binds symbolic length from its enclosing draw", () => {
   const base = read(AutoMovieArchetypeRailPlatform.part());
-  const changed = read(AutoMovieArchetypeRailPlatform.part({ length: 25 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
-});
-
-test("RailPlatform binds symbolic length from its enclosing draw", () => {
   const numeric = read(AutoMovieArchetypeRailPlatform.part({ length: 25 }));
-  const symbolic = read(AutoMovieArchetypePart.use(
-    AutoMovieArchetypeRailPlatform.part({ length: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 25 } } },
-  ));
+  assert.ok(Math.abs(numeric.bounds!.size.z - base.bounds!.size.z) > 1e-6, "length changes bounds");
+  const symbolic = read(
+    AutoMovieArchetypePart.use(AutoMovieArchetypeRailPlatform.part({ length: { dimension: "outer" } }), {
+      draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 25 } },
+    }),
+  );
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
   }

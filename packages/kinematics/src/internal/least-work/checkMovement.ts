@@ -1,4 +1,4 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieStagingResult, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { ICubicEvidence } from "./ICubicEvidence";
@@ -13,9 +13,14 @@ import { prepareWantedPlaces } from "./prepareWantedPlaces";
 import { readClearances } from "./readClearances";
 import { readSupports } from "./readSupports";
 
-/** Find what a movement does not meet, and choose what is solved to mend it. */
+/**
+ * Find what a movement does not meet, and choose what is solved to mend it.
+ *
+ * @param work Charged before the tests of this look. It changes no answer.
+ */
 export function checkMovement(
   given: AutoMovieKinematicsBaseChecking.IProps,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.IChecked> {
   const props: AutoMovieKinematicsBaseChecking.IProps = given.prepared === undefined
     ? { ...given, prepared: prepareCheck(given) }
@@ -23,11 +28,10 @@ export function checkMovement(
   const wantedOf = prepareWantedPlaces(props);
   const keep = keepAnswers(props, wantedOf);
   const held: ReturnType<typeof prepareHeldReads> = prepareHeldReads(props);
-  const supports: IAutoMovieStagingResult<readonly IFindings[]> = readSupports(
-    props,
-    keep,
-    held,
-  );
+  const supports: IAutoMovieStagingResult<readonly IFindings[]> =
+    props.skipSupports === true
+      ? { success: true, value: [] }
+      : readSupports(props, keep, held, work);
   if (!supports.success) return supports;
   let publish: (() => void) | undefined;
   const requirements: readonly IFindings[] = findRequirements(
@@ -36,6 +40,7 @@ export function checkMovement(
     held,
     (save) => { publish = save; },
     wantedOf,
+    work,
   );
   // This evidence describes these pieces only. Every proposed correction
   // comes back through measurement and gets its own set, even on the same graph.

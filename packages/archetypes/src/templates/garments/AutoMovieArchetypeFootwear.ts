@@ -1,4 +1,4 @@
-import { IPart } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import type { AutoMovieArchetypeGarmentPiece } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import type { IAutoMovieGarmentDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { declareFootwear } from "../../internal/templates/garments/AutoMovieArchetypeFootwear/garment-footwear/declareFootwear";
 

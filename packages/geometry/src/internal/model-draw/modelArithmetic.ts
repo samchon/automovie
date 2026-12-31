@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { logBinary64 } from "../binary64/binary64Operations/logBinary64";
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IModelMeasure } from "./IModelMeasure";
 import { combineModelUnits } from "./combineModelUnits";
@@ -176,16 +176,30 @@ export function modelArithmetic(
         if (ea === 0 && eb === 0) {
           error = Number.isSafeInteger(value) ? 0 : 2 * Number.EPSILON * Math.abs(value);
         } else {
-          let prop: number = 0;
-          if (base !== 0 && ea > 0) {
-            prop += Math.abs((b.value * value) / base) * ea;
-          } else if (base === 0 && b.value > 0 && ea > 0) {
-            prop += powBinary64(ea, b.value);
+          // For a positive base log(x^y) is bilinear in log(x) and y.
+          // The four corners bound the result even for large exponents.
+          // A fixed integer power may also have an extremum at zero.
+          // On a negative base only integral exponents are in the real
+          // domain. An interval narrower than one on either side of an
+          // integer cannot introduce a second integral exponent.
+          const fixed: boolean = Number.isInteger(b.value) && (eb === 0 || (base < 0 && eb < 1));
+          if (base < 0 && !fixed)
+            throw new RangeError("Cannot bound a negative base with varying exponent");
+          const lo: number = ea ? outward(base - ea, false) : base;
+          const hi: number = ea ? outward(base + ea, true) : base;
+          const least: number = !fixed && eb ? outward(b.value - eb, false) : b.value;
+          const most: number = !fixed && eb ? outward(b.value + eb, true) : b.value;
+          if (lo <= 0 && hi >= 0 && least < 0)
+            throw new RangeError("A dimension power may divide by zero");
+          const lower: number = fixed ? lo : Math.max(0, lo);
+          let prop: number = lower <= 0 && hi >= 0 && least > 0 ? Math.abs(value) : 0;
+          for (const x of lower === hi ? [lower] : [lower, hi]) {
+            const first: number = powBinary64(x, least);
+            prop = Math.max(prop, Math.abs(first - value));
+            if (least !== most)
+              prop = Math.max(prop, Math.abs(powBinary64(x, most) - value));
           }
-          if (base > 0 && eb > 0) {
-            prop += Math.abs(value * logBinary64(base)) * eb;
-          }
-          error = (prop + 2 * Number.EPSILON * Math.abs(value)) * OUTWARD;
+          error = (prop + 4 * Number.EPSILON * (Math.abs(value) + prop)) * OUTWARD;
         }
         break;
       }
@@ -193,11 +207,19 @@ export function modelArithmetic(
     // Own arithmetic operation can overflow binary64.
     if (Math.abs(value) === Infinity)
       throw new RangeError("Dimension arithmetic overflowed");
-    const boundedError: number | undefined = error > 0 && error < Infinity ? error : undefined;
+    if (!(error >= 0 && error < Infinity))
+      throw new RangeError("Cannot bound the rounding of the dimension arithmetic");
+    const boundedError: number | undefined = error > 0 ? error : undefined;
     return unit === undefined
       ? (boundedError !== undefined ? { value, error: boundedError } : { value })
       : (boundedError !== undefined ? { value, unit, error: boundedError } : { value, unit });
   }
+}
+
+function outward(value: number, upper: boolean): number {
+  if (Math.abs(value) >= Number.MAX_VALUE)
+    throw new RangeError("Dimension power interval overflowed");
+  return adjacentFloat64(value, upper);
 }
 
 const EMPTY_PATH: readonly (string | number)[] = [];

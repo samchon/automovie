@@ -3,6 +3,7 @@ import type { IAutoMovieMetaball } from "@automovie/interface";
 import type { IRecoveryLeastSquaresFit } from "../least-squares/IRecoveryLeastSquaresFit";
 import type { IRecoveryLeastSquaresModel } from "../least-squares/IRecoveryLeastSquaresModel";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
+import { concludeRecoveryModel } from "../least-squares/concludeRecoveryModel";
 import { refineRecoveryLeastSquares } from "../least-squares/refineRecoveryLeastSquares";
 import type { IMetaballEvaluation } from "./IMetaballEvaluation";
 import type { IMetaballObjective } from "./IMetaballObjective";
@@ -57,9 +58,12 @@ export function refineMetaballField(
             state, free, evaluation, objective,
             trials && evaluation !== measured ? measured : undefined,
           );
-        return indifference > 0 &&
-          model.solve(RECOVERY_LEAST_SQUARES_RULES.damping).predicted <= indifference
-          ? { ...model, gradient: 0 }
+        return indifference > 0
+          ? concludeRecoveryModel(
+              model,
+              RECOVERY_LEAST_SQUARES_RULES.damping,
+              indifference,
+            )
           : model;
       },
       move: (

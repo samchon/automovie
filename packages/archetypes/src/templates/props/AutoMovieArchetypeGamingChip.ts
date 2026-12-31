@@ -1,10 +1,10 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { GAMING_CHIP_COLORS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/GAMING_CHIP_COLORS";
+import { GAMING_CHIP_COLORS } from "../../internal/templates/gaming-chip/handheld-accessories/GAMING_CHIP_COLORS";
 
-import type { TabletopStackContact } from "../../internal/templates/props-equipment/legacy/handheld-accessories/TabletopStackContact";
+import type { TabletopStackContact } from "../../internal/templates/gaming-chip/handheld-accessories/TabletopStackContact";
 
-import { declareGamingChipPart } from "../../internal/templates/props-equipment/legacy/table-prop-parts/declareGamingChipPart";
+import { declareGamingChipPart } from "../../internal/templates/gaming-chip/table-prop-parts/declareGamingChipPart";
 
 
 export namespace AutoMovieArchetypeGamingChip {
@@ -15,7 +15,7 @@ export namespace AutoMovieArchetypeGamingChip {
 /**
    * The chip as a composable part, the reference chip where the author states no other.
    *
-   * It lies as {@link create} lays it, and fingers take it round its rim. Its port `top` carries
+   * It lies flat on its underside, and fingers take it round its rim. Its port `top` carries
    * the next chip of a stack. Another chip weighs by its filled plastic unless `kg` states it.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {

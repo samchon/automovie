@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { GLOVE_REFERENCE } from "../../internal/wearable-geometry/GLOVE_REFERENCE";
 import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieArchetypeBoxingGlove";

@@ -325,7 +325,9 @@ function wholeBelowSteps(length: number, pitch: number): number {
   const raw: number = length / pitch;
   const lo: number = Math.floor(raw);
   const hi: number = lo + 1;
-  const bound: number = 4 * Number.EPSILON * Math.max(length, hi * pitch);
-  return hi * pitch - length <= bound ? hi : lo;
+  const covered: number = hi * pitch;
+  if (covered === Infinity) return lo;
+  const bound: number = 4 * Number.EPSILON * Math.max(length, covered);
+  return covered - length <= bound ? hi : lo;
 }
 

@@ -1,15 +1,15 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/props-equipment/legacy/authored-measures/kindsOf";
+import { kindsOf } from "../../internal/templates/clipboard/authored-measures/kindsOf";
 
-import { declareClipboardPart } from "../../internal/templates/props-equipment/legacy/hand-prop-parts/declareClipboardPart";
-import { CLIPBOARD_COLORS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/CLIPBOARD_COLORS";
+import { declareClipboardPart } from "../../internal/templates/clipboard/hand-prop-parts/declareClipboardPart";
+import { CLIPBOARD_COLORS } from "../../internal/templates/clipboard/handheld-accessories/CLIPBOARD_COLORS";
 
-import { STATIONERY_DRAW_MODELS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/STATIONERY_DRAW_MODELS";
-import { STATIONERY_DRAW_UNITS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/STATIONERY_DRAW_UNITS";
+import { STATIONERY_DRAW_MODELS } from "../../internal/templates/clipboard/handheld-accessories/STATIONERY_DRAW_MODELS";
+import { STATIONERY_DRAW_UNITS } from "../../internal/templates/clipboard/handheld-accessories/STATIONERY_DRAW_UNITS";
 
-import type { StationeryDrawFigures } from "../../internal/templates/props-equipment/legacy/handheld-accessories/StationeryDrawFigures";
-import type { StationeryDrawModel } from "../../internal/templates/props-equipment/legacy/handheld-accessories/StationeryDrawModel";
+import type { StationeryDrawFigures } from "../../internal/templates/clipboard/handheld-accessories/StationeryDrawFigures";
+import type { StationeryDrawModel } from "../../internal/templates/clipboard/handheld-accessories/StationeryDrawModel";
 
 
 export namespace AutoMovieArchetypeClipboard {
@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeClipboard {
 /**
    * The clipboard as a composable part, Esselte's `56055` where the author states no other.
    *
-   * It lies as {@link create} lays it and has the same places and control. A catalogue mass
+   * It lies level with its near edge at `+Z` and exposes its named places and clip control. A catalogue mass
    * holds for the catalogue sizes, and any other clipboard weighs by its matter unless `kg`
    * states it.
    */

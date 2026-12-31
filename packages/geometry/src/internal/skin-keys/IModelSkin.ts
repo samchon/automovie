@@ -87,7 +87,11 @@ export interface IModelSkin {
   ) => ISolvedSkin;
 
   /** Solve and light the surface of a pose that is drawn at once. */
-  readonly draw: (posed: IPosedRig, weights?: readonly number[]) => ISolvedSkin;
+  readonly draw: (
+    posed: IPosedRig,
+    weights?: readonly number[],
+    bones?: readonly IAutoMovieResolvedBone[],
+  ) => ISolvedSkin;
 
   /** Light the surface that was solved for a pose, and round it for a key. */
   readonly shade: (

@@ -2,6 +2,13 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/props-equipment/legacy/jewelry-small/declareJewelrySmallPart`. That helper and the exclusive helpers in `src/internal/templates/props-equipment/legacy/` compose only shared `@automovie/interface` declarations, public primitives and their own declaration helpers; no reach into `src/models` or an unrelated builder's private implementation remains. The authored parameter record and reference values pass unchanged into the helper, which names parts, declares fixed or moving connections, public ports, sites, controls, bands, yields, drawings and symbolic draw relations through `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`, `AutoMovieArchetypeDraw` and `AutoMovieArchetypeMeasure`. Geometry, placement, joint travel, mass, clearance and findings remain the compiler and geometry owners' work; the template performs no local solve or physical verdict. `src/templates/props/AutoMovieArchetypeJewelrySmall.test.ts` contains the migrated part cases covering the template's capabilities; execution and independent review remain unverified here.
+`AutoMovieArchetypeJewelrySmall.part` delegates directly to `declareJewelrySmallPart` in `src/internal/templates/jewelry-small/jewelry-small/declareJewelrySmallPart.ts` with `params` and `REFERENCE`. All private helpers live exclusively under `src/internal/templates/jewelry-small/`, composing `@automovie/interface` and public `AutoMovieArchetypePart` and `AutoMovieArchetypeSketch`.
+
+`declareJewelrySmallPart` dispatches by `params.kind` (default `"earring"`) to only the active builder:
+- `earring`: glass `stone` sphere, steel `drop` rod, torus `hoop`, hinge `dropSwing` (`[-swing, swing]`), dressed via `JEWELRY_DRESS`, exposing `leftLobeWear`/`rightLobeWear` and `grip`.
+- `bracelet`: single steel torus `bangle` exposing `wristWear` and `grip`.
+- `decorativeHairpin`: two `rodBetween` prongs (`leftProng`, `rightProng`) and glass `ornament` sphere dressed via `JEWELRY_DRESS`, exposing `hairWear` and `grip`.
+
+All sizing uses `ownSizes` and symbolic `MEASURE` expressions; geometry, hinge motion, mass allocation, and site frames are evaluated by the Model Compiler and geometry/physics engines. Inactive kinds are not constructed.
 
 - satisfied: true

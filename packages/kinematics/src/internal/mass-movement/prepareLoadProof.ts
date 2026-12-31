@@ -52,9 +52,9 @@ const TURN: number = 1;
  * that frame shifts and turns then counts to what bounds the load. An even speed of it changes no force, so it is
  * taken out before.
  *
- * Contacts that change their outline have no proof. Neither have those that turn an axle or take a load that
- * changes, nor any while they slide, except under a thing that something else moves, whose weight alone they bear. A
- * vessel changes its mass with a coordinate, which nothing bounds here.
+ * Contacts that change their outline have no proof. Neither have those that turn an axle, nor any while the load
+ * that they are stated to take changes or while they slide, except under a thing that something else moves, whose
+ * weight alone they bear. A vessel changes its mass with a coordinate, which nothing bounds here.
  *
  * @returns `undefined` where no interval can have a proof. The proof answers `false` where the bound does not tell,
  *   which is no proof of the opposite, and `null` where no shorter interval inside would tell either.
@@ -71,8 +71,13 @@ export function prepareLoadProof(
   }
   const carriers: Carrier[] = [];
   let stands: boolean = false;
+  const loads: IAutoMovieStagedCurve[] = [];
   for (const { moves, patches, load, passes, at } of contacts) {
-    if (patches || (moved ? load && at.share !== null : load || passes)) return undefined;
+    if (patches || (!moved && passes)) return undefined;
+    if (load && (!moved || at.share !== null)) {
+      if (!holdsSomewhere(load)) return undefined;
+      loads.push(load);
+    }
     const carrier: Carrier | null | undefined = moves ? carrierOf(staging, pieces, moves) : null;
     if (carrier === undefined) return undefined;
     if (!carrier) stands = true;
@@ -87,6 +92,12 @@ export function prepareLoadProof(
     const { start, end }: IAutoMovieMotionInterval = interval;
     const second: number = start + (end - start) / 2;
     if (second <= start || second >= end) return false;
+    // Curve pieces can hold a fixed split for part of a changing load. One cubic that changes does so in every
+    // shorter time too, so only an interval across a knot is worth a cut.
+    for (const load of loads) {
+      const { value }: ICurveSpread = curveSpread(load, interval);
+      if (value !== 0) return value === Infinity ? false : null;
+    }
     // Friction in motion gives a force of one direction, which nothing here bounds.
     if (!moved && contacts.some(({ slides }) =>
       slides?.some((one) => one.interval.start < end && one.interval.end > start))) return false;
@@ -313,6 +324,17 @@ function boundCentre(
         sum += spreadTimes(one.mass, shiftMoving(links[link]!, one.centre).spread!.position);
   }
   return sum / mass * (1 + SPREAD_ROUNDING);
+}
+
+/** Whether some piece of a curve keeps its value. */
+function holdsSomewhere({ coefficients, times, width }: IAutoMovieStagedCurve): boolean {
+  for (let piece: number = 0; piece + 1 < times.length; ++piece) {
+    let holds: boolean = true;
+    for (let at: number = 4 * width * piece; holds && at < 4 * width * (piece + 1); ++at)
+      holds = at % 4 === 0 || coefficients[at] === 0;
+    if (holds) return true;
+  }
+  return false;
 }
 
 function vectorFrom(values: Float64Array): IAutoMovieVector3 {

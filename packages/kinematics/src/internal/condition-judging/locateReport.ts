@@ -83,8 +83,11 @@ export function locateReport(
   ): boolean {
     const id: string = rest.at(-1)!;
     // The part of a relation behind an exclusion has the number of that exclusion, from 1.
+    // The declaration does not tell how many passes an exclusion that comes in every one has.
     if (statement.type === "relation" && rest.length === 1)
-      return /^[1-9][0-9]*$/u.test(id) && Number(id) <= (statement.except?.length ?? 0);
+      return /^[1-9][0-9]*$/u.test(id) && (
+        statement.except?.some(({ every }): boolean => every !== undefined) === true ||
+        Number(id) <= (statement.except?.length ?? 0));
     if (
       statement.type === "meeting" &&
       (statement.law.type === "stick" ||

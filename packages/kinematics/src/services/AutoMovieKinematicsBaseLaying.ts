@@ -44,6 +44,12 @@ export namespace AutoMovieKinematicsBaseLaying {
      * demanded bodies and the bodies their root frames follow are laid.
      */
     readonly demand?: AutoMovieKinematicsMotionDemand.IDemand | null;
+
+    /**
+     * Seconds at which the curves have to give the movement itself. Each fit has a knot there, read from its
+     * law on both sides. Those outside of a body's time are left out. Absent, only the bends are knots.
+     */
+    readonly instants?: readonly number[];
   }
 
   /**
@@ -78,6 +84,7 @@ export namespace AutoMovieKinematicsBaseLaying {
    * in one of these has such rates wherever no jump is possible. Elsewhere, and on a hull, a
    * mesh, a height grid or graded ground, it is written from single seconds, and an
    * `undecided` warning names the time. So does any other fit whose rates leave it open.
+   * At each of `instants` such a curve still has the value and the rate that its law gives.
    *
    * Where one base takes over from another, both are blended over its ramp with
    * continuous value and rate, turns by the shortest way. Before every base a

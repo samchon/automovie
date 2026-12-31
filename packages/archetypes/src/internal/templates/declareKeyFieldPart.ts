@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartCopy, IAutoMoviePartUse } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeKeyField } from "../../templates/AutoMovieArchetypeKeyField";
-import type { IAutoMovieArchetypeMounted } from "../../templates/IAutoMovieArchetypeMounted";
+import type { AutoMovieArchetypeKeyField } from "../../templates/mechanisms/AutoMovieArchetypeKeyField";
+import type { IAutoMovieArchetypeMounted } from "../../templates/mechanisms/IAutoMovieArchetypeMounted";
 import { mountParts } from "./mountParts";
 
 /** Independent keys pressed along the local axes of their sockets. */

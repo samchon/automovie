@@ -3,7 +3,8 @@
  * its greatest one.
  *
  * The nodes stand in the order in which a search goes through them, so the first child follows its
- * parent. The shape of the tree stays when its boxes move, and they are fitted anew.
+ * parent. The shape of the tree stays when its boxes move, and they are fitted anew. A subtree whose
+ * children have come to overlap may be given the same boxes in another order.
  */
 export interface IBoxTree {
   /** Numbers of the boxes in the order of the leaves. */
@@ -23,4 +24,7 @@ export interface IBoxTree {
 
   /** Greatest number of the boxes below each node. */
   readonly lasts: Int32Array;
+
+  /** Overlap of each branch when it was last reorganized. Absent until a subtree was. */
+  accepted?: Float64Array;
 }

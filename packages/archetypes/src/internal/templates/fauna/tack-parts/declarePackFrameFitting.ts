@@ -1,3 +1,5 @@
+import type { IAutoMoviePartUse } from "@automovie/interface";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../../../templates/animals/AutoMovieArchetypeQuadrupedEquipment";
 import type { IQuadrupedFigure } from "../animal-parts/IQuadrupedFigure";
 import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
@@ -6,7 +8,6 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { strutBetween } from "../part-templates/strutBetween";
 import { QUADRUPED_EQUIPMENT_COLORS } from "../quadruped-equipment/QUADRUPED_EQUIPMENT_COLORS";
 import { declareOpenHook } from "./declareOpenHook";
@@ -60,25 +61,30 @@ export function declarePackFrameFitting(
   const ends = [["Back", MEASURE.times(-0.5, length)], ["Front", MEASURE.times(0.5, length)]] as const;
   // In a bearing's own frame X runs along the trunk and Y points from
   // the shoulder's centre to the rail. The same frame covers a flat flank.
-  const bearing = declareDrawnPart<"aside" | "above" | "contact" | "reach">({
-    family: "packBearing",
-    units: { aside: "m", above: "m", contact: "m", reach: "m" },
-    laws: { reach: { type: "distance", offsets: ["aside", "above"] } },
-  }, { aside, above, contact: MEASURE.plus(bend.radius, railRadius) }, ({ contact, reach }) =>
-    declareStandingBodies({
-      base: "support",
-      bodies: {
-        support: {
-          solids: {
-            bearing: bar([MEASURE.times(-0.5, length), contact, 0], [MEASURE.times(0.5, length), contact, 0]),
-            ...Object.fromEntries(ends.map(([end, z]) => [
-              `link${end}`, bar([z, contact, 0], [z, reach, 0]),
-            ])),
-          },
+  const contact: Measure = MEASURE.plus(bend.radius, railRadius);
+  const contactDim: Measure = { dimension: "contact" };
+  const reach: Measure = { dimension: "reach" };
+  const bearingBody = declareStandingBodies({
+    base: "support",
+    bodies: {
+      support: {
+        solids: {
+          bearing: bar([MEASURE.times(-0.5, length), contactDim, 0], [MEASURE.times(0.5, length), contactDim, 0]),
+          ...Object.fromEntries(ends.map(([end, z]) => [
+            `link${end}`, bar([z, contactDim, 0], [z, reach, 0]),
+          ])),
         },
       },
-    }),
-  );
+    },
+  });
+  const bearing: IAutoMoviePartUse = AutoMovieArchetypePart.use(bearingBody, {
+    draw: {
+      family: "packBearing",
+      units: { aside: "m", above: "m", contact: "m", reach: "m" },
+      laws: { reach: { type: "distance", offsets: ["aside", "above"] } },
+    },
+    bindings: { aside, above, contact },
+  });
   const sides = ([["left", 1], ["right", -1]] as const).map(([side, sign]) => {
     const at = (x: Measure, y: Measure, z: Measure): Point => [MEASURE.times(sign, x), y, z];
     const load = declareOpenHook(

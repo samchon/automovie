@@ -1,11 +1,11 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelLine, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/props-equipment/legacy/authored-measures/kindsOf";
-import { CLINICAL_BUILDS } from "../../internal/templates/props-equipment/legacy/clinical-medical/CLINICAL_BUILDS";
-import { CLINICAL_COLORS } from "../../internal/templates/props-equipment/legacy/clinical-medical/CLINICAL_COLORS";
-import { CLINICAL_UNITS } from "../../internal/templates/props-equipment/legacy/clinical-medical/CLINICAL_UNITS";
+import { kindsOf } from "../../internal/templates/clinical-medical/authored-measures/kindsOf";
+import { CLINICAL_BUILDS } from "../../internal/templates/clinical-medical/clinical-medical/CLINICAL_BUILDS";
+import { CLINICAL_COLORS } from "../../internal/templates/clinical-medical/clinical-medical/CLINICAL_COLORS";
+import { CLINICAL_UNITS } from "../../internal/templates/clinical-medical/clinical-medical/CLINICAL_UNITS";
 
-import { declareClinicalMedicalPart } from "../../internal/templates/props-equipment/legacy/clinical-medical/declareClinicalMedicalPart";
+import { declareClinicalMedicalPart } from "../../internal/templates/clinical-medical/clinical-medical/declareClinicalMedicalPart";
 
 
 export namespace AutoMovieArchetypeClinicalMedical {

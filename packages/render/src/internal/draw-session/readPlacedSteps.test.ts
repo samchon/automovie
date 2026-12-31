@@ -48,6 +48,36 @@ describe("readPlacedSteps", (): void => {
     );
   });
 
+  test("keeps a subject's list until a function or a step changes", (): void => {
+    let reads: number = 0;
+    const step = (id: string): IAutoMovieRenderDrawScene.IPlacedStep => ({
+      ...gap,
+      get id(): string {
+        ++reads;
+        return id;
+      },
+    });
+    const steps: IAutoMovieRenderDrawScene.IPlacedStep[] = [step("a"), step("b")];
+    const subject: Pick<IAutoMovieRenderDrawScene, "placedSteps" | "beforeDraw"> = {
+      placedSteps: steps,
+      beforeDraw: (): void => {},
+    };
+    const first = readPlacedSteps(subject);
+    reads = 0;
+    assert.equal(readPlacedSteps(subject), first);
+    assert.equal(reads, 0);
+
+    // A step changed in place, another function and another list each rebuild it.
+    steps[1] = step("c");
+    const changed = readPlacedSteps(subject);
+    assert.deepEqual(changed.map(({ id }) => id), ["a", "c", "beforeDraw"]);
+    subject.beforeDraw = undefined;
+    assert.deepEqual(readPlacedSteps(subject).map(({ id }) => id), ["a", "c"]);
+    steps.push(step("a"));
+    assert.throws((): unknown => readPlacedSteps(subject), /Two placed steps have the id "a"/u);
+    assert.throws((): unknown => readPlacedSteps(subject), /Two placed steps have the id "a"/u);
+  });
+
   test("refuses two steps of one id", (): void => {
     assert.throws(
       (): unknown => readPlacedSteps({ placedSteps: [gap, gap] }),

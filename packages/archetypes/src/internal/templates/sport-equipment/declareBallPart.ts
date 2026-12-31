@@ -94,7 +94,7 @@ export function declareBallPart(input: {
   const half = AutoMovieArchetypeMeasure.product([0.5, length]);
   const middle = form.shape === "disc" ? half : radius;
   const material = input.material ?? (form.rests ?? form.material ?? "composite");
-  const hollow = input.wall ?? (form.hollow === true ? (form.wall ?? true) : undefined);
+  const hollow = input.wall ?? ((input.hollow ?? form.hollow) === true ? (form.wall ?? true) : undefined);
   const shape: IAutoMoviePartLeaf["element"]["shape"] = form.shape === "sphere"
     ? { type: "sphere", radius }
     : form.shape === "oval"
@@ -155,7 +155,6 @@ export function declareBallPart(input: {
     ports,
     sites,
     ...(input.drawing === undefined ? {} : { drawing: input.drawing }),
-    ...(flight === undefined ? {} : { flight }),
   });
   const restitution = input.restitution ?? (kind === undefined ? undefined : form.restitution);
   const rolling = input.rolling;

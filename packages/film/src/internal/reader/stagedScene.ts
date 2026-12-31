@@ -11,7 +11,7 @@ import { movedPlacements } from "./movedPlacements";
 
 /** Read the bodies of a staging as what moves in a scene. */
 export function stagedScene(scene: IStagedScene): ISceneReader {
-  const { motion, names } = scene;
+  const { motion } = scene;
   const camera: ISceneReader["camera"] = (second, side) =>
     second < motion.interval.start || second > motion.interval.end
       ? null
@@ -34,9 +34,7 @@ export function stagedScene(scene: IStagedScene): ISceneReader {
       sweep: ({ from, to, excluded }): IAutoMovieCompilerFilm.ISweep | null => {
         const links: ICameraLinks | null = scene.links(second, side).value;
         return links && prepareCameraSweep(links, staged)(
-          { from, to, ball: "camera", excluded: new Set([...excluded].flatMap((
-            id,
-          ) => names.bodies.get(id) ?? [])) });
+          { from, to, ball: "camera", excluded });
       },
     };
   } };

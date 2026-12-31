@@ -3,9 +3,11 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieStagingAddress,
   IAutoMovieStagingOpponentLimit,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMoviePhysicsBalance } from "@automovie/physics";
 
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IMassLoad } from "./IMassLoad";
@@ -22,6 +24,7 @@ import { widestPair } from "./widestPair";
  * the farthest two give more than that length over the root of 3 for each newton (Jung, 1901).
  *
  * @param load What is asked, with its moment about `centre`.
+ * @param addressOf Statement of a relation. Given, a limit names the contacts that set it.
  * @returns The one limit that is passed, with what is asked of it. Empty where the contacts press along
  *   several directions, because no single number says there what is missing.
  */
@@ -30,6 +33,7 @@ export function limitsOfLoad(
   centre: IAutoMovieVector3,
   contacts: readonly AutoMovieKinematicsMassSupport.IContact[],
   { body, part }: Pick<IAutoMovieStagingOpponentLimit, "body" | "part">,
+  addressOf?: (relation: number) => IAutoMovieStagingAddress | undefined,
 ): readonly IAutoMovieStagingOpponentLimit[] {
   const normal: IAutoMovieVector3 | null | undefined = contacts[0]?.normal;
   if (
@@ -38,13 +42,22 @@ export function limitsOfLoad(
       one.normal.x !== normal.x || one.normal.y !== normal.y || one.normal.z !== normal.z)
   )
     return [];
+  const addresses = (
+    named: readonly AutoMovieKinematicsMassSupport.IContact[],
+  ): readonly IAutoMovieStagingAddress[] =>
+    Array.from(new Set(named.map((one) => one.relation)))
+      .map((relation) => addressOf!(relation))
+      .filter((address) => address !== undefined);
   const limit = (
     field: string,
     value: number,
     asked: number | null,
     unit: "N" | "N*m" | "1",
-  ): readonly IAutoMovieStagingOpponentLimit[] =>
-    [
+    setting: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts,
+  ): readonly IAutoMovieStagingOpponentLimit[] => {
+    // A contact whose pull nobody states is counted as bare, which is not a bound that it declared.
+    const silent = field === "pull" ? setting.filter((one) => one.pull === null) : [];
+    return [
       {
         type: "limit",
         body,
@@ -52,8 +65,11 @@ export function limitsOfLoad(
         field,
         limit: { value, unit },
         ...(asked !== null && { asked: { value: asked, unit } }),
+        ...(addressOf && { contacts: addresses(setting) }),
+        ...(addressOf && silent.length > 0 && { unstated: addresses(silent) }),
       },
     ];
+  };
 
   const push: number = AutoMovieGeometryVector3.dot(force, normal);
   let pull = 0;
@@ -125,9 +141,24 @@ export function limitsOfLoad(
   );
   // The moment per unit of compression can overflow.
   const asked: number = (twist * Math.sqrt(3)) / (push * wide);
-  return asked > friction && asked !== Infinity && separated()
-    ? limit("friction", friction, asked, "1")
-    : [];
+  if (asked > friction && asked !== Infinity && separated())
+    return limit("friction", friction, asked, "1");
+
+  // The whole may bear the load while one patch cannot bear its own part of it. Friction moves the
+  // resultant only between corners at different heights, so those are left to the complete solve.
+  if (!contacts.some((one) => one.most !== null && one.most < push)) return [];
+  if (corners.some((corner) => AutoMovieGeometryVector3.dot(normal, AutoMovieGeometryVector3.subtract(corner, corners[0]!)) !== 0))
+    return [];
+  const over = AutoMoviePhysicsBalance.findOverloadedPatch({
+    normal,
+    patches: contacts.map((one) => ({ corners: one.corners, most: one.most ?? Infinity })),
+    force: push,
+    centre: AutoMovieGeometryVector3.subtract(AutoMovieGeometryVector3.addScaled(centre, normal, -height), away),
+  });
+  if (!over || clearTwist(over.excess, rounding, AutoMovieGeometryVector3.distance(corners[0]!, centre)) === 0)
+    return [];
+  const one = contacts[over.patch]!;
+  return limit("load", one.most!, over.least, "N", [one]);
 }
 
 /**

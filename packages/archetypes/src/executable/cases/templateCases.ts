@@ -1,4 +1,4 @@
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { accordionBellows } from "./internal/accordionBellows";
 import { luteBody } from "./internal/luteBody";

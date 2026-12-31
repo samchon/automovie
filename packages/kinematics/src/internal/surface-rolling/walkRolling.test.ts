@@ -71,6 +71,25 @@ test("a retimed accelerating joint takes the same work and keeps its displacemen
   assert.ok(counts[2]! < 2 * 30 * 8, JSON.stringify(counts));
 });
 
+test("a late burst of ten turns shares the same allowance as the preceding turn", () => {
+  const walked = walkRolling({
+    rig, begin, cuts: [0, 9, 10], ready: true, slow: 0,
+    turnBudget: { angle: AutoMovieGeometryMath.radians(0.1), distance: 0.001 },
+    look: (second, side) => {
+      const early = second < 9 || (second === 9 && side === "left");
+      const phase = early ? second / 9 : second - 9;
+      const rate = (early ? 40 : 3600) * 6 * phase * (1 - phase);
+      return {
+        root: TRIAL_ORIGIN, stated: TRIAL_ORIGIN, reach: 0.25, values: Float64Array.of(0), headings: [],
+        move: () => Float64Array.of(0, 0, 0, 0, 0, 0, 0, rate),
+      };
+    },
+  });
+  assert.ok(typeof walked !== "string" && !("undecided" in walked));
+  // The integral of 6u(1-u) over each normalised part is one.
+  assert.ok(Math.abs(walked.state[7]! - 3960) <= 0.1, String(walked.state[7]));
+});
+
 test("a constant correction has no drift across adjacent representable knots", () => {
   const seconds = [1, 1 + Number.EPSILON, 2];
   assert.deepEqual(slopeRows(seconds, [[5], [5], [5]]), [[0], [0], [0]]);
@@ -95,6 +114,66 @@ test("an aligned wheel needs no turn at entry and a missing later reading stops 
     assert.equal(entries, aligned ? 1 : 2);
     assert.equal(begin[7], 0);
   }
+});
+
+test("an opening heading is read on while it halves and left undecided where it stalls", () => {
+  const limit = AutoMovieGeometryMath.radians(0.1);
+  // A change of 0.5 rad of the coordinate per radian halves the turn in each round, so a
+  // turn of 0.25 rad is within 0.1 degrees after eight rounds. A change of 0 never turns.
+  for (const [change, looked, undecided] of [[0.5, 9, false], [0, 5, true]] as const) {
+    let entries = 0;
+    const answer = walkRolling({
+      rig, begin, cuts: [0, 1], slow: 0, ready: true,
+      turnBudget: { angle: limit, distance: 0.001 },
+      look: (second, _side, state) => {
+        if (second > 0) return "missing surface";
+        ++entries;
+        return {
+          root: TRIAL_ORIGIN, stated: TRIAL_ORIGIN, reach: 0.25, values: Float64Array.of(0),
+          headings: [{ coordinate: 0, trail: 0, speed: 1, angle: state[7]!, way: 0.25, change: Float64Array.of(change) }],
+          move: () => new Float64Array(8),
+        };
+      },
+    });
+    assert.equal(entries, looked);
+    if (!undecided) assert.equal(answer, "missing surface");
+    else {
+      assert.ok(typeof answer !== "string" && "undecided" in answer);
+      assert.equal(answer.residual, 0.25);
+      assert.equal(answer.limit, limit);
+    }
+  }
+});
+
+test("a range that holds the steering coordinate is a miss and the walk goes on", () => {
+  const drawn = drawWheel({ kind: "cylinder", radius: 0.25 });
+  assert.ok(drawn.joints);
+  const held = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+    rig: {
+      ...drawn,
+      joints: drawn.joints.map((joint) => ({
+        ...joint,
+        motion: { type: "axes" as const, axes: [{ id: "turn", motion: "turn" as const, direction: { x: 0, y: 0, z: 1 }, range: { least: -0.1, most: 0.1 }, rest: 0 }] },
+      })),
+    },
+  }));
+  let entries = 0;
+  const answer = walkRolling({
+    rig: held, begin, cuts: [0, 1], slow: 0, ready: true,
+    turnBudget: { angle: AutoMovieGeometryMath.radians(0.1), distance: 0.001 },
+    look: (second, _side, state) => {
+      if (second > 0) return "missing surface";
+      ++entries;
+      return {
+        root: TRIAL_ORIGIN, stated: TRIAL_ORIGIN, reach: 0.25, values: Float64Array.of(0),
+        headings: [{ coordinate: 0, trail: 0, speed: 1, angle: state[7]!, way: 0.25, change: Float64Array.of(1) }],
+        move: () => new Float64Array(8),
+      };
+    },
+  });
+  // The settling rounds are spent, then the held turn is accepted as it stands.
+  assert.equal(entries, 5);
+  assert.equal(answer, "missing surface");
 });
 
 test("walkRolling merges only floating-point smooth splits and preserves small real discontinuities without extra move probes", (): void => {
@@ -562,6 +641,21 @@ test("walkRolling reports undecided at the binary64 representability floor when 
   });
   assert.ok(typeof steeredBlocked === "object" && "undecided" in steeredBlocked, JSON.stringify(steeredBlocked));
   assert.ok(steeredBlocked.residual > steeredBlocked.limit);
+
+  // A stationary root gives no spin residual. A one-degree change of
+  // joint rate times the step still exceeds four times 0.1 degrees.
+  const joint = walkRolling({
+    rig, begin, cuts: [t0, t1], slow: 0, ready: true,
+    turnBudget: { angle: AutoMovieGeometryMath.radians(0.1), distance: 1e-3 },
+    look: (second) => ({
+      root: TRIAL_ORIGIN, stated: TRIAL_ORIGIN, reach: 0.25, values: Float64Array.of(0), headings: [],
+      move: () => Float64Array.of(0, 0, 0, 0, 0, 0, 0, second === t0 ? 0 : 1 / dt),
+    }),
+  });
+  assert.ok(typeof joint === "object" && "undecided" in joint);
+  assert.equal(joint.residual, 1);
+  assert.ok(Math.abs(joint.limit - 0.4) <= Number.EPSILON);
+  assert.match(joint.undecided, /deg/);
 });
 
 test("walkRolling refines a non-spinning wheel across a symmetric velocity peak where v(0) == v(2/3) while keeping constant speed O(1)", (): void => {

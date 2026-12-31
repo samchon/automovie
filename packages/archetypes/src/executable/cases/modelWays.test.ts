@@ -12,9 +12,11 @@ import { afterAll, describe, test } from "vitest";
 
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
-import { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeEscalator } from "../../templates/architecture/AutoMovieArchetypeEscalator";
+import * as LegacyEscalator from "../../models/architecture/building/AutoMovieArchetypeEscalator";
+import { AutoMovieArchetypeDrawbridge } from "../../templates/architecture/AutoMovieArchetypeDrawbridge";
+import * as LegacyDrawbridge from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -66,9 +68,9 @@ const walk = (
 const ENDS = { from: ["near"], to: ["far"] } as const;
 
 /** The bridge between two grounds, the far one a finger's width from its toe. */
-const bridged = (size: AutoMovieArchetypeDrawbridge.IParams = {}): IAutoMovieCompiledEnvironment => {
+const bridged = (size: LegacyDrawbridge.AutoMovieArchetypeDrawbridge.IParams = {}): IAutoMovieCompiledEnvironment => {
   const { length } = { ...AutoMovieArchetypeDrawbridge.REFERENCE, ...size };
-  return placed(AutoMovieArchetypeDrawbridge.create(size), AutoMovieArchetypeDrawbridge.GROUNDS,
+  return placed(LegacyDrawbridge.AutoMovieArchetypeDrawbridge.create(size), AutoMovieArchetypeDrawbridge.GROUNDS,
     AutoMovieArchetypeDrawbridge.way(ENDS), 0, { y: 0, z: length + 0.03 });
 };
 
@@ -76,7 +78,7 @@ const RISE = 4.5;
 
 /** The escalator between two floors, and the place where the upper one begins. */
 const climbed = (runs: "up" | "down", height?: number) => {
-  const escalator = AutoMovieArchetypeEscalator.create({
+  const escalator = LegacyEscalator.AutoMovieArchetypeEscalator.create({
     rise: RISE, width: 1, incline: 30, speed: 0.5, mass: 7500, plate: 0.05, landing: 1, railOffset: 0.1, railDiameter: 0.08,
   }, 6);
   const head = prepareArchetype(escalator).site("upperLanding").z + 0.5;
@@ -104,7 +106,7 @@ describe("a way over a model", () => {
     const compile = (joint: number) => {
       const size = { length: 4.25, pin: 0.25, build: { planks: 8, joint } };
       return compiler.model.compile(kind === "model"
-        ? AutoMovieArchetypeDrawbridge.create(size)
+        ? LegacyDrawbridge.AutoMovieArchetypeDrawbridge.create(size)
         : AutoMovieArchetypePart.model("bridge", AutoMovieArchetypePart.use(AutoMovieArchetypeDrawbridge.part(size))));
     };
     const mass = (joint: number) => {
@@ -129,7 +131,7 @@ describe("a way over a model", () => {
     ] as const) {
       const size = { ...params, width: 0.8, landing: 1, handrail: 1, mass: 7500, plate: 0.05,
         railOffset: 0.1, railDiameter: 0.08 };
-      const top = prepareArchetype(AutoMovieArchetypeEscalator.create(size, 6)).site("upperLanding");
+      const top = prepareArchetype(LegacyEscalator.AutoMovieArchetypeEscalator.create(size, 6)).site("upperLanding");
       const part = AutoMovieArchetypePart.use(AutoMovieArchetypeEscalator.part(size));
       const way = AutoMovieArchetypeEscalator.way({ id: "ascent", lower: ["near"], upper: ["far"], runs: "up" });
       const environment = placed(part, AutoMovieArchetypeEscalator.GROUNDS, way, -1,
@@ -206,7 +208,7 @@ describe("a way over a model", () => {
 
   test("a raised drawbridge stands before its gate, and its heel stays", () => {
     const { length, raise } = AutoMovieArchetypeDrawbridge.REFERENCE;
-    const { site, reader } = prepareArchetype(AutoMovieArchetypeDrawbridge.create());
+    const { site, reader } = prepareArchetype(LegacyDrawbridge.AutoMovieArchetypeDrawbridge.create());
     const up = { leaf: [raise] };
     assert.deepEqual(site("heel", up), site("heel"));
     assert.ok(Math.abs(site("toe").z - length) < PLACED && Math.abs(site("toe").y) < PLACED);
@@ -232,7 +234,7 @@ describe("a way over a model", () => {
   test("checks each crossing direction and the moving leaf from the far bank", () => {
     const length = 6;
     const raise = 70;
-    const model = AutoMovieArchetypeDrawbridge.create({ length, width: 3.4, raise });
+    const model = LegacyDrawbridge.AutoMovieArchetypeDrawbridge.create({ length, width: 3.4, raise });
     const near = "yard/near", far = "yard/far";
     for (const direction of [undefined, "both", "from-to", "to-from"] as const) {
       const way = AutoMovieArchetypeDrawbridge.way({

@@ -559,6 +559,22 @@ describe("bounded contact layouts", (): void => {
     assert.deepEqual(a(1, 0), before);
   });
 
+  test("a load that the six equations carry inside every cone solves no program, cold or warm", (): void => {
+    const solver = prepareBoundedSupportSolver();
+    const patch = { ...contact, pull: 0, most: null };
+    const question: IBearingQuestion = {
+      contacts: [patch], force: { x: 0, y: 200, z: 0 }, twist: 0, height: 1, near: 1e-6,
+    };
+    // Inside the square the least forces of all four corners still press.
+    for (const line of [{ x: 0, z: 0 }, { x: 0.2, z: -0.1 }, { x: -0.3, z: 0.3 }]) {
+      const { value, programs } = countPrograms(() => solver(question, line));
+      assert.deepEqual([value, programs], [true, 0], `at ${line.x}, ${line.z}`);
+    }
+    // Outside it no forces that press can carry the load, which only the program tells.
+    const outside = countPrograms(() => solver(question, { x: 3, z: 0 }));
+    assert.deepEqual([outside.value, outside.programs], [false, 1]);
+  });
+
   test("alternating layouts reuse only their own scatter offsets and symbolic solve", (): void => {
     const prepare = prepareBoundedProgram(0);
     const patterns: AutoMovieGeometrySparseQuadratic.IPrepared[] = [];

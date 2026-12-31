@@ -59,6 +59,9 @@ export function formedExtrusion(
   const prepared = new Map<IAutoMovieModelShapeExtrusion, ICandidate | null>();
   const entries: { row: number; name: string; candidate: ICandidate | null }[] = [];
   const positions: (readonly IAutoMovieVector2[] | undefined)[] = new Array(rowCount);
+  // The score counts playable knots. A repeated drawing can occupy several
+  // knots, while an incompatible outline can never contribute one.
+  let eligible = 0;
   for (const { row, name, shape } of rows) {
     if (shape.type !== "extrusion" || shape.course || !shape.depth || shape.depth < 0) {
       entries.push({ row, name, candidate: null });
@@ -86,6 +89,7 @@ export function formedExtrusion(
     }
     entries.push({ row, name, candidate });
     positions[row] = candidate?.flat;
+    if (candidate) ++eligible;
   }
 
   const matching = [...prepared.values()].filter((row): row is ICandidate => row !== null);
@@ -105,7 +109,7 @@ export function formedExtrusion(
       const turns = ownOuter.map((_, i): Triangle =>
         sign > 0 ? [i, (i + 1) % n, (i + 2) % n] : [(i + 2) % n, (i + 1) % n, i]);
       const admitted = planFormIntervals(ownFlat, positions, turns, boundary);
-      if (admitted.size === entries.filter(({ candidate }) => candidate).length) {
+      if (admitted.size === eligible) {
         const cells = new Map(matching.map((c) => {
           const cell = prismCell(sign > 0 ? c.outer : [...c.outer].reverse(), c.depth);
           return [c, cell ? [cell] : []] as const;
@@ -137,7 +141,7 @@ export function formedExtrusion(
     })) continue;
     const admitted = planFormIntervals(ownFlat, positions, tris, boundary);
     if (!best || admitted.size > best.admitted.size) best = { tris, admitted };
-    if (admitted.size === entries.length) break;
+    if (admitted.size === eligible) break;
   }
   if (!best || !best.admitted.size) return rejected();
   const { tris, admitted } = best;

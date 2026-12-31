@@ -1,4 +1,4 @@
-import { sew } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import type {
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSite,
@@ -28,11 +28,12 @@ const SIDES = [
  * It reads the figure `<side>.hem.back` that `declareShirt` states.
  */
 export function coatBelt(
-  belt: AutoMovieArchetypeCoat.IBelt,
+  belt: AutoMovieArchetypeCoat.IBelt<IAutoMovieGarmentDeclaration.Formula>,
   allowance: number,
   hemDepth: number = 0,
 ): IGarmentPart {
   const { level, width, girth, loop = 1 / 2, buckle } = belt;
+  const levelCoord: Coordinate = typeof level === "number" ? level : { at: 0, plus: { "belt.level": 1 } };
   const solid = buckle === null
     ? undefined
     : (buckle ?? defaultBeltBuckle());
@@ -41,8 +42,10 @@ export function coatBelt(
     at: 0,
     plus: { [`${side}.hem.back`]: share, "belt.width": edge },
   });
-  const height = (stand: Coordinate) => ({
-    y: { at: level, plus: { hemLevel: 1 } },
+  const height = (stand: Coordinate): { readonly y: Coordinate; readonly z: Coordinate } => ({
+    y: typeof level === "number"
+      ? { at: level, plus: { hemLevel: 1 } }
+      : { at: 0, plus: { "belt.level": 1, hemLevel: 1 } },
     z: stand,
   });
   const sites = SIDES.map(([side]): IAutoMovieGarmentSite.ILedge => ({
@@ -52,6 +55,7 @@ export function coatBelt(
   }));
   return {
     figures: [
+      ...(typeof level === "number" ? [] : [{ id: "belt.level", value: level }]),
       { id: "belt.width", value: width },
       { id: "belt.back", value: garmentDifference(GARMENT_STAND.bodice.back, GARMENT_STAND.hood) },
       { id: "belt.leftLoop", value: { type: "product", values: [-1, loop] } },
@@ -132,8 +136,8 @@ export function coatBelt(
       }).seams!,
     ],
     overlays: SIDES.map(([side]) => {
-      const inner = { x: back(side, loop, -0.5), y: level };
-      const outer = { x: back(side, loop, 0.5), y: level };
+      const inner = { x: back(side, loop, -0.5), y: levelCoord };
+      const outer = { x: back(side, loop, 0.5), y: levelCoord };
       return {
         id: `${side}.loop`,
         runs: [{ panel: "belt", edge: `loop.${side}`, from: 0, to: 1 }],
@@ -155,7 +159,7 @@ export function coatBelt(
       }),
       {
         path: "belt.level",
-        value: level,
+        value: levelCoord,
         above: hemDepth,
         below: "underarm",
         reason: "the belt lies between the hem and the armhole",

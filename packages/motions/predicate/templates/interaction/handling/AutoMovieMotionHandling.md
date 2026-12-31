@@ -8,7 +8,9 @@ The place is the giver of that primitive. `leaving` turns its site to face the t
 
 `contact` and `lifts` are the moments of the change, and `end` is the arrival of the carried thing, or `lifts` without a way. With an open stay and a grip that ends, the carried place ends with the grip.
 
-In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "a thing is lifted straight off its place, carried and put down elsewhere, with bars of %d m until %d s" fails if the clearance or a moment is changed. "a thing whose stay is not stated is kept where it is carried for as long as it is held" fails if the carried place outlasts the grip. "a thing whose holder lets go on the way keeps the speed that it has" fails if the end of the grip states a speed.
+In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "a thing is lifted straight off its place, carried and put down elsewhere, with bars of %d m until %d s" checks clearance and timing with bar lengths of 0.45 and 0.6 m at 5 s and 0.525 m at 4.25 and 6 s.
+
+`src/templates/interaction/handling/AutoMovieMotionHandling.test.ts#a thing whose stay is not stated is kept where it is carried for as long as it is held` detects a stay that outlasts the grip. `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts#a thing whose holder lets go on the way keeps the speed that it has` detects an imposed release speed.
 
 - satisfied: true
 
@@ -20,7 +22,9 @@ This is `AutoMovieMotionHandling.pickUp` with three fields set to `null`: no pla
 
 What carries the thing goes on doing so by a statement of the author. Every other input passes through unchanged, and so do the moments. `end` is therefore the moment at which the grip bears.
 
-In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "a thing is taken where it stays and then drawn along the way that is left open, bearing %s" fails if taking hold moves the thing or `end` leaves the bearing moment. "a thing is taken while a member closes on what it lies on, is drawn free of it and is let go there" fails if the closing members or the stated hold are lost on the way to `pickUp`.
+In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "a thing is taken where it stays and then drawn along the way that is left open, bearing %s" checks with `bearing` both `false` and `true` that taking hold leaves the thing in place and that `end` coincides with the grip taking the load.
+
+`src/templates/interaction/handling/AutoMovieMotionHandling.test.ts#a thing is taken while a member closes on what it lies on, is drawn free of it and is let go there` detects a lost closing member or hold in the call to `pickUp`.
 
 - satisfied: true
 
@@ -34,7 +38,7 @@ The place is the receiver, with its site turned to the thing by `AutoMovieMotion
 
 The thing stays on the place for the authored time or open. Whether it stands safely there is not judged here.
 
-In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "a member opens when a thing comes to its place, and the thing stays there, bearing %s" fails if the fingers open at another moment than `contact`, or if the thing leaves its place. "a thing is lifted straight off its place, carried and put down elsewhere, with bars of %d m until %d s" fails if the hand sets out for its return before `leaves`.
+In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "a member opens when a thing comes to its place, and the thing stays there, bearing %s" checks that opening starts at `contact` and the thing stays in place with `bearing` set to `false` and `true`. "a thing is lifted straight off its place, carried and put down elsewhere, with bars of %d m until %d s" detects a return before `leaves` for the four length and time pairs (0.45, 5), (0.6, 5), (0.525, 4.25) and (0.525, 6).
 
 - satisfied: true
 
@@ -48,7 +52,7 @@ The approach to the final place starts at the end of that way, and `seated` coun
 
 The function neither reads the shape of the opening nor tests whether the thing fits. A way that does not fit stays declared for the compiler to report.
 
-In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "a thing passes two openings on the way to its place, and the hand goes back" fails if a stated place is skipped or reordered. "a holder that the act states leads a thing through an opening, and a member opens as it comes to its place" fails if the arrival is not counted from the last opening.
+`src/templates/interaction/handling/AutoMovieMotionHandling.test.ts#a thing passes two openings on the way to its place, and the hand goes back` detects a skipped or reordered place. `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts#a holder that the act states leads a thing through an opening, and a member opens as it comes to its place` checks that arrival counts from the last opening.
 
 - satisfied: true
 
@@ -62,7 +66,9 @@ The open directions of the authored guide are the way out. The guide ends at the
 
 Without `carry` the act ends at `drawn`.
 
-In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "a thing is taken where it stays and then drawn along the way that is left open, bearing %s" fails if the thing leaves its guide sideways or if the end of the guide pushes it. "a thing is taken while a member closes on what it lies on, is drawn free of it and is let go there" fails if an absent `carry` adds a way.
+In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "a thing is taken where it stays and then drawn along the way that is left open, bearing %s" detects sideways motion or a push at release for both `false` and `true` values of `bearing`.
+
+`src/templates/interaction/handling/AutoMovieMotionHandling.test.ts#a thing is taken while a member closes on what it lies on, is drawn free of it and is let go there` detects an extra movement when `carry` is absent.
 
 - satisfied: true
 
@@ -78,7 +84,9 @@ The tie is a public table with the two authored rows of depths. The tool is its 
 
 The step at the mouth is stated only for places that the guide leaves open. Without a charge its calls are left out.
 
-In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "a tool goes into a passage, leaves what it drove there and comes out" fails if the charge follows a clock of its own instead of the tool. "a drive that is called off $when" fails if a cut before `home` leaves a deposit, or if one after it removes the deposit. "a tool goes home in a passage in which nothing lies, weighted stance %s" fails if an absent charge still states something.
+`src/templates/interaction/handling/AutoMovieMotionHandling.test.ts#a tool goes into a passage, leaves what it drove there and comes out` detects a charge that follows a separate clock.
+
+In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "a drive that is called off $when" checks cuts before and after `home` for a premature or missing deposit. "a tool goes home in a passage in which nothing lies, weighted stance %s" checks that an empty passage produces no charge statements with `weighted` set to `false` and `true`.
 
 - satisfied: true
 
@@ -92,7 +100,9 @@ Each direction in `tracks` becomes one public table with the authored rows. The 
 
 At `home` the last hold keeps the place that the thing then has, by the public kept direction of `AutoMovieMotionFrame.kept`. A member that stops between two rows therefore leaves it where it is, and no end value is written from the table. A stay of 0 leaves that hold out.
 
-In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "a feed ties each direction that follows its member by its own rows, and states no stay of no length" fails if a row is changed or interpolated, or if a stay of 0 is stated. "the feed keeps its actual stop as the driver moves from $from through $to to $next" fails if the last hold takes its place from the table instead of from the thing.
+`src/templates/interaction/handling/AutoMovieMotionHandling.test.ts#a feed ties each direction that follows its member by its own rows, and states no stay of no length` detects an altered or interpolated row and an unwanted zero-length stay.
+
+In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "the feed keeps its actual stop as the driver moves from $from through $to to $next" checks that the hold keeps the position reached at the stop as the driver continues to its next value.
 
 - satisfied: true
 
@@ -112,13 +122,11 @@ Every frame arrives at its own authored time and stays until the common `end`. `
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Pouring is `AutoMovieMotionReach.bring` three times with one target: the lip over the mouth, upright, then tipped, then upright again.
+`pour` shares the lip and mouth references, the gap and the upright directions across the three movements. Its local `over` passes the gap to `AutoMovieMotionFrame.beside` on the mouth's Y axis. Each call to `src/internal/statement/brought.ts#brought` passes that target to `src/primitives/target/AutoMovieMotionReach.ts#AutoMovieMotionReach.bring`.
 
-The target is the mouth, moved up by the authored gap. Both attitudes are authored directions. The tipped lip stays for the authored flow, and the last call begins when it ends.
+`comes` starts upright movement at `begin`. Its arrival starts `tips`, which holds the tipped attitude for `flow`. Its end starts `rights` with the original upright directions. The four public beats reference these arrivals and the end of the hold. `src/internal/statement/borne.ts#borne` takes the stance and the reference to `end`. The template supplies no elapsed-time sum, solved pose or liquid volume.
 
-How much runs out is not worked out from the angle. What is in the vessel is loose matter of its rig, and the compiler lets it run.
-
-`src/templates/interaction/handling/AutoMovieMotionHandling.test.ts#a lip is over the mouth upright, tipped and upright again, bearing %s` measures the lip at the five moments. It fails if the lip leaves its place over the mouth while it turns, if an attitude differs from the stated one, or if a part does not begin where the one before ends.
+In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "a lip is over the mouth upright, tipped and upright again, bearing %s" runs with `bearing` set to `false` and `true`. Both cases check the lip position and tilt at five instants, including the middle of the pour. They check the timing and order of all four beats and the continuity of the jug and lip at each beat. With `bearing` set to `true`, the test also checks that the jug stays at its declared support.
 
 - satisfied: true
 
@@ -132,6 +140,8 @@ The stance is stated at the first touch of the first voice in the list. That is 
 
 The score and the fingering are inputs. The function does not sort the notes and assigns no finger.
 
-In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "the first listed voice sets the stance even when the other plays earlier" lists two voices in both orders. It fails if the template compares their seconds or orders them itself. "a second hand bears a thing while the first one plays beside it with %d N" fails if the support ends before the last voice.
+`src/templates/interaction/handling/AutoMovieMotionHandling.test.ts#the first listed voice sets the stance even when the other plays earlier` lists two voices in both orders to detect sorting by touch time.
+
+In `src/templates/interaction/handling/AutoMovieMotionHandling.test.ts`, "a second hand bears a thing while the first one plays beside it with %d N" checks at 5 and 20 N that support lasts through the last voice.
 
 - satisfied: true

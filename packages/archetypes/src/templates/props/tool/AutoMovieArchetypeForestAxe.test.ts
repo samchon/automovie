@@ -26,3 +26,18 @@ test("forest axe follows a longer handle and reports faulty spans", () => {
   const faulty = readPartProducts(compiler, AutoMovieArchetypeForestAxe.part({ edge: -0.09 }));
   assert.ok(faulty.errors.length > 0, "negative edge reports a finding");
 });
+
+test("forest axe uses tapered blade head loft and forwards supplied handle grip", () => {
+  const axe = AutoMovieArchetypeForestAxe.part();
+  const head = axe.uses.head?.part;
+  assert.ok(head?.type === "leaf" && head.element.shape.type === "loft");
+  const custom = AutoMovieArchetypeForestAxe.part({
+    handle: {
+      type: "leaf",
+      element: { shape: { type: "box", width: 0.03, height: 0.55, depth: 0.03 }, material: "wood", weight: { type: "measured", kg: 0.3 } },
+      ports: { base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+      sites: { grip: { frame: { xyz: [0, 0.2, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } },
+    },
+  });
+  assert.equal(custom.sites?.grip?.use, "handle");
+});

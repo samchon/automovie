@@ -5,17 +5,23 @@ import { BEER_TAP_BANDS } from "../../internal/plumbing-fixtures/BEER_TAP_BANDS"
 import { VALVE_MODELS } from "../../internal/plumbing-fixtures/VALVE_MODELS";
 import { PLUMBING_INPUTS } from "./internal/PLUMBING_INPUTS";
 import { SANITARY_INPUTS } from "./internal/SANITARY_INPUTS";
-import { AutoMovieArchetypeBathtub } from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
-import { AutoMovieArchetypeBeerTap } from "../../models/architecture/interior/AutoMovieArchetypeBeerTap";
-import { AutoMovieArchetypeKitchenSink } from "../../models/architecture/interior/AutoMovieArchetypeKitchenSink";
-import { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
-import { AutoMovieArchetypeTap } from "../../models/architecture/interior/AutoMovieArchetypeTap";
-import { AutoMovieArchetypeToilet } from "../../models/architecture/interior/AutoMovieArchetypeToilet";
-import { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/AutoMovieArchetypeWashbasin";
-import { AutoMovieArchetypeValve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBathtub } from "../../templates/architecture/AutoMovieArchetypeBathtub";
+import * as OriginalBathtub from "../../models/architecture/interior/AutoMovieArchetypeBathtub";
+import { AutoMovieArchetypeBeerTap } from "../../templates/architecture/AutoMovieArchetypeBeerTap";
+import * as OriginalBeerTap from "../../models/architecture/interior/AutoMovieArchetypeBeerTap";
+import { AutoMovieArchetypeKitchenSink } from "../../templates/architecture/AutoMovieArchetypeKitchenSink";
+import { AutoMovieArchetypeShower } from "../../templates/architecture/AutoMovieArchetypeShower";
+import * as OriginalShower from "../../models/architecture/interior/AutoMovieArchetypeShower";
+import { AutoMovieArchetypeTap } from "../../templates/architecture/AutoMovieArchetypeTap";
+import { AutoMovieArchetypeToilet } from "../../templates/architecture/AutoMovieArchetypeToilet";
+import * as OriginalToilet from "../../models/architecture/interior/AutoMovieArchetypeToilet";
+import { AutoMovieArchetypeWashbasin } from "../../templates/architecture/AutoMovieArchetypeWashbasin";
+import { AutoMovieArchetypeValve } from "../../templates/architecture/AutoMovieArchetypeValve";
+import * as OriginalValve from "../../models/architecture/structure/AutoMovieArchetypeValve";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { faultyCases } from "./internal/faultyCases";
+import { asPartCase } from "./internal/asPartCase";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 const MM: number = AutoMovieArchetypeUnits.MILLIMETRE;
@@ -25,7 +31,7 @@ function tap(
     source?: "published" | "specimen";
   },
 ) {
-  return AutoMovieArchetypeTap.create({
+  return AutoMovieArchetypeTap.part({
     ...PLUMBING_INPUTS.tap,
     height: 0.15,
     reach: 0.108,
@@ -46,10 +52,8 @@ function beerTap(
     >
   >,
 ) {
-  return AutoMovieArchetypeBeerTap.create(
-    { ...PLUMBING_INPUTS.beerTap, ...change },
-    2,
-  );
+  return asPartCase("case", AutoMovieArchetypeBeerTap.part(
+    { ...PLUMBING_INPUTS.beerTap, ...change }), { seed: 2 });
 }
 
 /** The basin with some of its measures changed. */
@@ -58,47 +62,39 @@ function washbasin(
     source?: "published" | "specimen";
   },
 ) {
-  return AutoMovieArchetypeWashbasin.create(
-    { ...SANITARY_INPUTS.washbasin, ...change },
-    6,
-  );
+  return asPartCase("case", AutoMovieArchetypeWashbasin.part(
+    { ...SANITARY_INPUTS.washbasin, ...change }), { seed: 6 });
 }
 
 /** The kitchen sink with some of its measures changed. */
 function kitchenSink(
   change: Partial<Record<AutoMovieArchetypeKitchenSink.Dimension, number>>,
 ) {
-  return AutoMovieArchetypeKitchenSink.create(
-    { ...SANITARY_INPUTS.kitchenSink, ...change },
-    6,
-  );
+  return asPartCase("case", AutoMovieArchetypeKitchenSink.part(
+    { ...SANITARY_INPUTS.kitchenSink, ...change }), { seed: 6 });
 }
 
 /** The toilet with some of its measures changed. */
 function toilet(
   change: Partial<Record<AutoMovieArchetypeToilet.Dimension, number>>,
 ) {
-  return AutoMovieArchetypeToilet.create(
-    { ...SANITARY_INPUTS.toilet, ...change },
-    6,
-  );
+  return asPartCase("case", AutoMovieArchetypeToilet.part(
+    { ...SANITARY_INPUTS.toilet, ...change }), { seed: 6 });
 }
 
 /** The shower with some of its measures changed. */
 function shower(
   change: Partial<Record<AutoMovieArchetypeShower.Dimension, number>>,
 ) {
-  return AutoMovieArchetypeShower.create(
-    { ...SANITARY_INPUTS.shower, ...change },
-    6,
-  );
+  return asPartCase("case", AutoMovieArchetypeShower.part(
+    { ...SANITARY_INPUTS.shower, ...change }), { seed: 6 });
 }
 
 /** The valve with some of its measures changed. */
 function valve(
   change: Partial<Record<AutoMovieArchetypeValve.Dimension, number>>,
 ) {
-  return AutoMovieArchetypeValve.create({
+  return AutoMovieArchetypeValve.part({
     ...PLUMBING_INPUTS.valve,
     model: "4in",
     ...change,
@@ -296,7 +292,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "plumbing-valve-specimen": {
     create: () =>
-      AutoMovieArchetypeValve.create({
+      OriginalValve.AutoMovieArchetypeValve.create({
         ...PLUMBING_INPUTS.valve,
         source: "specimen",
         bore: 0.08,
@@ -349,7 +345,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "plumbing-valve-spokes": {
     create: () =>
-      AutoMovieArchetypeValve.create({
+      AutoMovieArchetypeValve.part({
         ...PLUMBING_INPUTS.valve,
         model: "4in",
         spokes: 6,
@@ -383,7 +379,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "plumbing-beer-tap-specimen": {
     create: () =>
-      AutoMovieArchetypeBeerTap.create({
+      OriginalBeerTap.AutoMovieArchetypeBeerTap.create({
         source: "specimen",
         height: 0.4, columnDiameter: 0.09, baseDiameter: 0.18, headDiameter: 0.12,
         spacing: 0.2, faucetLength: 0.08, faucetOut: 0.055, faucetDrop: 0.05,
@@ -412,7 +408,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "plumbing-bathtub-specimen": {
     create: () =>
-      AutoMovieArchetypeBathtub.create({
+      OriginalBathtub.AutoMovieArchetypeBathtub.create({
         source: "specimen",
         length: 1.7, width: 0.75, rim: 0.56, wellLength: 1.3, wellWidth: 0.55,
         waterDepth: 0.35, wellDepth: 0.42, mass: 45,
@@ -439,7 +435,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "plumbing-bathtub-well-as-long-as-the-bath": {
     create: () =>
-      AutoMovieArchetypeBathtub.create({
+      OriginalBathtub.AutoMovieArchetypeBathtub.create({
         source: "specimen",
         length: 1.7, width: 0.75, rim: 0.56, wellLength: 1.8, wellWidth: 0.55,
         waterDepth: 0.35, wellDepth: 0.42, mass: 45,
@@ -448,7 +444,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "plumbing-toilet-specimen": {
     create: () =>
-      AutoMovieArchetypeToilet.create({
+      OriginalToilet.AutoMovieArchetypeToilet.create({
         source: "specimen",
         length: 0.68, seat: 0.4, seatDepth: 0.4, wallGap: 0.01, tankWidth: 0.38,
         tankDepth: 0.17, tankTop: 0.78, width: 0.35, mass: 30, ring: 0.02,
@@ -503,7 +499,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "plumbing-shower-specimen": {
     create: () =>
-      AutoMovieArchetypeShower.create({
+      OriginalShower.AutoMovieArchetypeShower.create({
         ...SANITARY_INPUTS.shower,
         source: "specimen",
         interior: 1.2, control: 1.05, seat: 0.46, seatDepth: 0.4, threshold: 0.03,
@@ -554,7 +550,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "plumbing-valve-specimen-of-a-model": {
     create: () =>
-      AutoMovieArchetypeValve.create({
+      OriginalValve.AutoMovieArchetypeValve.create({
         ...PLUMBING_INPUTS.valve,
         source: "specimen",
         model: "4in",
@@ -621,7 +617,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-beer-tap": {
-    create: () => AutoMovieArchetypeBeerTap.create({ ...PLUMBING_INPUTS.beerTap }, 2),
+    create: () => asPartCase("case", AutoMovieArchetypeBeerTap.part({ ...PLUMBING_INPUTS.beerTap }), { seed: 2 }),
     promises: [
       {
         name: "the tower stands 12 15/16 in tall (Perlick EA2110)",
@@ -673,7 +669,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "plumbing-tap-lever-quarter-turn": {
     create: () =>
-      AutoMovieArchetypeTap.create({ ...PLUMBING_INPUTS.tap, height: 0.15, reach: 0.108, outlet: 0.07 }),
+      AutoMovieArchetypeTap.part({ ...PLUMBING_INPUTS.tap, height: 0.15, reach: 0.108, outlet: 0.07 }),
     promises: [
       {
         name: "the lever turns through the specified quarter turn",
@@ -743,11 +739,11 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-tap-reach-past-grohe": {
-    create: () => AutoMovieArchetypeTap.create({ ...PLUMBING_INPUTS.tap, reach: 0.2 }, 2),
+    create: () => asPartCase("case", AutoMovieArchetypeTap.part({ ...PLUMBING_INPUTS.tap, reach: 0.2 }), { seed: 2 }),
     faults: "a projection of 106 to 109 mm",
   },
   "plumbing-bathtub-alcove": {
-    create: () => AutoMovieArchetypeBathtub.create({ ...SANITARY_INPUTS.bathtub }, 3),
+    create: () => asPartCase("case", AutoMovieArchetypeBathtub.part({ ...SANITARY_INPUTS.bathtub }), { seed: 3 }),
     promises: [
       {
         name: "the alcove bath is 60 in long",
@@ -770,7 +766,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-washbasin-mixer": {
-    create: () => AutoMovieArchetypeWashbasin.create({ ...SANITARY_INPUTS.washbasin }, 6),
+    create: () => asPartCase("case", AutoMovieArchetypeWashbasin.part({ ...SANITARY_INPUTS.washbasin }), { seed: 6 }),
     promises: [
       {
         name: "the mixer turns 50 degrees to one side (GROHE Eurosmart)",
@@ -790,7 +786,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-toilet-flushed": {
-    create: () => AutoMovieArchetypeToilet.create({ ...SANITARY_INPUTS.toilet, flush: { length: 0.09, turn: 30 } }, 6),
+    create: () => asPartCase("case", AutoMovieArchetypeToilet.part({ ...SANITARY_INPUTS.toilet, flush: { length: 0.09, turn: 30 } }), { seed: 6 }),
     state: { flush: 30 },
     promises: [
       {
@@ -835,7 +831,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-toilet-lid-down": {
-    create: () => AutoMovieArchetypeToilet.create({ ...SANITARY_INPUTS.toilet }, 6),
+    create: () => asPartCase("case", AutoMovieArchetypeToilet.part({ ...SANITARY_INPUTS.toilet }), { seed: 6 }),
     state: { lid: 90 },
     promises: [
       {
@@ -863,7 +859,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-shower-valve": {
-    create: () => AutoMovieArchetypeShower.create({ ...SANITARY_INPUTS.shower }, 6),
+    create: () => asPartCase("case", AutoMovieArchetypeShower.part({ ...SANITARY_INPUTS.shower }), { seed: 6 }),
     promises: [
       {
         name: "the valve turns the pressure-balance cartridge's 150 degrees",
@@ -873,12 +869,12 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-shower-valve-past-hot": {
-    create: () => AutoMovieArchetypeShower.create({ ...SANITARY_INPUTS.shower }, 6),
+    create: () => asPartCase("case", AutoMovieArchetypeShower.part({ ...SANITARY_INPUTS.shower }), { seed: 6 }),
     state: { control: 151 },
     faults: "Coordinate outside travel on control",
   },
   "plumbing-valve-4in": {
-    create: () => AutoMovieArchetypeValve.create({ ...PLUMBING_INPUTS.valve, model: "4in" }, 2),
+    create: () => asPartCase("case", AutoMovieArchetypeValve.part({ ...PLUMBING_INPUTS.valve, model: "4in" }), { seed: 2 }),
     promises: [
       {
         name: "the physical rim is 254 mm across",
@@ -905,7 +901,7 @@ export const plumbingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "plumbing-valve-6in": {
-    create: () => AutoMovieArchetypeValve.create({ ...PLUMBING_INPUTS.valve, model: "6in", bonnetDiameter: 0.18 }, 2),
+    create: () => asPartCase("case", AutoMovieArchetypeValve.part({ ...PLUMBING_INPUTS.valve, model: "6in", bonnetDiameter: 0.18 }), { seed: 2 }),
     promises: [
       {
         name: "the 6 in valve's bore comes from its row",

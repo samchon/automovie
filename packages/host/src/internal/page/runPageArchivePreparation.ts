@@ -85,6 +85,7 @@ async function execute(
     spec: props.spec,
     output: props.output,
     stages: props.stages?.folder,
+    whole: props.stages?.whole,
     ...(account && { limits: account.limits }),
   });
   if (props.signal?.aborted) return abortedPageArchivePreparation();

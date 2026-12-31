@@ -1,6 +1,6 @@
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
 
-import type { AutoMovieArchetypeChain } from "../../templates/AutoMovieArchetypeChain";
+import type { AutoMovieArchetypeChain } from "../../templates/mechanisms/AutoMovieArchetypeChain";
 
 /** Add root and tip hinge ports with common directions to one link. */
 export function declareChainLink(input: AutoMovieArchetypeChain.ILink): IAutoMoviePartLeaf {

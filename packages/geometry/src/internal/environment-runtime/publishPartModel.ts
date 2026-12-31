@@ -5,6 +5,7 @@ import type {
 
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
+import { MODEL_STRUCTURE } from "../model-runtime/MODEL_STRUCTURE";
 import { PUBLISH_PART } from "../model-runtime/PUBLISH_PART";
 import { statedLaws } from "../model-runtime/statedLaws";
 import { finishPartMass } from "../part-model/finishPartMass";
@@ -20,6 +21,7 @@ export function publishPartModel(
 ): IEnvironmentInput.IModel {
   const service = modelService as IAutoMovieCompilerModel & {
     [PUBLISH_PART]?: (record: IModelRecord) => IAutoMovieModelPublication;
+    [MODEL_STRUCTURE]?: (publication: IAutoMovieModelPublication) => (() => string) | undefined;
   };
   if (!service[PUBLISH_PART])
     throw new Error("Missing installed model service");
@@ -52,6 +54,7 @@ export function publishPartModel(
     }),
   };
   const publication: IAutoMovieModelPublication = service[PUBLISH_PART](record);
+  const structure: (() => string) | undefined = service[MODEL_STRUCTURE]?.(publication);
   const controls: Record<string, string> = Object.create(null) as Record<string, string>;
   let hasControls: boolean = false;
   for (const [name, control] of Object.entries(compiled.controls)) {
@@ -62,6 +65,7 @@ export function publishPartModel(
   }
   return {
     publication,
+    ...(structure && { structure }),
     scene,
     fixed: fixedParts,
     joints,

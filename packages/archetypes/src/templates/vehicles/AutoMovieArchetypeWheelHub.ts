@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { declareServiceHubPart } from "../../internal/templates/transport/part-templates/wheel-service/declareServiceHubPart";
 import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
 /** Constructs the hub that a detachable wheel seats on. */
@@ -39,6 +40,6 @@ export namespace AutoMovieArchetypeWheelHub {
 
   /** The same hub as a part, whose ports `mount` and `fastenerMount` turn with `spin`. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return AutoMovieArchetypeWheelService.partHub(params);
+    return declareServiceHubPart(params);
   }
 }

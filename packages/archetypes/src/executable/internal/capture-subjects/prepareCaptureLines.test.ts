@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeResistanceBand } from "../../../models/gym/AutoMovieArchetypeResistanceBand";
+import { AutoMovieArchetypeResistanceBand } from "../../../templates/gym/AutoMovieArchetypeResistanceBand";
 import { archetypeFamilyCompiler } from "../../cases/internal/archetypeFamilyCompiler";
 import { GYM_INPUTS } from "../../cases/internal/GYM_INPUTS";
 import { subjects } from "../../subjects";
@@ -14,7 +14,7 @@ import { sameCaptureGeometry } from "./sameCaptureGeometry";
 /** A band drawn out by 0.3 m: two lines run between two rigid bends. */
 function drawnBand(): Required<IArchetypeCaptureMember> {
   const { publication, reader } = prepareArchetype(
-    AutoMovieArchetypeResistanceBand.create({ ...GYM_INPUTS.resistanceBand.loop }),
+    AutoMovieArchetypeResistanceBand.part({ ...GYM_INPUTS.resistanceBand.loop }),
   );
   const pose = requireArchetypeFixture(reader.read({ type: "pose", state: { stretch: [0.3] } }));
   const scene = requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "scene" }));

@@ -124,6 +124,29 @@ describe("A25 standsWithin closed-form quartic minimum", (): void => {
   });
 });
 
+test("a stand at which Newton steps only crawl is still found", (): void => {
+  // h(u) = S'(u) / 2 = u^3 + c u - (r^3 + c r) with a tiny c is almost flat at 0, so the
+  // first Newton step leaves the piece and the next ones shrink by only a third. S(u) is
+  // its integral twice, with S(r) = 0 at the only minimum.
+  const r = 1e-7;
+  const c = 1e-23;
+  const track = (square: number): ITimingTrack => ({
+    index: 0,
+    along: true,
+    knots: Float64Array.of(0, 1),
+    squares: Float64Array.of(square),
+    cubics: Float64Array.of(-(r * r * r + c * r), c / 2, 0, 0.25),
+    speed: 10,
+    gain: 10,
+    braking: 10,
+    jerk: Infinity,
+  });
+  const standing = 1.5 * r * r * r * r + c * r * r;
+  assert.equal(standsWithin(track(standing), 0, 0, 1), true);
+  // Twice that square keeps the slope above zero everywhere.
+  assert.equal(standsWithin(track(2 * standing), 0, 0, 1), false);
+});
+
 describe("A17 + H2 timingCells linear walk and cubic Newton cuts", (): void => {
   test("walks knots and pieces linearly without slicing coefficients or O(n*m) scans", (): void => {
     const count: number = 64;

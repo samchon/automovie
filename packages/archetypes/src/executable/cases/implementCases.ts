@@ -1,24 +1,25 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { JACKET_INPUTS } from "./internal/JACKET_INPUTS";
 import { FIREARM_SIEGE_INPUTS } from "./internal/FIREARM_SIEGE_INPUTS";
 import { FISHING_INPUTS } from "./internal/FISHING_INPUTS";
 import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
-import { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
-import { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
-import { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
-import { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
-import { AutoMovieArchetypeFishingRod } from "../../models/props/tool/AutoMovieArchetypeFishingRod";
-import { AutoMovieArchetypeTransitionRack } from "../../models/sport/equipment/AutoMovieArchetypeTransitionRack";
-import { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
-import { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
-import { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
-import { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
-import { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
-import { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
-import { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
+import { AutoMovieArchetypeHoseLine } from "../../templates/props/AutoMovieArchetypeHoseLine";
+import { AutoMovieArchetypeLure } from "../../templates/props/AutoMovieArchetypeLure";
+import { AutoMovieArchetypeSledgehammer } from "../../templates/props/AutoMovieArchetypeSledgehammer";
+import { AutoMovieArchetypeStageJacket } from "../../templates/props/AutoMovieArchetypeStageJacket";
+import * as LegacyFishingRod from "../../models/props/tool/AutoMovieArchetypeFishingRod";
+import { AutoMovieArchetypeFishingRod } from "../../templates/props/tool/AutoMovieArchetypeFishingRod";
+import { AutoMovieArchetypeTransitionRack } from "../../templates/sport/equipment/AutoMovieArchetypeTransitionRack";
+import { AutoMovieArchetypeCannon } from "../../templates/weapons/AutoMovieArchetypeCannon";
+import { AutoMovieArchetypeHandgun } from "../../templates/weapons/AutoMovieArchetypeHandgun";
+import { AutoMovieArchetypeLongGun } from "../../templates/weapons/AutoMovieArchetypeLongGun";
+import { AutoMovieArchetypeSiegeEngine } from "../../templates/weapons/AutoMovieArchetypeSiegeEngine";
+import { AutoMovieArchetypeStageBayonet } from "../../templates/weapons/AutoMovieArchetypeStageBayonet";
+import { AutoMovieArchetypeStageMatchlock } from "../../templates/weapons/AutoMovieArchetypeStageMatchlock";
+import { AutoMovieArchetypeStagePercussionRifle } from "../../templates/weapons/AutoMovieArchetypeStagePercussionRifle";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
@@ -27,6 +28,7 @@ import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** One contact's place from another point along one axis. */
 function apart(
@@ -50,15 +52,15 @@ function apart(
 
 /** A mangonel by its measured drawing. */
 const mangonel = () =>
-  AutoMovieArchetypeSiegeEngine.create({
+  AutoMovieArchetypeSiegeEngine.part({
     ...FIREARM_SIEGE_INPUTS.siege.mangonel,
   });
 
 /** A small trebuchet whose pouch hangs on a long sling, of an author's own sizes. */
 const slungTrebuchet = (
-  change: Partial<AutoMovieArchetypeSiegeEngine.IParams> = {},
+  change: Partial<AutoMovieArchetypeSiegeEngine.IPartParams> = {},
 ) =>
-  AutoMovieArchetypeSiegeEngine.create({
+  AutoMovieArchetypeSiegeEngine.part({
     kind: "trebuchet",
     sling: "hung",
     armLength: 4.4,
@@ -88,28 +90,26 @@ const slungTrebuchet = (
   });
 
 /** A thin booster line with a small nozzle, of an author's own sizes. */
-function ownHoseLine(change: Partial<AutoMovieArchetypeHoseLine.ISize>) {
-  return AutoMovieArchetypeHoseLine.create({
-    fixed: {
-      bore: 0.025,
-      outer: 0.034,
-      length: 2,
-      nozzle: 0.2,
-      nozzleDiameter: 0.045,
-      outlet: 0.012,
-      coupling: 0.02,
-      hold: 0.09,
-      spacing: 0.7,
-      backup: 0.25,
-      bailWidth: 0.06,
-      bailReach: 0.05,
-      bailSetback: 0.06,
-      bailThickness: 0.008,
-      bail: 80,
-      flex: 30,
-      mass: 3,
-      ...change,
-    },
+function ownHoseLine(change: AutoMovieArchetypeHoseLine.IPartParams) {
+  return AutoMovieArchetypeHoseLine.part({
+    bore: 0.025,
+    outer: 0.034,
+    length: 2,
+    nozzle: 0.2,
+    nozzleDiameter: 0.045,
+    outlet: 0.012,
+    coupling: 0.02,
+    hold: 0.09,
+    spacing: 0.7,
+    backup: 0.25,
+    bailWidth: 0.06,
+    bailReach: 0.05,
+    bailSetback: 0.06,
+    bailThickness: 0.008,
+    bail: 80,
+    flex: 30,
+    kg: 3,
+    ...change,
   });
 }
 
@@ -143,12 +143,12 @@ function reaches(along: "y" | "z"): IArchetypePromise {
 
 /** A two-handed striking tool standing on its head with the handle up. */
 function sledge(
-  params: AutoMovieArchetypeSledgehammer.IParams,
+  params: AutoMovieArchetypeSledgehammer.IPartParams,
   out: IArchetypePromise.Bound,
   up: IArchetypePromise.Bound,
 ): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeSledgehammer.create(params),
+    create: () => AutoMovieArchetypeSledgehammer.part(params),
     promises: [
       reaches("y"),
       apart(null, "face", "y", { equals: up }),
@@ -158,8 +158,8 @@ function sledge(
 }
 
 /** A surf rod of an author's own sizes throughout. */
-function ownFishingRod(change: Partial<AutoMovieArchetypeFishingRod.IParams>) {
-  return AutoMovieArchetypeFishingRod.create({
+function ownFishingRod(change: Partial<LegacyFishingRod.AutoMovieArchetypeFishingRod.IParams>) {
+  return LegacyFishingRod.AutoMovieArchetypeFishingRod.create({
     ...OWN_LONG_TOOL_INPUTS.fishingRod,
     ...change,
   });
@@ -170,10 +170,10 @@ const LURE_POINTS = (hook: string): readonly string[] =>
   [0, 1, 2].map((index) => `${hook}Point-${index}`);
 
 /** A long plug of an author's sizes. */
-const OWN_LURE: AutoMovieArchetypeLure.IParams = {
+const OWN_LURE: AutoMovieArchetypeLure.IPartParams = {
   length: 0.11,
   thickness: 0.018,
-  mass: 0.02,
+  kg: 0.02,
   lip: 0.02,
   hook: 0.022,
   wire: 0.0014,
@@ -213,7 +213,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       length: 0.9,
       head: 0.19,
       headMass: 3.5,
-      mass: 4.5,
+      kg: 4.5,
     },
     { read: { type: "dimension", id: "head" }, times: 0.5 },
     { read: { type: "extent", parts: ["head"], along: "y" }, times: 0.5 },
@@ -223,7 +223,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       kind: "pickaxe",
       length: 0.9,
       headMass: 3.5,
-      mass: 4.5,
+      kg: 4.5,
     },
     {
       read: {
@@ -246,7 +246,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       droop: 0.02,
       handleDiameter: 0.032,
       headMass: 3.2,
-      mass: 4.2,
+      kg: 4.2,
     },
     0.35,
     0.035 - 0.02,
@@ -259,7 +259,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       headWidth: 0.14,
       headHeight: 0.14,
       headMass: 3.8,
-      mass: 4.8,
+      kg: 4.8,
     },
     0.12,
     0.07,
@@ -267,7 +267,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-maul-with-a-droop-faulty": {
     // Only a pick has arms that fall.
     create: () =>
-      AutoMovieArchetypeSledgehammer.create({
+      AutoMovieArchetypeSledgehammer.part({
         form: { name: "a post maul", head: "block" },
         length: 0.95,
         head: 0.24,
@@ -275,17 +275,17 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
         headHeight: 0.14,
         droop: 0.03,
         headMass: 3.8,
-        mass: 4.8,
+        kg: 4.8,
       }),
     faults: OTHER_KIND_REASON,
   },
   "implement-pickaxe-arms-below-its-eye-faulty": {
     create: () =>
-      AutoMovieArchetypeSledgehammer.create({
+      AutoMovieArchetypeSledgehammer.part({
         kind: "pickaxe",
         length: 0.9,
         headMass: 3.5,
-        mass: 4.5,
+        kg: 4.5,
         droop: 0.06,
       }),
     faults: "below what carries the model",
@@ -299,7 +299,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
       headHeight: 0.06,
       handleDiameter: 0.034,
       headMass: 2.7,
-      mass: 3.6,
+      kg: 3.6,
     },
     0.08,
     0.03,
@@ -307,17 +307,17 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   "implement-sledgehammer-whole-as-light-as-its-head-faulty": {
     // The whole weighs at least its head and its hickory handle.
     create: () =>
-      AutoMovieArchetypeSledgehammer.create({
+      AutoMovieArchetypeSledgehammer.part({
         kind: "sledgehammer",
         length: 0.9,
         head: 0.19,
         headMass: 4.5,
-        mass: 4.5,
+        kg: 4.5,
       }),
     faults: "handle weighs 0 kg, less than 800 kg/m3",
   },
   "implement-fishing-rod": {
-    create: () => AutoMovieArchetypeFishingRod.create(LONG_TOOL_INPUTS.fishingRod, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFishingRod.part(LONG_TOOL_INPUTS.fishingRod), { seed: 1 }),
     promises: [
       reaches("y"),
       apart(null, "tip", "y", {
@@ -353,7 +353,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "implement-lure": {
-    create: () => AutoMovieArchetypeLure.create(FISHING_INPUTS.lure),
+    create: () => AutoMovieArchetypeLure.part({ ...FISHING_INPUTS.lure, kg: FISHING_INPUTS.lure.mass }),
     promises: [
       apart(null, "eye", "z", {
         equals: { read: { type: "dimension", id: "length" }, times: 0.5 },
@@ -362,7 +362,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-lure-of-an-own-size": {
-    create: () => AutoMovieArchetypeLure.create(OWN_LURE),
+    create: () => AutoMovieArchetypeLure.part(OWN_LURE),
     promises: [
       {
         name: "the plug is as thick as stated",
@@ -380,7 +380,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-lure-with-its-hooks-swung-back": {
-    create: () => AutoMovieArchetypeLure.create(OWN_LURE),
+    create: () => AutoMovieArchetypeLure.part(OWN_LURE),
     state: travelEndState({ frontHook: "travel", rearHook: "travel" }),
     promises: [
       {
@@ -395,12 +395,12 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-lure-without-a-hook-faulty": {
-    create: () => AutoMovieArchetypeLure.create({ ...OWN_LURE, hook: 0 }),
+    create: () => AutoMovieArchetypeLure.part({ ...OWN_LURE, hook: 0 }),
     faults: "Value outside The object has a hook.",
   },
   "implement-hose-line": {
     create: () =>
-      AutoMovieArchetypeHoseLine.create({
+      AutoMovieArchetypeHoseLine.part({
       }),
     promises: [
       apart(null, "tip", "z", {
@@ -470,7 +470,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "implement-transition-rack": {
-    create: () => AutoMovieArchetypeTransitionRack.create({ ...SPORT_INPUTS.transitionRack, }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeTransitionRack.part({ ...SPORT_INPUTS.transitionRack, massKg: SPORT_INPUTS.transitionRack.mass }), { seed: 1 }),
     promises: [
       {
         name: "the rack's frames stand on the floor",
@@ -510,17 +510,15 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-transition-rack-own": {
     create: () =>
-      AutoMovieArchetypeTransitionRack.create(
+      asPartCase("case", AutoMovieArchetypeTransitionRack.part(
         {
           length: 2.4,
           height: 1.05,
           barDiameter: 0.04,
           legDiameter: 0.03,
           spread: 0.5,
-          mass: 22,
-        },
-        1,
-      ),
+          massKg: 22,
+        }), { seed: 1 }),
     promises: [
       partReaches("left-front", "y", "min", 0),
       partReaches("right-back", "y", "min", 0),
@@ -531,14 +529,12 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases(
-    (change: Partial<AutoMovieArchetypeTransitionRack.IParams>) =>
-      AutoMovieArchetypeTransitionRack.create(
+    (change: Partial<AutoMovieArchetypeTransitionRack.IPartParams>) =>
+      asPartCase("case", AutoMovieArchetypeTransitionRack.part(
         {
-          ...SPORT_INPUTS.transitionRack,
+          ...SPORT_INPUTS.transitionRack, massKg: SPORT_INPUTS.transitionRack.mass,
           ...change,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     {
       "implement-transition-rack-bar-on-floor": [
         { height: 0.04 },
@@ -552,12 +548,10 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "implement-long-gun-carbine": {
     create: () =>
-      AutoMovieArchetypeLongGun.create(
+      asPartCase("case", AutoMovieArchetypeLongGun.part(
         {
           ...FIREARM_SIEGE_INPUTS.longGun.carbine,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the gun lies from its butt at the origin to its muzzle at its length",
@@ -602,7 +596,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-long-gun-pumped-shotgun": {
     create: () =>
-      AutoMovieArchetypeLongGun.create({
+      AutoMovieArchetypeLongGun.part({
         kind: "shotgun", sizes: "specimen",
         length: 1.1, barrel: 0.6, lengthOfPull: 0.35, travel: 0.08,
         sightHeight: 0.018, mass: 3.2,
@@ -652,7 +646,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
 
   "implement-long-gun-open-bolt": {
     create: () =>
-      AutoMovieArchetypeLongGun.create({
+      AutoMovieArchetypeLongGun.part({
         kind: "rifle", sizes: "specimen",
         length: 1.05, barrel: 0.56, lengthOfPull: 0.34, sightHeight: 0.02,
         mass: 3.4,
@@ -675,12 +669,10 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
 
   "implement-long-gun-musket-bore": {
     create: () =>
-      AutoMovieArchetypeLongGun.create(
+      asPartCase("case", AutoMovieArchetypeLongGun.part(
         {
           ...FIREARM_SIEGE_INPUTS.longGun.musket,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the ramrod's line down the bore is clear to the breech plug",
@@ -704,12 +696,10 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-handgun-fullsize": {
     create: () =>
-      AutoMovieArchetypeHandgun.create(
+      asPartCase("case", AutoMovieArchetypeHandgun.part(
         {
           ...FIREARM_SIEGE_INPUTS.handgun.fullSize,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the pistol spans its length from backstrap to muzzle",
@@ -738,7 +728,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-handgun-loaded-pistol": {
     create: () =>
-      AutoMovieArchetypeHandgun.create({
+      AutoMovieArchetypeHandgun.part({
         ...FIREARM_SIEGE_INPUTS.handgun.fullSize,
         sights: "steel",
         loaded: true,
@@ -791,7 +781,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
 
   "implement-handgun-own-pistol": {
     create: () =>
-      AutoMovieArchetypeHandgun.create({
+      AutoMovieArchetypeHandgun.part({
         frame: "compact", sizes: "specimen",
         length: 0.16, height: 0.115, width: 0.023, sightRadius: 0.13,
         triggerReach: 0.066, triggerTravel: 0.006, gripDepth: 0.046, mass: 0.52,
@@ -807,7 +797,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
 
   "implement-handgun-model-beside-own-sizes": {
     create: () =>
-      AutoMovieArchetypeHandgun.create({
+      AutoMovieArchetypeHandgun.part({
         frame: "compact", sizes: "specimen", model: "g19",
         length: 0.16, height: 0.115, width: 0.023, sightRadius: 0.13,
         triggerReach: 0.066, triggerTravel: 0.006, gripDepth: 0.046, mass: 0.52,
@@ -817,7 +807,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
 
   "implement-handgun-sights-beside-own-sizes": {
     create: () =>
-      AutoMovieArchetypeHandgun.create({
+      AutoMovieArchetypeHandgun.part({
         frame: "compact", sizes: "specimen", sights: "steel",
         length: 0.16, height: 0.115, width: 0.023, sightRadius: 0.13,
         triggerReach: 0.066, triggerTravel: 0.006, gripDepth: 0.046, mass: 0.52,
@@ -827,7 +817,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
 
   "implement-handgun-own-revolver": {
     create: () =>
-      AutoMovieArchetypeHandgun.create({
+      AutoMovieArchetypeHandgun.part({
         frame: "revolver", sizes: "specimen",
         length: 0.26, height: 0.135, width: 0.042, sightRadius: 0.155,
         triggerReach: 0.07, triggerTravel: 0.01, gripDepth: 0.048, mass: 1.02,
@@ -862,7 +852,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
 
   "implement-handgun-loaded-flintlock": {
     create: () =>
-      AutoMovieArchetypeHandgun.create({
+      AutoMovieArchetypeHandgun.part({
         ...FIREARM_SIEGE_INPUTS.handgun.flintlock,
         loaded: true,
       }),
@@ -883,12 +873,10 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-cannon-field-gun": {
     create: () =>
-      AutoMovieArchetypeCannon.create(
+      asPartCase("case", AutoMovieArchetypeCannon.part(
         {
           ...FIREARM_SIEGE_INPUTS.cannon.fieldGun,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the field gun stands on its wheels and trail",
@@ -911,12 +899,10 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-siege-engine-trebuchet": {
     create: () =>
-      AutoMovieArchetypeSiegeEngine.create(
+      asPartCase("case", AutoMovieArchetypeSiegeEngine.part(
         {
           ...FIREARM_SIEGE_INPUTS.siege.trebuchet,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the engine stands on its base",
@@ -944,12 +930,10 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-siege-engine-trebuchet-thrown": {
     create: () =>
-      AutoMovieArchetypeSiegeEngine.create(
+      asPartCase("case", AutoMovieArchetypeSiegeEngine.part(
         {
           ...FIREARM_SIEGE_INPUTS.siege.trebuchet,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     state: travelEndState({ pin: "travel", arm: "travel" }),
     promises: [
       {
@@ -1043,7 +1027,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "implement-trebuchet": {
-    create: () => AutoMovieArchetypeSiegeEngine.create({ ...FIREARM_SIEGE_INPUTS.siege.trebuchet }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSiegeEngine.part({ ...FIREARM_SIEGE_INPUTS.siege.trebuchet }), { seed: 1 }),
     promises: [
       {
         name: "the trebuchet stands on its base",
@@ -1071,13 +1055,11 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-cannon-bored-field-gun": {
     create: () =>
-      AutoMovieArchetypeCannon.create(
+      asPartCase("case", AutoMovieArchetypeCannon.part(
         {
           ...FIREARM_SIEGE_INPUTS.cannon.fieldGun,
           build: { handspike: 0.7, stockDepth: 0.6 },
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "a rammer runs down the bore to its bottom",
@@ -1108,7 +1090,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
 
   "implement-cannon-own-field-gun": {
     create: () =>
-      AutoMovieArchetypeCannon.create({
+      AutoMovieArchetypeCannon.part({
         kind: "fieldGun", sizes: "specimen",
         length: 1.9, bore: 0.12, ball: 0.116, mass: 1080,
         trunnionHeight: 1.15, wheelDiameter: 1.4, track: 1.6, recoil: 1.4,
@@ -1137,7 +1119,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
 
   "implement-cannon-small-naval-gun": {
     create: () =>
-      AutoMovieArchetypeCannon.create({
+      AutoMovieArchetypeCannon.part({
         kind: "navalGun", sizes: "specimen",
         length: 1.8, bore: 0.1, ball: 0.096, mass: 900,
         frontWheelDiameter: 0.36, wheelDiameter: 0.3, recoil: 1.5,
@@ -1173,7 +1155,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
 
   "implement-cannon-own-mortar": {
     create: () =>
-      AutoMovieArchetypeCannon.create({
+      AutoMovieArchetypeCannon.part({
         kind: "mortar", sizes: "specimen",
         bore: 0.2, length: 0.5, bedLength: 0.9, bedWidth: 0.6, mass: 400,
         build: { tube: 1.6, bed: 0.3, mortar: 0.35 },
@@ -1200,7 +1182,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
 
   "implement-cannon-own-swivel-gun": {
     create: () =>
-      AutoMovieArchetypeCannon.create({
+      AutoMovieArchetypeCannon.part({
         kind: "swivelGun", sizes: "specimen",
         bore: 0.04, length: 0.8, mass: 28,
         build: { swivel: { pin: 0.2, arm: 0.1, spread: 0.1, tilt: 45, tiller: 0.3 } },
@@ -1218,7 +1200,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
 
   "implement-cannon-model-beside-own-sizes": {
     create: () =>
-      AutoMovieArchetypeCannon.create({
+      AutoMovieArchetypeCannon.part({
         kind: "mortar", model: "coehorn24", sizes: "specimen",
         bore: 0.2, length: 0.5, bedLength: 0.9, bedWidth: 0.6, mass: 400,
       }),
@@ -1227,7 +1209,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
 
   "implement-stage-matchlock": {
     create: () =>
-      AutoMovieArchetypeStageMatchlock.create({
+      AutoMovieArchetypeStageMatchlock.part({
       }),
     promises: [
       ...periodGun("pan"),
@@ -1275,7 +1257,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-stage-matchlock-cocked": {
     create: () =>
-      AutoMovieArchetypeStageMatchlock.create({
+      AutoMovieArchetypeStageMatchlock.part({
       }),
     state: travelEndState({ cock: "travel", trigger: "travel" }),
     promises: [
@@ -1295,15 +1277,15 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-stage-matchlock-past-full-cock": {
     create: () =>
-      AutoMovieArchetypeStageMatchlock.create({
+      AutoMovieArchetypeStageMatchlock.part({
       }),
     state: { cock: 90 },
     faults: "Coordinate outside travel on cock",
   },
   "implement-stage-matchlock-own-sizes": {
     create: () =>
-      AutoMovieArchetypeStageMatchlock.create({
-        sizes: { overall: 1.4, barrel: 1, depth: 0.13, width: 0.06, mass: 4 },
+      AutoMovieArchetypeStageMatchlock.part({
+        length: 1.4, barrel: 1, depth: 0.13, width: 0.06, kg: 4,
         build: { radius: 0.015, bore: 0.018, triggerDrop: 0.038 },
         lock: { panAhead: 0.025, panRise: 0.006, cock: 50 },
       }),
@@ -1334,7 +1316,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-stage-percussion-rifle": {
     create: () =>
-      AutoMovieArchetypeStagePercussionRifle.create({
+      AutoMovieArchetypeStagePercussionRifle.part({
       }),
     promises: [
       ...periodGun("nipple"),
@@ -1386,7 +1368,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-stage-percussion-rifle-cocked": {
     create: () =>
-      AutoMovieArchetypeStagePercussionRifle.create({
+      AutoMovieArchetypeStagePercussionRifle.part({
       }),
     state: travelEndState({ cock: "travel", trigger: "travel" }),
     promises: [
@@ -1406,15 +1388,15 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-stage-percussion-rifle-past-full-cock": {
     create: () =>
-      AutoMovieArchetypeStagePercussionRifle.create({
+      AutoMovieArchetypeStagePercussionRifle.part({
       }),
     state: { cock: 90 },
     faults: "Coordinate outside travel on cock",
   },
   "implement-stage-percussion-rifle-own-loaded": {
     create: () =>
-      AutoMovieArchetypeStagePercussionRifle.create({
-        sizes: { overall: 1.25, barrel: 0.84, depth: 0.125, width: 0.05, mass: 4.2 },
+      AutoMovieArchetypeStagePercussionRifle.part({
+        length: 1.25, barrel: 0.84, depth: 0.125, width: 0.05, kg: 4.2,
         build: { radius: 0.0145, bore: 0.0147 },
         cap: true,
       }),
@@ -1448,9 +1430,9 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-stage-bayonet-own-sizes": {
     create: () =>
-      AutoMovieArchetypeStageBayonet.create({
+      AutoMovieArchetypeStageBayonet.part({
         barrelRadius: 0.012,
-        build: { blade: 0.5, socket: 0.08, crank: 0.03, mass: 0.2 },
+        blade: 0.5, socket: 0.08, crank: 0.03, kg: 0.2,
       }),
     promises: [
       ...placedAt("tip", { x: 0, y: 0.5, z: 0 }),
@@ -1477,7 +1459,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "implement-stage-bayonet": {
     create: () =>
-      AutoMovieArchetypeStageBayonet.create({
+      AutoMovieArchetypeStageBayonet.part({
       }),
     promises: [
       {
@@ -1499,7 +1481,7 @@ export const implementCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "implement-stage-jacket": {
-    create: () => AutoMovieArchetypeStageJacket.create(JACKET_INPUTS),
+    create: () => AutoMovieArchetypeStageJacket.part({ ...JACKET_INPUTS, kg: JACKET_INPUTS.mass }),
     promises: [
       apart("leftSleeveMouth", "leftSleeveExit", "y", {
         equals: { read: { type: "dimension", id: "sleeveLength" }, times: -1 },

@@ -18,33 +18,68 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("Cart declares its default sites and mass", () => {
+test("Cart defaults to horse cart with bench, shafts, traces and rolling wheels", () => {
   const product = read(AutoMovieArchetypeCart.part());
-  assert.ok(product.sites?.some(({ id }) => id === "seat"), "published site");
+  for (const id of ["seat", "footboard", "coupling", "leftTrace", "rightTrace", "leftLineGrip", "rightLineGrip"]) {
+    assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
+  }
+  for (const id of ["leftSpin", "rightSpin"]) {
+    assert.ok(product.controls?.[id], `control ${id}`);
+  }
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
 
-test("Cart responds to floorDepth", () => {
-  const base = read(AutoMovieArchetypeCart.part());
-  const changed = read(AutoMovieArchetypeCart.part({ floorDepth: 1.4 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
+test("Cart routes trolley and wheelbarrow kinds", () => {
+  const trolley = read(AutoMovieArchetypeCart.part({ kind: "trolley" }));
+  assert.ok(trolley.sites?.some((site) => site.id === "grip"), "trolley grip");
+  assert.ok(trolley.sites?.some((site) => site.id === "load"), "trolley load");
+
+  const barrow = read(AutoMovieArchetypeCart.part({ kind: "wheelbarrow" }));
+  assert.ok(barrow.sites?.some((site) => site.id === "leftGrip"), "wheelbarrow leftGrip");
+  assert.ok(barrow.sites?.some((site) => site.id === "rightGrip"), "wheelbarrow rightGrip");
+  assert.ok(barrow.sites?.some((site) => site.id === "load"), "wheelbarrow load");
+  assert.ok(barrow.controls?.wheelSpin, "wheelbarrow wheelSpin");
 });
 
-test("Cart binds symbolic floorDepth from its enclosing draw", () => {
-  const numeric = read(AutoMovieArchetypeCart.part({ floorDepth: 1.4 }));
+test("Cart routes wagon, carriage, chariot, limber and rickshaw kinds", () => {
+  const wagon = read(AutoMovieArchetypeCart.part({ kind: "wagon" }));
+  assert.ok(wagon.sites?.some((site) => site.id === "inside"));
+  assert.ok(wagon.controls?.frontAxle);
+  assert.ok(wagon.controls?.drawbarPitch);
+
+  const carriage = read(AutoMovieArchetypeCart.part({ kind: "carriage" }));
+  assert.ok(carriage.controls?.leftDoor);
+  assert.ok(carriage.controls?.rightDoor);
+
+  const chariot = read(AutoMovieArchetypeCart.part({ kind: "chariot" }));
+  assert.ok(chariot.sites?.some((site) => site.id === "inside"));
+  assert.ok(chariot.sites?.some((site) => site.id === "edge"));
+
+  const limber = read(AutoMovieArchetypeCart.part({ kind: "limber" }));
+  assert.ok(limber.sites?.some((site) => site.id === "load"));
+  assert.ok(limber.controls?.chest);
+
+  const rickshaw = read(AutoMovieArchetypeCart.part({ kind: "rickshaw" }));
+  assert.ok(rickshaw.sites?.some((site) => site.id === "leftGrip"));
+  assert.ok(rickshaw.sites?.some((site) => site.id === "seat"));
+});
+
+test("Cart responds to length and binds symbolic length", () => {
+  const base = read(AutoMovieArchetypeCart.part({ kind: "cart" }));
+  const numeric = read(AutoMovieArchetypeCart.part({ kind: "cart", length: 2.5 }));
   const symbolic = read(AutoMovieArchetypePart.use(
-    AutoMovieArchetypeCart.part({ floorDepth: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.4 } } },
+    AutoMovieArchetypeCart.part({ kind: "cart", length: { dimension: "outer" } }),
+    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 2.5 } } },
   ));
+  const delta = Math.abs(base.bounds!.size.x - numeric.bounds!.size.x)
+    + Math.abs(base.bounds!.size.y - numeric.bounds!.size.y)
+    + Math.abs(base.bounds!.size.z - numeric.bounds!.size.z);
+  assert.ok(delta > 1e-6, "bounds change");
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
   }
 });
 
-test("Cart forwards faulty floorDepth to the compiler", () => {
-  const product = readPartProducts(compiler, AutoMovieArchetypeCart.part({ floorDepth: -1 }));
-  assert.ok(product.errors.length > 0, "compiler finding");
+test("Cart forwards faulty length to the compiler", () => {
+  assert.ok(readPartProducts(compiler, AutoMovieArchetypeCart.part({ kind: "cart", length: -1 })).errors.length > 0);
 });

@@ -6,7 +6,7 @@ import type {
 
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
-import { AutoMovieArchetypeRotor } from "../../templates/AutoMovieArchetypeRotor";
+import { AutoMovieArchetypeRotor } from "../../templates/mechanisms/AutoMovieArchetypeRotor";
 import { scaled } from "../authored-measures/scaled";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { WHEEL_DRESS } from "../vehicle-detail/WHEEL_DRESS";

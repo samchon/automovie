@@ -17,7 +17,7 @@ const SIDES = ["left", "right"] as const;
  * closed front. On a zipper it ends beside both facings, half on each side.
  */
 export function hoodiePocket(
-  params: AutoMovieArchetypeHoodie.IParams,
+  params: AutoMovieArchetypeHoodie.IParams<IAutoMovieGarmentDeclaration.Formula>,
   pocket: AutoMovieArchetypeHoodie.IPocket,
 ): IGarmentPart {
   const { placket } = params;

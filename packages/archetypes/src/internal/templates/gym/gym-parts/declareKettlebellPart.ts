@@ -1,4 +1,7 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { AutoMovieArchetypeDraw } from "../../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 
 import type { AutoMovieArchetypeKettlebell } from "../../../../templates/gym/AutoMovieArchetypeKettlebell";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
@@ -9,7 +12,7 @@ import { LOAD_DRESSES } from "../load-models/LOAD_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { roundRod } from "../part-templates/roundRod";
 import { dressOf } from "../sport-parts/dressOf";
 
@@ -35,8 +38,9 @@ export function declareKettlebellPart(
     massKg = 16,
     material = "steel",
   } = input;
-  return declareDrawnPart<Dimension>({
+  const draw = AutoMovieArchetypeDraw.draw<Dimension>({
     family: "kettlebell",
+    unseeded: "midpoint",
     units: {
       height: "m", diameter: "m", handleDiameter: "m", window: "m", massKg: "kg",
       radius: "m", beside: "m", hornRise: "m", base: "m", footRadius: "m", footDrop: "m",
@@ -53,9 +57,24 @@ export function declareKettlebellPart(
         footDrop: { type: "offset", distance: "radius", perpendicular: "footRadius", sense: "positive" },
       }),
     },
-  }, {
+  });
+  const bindings: Record<string, IAutoMovieModelDeclaration.IExpression<string>> = {
     height, diameter, handleDiameter, window, massKg, ...(foot === false ? {} : { base: foot }),
-  }, (size) => castBell(size, material, foot !== false, input.colors));
+  };
+  const size: Readonly<Record<Dimension, Measure>> = {
+    height: { dimension: "height" }, diameter: { dimension: "diameter" },
+    handleDiameter: { dimension: "handleDiameter" }, window: { dimension: "window" },
+    base: { dimension: "base" }, massKg: { dimension: "massKg" }, radius: { dimension: "radius" },
+    beside: { dimension: "beside" }, hornRise: { dimension: "hornRise" },
+    footRadius: { dimension: "footRadius" }, footDrop: { dimension: "footDrop" },
+  };
+  const built = castBell(size, material, foot !== false, input.colors);
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: { drawn: AutoMovieArchetypePart.use(built, { draw, bindings }) },
+    joins: {},
+    ...forwarded("drawn", built),
+  });
 }
 
 function castBell(

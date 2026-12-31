@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeCart } from "../../templates/vehicles/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
@@ -42,7 +42,7 @@ function stands(
 
 /** A trolley whose author states no size. */
 function trolley() {
-  return AutoMovieArchetypeCart.create({
+  return AutoMovieArchetypeCart.part({
     kind: "trolley",
     castor: "mm125",
   });
@@ -52,7 +52,7 @@ function trolley() {
 function carriage(
   change: Partial<Record<AutoMovieArchetypeCart.Dimension, number>> = {},
 ) {
-  return AutoMovieArchetypeCart.create({
+  return AutoMovieArchetypeCart.part({
     kind: "carriage",
     model: "brewster",
     ...CART_INPUTS.carriage,
@@ -62,7 +62,7 @@ function carriage(
 
 /** The six-mule Army wagon of 1882. */
 function wagon() {
-  return AutoMovieArchetypeCart.create({
+  return AutoMovieArchetypeCart.part({
     kind: "wagon",
   });
 }
@@ -71,7 +71,7 @@ function wagon() {
 function rickshaw(
   change: Partial<Record<AutoMovieArchetypeCart.Dimension, number>> = {},
 ) {
-  return AutoMovieArchetypeCart.create({
+  return AutoMovieArchetypeCart.part({
     kind: "rickshaw",
     model: "edo89210382",
     ...CART_INPUTS.rickshaw,
@@ -88,7 +88,7 @@ function rickshaw(
 export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   "cart-wheelbarrow-m-130": {
     create: () =>
-      AutoMovieArchetypeCart.create({
+      AutoMovieArchetypeCart.part({
         kind: "wheelbarrow",
         gripDiameter: 0.038,
         handleSpacing: 0.59,
@@ -148,7 +148,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cart-wheelbarrow-of-any-size": {
     create: () =>
-      AutoMovieArchetypeCart.create({
+      AutoMovieArchetypeCart.part({
         kind: "wheelbarrow",
         length: 1.6,
         width: 0.68,
@@ -216,7 +216,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "cart-wagon-army-1882": {
-    create: () => AutoMovieArchetypeCart.create({ kind: "wagon", ...WAGON_BODY }),
+    create: () => AutoMovieArchetypeCart.part({ kind: "wagon", ...WAGON_BODY }),
     promises: [
       stands("the bed is centred across the wagon", "inside", "x", 0),
       {
@@ -282,7 +282,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "cart-wagon-turned": {
-    create: () => AutoMovieArchetypeCart.create({ kind: "wagon" }),
+    create: () => AutoMovieArchetypeCart.part({ kind: "wagon" }),
     state: { frontAxle: 14 },
     promises: [
       {
@@ -297,7 +297,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "cart-wagon-turned-into-its-body": {
-    create: () => AutoMovieArchetypeCart.create({ kind: "wagon" }),
+    create: () => AutoMovieArchetypeCart.part({ kind: "wagon" }),
     state: { frontAxle: 30 },
     faults: true,
   },
@@ -414,7 +414,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: true,
   },
   "cart-limber-chest-open": {
-    create: () => AutoMovieArchetypeCart.create({ kind: "limber" }),
+    create: () => AutoMovieArchetypeCart.part({ kind: "limber" }),
     state: { chest: 90 },
     promises: [
       {
@@ -432,7 +432,7 @@ export const cartCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cart-limber-chest-wider-than-its-track": {
     create: () =>
-      AutoMovieArchetypeCart.create({ kind: "limber", chestLength: 1.3 }),
+      AutoMovieArchetypeCart.part({ kind: "limber", chestLength: 1.3 }),
     faults: "The body lies between the wheels' hubs.",
   },
   "cart-rickshaw-hood-open": {

@@ -28,16 +28,16 @@ export interface IEnvironmentBuilder extends IModelBoxes {
     segments: readonly (string | number)[],
   ): IAutoMovieRigidTransform;
   record(placement: IAutoMovieEnvironment.IPlacement): void;
-  readonly rooms: Map<string, IAutoMovieVector3[][]>;
+  readonly rooms: Pick<Map<string, IAutoMovieVector3[][]>, "get" | "set">;
   /** World-space cells shared by the mass hosts of each swept space in this layout. */
   sweepCuts?: Map<string, () => IAutoMovieVector3[][]>;
-  readonly landings: Map<string, string>;
+  readonly landings: Pick<Map<string, string>, "get" | "set">;
   /** Qualified installed opening to its forwarded joints. The parent owns the one physical model. */
   readonly installations?: ReadonlyMap<string, readonly string[]>;
-  readonly footprints: Map<string, {
+  readonly footprints: Pick<Map<string, {
     boundary: IAutoMovieVector3[];
     holes: IAutoMovieVector3[][];
-  }[]>;
+  }[]>, "get" | "set">;
   readonly terrainCuts?: (
     id: string, frame: IAutoMovieRigidTransform,
   ) => readonly (readonly IAutoMovieVector3[])[];

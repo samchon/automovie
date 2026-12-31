@@ -3,7 +3,6 @@ import type {
   IAutoMovieCompiledModel,
   IAutoMovieError,
   IAutoMovieModel,
-  IAutoMovieModelDeclaration,
   IAutoMovieModelPlace,
   IAutoMovieModelPoseSample,
   IAutoMovieModelProducts,
@@ -20,7 +19,7 @@ import type {
  *   what is wrong with it. The value is null when nothing of it can be drawn.
  */
 export function prepareArchetypeModel(
-  declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel,
+  declaration: IAutoMoviePartModel,
   shared?: AutoMovieCompiler,
 ): IAutoMovieResult<
   prepareArchetypeModel.IModel,
@@ -71,7 +70,7 @@ export function prepareArchetypeModel(
 export namespace prepareArchetypeModel {
   /** A compiled archetype with its records and the reader of its joints. */
   export interface IModel extends IAutoMovieModel {
-    readonly declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel;
+    readonly declaration: IAutoMoviePartModel;
     readonly reader: IAutoMovieModelReader;
     readonly archetype: string;
     readonly dimensions: IAutoMovieCompiledModel["dimensions"];

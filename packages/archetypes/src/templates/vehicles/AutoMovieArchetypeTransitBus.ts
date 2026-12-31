@@ -19,12 +19,12 @@ export namespace AutoMovieArchetypeTransitBus {
    * Builds a rigid low-floor city bus with any number of curbside doorways, two
    * where the author states none, for boarding, standing and
    * seated passenger scenes. The origin is at road height under the center of
-   * the body. +Z points forward and ???faces the curb in right-hand traffic.
+   * the body. +Z points forward and −X faces the curb in right-hand traffic.
    * Open either door by advancing its leader to half the doorway width, in
    * metres. Its lamps are dark until the channels `headlamps`, `tailLamps`,
    * `brakeLamps`, `indicatorLeft` and `indicatorRight` light them, from 0 for off to 1
    * for on. The threshold and aisle are level with one another. Board the front
-   * door toward +X, travel along the aisle and exit the rear door toward ???
+   * door toward +X, travel along the aisle and exit the rear door toward −X.
    *
    * The New Flyer 40-foot Xcelsior supplies the nominal envelope, floor height
    * and wheelbase
@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeTransitBus {
    * guide](https://www.metro.net/riding/how-to-ride-metro-bus/) and [rider
    * guide](https://www.metro.net/safety-support/rider-guide/) ground the
    * passenger routes and handhold use. The grasping diameter follows
-   * [筌?192.29(b)](https://www.access-board.gov/ada/vehicles/subpart-b/).
+   * [§1192.29(b)](https://www.access-board.gov/ada/vehicles/subpart-b/).
    *
    * @param params Source location, optional scene id, aisle width and build.
    * @param seed Draws the aisle width in the Xcelsior seat-model range.

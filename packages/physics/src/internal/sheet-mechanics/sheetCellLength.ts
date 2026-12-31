@@ -73,10 +73,17 @@ const FOLDS: number = 0.34;
  * A measured mass centre allows for the resulting unequal end forces.
  */
 export function sheetCellLength(
-  { bend, mass, carried, forms, gravity, hold, accuracy }: AutoMoviePhysicsSheetMechanics.ICellLengthProps,
+  { bend, mass: spread, carried: placed, forms, gravity, hold, accuracy }: AutoMoviePhysicsSheetMechanics.ICellLengthProps,
 ): AutoMoviePhysicsSheetMechanics.ICellLengthResult {
-  const load: number = mass + carried;
+  // Scale both masses together if their sum overflows. The shares stay unchanged.
+  const total: number = spread + placed;
+  const massPower: number = total === Infinity && spread < Infinity && placed < Infinity ? 1 : 0;
+  const mass: number = massPower ? spread / 2 : spread;
+  const carried: number = massPower ? placed / 2 : placed;
+  const load: number = massPower ? mass + carried : total;
   let area: number = 0;
+  let areaPower: number = 0;
+  let invalid: [string, number, "m²", "positive"][] | undefined;
   let largest: number = 0;
   const overrun: IFinding | null = hold?.start !== undefined && hold.start >= 0 && hold.width >= 0 && hold.breadth > 0 &&
     hold.start > hold.breadth - hold.width
@@ -96,17 +103,29 @@ export function sheetCellLength(
         `The projection of the mass centre at ${hold.centre} m cannot be used with this interval.`,
         "Measure the centre and both ends from the same edge, or omit the centre if unknown.",
       );
-  let valid: boolean = bend >= 0 && mass >= 0 && carried >= 0 && load > 0 && gravity > 0 &&
+  let valid: boolean = bend >= 0 && mass >= 0 && carried >= 0 && load > 0 && gravity > 0 && forms.length > 0 &&
     (hold === undefined || (hold.width >= 0 && hold.breadth > 0 &&
-      (hold.start === undefined || hold.start >= 0) && (hold.depth === undefined || hold.depth > 0)));
-  for (const { area: panel } of forms) {
-    valid = valid && panel > 0;
-    area += panel;
-    largest = Math.max(largest, panel);
+      (hold.start === undefined || hold.start >= 0) && (hold.depth === undefined || hold.depth > 0))) &&
+    (accuracy === undefined ||
+      (accuracy.traction >= 0 && accuracy.compliance >= 0 && accuracy.nodalError >= 0 &&
+        (accuracy.tangentVariation === undefined || accuracy.tangentVariation >= 0)));
+  for (let index: number = 0; index < forms.length; ++index) {
+    const panel: number = forms[index]!.area;
+    if (panel > 0) {
+      if (!valid || bend === 0 || overrun || misplaced) continue;
+      // An array has fewer than 2^32 panels. One rescaling therefore suffices.
+      const sum: number = area + (areaPower ? panel / AREA_SCALE : panel);
+      if (sum === Infinity && area < Infinity && panel < Infinity) {
+        area = area / AREA_SCALE + panel / AREA_SCALE;
+        areaPower = AREA_POWER;
+      } else area = sum;
+      largest = Math.max(largest, panel);
+    } else {
+      valid = false;
+      invalid ??= [];
+      invalid.push([`area of panel ${index}`, panel, "m²", "positive"]);
+    }
   }
-  valid = valid && area > 0 && (accuracy === undefined ||
-    (accuracy.traction >= 0 && accuracy.compliance >= 0 && accuracy.nodalError >= 0 &&
-      (accuracy.tangentVariation === undefined || accuracy.tangentVariation >= 0)));
   const faults: IFinding[] | null = overrun || misplaced
     ? [...(overrun ? [overrun] : []), ...(misplaced ? [misplaced] : [])]
     : null;
@@ -114,8 +133,12 @@ export function sheetCellLength(
   let value: number = 0;
   let bendingLength: number = 0;
   if (valid && bend > 0) {
-    bendingLength = cantileverBendingLength(load / area, gravity, bend);
-    const cap: number = bendingLength / 2;
+    bendingLength = cantileverBendingLength(load, gravity, bend, area, areaPower - massPower);
+    // If c overflows, half of the largest finite length is still safe.
+    // A zero tangent variation leaves this as the only diameter limit.
+    const half: number = Math.min(bendingLength, Number.MAX_VALUE) / 2;
+    // An odd subnormal significand can round up on division by two.
+    const cap: number = half < MIN_NORMAL && 2 * half > bendingLength ? half - Number.MIN_VALUE : half;
     if (accuracy !== undefined) {
       const breadth: number = hold?.breadth ?? Infinity;
       const diameter: number = boundedSheetCell(accuracy, largest, breadth, cap);
@@ -138,7 +161,7 @@ export function sheetCellLength(
     // Up to three panels have total area below π times the largest.
     // A larger span can only increase the cell, so the cap may decide first.
     if (forms.length > 3 && cell < cap) {
-      const sphere: number = Math.sqrt(area / Math.PI);
+      const sphere: number = Math.sqrt(area / Math.PI) * (areaPower ? SIDE_SCALE : 1);
       if (sphere > extent) {
         extent = forms.every((form): form is AutoMovieGeometrySheetMeshOperations.ISheetForm =>
           "origin" in form && "along" in form && "across" in form && "outline" in form)
@@ -151,18 +174,18 @@ export function sheetCellLength(
       const share: number = Math.min(1, hold.width / hold.breadth);
       // Each root stays in range where a product of its terms may not.
       const across: number = (Math.sqrt(bend) * Math.sqrt(hold.breadth)) /
-        (Math.sqrt(load) * Math.sqrt(gravity));
+        (Math.sqrt(load) * Math.sqrt(gravity)) / (massPower ? Math.SQRT2 : 1);
       // The depth profile of a convex panel is concave. The triangle from
       // its peak to the two ends has at least half that peak as its mean.
       // Only distributed mass follows this profile.
       const factor: number = hold.depth !== undefined && share > 0 && mass > 0
-        ? depthFactor(hold.breadth, hold.depth, area)
+        ? depthFactor(hold.breadth, hold.depth, area, areaPower)
         : 1;
       const peak: number = factor === 1 ? across : across / Math.sqrt(1 + (mass / load) * (factor - 1));
       let narrowest: number = peak;
       if (share < 1 || carried > 0) {
         const angle: number = loadAngle(forms);
-        const around = (weight: number): number => radialLength(angle, bend, weight, gravity);
+        const around = (weight: number): number => radialLength(angle, bend, weight, gravity, massPower);
         if (share === 1) narrowest = Math.min(peak, around(carried));
         else {
           const point: number = around(load);
@@ -195,7 +218,7 @@ export function sheetCellLength(
               const ratio: number = hold.width / lever;
               const end: number = Math.min(point, ratio) >= MIN_NORMAL && Math.max(point, ratio) < Infinity
                 ? point * ratio
-                : radialLength(angle, bend, load, gravity, hold.width, lever);
+                : radialLength(angle, bend, load, gravity, massPower, hold.width, lever);
               narrowest = Math.min(spreads ? strip : peak, end);
             } else if (spreads) narrowest = Math.min(strip, around(outside));
           }
@@ -221,17 +244,16 @@ export function sheetCellLength(
     "AutoMoviePhysicsSheetMechanics.cellLength",
     [
       ["bend", bend, "N·m", "nonnegative"],
-      ["mass", mass, "kg", "nonnegative"],
-      ["carried", carried, "kg", "nonnegative"],
+      ["mass", spread, "kg", "nonnegative"],
+      ["carried", placed, "kg", "nonnegative"],
       // A negative part already has its finding.
       ...(mass >= 0 && carried >= 0
-        ? [["total load", load, "kg", "positive"] as const]
+        ? [["total load", total, "kg", "positive"] as const]
         : []),
       ["gravity", gravity, "m/s²", "positive"],
       ...(forms.length === 0
         ? [["area of all panels", area, "m²", "positive"] as const]
-        : forms.map(({ area: panel }, at) =>
-            [`area of panel ${at}`, panel, "m²", "positive"] as const)),
+        : invalid ?? []),
       ...(hold
         ? [
             ["width of the hold", hold.width, "m", "nonnegative"] as const,
@@ -279,11 +301,11 @@ function endLever(
 }
 
 /** Upper estimate of peak depth relative to mean depth on a convex panel. */
-function depthFactor(breadth: number, depth: number, area: number): number {
+function depthFactor(breadth: number, depth: number, area: number, areaPower: number): number {
   // The bounding rectangle can overflow or lose significant bits even when its ratio to area is small.
-  const box: number = breadth * depth;
+  const box: number = (areaPower ? breadth / AREA_SCALE : breadth) * depth;
   if (box >= MIN_NORMAL && box < Infinity) return Math.max(1, Math.min(2, box / area));
-  const side: number = Math.sqrt(area);
+  const side: number = Math.sqrt(area) * (areaPower ? SIDE_SCALE : 1);
   const ratio: number = (Math.sqrt(breadth) / side) * Math.sqrt(depth);
   return Math.max(1, Math.min(2, ratio * ratio));
 }
@@ -306,7 +328,7 @@ function loadAngle(forms: readonly AutoMoviePhysicsSheetMechanics.IPanel[]): num
 
 /** Metres to the point where the bend length equals the radius of the loaded sector. */
 function radialLength(
-  angle: number, bend: number, mass: number, gravity: number, width: number = 1, lever: number = 1,
+  angle: number, bend: number, mass: number, gravity: number, massPower: number, width: number = 1, lever: number = 1,
 ): number {
   if (mass === 0) return Infinity;
   // The quotient and its product with the angle can lose range before gravity cancels the time units.
@@ -314,7 +336,7 @@ function radialLength(
   const scaled: number = angle * perMass;
   const point: number = scaled / gravity;
   const ratio: number = width / lever;
-  if (Math.min(perMass, scaled) >= MIN_NORMAL && Math.max(perMass, scaled) < Infinity &&
+  if (massPower === 0 && Math.min(perMass, scaled) >= MIN_NORMAL && Math.max(perMass, scaled) < Infinity &&
       (width === lever || (Math.min(point, ratio) >= MIN_NORMAL && Math.max(point, ratio) < Infinity)))
     return point * ratio;
   if (Math.max(bend, mass, gravity, width, lever) === Infinity) return point * ratio;
@@ -325,10 +347,15 @@ function radialLength(
   const w: IAutoMovieBinary64Dyadic = AutoMovieGeometryMath.decomposeFiniteBinary64(width);
   const l: IAutoMovieBinary64Dyadic = AutoMovieGeometryMath.decomposeFiniteBinary64(lever);
   return AutoMovieGeometryBinary64Operations.roundDyadicQuotient(
-    { significand: a.significand * b.significand * w.significand, exponent: a.exponent + b.exponent + w.exponent },
+    { significand: a.significand * b.significand * w.significand, exponent: a.exponent + b.exponent + w.exponent - massPower },
     { significand: m.significand * g.significand * l.significand, exponent: m.exponent + g.exponent + l.exponent },
   );
 }
+
+/** Scaling by one more than the maximum array length also scales each side by its square root. */
+const AREA_POWER: number = 32;
+const AREA_SCALE: number = AutoMovieGeometryMath.pow(2, AREA_POWER);
+const SIDE_SCALE: number = Math.sqrt(AREA_SCALE);
 
 /** The smallest normal binary64 number, 2 to the power of -1022. */
 const MIN_NORMAL: number = 2.2250738585072014e-308;

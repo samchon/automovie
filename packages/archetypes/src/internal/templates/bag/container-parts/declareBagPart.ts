@@ -1,5 +1,10 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieModelConstraint,
+  IAutoMovieModelLimit,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../../primitives/assembly/AutoMovieArchetypeDraw";
 import type { AutoMovieArchetypeBag } from "../../../../templates/props/AutoMovieArchetypeBag";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -40,24 +45,36 @@ export function declareBagPart(
   reference: typeof AutoMovieArchetypeBag.REFERENCE,
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeBag.Kind = params.kind ?? "suitcase";
-  const form: AutoMovieArchetypeBag.IForm = BAG_FORMS[kind];
+  const form: AutoMovieArchetypeBag.IForm = params.form ?? BAG_FORMS[kind];
+  const isSpecimen: boolean = params.sizes === "specimen" || params.form !== undefined;
   const matter: IObjectPart.Matter = params.matter ?? MATTERS[kind];
-  const { size, kg } = ownSizes(referenceOf(kind, params.model, reference), params, [
-    params.model === "lufthansa" ? undefined : params.model,
-    params.matter,
-    params.handleLength,
-    params.handleClearance,
-    params.handleDrop,
-    params.strapDrop,
-    params.lid,
-    params.hoist,
-    params.wheels,
-    params.wear,
-    params.zip,
-  ]);
+  const buildBase = params.form !== undefined && params.kind === undefined
+    ? BAG_BUILDS.tote
+    : BAG_BUILDS[kind];
+  const build: AutoMovieArchetypeBag.IBuild = { ...buildBase, ...params.build };
+  const { size, kg } = ownSizes(
+    referenceOf(kind, isSpecimen ? undefined : params.model, isSpecimen, reference),
+    params,
+    [
+      params.form,
+      params.sizes === "specimen" ? "specimen" : undefined,
+      params.build,
+      params.model === "lufthansa" ? undefined : params.model,
+      params.matter,
+      params.handleLength,
+      params.handleClearance,
+      params.handleDrop,
+      params.strapDrop,
+      params.lid,
+      params.hoist,
+      params.wheels,
+      params.wear,
+      params.zip,
+    ],
+  );
   const bag: IBagPartBuild = {
     size,
-    build: BAG_BUILDS[kind],
+    build,
     matter,
     sheet: params.sheet,
     cord: params.cord,
@@ -119,10 +136,112 @@ export function declareBagPart(
       ...(params.wheels !== undefined ? [bagWheels(bag, params.wheels)] : []),
       ...(params.zip !== undefined ? [bagZip(form.opening, bag, params.zip)] : []),
     );
-  return declareObjectPart({
-    kg,
+  const dressedPieces = dressPieces(joined.pieces, BAG_DRESS);
+  const paintedPieces: Record<string, IObjectPart.IPiece> =
+    params.colors === undefined
+      ? dressedPieces
+      : Object.fromEntries(
+          Object.entries(dressedPieces).map(([name, piece]) => {
+            const swatch = colorForPiece(name, params.colors!);
+            return [name, swatch === undefined ? piece : { ...piece, color: swatch }];
+          }),
+        );
+  const totalKg: Measure | undefined =
+    kg !== undefined && params.load !== undefined
+      ? sum<string>(kg, params.load)
+      : kg;
+  const assembly = declareObjectPart({
+    kg: totalKg,
     ...joined,
-    pieces: dressPieces(joined.pieces, BAG_DRESS),
+    pieces: paintedPieces,
+  });
+  const draw = buildBagDraw(params, form, size, build.wall, kg, isSpecimen);
+  return draw === undefined ? assembly : { ...assembly, draw };
+}
+
+function colorForPiece(
+  name: string,
+  colors: Readonly<Partial<Record<AutoMovieArchetypeBag.Colored, string>>>,
+): string | undefined {
+  if (/^(?:pullBar|zipTrack|.*Wheel)$/.test(name)) return colors.trim;
+  if (/^(?:pull(?:Left|Right)Post|zipPull)$/.test(name)) return colors.metal;
+  if (/Fork/.test(name)) return colors.forks;
+  if (/pocket/i.test(name)) return colors.pocket;
+  if (/^(?:handle|strap|side)/.test(name)) return colors.webbing;
+  return colors.cover;
+}
+
+type BagDrawDim = "depth" | "wall" | "mass" | "load" | "grossLimit" | "pullHeight" | "handleDrop";
+
+function buildBagDraw(
+  params: AutoMovieArchetypeBag.IPartParams,
+  form: AutoMovieArchetypeBag.IForm,
+  size: Readonly<Record<"width" | "height" | "depth" | "handleDiameter" | "mass", Measure>>,
+  wall: number,
+  kg: number | undefined,
+  isSpecimen: boolean,
+): ReturnType<typeof AutoMovieArchetypeDraw.draw<BagDrawDim>> | undefined {
+  const fixed: Partial<Record<BagDrawDim, number>> = {};
+  const limits: Partial<Record<BagDrawDim, IAutoMovieModelLimit<BagDrawDim>>> = {};
+  const constraints: IAutoMovieModelConstraint<BagDrawDim>[] = [];
+
+  if (!form.telescope && params.pullHeight !== undefined) {
+    if (typeof params.pullHeight === "number") fixed.pullHeight = params.pullHeight;
+    limits.pullHeight = {
+      unit: "m",
+      minimum: null,
+      maximum: -1,
+      source: "Not part of this bag form.",
+    };
+  }
+  if (form.handle !== "drop" && params.handleDrop !== undefined) {
+    if (typeof params.handleDrop === "number") fixed.handleDrop = params.handleDrop;
+    limits.handleDrop = {
+      unit: "m",
+      minimum: null,
+      maximum: -1,
+      source: "Not part of this bag form.",
+    };
+  }
+  if (isSpecimen || params.depth !== undefined) {
+    if (typeof size.depth === "number") fixed.depth = size.depth;
+    fixed.wall = wall;
+    constraints.push(
+      AutoMovieArchetypeDraw.constraint<BagDrawDim>({
+        terms: { depth: 1, wall: -2 },
+        minimum: 0,
+        reason: "The bag's walls fit before its seam.",
+      }),
+    );
+  }
+  if (params.grossLimit !== undefined) {
+    const emptyMass = kg ?? 0;
+    fixed.mass = emptyMass;
+    if (typeof params.load === "number") fixed.load = params.load;
+    if (typeof params.grossLimit === "number") fixed.grossLimit = params.grossLimit;
+    constraints.push(
+      AutoMovieArchetypeDraw.constraint<BagDrawDim>({
+        terms: { grossLimit: 1, mass: -1, load: -1 },
+        minimum: 0,
+        reason: "The packed bag stays within its gross limit.",
+      }),
+    );
+  }
+  if (Object.keys(limits).length === 0 && constraints.length === 0) return undefined;
+  return AutoMovieArchetypeDraw.draw<BagDrawDim>({
+    family: "bag",
+    units: {
+      depth: "m",
+      wall: "m",
+      mass: "kg",
+      load: "kg",
+      grossLimit: "kg",
+      pullHeight: "m",
+      handleDrop: "m",
+    },
+    fixed,
+    ...(Object.keys(limits).length > 0 ? { limits } : {}),
+    ...(constraints.length > 0 ? { constraints } : {}),
   });
 }
 
@@ -272,11 +391,14 @@ function telescope(
 function referenceOf(
   kind: AutoMovieArchetypeBag.Kind,
   model: AutoMovieArchetypeBag.Model | undefined,
+  isSpecimen: boolean,
   reference: typeof AutoMovieArchetypeBag.REFERENCE,
 ): Readonly<Record<"width" | "height" | "depth" | "handleDiameter" | "mass", number>> {
   const own = reference[kind];
   const cited =
-    kind === "suitcase" ? BAG_MODELS.suitcase[model ?? "lufthansa"] : undefined;
+    !isSpecimen && kind === "suitcase"
+      ? BAG_MODELS.suitcase[model ?? "lufthansa"]
+      : undefined;
   const read = (key: "width" | "height" | "depth"): number =>
     cited?.[key] ?? own[key] ?? BAG_BANDS[kind][key]!.value;
   return {

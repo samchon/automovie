@@ -120,23 +120,31 @@ export function leanBase(
     }
     // A low point can lie between all three probes of a base cubic.
     // Use its full vertical range, on the inward side of each cut.
-    const knots: readonly number[] = sortSeconds(listCurveKnots(base, begin, until), 0);
+    const lift = lifts[index];
+    const knots: readonly number[] = sortSeconds([
+      ...listCurveKnots(base, begin, until), ...(lift?.knots ?? []),
+    ], 0);
     baseCuts[index] = knots;
-    const floor: number = highest + (lifts[index]?.highest ?? 0);
     const bounds: { end: number; speed: number }[] = [];
     let since: number = begin;
     for (const end of [...knots, until]) {
       if (end <= since) continue;
-      const { y } = cutLevelCurve(base, { begin: since, end }, frame);
+      const part = { begin: since, end };
+      const { y } = cutLevelCurve(base, part, frame);
+      // The lowest base and the highest deck need not occur together.
+      // A common translation cancels in clearance but still contributes
+      // its acceleration to the force on the deck.
+      const deck = lift && cutLevelCurve(lift.place, part, frame).y;
+      const clearance = Float64Array.from(y, (value, i) => value - (deck?.[i] ?? 0));
       const span: number = end - since;
-      const least: number = AutoMovieGeometryCubicPieceOperations.cubicRange(Float64Array.from(y), 0, 0, span).least;
-      if (least <= floor) return null;
+      const least: number = AutoMovieGeometryCubicPieceOperations.cubicRange(clearance, 0, 0, span).least;
+      if (least <= highest) return null;
       // The acceleration is affine. Its maximum and the least clearance
       // need not coincide, but their ratio bounds the squared frequency.
       const pressed: number = fall + 2 * y[2]! + Math.max(0, 6 * y[3]! * span);
       bounds.push({
         end,
-        speed: Math.sqrt(Math.max(0, pressed) / Math.max(close, least - floor)),
+        speed: Math.sqrt(Math.max(0, pressed) / Math.max(close, least - highest)),
       });
       since = end;
     }

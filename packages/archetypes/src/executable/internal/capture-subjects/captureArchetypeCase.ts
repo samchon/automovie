@@ -1,6 +1,7 @@
 import type { AutoMovieCompilerModel } from "@automovie/compiler";
 
 import type { IArchetypeCase } from "../../cases/IArchetypeCase";
+import { asPartCase } from "../../cases/internal/asPartCase";
 import { readCaseState } from "../../cases/internal/readCaseState";
 import type { ArchetypeCaptureSubjectFactory } from "./ArchetypeCaptureSubjectFactory";
 import type { IArchetypeCaptureFault } from "./IArchetypeCaptureFault";
@@ -19,7 +20,18 @@ export function captureArchetypeCase(
 ): ArchetypeCaptureSubjectFactory {
   return (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
     const faults: IArchetypeCaptureFault[] = [];
-    const publication = takeDrawn(name, compiler.compile(one.create()), faults);
+    const built = one.create();
+    const declaration =
+      typeof built === "object" &&
+      built !== null &&
+      "type" in built &&
+      (built.type === "leaf" ||
+        built.type === "frame" ||
+        built.type === "import" ||
+        built.type === "assembly")
+        ? asPartCase(name, built)
+        : built;
+    const publication = takeDrawn(name, compiler.compile(declaration), faults);
     const { affordances } = publication.model;
     const member = {
       name,

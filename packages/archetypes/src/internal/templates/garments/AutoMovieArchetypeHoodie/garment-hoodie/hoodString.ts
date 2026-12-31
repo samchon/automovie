@@ -1,4 +1,4 @@
-import { sew } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import type { AutoMovieArchetypeHoodie } from "../../../../../templates/garments/AutoMovieArchetypeHoodie";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";

@@ -19,7 +19,7 @@ export function partRelations(reading: IReading, first: number = 0): void {
   const { entries, numbered, report } = reading;
   const listed: readonly IReadingEntry[] = entries.slice(first);
   const excepts = listed.filter(
-    ({ node }): boolean => node.type === "relation" && node.except !== undefined && node.except.length > 0,
+    ({ exclusions }): boolean => exclusions !== undefined && exclusions.length > 0,
   );
   if (excepts.length === 0) return;
   const order: IReadingOrder = readOrder(reading);
@@ -27,9 +27,7 @@ export function partRelations(reading: IReading, first: number = 0): void {
   const found: ReadonlyMap<IReadingEntry, ReturnType<typeof listParts>> = new Map(
     excepts.map((entry) => [
       entry,
-      entry.node.type === "relation"
-        ? listParts(order, entry, entry.node.except!, report)
-        : [],
+      listParts(order, entry, entry.exclusions!, report),
     ]),
   );
   const start: number = listed.find(({ number }): boolean => number >= 0)!.number;
@@ -66,7 +64,6 @@ export function partRelations(reading: IReading, first: number = 0): void {
 }
 
 /** The part behind the last exclusion holds no time when that covers the end, and has its number too. */
-function nameOf({ node }: IReadingEntry, { from }: IReadingPart): string {
-  const last: number = node.type === "relation" ? node.except!.length : 0;
-  return String(from === null ? last : from + 1);
+function nameOf({ exclusions }: IReadingEntry, { from }: IReadingPart): string {
+  return String(from === null ? exclusions!.length : from + 1);
 }

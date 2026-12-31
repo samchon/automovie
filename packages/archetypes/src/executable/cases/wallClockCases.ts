@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeWallClock } from "../../models/props/household/AutoMovieArchetypeWallClock";
+import { AutoMovieArchetypeWallClock } from "../../templates/props/household/AutoMovieArchetypeWallClock";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
@@ -9,7 +9,7 @@ const REFERENCE = AutoMovieArchetypeWallClock.REFERENCE;
 const wallClock = (
   changes: Partial<Record<AutoMovieArchetypeWallClock.Dimension, number>> = {},
 ) =>
-  AutoMovieArchetypeWallClock.create({
+  AutoMovieArchetypeWallClock.part({
     ...REFERENCE,
     ...changes,
   });

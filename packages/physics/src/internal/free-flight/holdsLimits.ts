@@ -2,6 +2,7 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import type { IFlightSpan } from "./IFlightSpan";
 import { SHORTEST } from "./SHORTEST";
 import { STATE } from "./STATE";
+import { afterKnot } from "./afterKnot";
 
 /** Prove the attached limits on a span. Shorten an inconclusive range, keeping the full motion error on both halves. */
 export function holdsLimits(
@@ -25,14 +26,8 @@ export function holdsLimits(
     };
     // A discontinuity need not fall on any midpoint. The range includes
     // the right end, so a violation exactly at a cut is still counted.
-    let low = 0, high = knots.length;
-    while (low < high) {
-      const mid = Math.floor((low + high) / 2);
-      if (knots[mid]! <= from) low = mid + 1;
-      else high = mid;
-    }
     let start = from;
-    for (; low < knots.length && knots[low]! < to; ++low) {
+    for (let low = afterKnot(knots, from); low < knots.length && knots[low]! < to; ++low) {
       const end = knots[low]!;
       if (start < end && !holds(start, end, (end - start) * SHORTEST)) return false;
       start = end;

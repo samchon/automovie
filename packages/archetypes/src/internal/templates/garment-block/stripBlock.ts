@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeGarmentMeasure } from "../../../primitives/garment/AutoMovieArchetypeGarmentMeasure";
 import { AutoMovieArchetypeGarmentPiece } from "../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
-import type { AutoMovieArchetypeGarmentBlock } from "../../../templates/AutoMovieArchetypeGarmentBlock";
+import type { AutoMovieArchetypeGarmentBlock } from "../../../templates/mechanisms/AutoMovieArchetypeGarmentBlock";
 
 /** Draft one strip block from a symbolic measure and signed ease. */
 export function stripBlock(
@@ -14,7 +14,13 @@ export function stripBlock(
     length: input.length,
     allowance: input.allowance,
     grain: input.grain ?? { x: 0, y: 1 },
-    ...(input.free === undefined ? {} : { free: input.free }),
+    free: {
+      bottom: `${id}.bottom`,
+      right: `${id}.right`,
+      top: `${id}.top`,
+      left: `${id}.left`,
+      ...input.free,
+    },
   });
   const figure = AutoMovieArchetypeGarmentMeasure.figure(
     width,

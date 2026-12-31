@@ -18,33 +18,42 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("DoubleScull declares its default sites and mass", () => {
+test("DoubleScull declares sliding seats, footplates, articulated sculls and mass", () => {
   const product = read(AutoMovieArchetypeDoubleScull.part());
-  assert.ok(product.sites?.some(({ id }) => id === "bowSeat"), "published site");
+  for (const station of ["bow", "stroke"] as const) {
+    assert.ok(product.controls?.[`${station}Slide`], `${station}Slide`);
+    assert.ok(product.sites?.some((site) => site.id === `${station}Seat`), `${station}Seat`);
+    for (const side of ["Left", "Right"] as const) {
+      for (const suffix of ["Sweep", "Dip", "Feather"] as const) {
+        assert.ok(product.controls?.[`${station}${side}${suffix}`], `${station}${side}${suffix}`);
+      }
+      for (const suffix of ["Foot", "Grip", "Tip"] as const) {
+        assert.ok(product.sites?.some((site) => site.id === `${station}${side}${suffix}`), `${station}${side}${suffix}`);
+      }
+    }
+  }
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
 
-test("DoubleScull responds to length", () => {
+test("DoubleScull responds to length and binds symbolic length", () => {
   const base = read(AutoMovieArchetypeDoubleScull.part());
-  const changed = read(AutoMovieArchetypeDoubleScull.part({ length: 9 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
-});
-
-test("DoubleScull binds symbolic length from its enclosing draw", () => {
   const numeric = read(AutoMovieArchetypeDoubleScull.part({ length: 9 }));
   const symbolic = read(AutoMovieArchetypePart.use(
     AutoMovieArchetypeDoubleScull.part({ length: { dimension: "outer" } }),
     { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 9 } } },
   ));
+  const delta = Math.abs(base.bounds!.size.x - numeric.bounds!.size.x)
+    + Math.abs(base.bounds!.size.y - numeric.bounds!.size.y)
+    + Math.abs(base.bounds!.size.z - numeric.bounds!.size.z);
+  assert.ok(delta > 1e-6, "bounds change");
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
   }
 });
 
-test("DoubleScull forwards faulty length to the compiler", () => {
-  const product = readPartProducts(compiler, AutoMovieArchetypeDoubleScull.part({ length: -1 }));
-  assert.ok(product.errors.length > 0, "compiler finding");
+test("DoubleScull respects mass override and forwards faulty length to the compiler", () => {
+  const weighted = read(AutoMovieArchetypeDoubleScull.part({ mass: 36 }));
+  assert.ok(Math.abs((weighted.weight?.mass ?? 0) - 36) < 1e-6);
+  const bad = readPartProducts(compiler, AutoMovieArchetypeDoubleScull.part({ length: -1 }));
+  assert.ok(bad.errors.length > 0, "compiler finding");
 });

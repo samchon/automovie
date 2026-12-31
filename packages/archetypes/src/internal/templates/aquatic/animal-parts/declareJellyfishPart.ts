@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJellyfish } from "../../../../templates/animals/AutoMovieArchetypeJellyfish";
-import { AutoMovieArchetypeChain } from "../../../../templates/AutoMovieArchetypeChain";
-import type { IAutoMovieArchetypeMounted } from "../../../../templates/IAutoMovieArchetypeMounted";
+import { AutoMovieArchetypeChain } from "../../../../templates/mechanisms/AutoMovieArchetypeChain";
+import type { IAutoMovieArchetypeMounted } from "../../../../templates/mechanisms/IAutoMovieArchetypeMounted";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { difference } from "../authored-measures/difference";
 import { MEASURE } from "../authored-measures/MEASURE";

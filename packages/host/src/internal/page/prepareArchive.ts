@@ -2,6 +2,7 @@ import { AutoMovieCompiler, type IAutoMovieCompilerJobRequest } from "@automovie
 import type { IAutoMovieModelArchives } from "@automovie/interface";
 
 import { withHostCompiler } from "../compiler/withHostCompiler";
+import type { IStageKeeper } from "./IStageKeeper";
 
 /** Let the compiler write the archive of a resolved input, whose kind is the producer's name. */
 export function prepareArchive(
@@ -11,6 +12,7 @@ export function prepareArchive(
   },
   host?: {
     readonly beginTrial?: (create: typeof AutoMovieCompiler.createJobTrial) => IAutoMovieCompilerJobRequest.ITrial;
+    readonly keep?: IStageKeeper;
   },
 ): IAutoMovieModelArchives[keyof IAutoMovieModelArchives]["archive"] {
   const trial = host?.beginTrial?.(AutoMovieCompiler.createJobTrial);
@@ -25,5 +27,5 @@ export function prepareArchive(
     if (!result.success)
       throw new Error(JSON.stringify(result.errors), { cause: result.errors });
     return result.value;
-  }, trial);
+  }, trial, host?.keep);
 }

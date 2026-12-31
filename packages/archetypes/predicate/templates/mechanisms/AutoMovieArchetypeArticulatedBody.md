@@ -1,0 +1,9 @@
+# src/templates/mechanisms/AutoMovieArchetypeArticulatedBody.ts#AutoMovieArchetypeArticulatedBody.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeArticulatedBody.part` delegates once to `src/internal/templates/articulated-body/declareArticulatedBody.ts#declareArticulatedBody`. The helper imports only `@automovie/interface`, public `AutoMovieArchetypePart` (`src/primitives/assembly/AutoMovieArchetypePart.ts`) and public `AutoMovieArchetypeChain` (`src/templates/mechanisms/AutoMovieArchetypeChain.ts`); it calls no other builder's private helper or legacy model. `buildArm` constructs one `AutoMovieArchetypeChain.arm` on an internal carrier frame whose `socket` port declares `accepts: "both"` (`src/internal/templates/declareChainArm.ts` and `src/internal/templates/mountParts.ts`). For the spine and each named chain it builds and mounts one arm at the authored body port; for each left/right limb pair it builds the arm once and mounts that shared assembly on both `${key}Left` and `${key}Right` with `{ mirror: "x" }` on the right occurrence so repeated limb structure is stated once. `publishChain` forwards link-published exports and moving joint controls with the `Left`/`Right` suffix for limb pairs, and `addUse`, `addJoin`, `addRef`, `addControl` and `addBand` preserve collisions in `uses`, `joins`, `ports`, `sites`, `controls` and `bands` as empty-condition conflict variants. `cages`, `webs`, `covers`, `wearerSurface`, `wearerRings`, `draw`, `ground`, `totalKg` and `rig` pass unchanged when stated and are omitted when absent.
+
+No joint angle, limb length, chain pose, skin surface, ring position or symmetry map is solved or inferred here. The compiler and geometry owners bind chains, mirror the right occurrence, resolve controls and sites, check conflicts, build skin surfaces from cages and webs, and evaluate wearer rings and mass.
+
+- satisfied: true

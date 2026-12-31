@@ -136,11 +136,18 @@ async function constructHuman(folder: string, profile: boolean, calls: number): 
   const { buildHuman } = await import("./internal/buildHuman.ts");
   const { constructionSources } = await import("./internal/constructionSources.ts");
   const target = nodeTarget(path.join(benchmarkRoot, "test"));
+  const instrument = constructionSources(profile);
   const { read, sourceMaps } = await loadSources({
-    root, benchmarkRoot, target, instrument: constructionSources(profile),
+    root, benchmarkRoot, target, instrument,
   });
   const phase = phaseWriter(folder);
-  const build = buildHuman(read, phase);
+  const construct = buildHuman(read, phase);
+  function build() {
+    if (!profile) return construct();
+    const { value, counts } = instrument.measure(construct);
+    print("lofts", counts);
+    return value;
+  }
   const work = async (): Promise<void> => {
     print("bootstrap", {
       fixture: "HUMAN_CAST.hana", detail: "coordinates", profile,

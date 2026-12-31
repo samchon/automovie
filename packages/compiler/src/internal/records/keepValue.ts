@@ -25,18 +25,33 @@ export function keepValue(
     store.peak = Math.max(store.peak, store.bytes);
     if (store.activeTrial) sampleWorking(store);
   }
+  // A size request does not authorize hashing. Charge its encoding until
+  // the digest consumes it or the answer retires, whichever comes first.
   function materialize(digest: boolean): void {
-    const encoded: Uint8Array = AutoMovieGeometryPlainContentOperations.encodePlainContent(value).bytes;
+    const pending = kept.pendingContent;
+    const encoded = pending ?? AutoMovieGeometryPlainContentOperations.encodePlainContent(value, undefined, undefined, store.activeTrial).bytes;
     const trial = store.activeTrial;
-    const drop = trial?.hold(encoded.buffer);
-    try {
-      if (encodedSize === undefined) retain(8);
+    if (!digest) {
       encodedSize = encoded.length;
-      if (digest) {
-        trial?.debit("traversed", encoded.length);
-        contentDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded);
-        retain(2 * contentDigest.length);
+      if (store.kept.get(value) === kept) {
+        kept.pendingContent = encoded;
+        chargeMetadata(store, encoded.buffer, encoded.buffer.byteLength);
       }
+      retain(8);
+      return;
+    }
+    const drop = pending ? undefined : trial?.hold(encoded.buffer);
+    try {
+      trial?.debit("operations", encoded.length);
+      trial?.debit("traversed", encoded.length);
+      contentDigest = AutoMovieGeometryPicture.digestAutoMovieBytes(encoded);
+      const added = encodedSize === undefined ? 8 : 0;
+      encodedSize = encoded.length;
+      if (pending) {
+        delete kept.pendingContent;
+        chargeMetadata(store, pending.buffer);
+      }
+      retain(added + 2 * contentDigest.length);
     } finally {
       drop?.();
     }
@@ -46,10 +61,11 @@ export function keepValue(
     if (kept.prepared !== undefined) return kept.prepared;
     const { bytes, parts } = AutoMovieGeometryPlainContentOperations.encodePlainContent(value, undefined, {
       get: (item) => store.kept.get(item) ?? store.partDigests.get(item),
-    });
+    }, store.activeTrial);
     const trial = store.activeTrial;
     const drop = trial?.hold(bytes.buffer);
     const small = bytes.length < AutoMovieGeometryPlainContentOperations.PLAIN_LARGE;
+    trial?.debit("operations", bytes.length);
     trial?.debit("traversed", bytes.length);
     const release = small ? trial?.reserve(bytes.length) : undefined;
     try {
@@ -84,6 +100,10 @@ export function keepValue(
     get version(): string {
       if (version === undefined) {
         const part: string | null = kept.digest;
+        if (part === null && store.activeTrial) {
+          store.activeTrial.debit("operations", kept.bytes!.length);
+          store.activeTrial.debit("traversed", kept.bytes!.length);
+        }
         version = `content:${part ?? AutoMovieGeometryPicture.digestAutoMovieBytes(kept.bytes!)}`;
         retain(2 * version.length);
       }

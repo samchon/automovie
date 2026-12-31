@@ -1,11 +1,15 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
-import { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
-import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
-import { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeFlower } from "../../templates/nature/AutoMovieArchetypeFlower";
+import * as OriginalFlower from "../../models/nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeGrass } from "../../templates/nature/AutoMovieArchetypeGrass";
+import * as OriginalGrass from "../../models/nature/AutoMovieArchetypeGrass";
+import { AutoMovieArchetypeShrub } from "../../templates/nature/AutoMovieArchetypeShrub";
+import * as OriginalShrub from "../../models/nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeTent } from "../../templates/nature/AutoMovieArchetypeTent";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { faultyCases } from "./internal/faultyCases";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The model's lowest point is the ground at `y = 0`. */
 const GROUND: IArchetypePromise = {
@@ -76,7 +80,7 @@ const ownFlower = (changes: {
   bloom?: number;
   form?: Partial<AutoMovieArchetypeFlower.IForm>;
 }) =>
-  AutoMovieArchetypeFlower.create({
+  OriginalFlower.AutoMovieArchetypeFlower.create({
     source: "specimen",
     height: 2,
     bloom: changes.bloom ?? 0.3,
@@ -88,7 +92,7 @@ const ownFlower = (changes: {
 
 /** A bunchgrass of three culms whose racemes take their upper share. */
 const ownGrass = (raceme: number) =>
-  AutoMovieArchetypeGrass.create({
+  OriginalGrass.AutoMovieArchetypeGrass.create({
     source: "specimen",
     height: 1.5,
     width: 1,
@@ -100,7 +104,7 @@ const ownGrass = (raceme: number) =>
 
 /** A low round shrub of its author's form. */
 const ownShrub = (form: Partial<AutoMovieArchetypeShrub.IForm>) =>
-  AutoMovieArchetypeShrub.create({
+  OriginalShrub.AutoMovieArchetypeShrub.create({
     source: "specimen",
     height: 1,
     width: 1.2,
@@ -198,52 +202,42 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
   ...stem(
     "flower-daisy",
     () =>
-      AutoMovieArchetypeFlower.create(
+      asPartCase("case", AutoMovieArchetypeFlower.part(
         {
-          mass: 0.00213,
-        },
-        1,
-      ),
+          massKg: 0.00213,
+        }), { seed: 1 }),
     ["stem"],
   ),
   ...stem(
     "grass-bluestem",
     () =>
-      AutoMovieArchetypeGrass.create(
+      asPartCase("case", AutoMovieArchetypeGrass.part(
         {
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     ["culm0", "culm1", "culm2", "culm3", "culm4"],
   ),
   ...stem(
     "shrub",
     () =>
-      AutoMovieArchetypeShrub.create(
+      asPartCase("case", AutoMovieArchetypeShrub.part(
         {
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     ["stem0", "stem1", "stem2"],
   ),
   "flower-daisy-ground": {
     create: () =>
-      AutoMovieArchetypeFlower.create(
+      asPartCase("case", AutoMovieArchetypeFlower.part(
         {
-          mass: 0.00213,
-        },
-        1,
-      ),
+          massKg: 0.00213,
+        }), { seed: 1 }),
     promises: [GROUND],
   },
   "tent-relief-family": {
     create: () =>
-      AutoMovieArchetypeTent.create(
+      asPartCase("case", AutoMovieArchetypeTent.part(
         {
           kind: "reliefFamily",
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       GROUND,
       {

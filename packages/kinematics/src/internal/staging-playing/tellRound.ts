@@ -22,7 +22,7 @@ export function tellRound(
   const source = work === "momentum" || work === "clearance"
     ? "the selected movement"
     : "the last attempt";
-  const stop = termination === "stalled" ? "stalled" : "reached their limit";
+  const stop = termination === "stalled" ? "stalled" : "stopped";
   const history = attempts ? describeAttempts(attempts) : "";
   const count = attempts
     ? `${rounds} ${rounds === 1 ? "repair" : "repairs"} and ${attempts.renewals} ${attempts.renewals === 1 ? "renewal" : "renewals"}`

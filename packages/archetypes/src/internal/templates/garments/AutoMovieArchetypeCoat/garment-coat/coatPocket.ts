@@ -1,4 +1,4 @@
-import { pocket, IPocket } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import { AutoMovieArchetypeGarmentPiece } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import { pocketOpening } from "../garment-pattern/pocketOpening";
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 

@@ -15,7 +15,7 @@ import { barSolid } from "../mechanism/barSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
-import { AutoMovieArchetypeDrive } from "../../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { gripContact } from "../mechanism/gripContact";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
@@ -280,10 +280,10 @@ export function declareBicyclePart(params: AutoMovieArchetypeBicycle.IPartParams
     ...(chain === undefined ? {} : { fixtures: { chain: chain.fixture } }),
     couplings: [
       // Each pedal stays level as the crank turns.
-      AutoMovieArchetypeDrive.follow({ id: "leftSpindleFollows", follower: "leftSpindle", leader: "crank" }, -1),
-      AutoMovieArchetypeDrive.follow({ id: "rightSpindleFollows", follower: "rightSpindle", leader: "crank" }, -1),
+      AutoMovieArchetypeCoupling.follow({ id: "leftSpindleFollows", follower: "leftSpindle", leader: "crank" }, -1),
+      AutoMovieArchetypeCoupling.follow({ id: "rightSpindleFollows", follower: "rightSpindle", leader: "crank" }, -1),
       ...(chain === undefined ? [] : [
-        AutoMovieArchetypeDrive.follow({ id: "chainDriveFollows", follower: "chainDrive", leader: "crank" }),
+        AutoMovieArchetypeCoupling.follow({ id: "chainDriveFollows", follower: "chainDrive", leader: "crank" }),
       ]),
       ...gears.map((gear, place) => freewheel(gear, place, gears.length)),
     ],

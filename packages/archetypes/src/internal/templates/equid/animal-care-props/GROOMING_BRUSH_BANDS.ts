@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
 import type { AutoMovieArchetypeGroomingBrush } from "../../../../templates/animals/AutoMovieArchetypeGroomingBrush";
-import { AutoMovieArchetypeDraw } from "../../models/core/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypeDraw } from "../../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { GROOMING_BRUSH_MODELS } from "./GROOMING_BRUSH_MODELS";
 import { GROOMING_BRUSH_SOURCE } from "./GROOMING_BRUSH_SOURCE";
 

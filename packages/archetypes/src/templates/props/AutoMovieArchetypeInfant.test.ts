@@ -1,16 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../internal/test/parts/partYields";
 import { assertPartColorChange } from "../../internal/test/parts/assertPartColorChange";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import * as equipment from "../../models/props/equipment/AutoMovieArchetypeInfant";
 import { AutoMovieArchetypeInfant } from "./AutoMovieArchetypeInfant";
 
 test("applies the selected finish to the drawn parts at both detail levels", () =>
@@ -64,13 +59,16 @@ test("the measured infant keeps its squeeze law on the bundle alone", () => {
     type: "squeeze", area: 0.0002, greatest: 0.002, source: "indentation test",
     readings: [{ load: 2, depth: 0.0005 }, { load: 5, depth: 0.001 }],
   } as const;
-  const rigid = prepareArchetype(equipment.AutoMovieArchetypeInfant.create(AutoMovieArchetypeInfant.REFERENCE));
-  const soft = prepareArchetype(equipment.AutoMovieArchetypeInfant.create({ ...AutoMovieArchetypeInfant.REFERENCE, squeeze }));
-  readObjects({ infant: AutoMovieArchetypeInfant.part({ squeeze }) }, () => {
-    assert.deepEqual(requireArchetypeFixture(archetypeFamilyCompiler.model.product(rigid.publication, { type: "yields" })), {});
-    assert.deepEqual(requireArchetypeFixture(archetypeFamilyCompiler.model.product(soft.publication, { type: "yields" })), { bundle: squeeze });
+  const rigid = AutoMovieArchetypeInfant.part();
+  const soft = AutoMovieArchetypeInfant.part({ squeeze });
+  readObjects({ rigid, soft }, ({ site }) => {
+    assert.deepEqual(partYields(rigid), {});
+    const laws = Object.entries(partYields(soft));
+    assert.equal(laws.length, 1);
+    assert.match(laws[0]![0], /bundle/);
+    assert.deepEqual(laws[0]![1], squeeze);
     for (const neck of [0, 22.5, 45])
-      assert.deepEqual(soft.site("head", { neck: [neck] }), rigid.site("head", { neck: [neck] }));
+      assertTriple(site("soft", "head", { neck }).at, site("rigid", "head", { neck }).at, "head");
   });
 });
 

@@ -16,6 +16,7 @@ import { simulateFluidDomain } from "../fluid-solver/simulateFluidDomain";
 import { prepareFluidSurfaceGeometry } from "../fluid-surface/prepareFluidSurfaceGeometry";
 import { STEP_HISTORY_BYTES } from "../step-history/STEP_HISTORY_BYTES";
 import { prepareBirthDepths } from "./prepareBirthDepths";
+import { prepareDropsAt } from "./prepareDropsAt";
 import { slotEmitterCells } from "./slotEmitterCells";
 
 /**
@@ -32,7 +33,9 @@ import { slotEmitterCells } from "./slotEmitterCells";
 export function prepareFluidFeature(
   props: Pick<IAutoMovieLowerFluidFeature.IProps, "feature" | "domain">,
   history: AutoMoviePhysicsStepHistoryOperations.IStepHistory = {},
-): (time: number) => IAutoMovieFluidFeatureFrame {
+): ((time: number) => IAutoMovieFluidFeatureFrame) & {
+  readonly dropsAt: ReturnType<typeof prepareDropsAt>;
+} {
   const { feature, domain } = structuredClone(props);
   const { columns, rows } = domain.grid;
   const size = columns * rows;
@@ -58,11 +61,16 @@ export function prepareFluidFeature(
     // A static feature reads step zero alone, for which nothing is solved.
     const state: IAutoMovieFluidState = simulateFluidDomain(domain, 0);
     const baked = freezeFrame(state, surface(state), drops(state));
-    return (): IAutoMovieFluidFeatureFrame => ({
+    const frame = (): IAutoMovieFluidFeatureFrame => ({
       feature: feature.id,
       state: baked.state,
       surface: baked.surface,
       drops: baked.drops,
+    });
+    // A static picture has no running domain clock. Only an explicit
+    // request for later domain drops needs a clock of its own.
+    return Object.assign(frame, {
+      dropsAt: prepareDropsAt(domain, (step) => step === 0 ? baked.drops : undefined),
     });
   }
   const read: (step: number) => IFluidReading = prepareFluidReader(
@@ -82,18 +90,17 @@ export function prepareFluidFeature(
   /** The frames that were read, by their step, together with their retained byte estimate. */
   const kept: Map<number, { readonly frame: IKept; readonly bytes: number }> = new Map();
   let retainedBytes: number = 0;
-  const drops: (state: IAutoMovieFluidState) => IAutoMovieFluidDrops =
-    prepareFluidDrops(domain, (cell, birthTime) => {
-      const birthStep: number = fluidDomainStep(domain, birthTime);
-      const cached = kept.get(birthStep);
-      return cached === undefined
-        ? birthDepth(cell, birthStep)
-        : cached.frame.state.depth[cell]!;
-    });
+  const drops = prepareFluidDrops(domain, (cell, birthTime) => {
+    const birthStep: number = fluidDomainStep(domain, birthTime);
+    const cached = kept.get(birthStep);
+    return cached === undefined
+      ? birthDepth(cell, birthStep)
+      : cached.frame.state.depth[cell]!;
+  });
   /** The step that was asked last, and its frame. */
   let asked: number | undefined;
   let held: IKept | undefined;
-  return (time: number) => {
+  const frameAt = (time: number) => {
     const step: number = fluidDomainStep(domain, time);
     let frame: IKept | undefined = step === asked ? held : kept.get(step)?.frame;
     if (!frame) {
@@ -131,6 +138,20 @@ export function prepareFluidFeature(
       drops: frame.drops,
     };
   };
+  const dropsAt = prepareDropsAt(domain, (step) => {
+    const cached = step === asked ? held : kept.get(step)?.frame;
+    if (cached) return cached.drops;
+    const reading = read(step);
+    const reached = kept.get(reading.step);
+    if (reached) return reached.frame.drops;
+    return drops({
+      domain: domain.id,
+      step: reading.step,
+      time: reading.step * domain.solver.fixedStepDuration,
+      depth: [],
+    });
+  });
+  return Object.assign(frameAt, { dropsAt });
 }
 
 /** Freeze a solved state, its triangulated surface and its drops for immutable shared reads. */

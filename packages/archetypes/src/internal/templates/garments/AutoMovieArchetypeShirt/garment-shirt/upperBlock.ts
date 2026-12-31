@@ -1,4 +1,4 @@
-import { block, panel, IBlock, IPort } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import { AutoMovieArchetypeGarmentPiece } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
@@ -13,7 +13,12 @@ const PANELS: Readonly<Record<keyof AutoMovieArchetypeShirt.IQuarters, readonly 
 };
 
 /** Keep the same lower stitch lines for both length constraints and sewing. */
-export function upperBlock<T extends Pick<AutoMovieArchetypeShirt.IDraft, "hemBand" | "hemFabric">>(
+export function upperBlock<
+  T extends Pick<
+    AutoMovieArchetypeShirt.IDraft<IAutoMovieGarmentDeclaration.Formula>,
+    "hemBand" | "hemFabric"
+  >,
+>(
   params: T,
   declare: (cut: T, attached: boolean) => IAutoMovieGarmentDeclaration,
   { id, attachedWaist = false }: AutoMovieArchetypeShirt.IBlockOptions = {},

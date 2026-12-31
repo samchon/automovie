@@ -1,11 +1,11 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { COIN_BUILD } from "../../internal/templates/props-equipment/legacy/coin/COIN_BUILD";
-import { COIN_COLORS } from "../../internal/templates/props-equipment/legacy/coin/COIN_COLORS";
+import { COIN_BUILD } from "../../internal/templates/coin/coin/COIN_BUILD";
+import { COIN_COLORS } from "../../internal/templates/coin/coin/COIN_COLORS";
 
-import { COIN_UNITS } from "../../internal/templates/props-equipment/legacy/coin/COIN_UNITS";
+import { COIN_UNITS } from "../../internal/templates/coin/coin/COIN_UNITS";
 
-import { declareCoinPart } from "../../internal/templates/props-equipment/legacy/table-prop-parts/declareCoinPart";
+import { declareCoinPart } from "../../internal/templates/coin/table-prop-parts/declareCoinPart";
 
 
 export namespace AutoMovieArchetypeCoin {
@@ -16,7 +16,7 @@ export namespace AutoMovieArchetypeCoin {
 /**
    * The coin as a composable part, the reference coin where the author states no other.
    *
-   * It lies as {@link create} lays it and has the same places. Its port `top` carries the next
+   * It lies flat on its underside at the origin. Its port `top` carries the next
    * coin of a stack. An issued coin's mass holds for its own sizes, and any other coin weighs
    * as brass unless `kg` states it.
    */

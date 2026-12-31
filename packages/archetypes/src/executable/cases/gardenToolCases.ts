@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import * as LegacyGardenTool from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import { AutoMovieArchetypeGardenTool } from "../../templates/props/tool/AutoMovieArchetypeGardenTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -11,39 +12,39 @@ import { spanPromise } from "./internal/spanPromise";
 import { travelPromise } from "./internal/travelPromise";
 
 const { handTrowel, pruningShears, seedling, seedlingPlug, nurseryPot } =
-  AutoMovieArchetypeGardenTool.REFERENCE;
-type Changes = Partial<Record<AutoMovieArchetypeGardenTool.Dimension, number>>;
+  LegacyGardenTool.AutoMovieArchetypeGardenTool.REFERENCE;
+type Changes = Partial<Record<LegacyGardenTool.AutoMovieArchetypeGardenTool.Dimension, number>>;
 
 const trowel = (changes: Changes = {}): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeGardenTool.create({
+  LegacyGardenTool.AutoMovieArchetypeGardenTool.create({
     kind: "handTrowel",
     ...handTrowel,
     ...changes,
   });
 
 const shears = (changes: Changes = {}): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeGardenTool.create({
+  LegacyGardenTool.AutoMovieArchetypeGardenTool.create({
     kind: "pruningShears",
     ...pruningShears,
     ...changes,
   });
 
 const potted = (changes: Changes = {}): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeGardenTool.create({
+  LegacyGardenTool.AutoMovieArchetypeGardenTool.create({
     kind: "seedling",
     ...seedling,
     ...changes,
   });
 
 const plug = (changes: Changes = {}): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeGardenTool.create({
+  LegacyGardenTool.AutoMovieArchetypeGardenTool.create({
     kind: "seedlingPlug",
     ...seedlingPlug,
     ...changes,
   });
 
 const pot = (changes: Changes = {}): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeGardenTool.create({
+  LegacyGardenTool.AutoMovieArchetypeGardenTool.create({
     kind: "nurseryPot",
     ...nurseryPot,
     ...changes,
@@ -79,9 +80,10 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "garden-tools-hand-trowel-narrow-scoop": {
     create: () =>
-      AutoMovieArchetypeGardenTool.create({
+      AutoMovieArchetypeGardenTool.part({
         kind: "handTrowel",
         ...handTrowel,
+        kg: handTrowel.mass,
         bladeWidth: 0.05,
         neckDiameter: 0.014,
         form: {
@@ -188,9 +190,10 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "garden-tools-pruning-shears-slim-grips": {
     create: () =>
-      AutoMovieArchetypeGardenTool.create({
+      AutoMovieArchetypeGardenTool.part({
         kind: "pruningShears",
         ...pruningShears,
+        kg: pruningShears.mass,
         handleLength: 0.16,
         gripLength: 0.11,
         handleSpread: 0.022,
@@ -222,9 +225,10 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "garden-tools-pruning-shears-inward-grips": {
     create: () =>
-      AutoMovieArchetypeGardenTool.create({
+      AutoMovieArchetypeGardenTool.part({
         kind: "pruningShears",
         ...pruningShears,
+        kg: pruningShears.mass,
         form: {
           grip: [
             { back: 1, size: 1, out: 0.4 },
@@ -281,8 +285,8 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
     "garden-tools-seedling-thick-pot": [{ potWall: 0.04 }, "The pot's walls leave room inside its bottom."],
   }),
   "garden-tools-seedling-with-its-leaves-in-the-soil": {
-    create: () => AutoMovieArchetypeGardenTool.create({
-      kind: "seedling", ...seedling, stemHeight: 0.03, form: { leafRise: -1.2 },
+    create: () => AutoMovieArchetypeGardenTool.part({
+      kind: "seedling", ...seedling, kg: seedling.mass, stemHeight: 0.03, form: { leafRise: -1.2 },
     }),
     faults: " into rootball",
   },
@@ -311,9 +315,10 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "garden-tools-seedling-plug-tomato": {
     create: () =>
-      AutoMovieArchetypeGardenTool.create({
+      AutoMovieArchetypeGardenTool.part({
         kind: "seedlingPlug",
         ...seedlingPlug,
+        kg: seedlingPlug.mass,
         stemHeight: 0.16,
         form: {
           whorls: [
@@ -346,9 +351,10 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "garden-tools-seedling-plug-bare-stem": {
     create: () =>
-      AutoMovieArchetypeGardenTool.create({
+      AutoMovieArchetypeGardenTool.part({
         kind: "seedlingPlug",
         ...seedlingPlug,
+        kg: seedlingPlug.mass,
         form: { whorls: [] },
       }),
     promises: [
@@ -395,9 +401,10 @@ export const gardenToolCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "garden-tools-nursery-pot-narrow-band": {
     create: () =>
-      AutoMovieArchetypeGardenTool.create({
+      AutoMovieArchetypeGardenTool.part({
         kind: "nurseryPot",
         ...nurseryPot,
+        kg: nurseryPot.mass,
         form: { rim: 0.95 },
         colors: { pot: "#a5512f" },
       }),

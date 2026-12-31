@@ -2,6 +2,14 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/AutoMovieArchetypeDrawbridge/declareDrawbridgePart.ts#declareDrawbridgePart`, which composes public primitives only. The deck is a `AutoMovieArchetypeBlock.part` timber leaf hinged to a shared-interface `AutoMovieArchetypePart.frame` by `AutoMovieArchetypePart.hinge` with the authored raise limit and a forwarded joint control; deck, heel, toe and corner contacts are `AutoMovieArchetypeContact` declarations using `AutoMovieArchetypeLocalFrame` projections. Heel and corner contacts use their `+Y`, `-X` and `+X` frames and matching bounds. Authored measures, symbolic expressions and invalid values pass straight to those declarations without local solving, fitting, tolerance, randomness or repair. The geometry, mass and compiler owners evaluate the emitted part declaration, joins and exports. `src/templates/architecture/AutoMovieArchetypeDrawbridge.test.ts` covers structural capabilities, symbolic preservation, faulty value preservation and mirrored use; execution and independent review remain unverified here.
+`part` delegates once to `src/internal/templates/AutoMovieArchetypeDrawbridge/declareDrawbridgePart.ts#declareDrawbridgePart` and shares static tables from `src/internal/templates/AutoMovieArchetypeDrawbridge/DRAWBRIDGE_CONSTANTS.ts` (imported by `type` only for the public namespace, with zero runtime import cycle). The helper imports only `@automovie/interface` types, its sibling constants file, and public primitives `AutoMovieArchetypeContact`, `AutoMovieArchetypeDraw`, `AutoMovieArchetypeFinish`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart` (no legacy `models/`, `part-templates/`, `Math.*` or engine packages). It declares an `AutoMovieArchetypeDraw.draw` specification, hinge joints, mirror symmetries, high-detail `AutoMovieArchetypeFinish` forms. Authored measures, symbolic expressions, colors, build overrides and invalid values pass unchanged into the part tree without local solving, fitting, tolerance, randomness or repair; `@automovie/geometry`, `@automovie/physics`, `@automovie/kinematics` and `@automovie/compiler` evaluate geometry, placement, mass, motion and findings.
+
+- satisfied: true
+
+# src/templates/architecture/AutoMovieArchetypeDrawbridge.ts#AutoMovieArchetypeDrawbridge.way
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`way` delegates once to `src/internal/templates/AutoMovieArchetypeDrawbridge/declareDrawbridgeWay.ts#declareDrawbridgeWay`, which returns the authored `from`, `to`, optional `height` and optional `direction` unchanged, adds the documented default id `top` only when absent, and states the fixed `heel`/`top`/`toe` point line and `leaf` joint for the placing environment. It evaluates no position, clearance or travel. The environment and compiler owners consume the way anchors and joint.
 
 - satisfied: true

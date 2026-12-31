@@ -1,6 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareMatchlockPart } from "../../../internal/templates/weapons/declareMatchlockPart";
+import { declareMatchlockPart } from "../../internal/templates/weapons/declareMatchlockPart";
 
 /** A period matchlock gun with pan, serpentine, match and trigger. */
 export namespace AutoMovieArchetypeStageMatchlock {

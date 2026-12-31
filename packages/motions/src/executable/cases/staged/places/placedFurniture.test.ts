@@ -23,7 +23,7 @@ import {
 
 afterAll(() => environmentCompiler.close());
 
-import { AutoMovieArchetypeTable } from "@automovie/archetypes";
+import { AutoMovieArchetypePart, AutoMovieArchetypeTable } from "@automovie/archetypes";
 import { requireDrawnFaults } from "./requireDrawnFaults";
 
 interface IBox {
@@ -59,8 +59,9 @@ function cube(id: string, width = 0.2, height = 0.2, depth = 0.2): IAutoMovieMod
 
 describe("placed furniture", () => {
   test("a prop publishes each model affordance as an anchor under its occurrence and leaves unstated articulation null", (): void => {
-    const table = AutoMovieArchetypeTable.create({ kind: "dining", mass: 34 }, 1);
-    const sites = requireFixture(environmentCompiler.model.product(table, { type: "affordances" }));
+    const table = AutoMovieArchetypePart.use(AutoMovieArchetypeTable.part({ kind: "dining", mass: 34 }), { seed: 1 });
+    requireFixture(environmentCompiler.parts.replace([AutoMovieArchetypePart.model("table", table)]));
+    const sites = requireFixture(environmentCompiler.model.product({ type: "reference", target: "part-model", id: "table" }, { type: "affordances" }));
     const object = AutoMovieEnvironmentFeature.prop({
       model: table,
     });

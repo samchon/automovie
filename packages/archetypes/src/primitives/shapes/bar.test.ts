@@ -626,14 +626,15 @@ test("bar reports two independent faults in order and keeps its sound sibling", 
   const findings = result.errors
     .filter(({ kind, path }) =>
       kind === "range" &&
-      (path.endsWith("element.shape.stations") || path.endsWith("element.weight.kg")))
-    .map(({ kind, path }) => [
+      (path.endsWith("element.shape.stations[1].y") || path.endsWith("element.weight.kg")))
+    .map(({ kind, path, value }) => [
       kind,
-      path.endsWith("element.shape.stations") ? "element.shape.stations" : "element.weight.kg",
+      path.endsWith("element.shape.stations[1].y") ? "element.shape.stations[1].y" : "element.weight.kg",
+      value,
     ]);
   assert.deepEqual(findings, [
-    ["range", "element.shape.stations"],
-    ["range", "element.weight.kg"],
+    ["range", "element.shape.stations[1].y", -0.4],
+    ["range", "element.weight.kg", -1],
   ]);
   assert.ok(result.weight !== null && Math.abs(result.weight.mass - 1) <= 1e-9);
 });

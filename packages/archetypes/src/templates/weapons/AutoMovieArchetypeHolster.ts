@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareHolsterPart } from "../../../internal/templates/weapons/declareHolsterPart";
+import { declareHolsterPart } from "../../internal/templates/weapons/declareHolsterPart";
 
 /** A weapon carrier: belt holster, scabbard, sheath, quiver or cartridge pouch. */
 export namespace AutoMovieArchetypeHolster {

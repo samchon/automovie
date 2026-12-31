@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { boxPiece } from "../../internal/templates/props-equipment/legacy/object-parts/boxPiece";
-import { declareObjectPart } from "../../internal/templates/props-equipment/legacy/object-parts/declareObjectPart";
+import { boxPiece } from "../../internal/templates/easel/object-parts/boxPiece";
+import { declareObjectPart } from "../../internal/templates/easel/object-parts/declareObjectPart";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../internal/test/equipment-parts/assertDrawnSizes";

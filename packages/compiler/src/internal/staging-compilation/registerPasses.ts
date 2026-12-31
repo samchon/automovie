@@ -49,6 +49,7 @@ import {
 } from "@automovie/physics";
 
 import type { IAutoMovieCompilerJobRequest } from "../../session";
+import { boundTrial } from "../job/boundTrial";
 import { equalValues } from "../records/equalValues";
 import { borrowSurfaces } from "./borrowSurfaces";
 import { measureFlightForces } from "./measureFlightForces";
@@ -82,7 +83,9 @@ export function registerPasses(
   function measured<Input, Output>(
     service: (props: Input, work?: IAutoMovieWorkObserver) => Output,
   ): (props: Input) => Output {
-    return currentTrial ? (props) => service(props, currentTrial()) : service;
+    return currentTrial
+      ? (props) => service(props, boundTrial(currentTrial(), "an engine calculation"))
+      : service;
   }
   const keep = <Props, Value, Fallback>(
     name: string,
@@ -230,7 +233,7 @@ export function registerPasses(
   });
 
   const readStaging = keep("reading", (props: AutoMovieKinematicsStagingReading.IProps) => {
-    const debit = currentTrial?.()?.debit;
+    const debit = boundTrial(currentTrial?.(), "a staging reading")?.debit;
     return AutoMovieKinematicsStagingReading.read(props, debit && (() => debit("occurrences")), debit);
   });
   const findReads = keep("reads", AutoMovieKinematicsStatementReads.find);
@@ -354,14 +357,15 @@ export function registerPasses(
   const followLoose = keep("lag", measured(AutoMoviePhysicsLooseFollowing.follow));
   const findWay = measured(AutoMoviePhysicsWaySearch.find);
   const writeMotion = keep("motion", AutoMovieKinematicsMotionWriting.write);
-  const reportCorrections = new WeakMap<
-    IAutoMovieStagingReport,
-    AutoMovieKinematicsStagingReporting.ICorrectionFacts
-  >();
-  let lastReportCorrections: AutoMovieKinematicsStagingReporting.ICorrectionFacts | undefined;
+  // Keep the raw excursions with their report so the store accounts for
+  // them and an equal answer or a shared hit also supplies its own facts.
+  interface IMeasuredReport {
+    readonly report: IAutoMovieStagingReport;
+    readonly facts?: AutoMovieKinematicsStagingReporting.ICorrectionFacts;
+  }
   const reportStaging = records.record<
     { readonly unit: string; readonly props: Omit<AutoMovieKinematicsStagingReporting.IProps, "onCorrections"> },
-    IAutoMovieStagingReport,
+    IMeasuredReport,
     AutoMovieStagingFindingKind,
     null
   >({
@@ -370,7 +374,7 @@ export function registerPasses(
     identity: ({ unit }) => unit,
     compute: (context, { props }, before) => {
       let captured: AutoMovieKinematicsStagingReporting.ICorrectionFacts | undefined;
-      const prior = before ? reportCorrections.get(before) : undefined;
+      const prior = before?.facts;
       const answer = AutoMovieKinematicsStagingReporting.report({
         ...staged(context, props),
         motion: surfaces(context)(props.motion),
@@ -380,16 +384,16 @@ export function registerPasses(
         onCorrections: (facts) => {
           captured = facts;
         },
-      });
+      }, boundTrial(currentTrial?.(), "a staging report"));
       if (!answer.success) return { ...answer, value: null };
-      if (captured !== undefined) {
-        reportCorrections.set(answer.value, captured);
-        lastReportCorrections = captured;
-      }
-      return answer;
+      return {
+        ...answer,
+        value: { report: answer.value, ...(captured !== undefined && { facts: captured }) },
+      };
     },
   });
 
+  const check = measured(AutoMovieKinematicsBaseChecking.check);
   // Only looks in this particular execution can share a surface loan.
   // A later record must acquire its own lines and gaps on first use.
   const checkFor = (
@@ -401,21 +405,35 @@ export function registerPasses(
       staging: IAutoMovieResolvedStaging;
       requirements: AutoMovieKinematicsBaseChecking.IAnswers["requirements"];
     } | undefined;
+    let balanced: AutoMovieKinematicsBaseChecking.IAnswers["requirements"] | undefined;
     return (_unit, props) => {
       const known = previous?.source === props.staging ? previous : undefined;
       const staging = known?.staging ?? wrap(props.staging);
       // Retiming can replace the violations without replacing the requirement rows.
-      const last = props.last?.staging === props.staging &&
-        props.last.checked.answers.requirements === known?.requirements
-        ? { ...props.last, staging } : props.last;
-      const result = context.service("stagingCompilation.check", AutoMovieKinematicsBaseChecking.check, {
+      const own = (look: AutoMovieKinematicsBaseChecking.ILast, rows: typeof balanced): boolean =>
+        rows !== undefined && look.staging === props.staging && look.checked.answers.requirements === rows;
+      let last = props.last;
+      if (last && known && own(last, known.requirements))
+        last = {
+          ...last,
+          staging,
+          // A look that put the balance off names the one that read it last.
+          ...(last.supported && own(last.supported, balanced) && { supported: { ...last.supported, staging } }),
+        };
+      const result = context.service("stagingCompilation.check", check, {
         ...props,
         staging,
         last,
         ...(last && props.last && props.beside?.includes(props.last)
           ? { beside: props.beside.map((one) => one === props.last ? last : one) } : {}),
       });
-      if (result.success) previous = { source: props.staging, staging, requirements: result.value.answers.requirements };
+      if (result.success) {
+        const { requirements } = result.value.answers;
+        // Rows of another staging belong to another wrapped one.
+        if (props.skipSupports !== true) balanced = requirements;
+        else if (known === undefined) balanced = undefined;
+        previous = { source: props.staging, staging, requirements };
+      }
       return result;
     };
   };
@@ -438,7 +456,9 @@ export function registerPasses(
       return known as Stage;
     };
     const trial = currentTrial?.();
-    const debit = trial?.debit;
+    // A bounded trial ends the play at the charge it cannot pay, before a
+    // further attempt or draft begins. Observation leaves the play as it is.
+    const debit = boundTrial(trial, "a staging play")?.debit;
     return {
       ...(debit && { debit }),
       ...(trial && { onFallback: () => trial.dispatch("fallbacks") }),
@@ -528,18 +548,11 @@ export function registerPasses(
       writeMotion: writeMotion(context),
       reportStaging: (unit, props) => {
         const { onCorrections, ...plainProps } = props;
-        const previousCaptured = lastReportCorrections;
-        lastReportCorrections = undefined;
-        try {
-          const answer = reportStaging(context, { unit, props: plainProps });
-          if (answer.success) {
-            const facts = lastReportCorrections ?? reportCorrections.get(answer.value);
-            if (facts !== undefined) onCorrections?.(facts);
-          }
-          return answer;
-        } finally {
-          lastReportCorrections = previousCaptured;
-        }
+        const answer = reportStaging(context, { unit, props: plainProps });
+        if (!answer.success) return answer;
+        const { report, facts } = answer.value;
+        if (facts !== undefined) onCorrections?.(facts);
+        return { ...answer, value: report };
       },
       cutPhases: debit
         ? (props) => AutoMovieKinematicsPhaseCut.cut({

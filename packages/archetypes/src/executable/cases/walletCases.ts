@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeWallet } from "../../models/props/equipment/AutoMovieArchetypeWallet";
+import { AutoMovieArchetypeWallet } from "../../templates/props/AutoMovieArchetypeWallet";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -16,7 +16,7 @@ type Changes = Partial<
 >;
 
 const wallet = (changes: Changes = {}) =>
-  AutoMovieArchetypeWallet.create({
+  AutoMovieArchetypeWallet.part({
     ...W,
     ...changes,
   });

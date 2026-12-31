@@ -1,0 +1,84 @@
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeFireRing } from "../../../templates/nature/AutoMovieArchetypeFireRing";
+
+type M = IAutoMovieModelDeclaration.IExpression<string>;
+
+/** A steel band round a fire, one wall whether round or made of flat plates. */
+export function declareFireRingPart(
+  input: AutoMovieArchetypeFireRing.IPartParams,
+  sizeBands: typeof AutoMovieArchetypeFireRing.BANDS,
+  defaultColors: typeof AutoMovieArchetypeFireRing.COLORS,
+  units: typeof AutoMovieArchetypeFireRing.UNITS,
+): IAutoMoviePartAssembly {
+  const published = sizeBands[input.kind ?? "campground"];
+  const diameter: M = input.diameter ?? published.diameter.value;
+  const height: M = input.height ?? published.height.value;
+  const wall: M = input.wall ?? published.wall.value;
+  const outer = AutoMovieArchetypeMeasure.product([0.5, diameter]);
+  const inner = AutoMovieArchetypeMeasure.difference(outer, wall);
+  const plates = input.plates;
+  const half = plates === undefined ? undefined : AutoMovieArchetypeMeasure.ratio(180, plates);
+  const shape: IAutoMoviePartLeaf["element"]["shape"] = {
+    type: "tube",
+    stations: [
+      { y: 0, outer, inner },
+      { y: height, outer, inner },
+    ],
+    ...(plates === undefined || half === undefined
+      ? {}
+      : {
+          segments: plates,
+          arc: {
+            from: AutoMovieArchetypeMeasure.difference(90, half),
+            to: AutoMovieArchetypeMeasure.difference(450, half),
+          },
+          radii: "face" as const,
+        }),
+  };
+  const edgeY = height;
+  const edgeZ = AutoMovieArchetypeMeasure.difference(outer, AutoMovieArchetypeMeasure.product([0.5, wall]));
+  const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
+  const sites: Record<string, AutoMovieArchetypeContact.Site> = {
+    edge: AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0, edgeY, edgeZ], []),
+    }),
+    fire: AutoMovieArchetypeContact.round({
+      frame: identity,
+      radius: inner,
+    }),
+  };
+  const body = AutoMovieArchetypePart.leaf({
+    element: {
+      material: input.material ?? "steel",
+      color: input.color ?? defaultColors.wall,
+      weight: { type: "allocated" },
+      shape,
+    },
+    ports: {
+      base: { frame: identity, accepts: "both" },
+      edge: { frame: AutoMovieArchetypeLocalFrame.turns([0, edgeY, edgeZ], []), accepts: "both" },
+    },
+    sites,
+    ...(input.drawing === undefined ? {} : { drawing: input.drawing }),
+  });
+  return AutoMovieArchetypePart.assemble({
+    base: "ring",
+    uses: { ring: AutoMovieArchetypePart.use(body) },
+    joins: {},
+    ports: {
+      base: AutoMovieArchetypePart.ref("ring", "base"),
+      edge: AutoMovieArchetypePart.ref("ring", "edge"),
+    },
+    sites: {
+      edge: AutoMovieArchetypePart.ref("ring", "edge"),
+      fire: AutoMovieArchetypePart.ref("ring", "fire"),
+    },
+    totalKg: input.massKg ?? published.mass.value,
+    draw: { family: "fireRing", units },
+  });
+}

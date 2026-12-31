@@ -7,9 +7,9 @@ import type {
 import { AutoMovieArchetypeBeam } from "../../../primitives/media/AutoMovieArchetypeBeam";
 import { AutoMovieArchetypeCluster } from "../../../primitives/shapes/AutoMovieArchetypeCluster";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
-import { AutoMovieArchetypeCourse } from "../../../templates/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeCourse } from "../../../templates/mechanisms/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeBranchingPlant } from "../../../templates/AutoMovieArchetypeBranchingPlant";
+import type { AutoMovieArchetypeBranchingPlant } from "../../../templates/mechanisms/AutoMovieArchetypeBranchingPlant";
 
 /** Compose a wind-loaded trunk, a rooted branch course and a scattered crown. */
 export function declareBranchingPlant(
@@ -19,12 +19,32 @@ export function declareBranchingPlant(
     [input.base]: AutoMovieArchetypePart.use(AutoMovieArchetypeBeam.part(input.trunk)),
   };
   const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+  const variants: IAutoMoviePartAssembly.IVariant[] = [];
+
+  const addUse = (name: string, use: IAutoMoviePartUse): void => {
+    if (Object.hasOwn(uses, name)) {
+      variants.push({ when: [], uses: { [name]: use } });
+    } else {
+      Object.defineProperty(uses, name, { value: use, enumerable: true, writable: true, configurable: true });
+    }
+  };
+
+  const addJoin = (name: string, join: IAutoMoviePartAssembly["joins"][string]): void => {
+    if (Object.hasOwn(joins, name)) {
+      variants.push({ when: [], joins: { [name]: join } });
+    } else {
+      Object.defineProperty(joins, name, { value: join, enumerable: true, writable: true, configurable: true });
+    }
+  };
 
   if (input.crown !== undefined) {
-    uses.crown = AutoMovieArchetypePart.use(AutoMovieArchetypeCluster.loose(input.crown));
-    joins.crown = AutoMovieArchetypePart.fixed(
-      AutoMovieArchetypePart.ref(input.base, "top"),
-      AutoMovieArchetypePart.ref("crown", "base"),
+    addUse("crown", AutoMovieArchetypePart.use(AutoMovieArchetypeCluster.loose(input.crown)));
+    addJoin(
+      "crown",
+      AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref(input.base, "top"),
+        AutoMovieArchetypePart.ref("crown", "base"),
+      ),
     );
   }
 
@@ -48,10 +68,13 @@ export function declareBranchingPlant(
       course: branch.course,
       ...(branch.travel === undefined ? {} : { travel: branch.travel }),
     });
-    uses.branches = AutoMovieArchetypePart.use(course);
-    joins.branches = AutoMovieArchetypePart.fixed(
-      branch.at,
-      AutoMovieArchetypePart.ref("branches", "base"),
+    addUse("branches", AutoMovieArchetypePart.use(course));
+    addJoin(
+      "branches",
+      AutoMovieArchetypePart.fixed(
+        branch.at,
+        AutoMovieArchetypePart.ref("branches", "base"),
+      ),
     );
   }
 
@@ -67,5 +90,6 @@ export function declareBranchingPlant(
     ...(input.ground === undefined ? {} : { ground: input.ground }),
     ...(input.publish?.totalKg === undefined ? {} : { totalKg: input.publish.totalKg }),
     ...(input.publish?.rig === undefined ? {} : { rig: input.publish.rig }),
+    ...(variants.length ? { variants } : {}),
   });
 }

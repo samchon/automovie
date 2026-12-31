@@ -45,6 +45,34 @@ describe("assertFilmCatalogLayout", (): void => {
     });
   });
 
+  test("tells an absent input apart from a file that states nothing usable", (): void => {
+    ProductionWorkflowFixture.withRoot((root: string): void => {
+      const write = ProductionWorkflowFixture.write;
+      const faults = (): string[] => {
+        try {
+          assertFilmCatalogLayout(root, true);
+        } catch (error) {
+          assert.ok(error instanceof Error);
+          return error.message.split("\n").slice(1);
+        }
+        return assert.fail("An incomplete catalog was accepted");
+      };
+      // Nothing exists, so there is nothing to fault beyond the absence.
+      assert.deepEqual(faults(), []);
+
+      write(root, "src/composition/films/catalog.ts", "export type Name = string;\n");
+      write(root, "docs/acceptance/catalog.md", " \n");
+      write(root, "src/composition/scenes/catalog/barren.ts", "export const label = 'no';\n");
+      write(root, "src/composition/scenes/catalog/broken.ts", "export function broken( { \n");
+      const [film, record, barren, broken, ...rest] = faults();
+      assert.equal(film, "No callable export in src/composition/films/catalog.ts.");
+      assert.equal(record, "Empty record in docs/acceptance/catalog.md.");
+      assert.equal(barren, "No callable export in src/composition/scenes/catalog/barren.ts.");
+      assert.ok(broken?.startsWith("Invalid syntax in src/composition/scenes/catalog/broken.ts: "));
+      assert.deepEqual(rest, []);
+    });
+  });
+
   test("accepts every export that may be callable and rejects those that cannot, and syntax errors", (): void => {
     const validCases: readonly string[] = [
       "export function reviewCase(): void {}\n",

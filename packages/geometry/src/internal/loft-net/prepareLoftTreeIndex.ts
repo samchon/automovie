@@ -67,11 +67,22 @@ export function prepareLoftTreeIndex(tree: ILoftComposition): ILoftTreeIndex {
     }
   }
 
+  // The side and the join width of a pair meet at one ancestor. Climb to it once.
+  const count: number = parts.length;
+  const branches: Map<number, number> = new Map();
+  const below = (first: number, last: number): number => {
+    const key: number = first * count + last;
+    let child: number | undefined = branches.get(key);
+    if (child === undefined)
+      branches.set(key, child = branch(leafParent[first]!, last));
+    return child;
+  };
+
   const side = (one: number, other: number): 1 | -1 => {
     // Only the earlier occurrence can belong to child zero.
     if (one < other) return 1;
     const parent = leafParent[other]!;
-    const child = branch(parent, one);
+    const child = below(other, one);
     const node = child < 0 ? parent : nodeParent[child]!;
     if (nodeTypes[node] !== "difference") return 1;
     const slot = child < 0 ? leafChildSlot[other] : nodeChildSlot[child];
@@ -79,8 +90,9 @@ export function prepareLoftTreeIndex(tree: ILoftComposition): ILoftTreeIndex {
   };
 
   const joinWidth = (one: number, other: number): number => {
-    const parent = leafParent[Math.min(one, other)]!;
-    const child = branch(parent, Math.max(one, other));
+    const first: number = Math.min(one, other);
+    const parent = leafParent[first]!;
+    const child = below(first, Math.max(one, other));
     return radii[child < 0 ? parent : nodeParent[child]!]!;
   };
 

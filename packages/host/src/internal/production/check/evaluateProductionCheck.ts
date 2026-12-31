@@ -37,6 +37,8 @@ export async function evaluateProductionCheck(
     return kind.read(check, context, null);
   }
 
+  const refusal = runner.criterion?.(check);
+  if (refusal) return refusal;
   const file: string = path.join(
     readProductionLayout(context.root).receipts,
     `${hashText(JSON.stringify([props.target, check.id]))}.json`,

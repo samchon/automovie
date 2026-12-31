@@ -18,33 +18,41 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("HorseCart declares its default sites and mass", () => {
+test("HorseCart declares seat, footboard, harness traces, line grips and rolling wheels", () => {
   const product = read(AutoMovieArchetypeHorseCart.part());
-  assert.ok(product.sites?.some(({ id }) => id === "seat"), "published site");
+  for (const id of ["seat", "footboard", "coupling", "leftTrace", "rightTrace", "leftLineGrip", "rightLineGrip"]) {
+    assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
+  }
+  for (const id of ["leftSpin", "rightSpin"]) {
+    assert.ok(product.controls?.[id], `control ${id}`);
+    assert.ok(product.ports?.[`${id}Mark`], `${id}Mark`);
+  }
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
 
-test("HorseCart responds to floorDepth", () => {
-  const base = read(AutoMovieArchetypeHorseCart.part());
-  const changed = read(AutoMovieArchetypeHorseCart.part({ floorDepth: 1.4 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
+test("HorseCart supports dennettGig model preset", () => {
+  const product = read(AutoMovieArchetypeHorseCart.part({ model: "dennettGig" }));
+  assert.ok(product.sites?.some((site) => site.id === "seat"), "seat");
+  assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
 
-test("HorseCart binds symbolic floorDepth from its enclosing draw", () => {
+test("HorseCart responds to floorDepth and binds symbolic floorDepth", () => {
+  const base = read(AutoMovieArchetypeHorseCart.part());
   const numeric = read(AutoMovieArchetypeHorseCart.part({ floorDepth: 1.4 }));
   const symbolic = read(AutoMovieArchetypePart.use(
     AutoMovieArchetypeHorseCart.part({ floorDepth: { dimension: "outer" } }),
     { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.4 } } },
   ));
+  const delta = Math.abs(base.bounds!.size.x - numeric.bounds!.size.x)
+    + Math.abs(base.bounds!.size.y - numeric.bounds!.size.y)
+    + Math.abs(base.bounds!.size.z - numeric.bounds!.size.z);
+  assert.ok(delta > 1e-6, "bounds change");
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
   }
 });
 
-test("HorseCart forwards faulty floorDepth to the compiler", () => {
-  const product = readPartProducts(compiler, AutoMovieArchetypeHorseCart.part({ floorDepth: -1 }));
-  assert.ok(product.errors.length > 0, "compiler finding");
+test("HorseCart forwards faulty floorDepth and spoke count to the compiler", () => {
+  assert.ok(readPartProducts(compiler, AutoMovieArchetypeHorseCart.part({ floorDepth: -1 })).errors.length > 0);
+  assert.ok(readPartProducts(compiler, AutoMovieArchetypeHorseCart.part({ spokes: 2 })).errors.length > 0);
 });

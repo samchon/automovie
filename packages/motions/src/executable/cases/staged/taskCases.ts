@@ -161,8 +161,12 @@ function bandages(): IStagedCase {
       // The far end of the roll looks along the limb, and the hand has the near one.
       inHand.pinched("roll", { at: { x: 0, y: -0.03, z: 0 }, out: AXES.back, fingers: AXES.up }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
     ],
-    end: onPart("roll", "top"), first: round(-160), hold: propAct.nearly(20), stops: [[round(-80), 0.3], [round(0), 0.3], [round(80), 0.3], [round(160), 0.3]],
-    also: [bodySeen.past(onPart("roll", "top"), shifted(forearm, { y: middle }), AXES.up, "works/arrival1", { least: 0.045 })],
+    // A straight leg of 80 degrees would come within 50 mm of the limb's axis, inside the 53 mm that the limb and the
+    // roll take. Legs of 40 degrees stay 61 mm from it.
+    end: onPart("roll", "top"), first: round(-160), hold: propAct.nearly(20),
+    stops: [[round(-120), 0.15], ...[-80, -40, 0, 40, 80, 120, 160].map((degrees): propAct.IStop => [round(degrees), 0.15])],
+    // The fourth arrival is over the top.
+    also: [bodySeen.past(onPart("roll", "top"), shifted(forearm, { y: middle }), AXES.up, "works/arrival3", { least: 0.045 })],
   });
 }
 

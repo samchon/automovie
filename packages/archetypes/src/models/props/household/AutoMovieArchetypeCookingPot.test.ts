@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { assertDetailNear } from "../../../internal/test/archetypes/assertDetailNear";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCookingPot } from "./AutoMovieArchetypeCookingPot";
 
 const compiles = (declaration: IAutoMovieModelDeclaration): boolean =>
@@ -38,9 +39,12 @@ describe("AutoMovieArchetypeCookingPot", () => {
     const { wall, grip, lid } = AutoMovieArchetypeCookingPot.BUILDS.saucepan;
     for (const [diameter, height] of [[0.14, 0.08], [0.24, 0.14]] as const) {
       const points = assertDetailNear(
-        (options) => AutoMovieArchetypeCookingPot.create({
-          kind: "saucepan", sizes: "specimen", diameter, height, mass: 1.5, lid: true, ...options,
-        }),
+        (options) => AutoMovieArchetypePart.use(
+          AutoMovieArchetypeCookingPot.part({
+            kind: "saucepan", diameter, height, kg: 1.5, lid: true,
+          }),
+          options,
+        ),
         ["floor", "wall", "handle", "lid", "lid-lip", "lid-stem", "lid-knob"],
         0.7 * grip,
         [{ lid: [lid.lift] }],
@@ -58,14 +62,20 @@ describe("AutoMovieArchetypeCookingPot", () => {
 
   test("high detail rounds the side bars of a stockpot and the lid of its own", () => {
     assertDetailNear(
-      (options) => AutoMovieArchetypeCookingPot.create({
-        kind: "stockpot", sizes: "specimen", diameter: 0.24, height: 0.16, mass: 2, ...options,
-      }),
+      (options) => AutoMovieArchetypePart.use(
+        AutoMovieArchetypeCookingPot.part({
+          kind: "stockpot", diameter: 0.24, height: 0.16, kg: 2,
+        }),
+        options,
+      ),
       ["floor", "wall", "leftHandle", "rightHandle"],
       0.01,
     );
     assertDetailNear(
-      (options) => AutoMovieArchetypeCookingPot.createLid({ diameter: 0.2, mass: 0.3, ...options }),
+      (options) => AutoMovieArchetypePart.use(
+        AutoMovieArchetypeCookingPot.lid({ diameter: 0.2, kg: 0.3 }),
+        options,
+      ),
       ["lid", "lid-lip", "lid-stem", "lid-knob"],
       0.015,
     );

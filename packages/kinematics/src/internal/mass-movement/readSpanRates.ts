@@ -8,7 +8,17 @@ export function readSpanRates(
   spans: ReturnType<typeof listContactSpans>,
   { start, end }: IAutoMovieMotionInterval,
 ): RateBound {
-  const remainder = spans.find(({ stretch }) =>
-    stretch.start <= start && stretch.end >= end)?.remainder;
+  // The spans end in knot order. At a shared knot a point belongs
+  // to the earlier span, just as in the original first containment test.
+  let low = 0;
+  let high = spans.length;
+  while (low < high) {
+    const mid = low + Math.floor((high - low) / 2);
+    if (spans[mid]!.stretch.end < end) low = mid + 1;
+    else high = mid;
+  }
+  const span = spans[low];
+  if (!span || span.stretch.start > start) return null;
+  const { remainder } = span;
   return remainder ? remainder(start, end) ?? "shorter" : null;
 }

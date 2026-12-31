@@ -1,4 +1,4 @@
-import { join, sew } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import type {
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSeam,
@@ -73,7 +73,9 @@ export function collarPart({
       } },
     ],
     unknowns: SIDES.flatMap((side) => ["neckline", "leaf"].map((name) => ({
-      id: `${side}.${name}`, from: body.halfNeck, below: `${side}.neckReach`,
+      id: `${side}.${name}`,
+      from: typeof body.halfNeck === "number" ? body.halfNeck : "halfNeck",
+      below: `${side}.neckReach`,
     }))),
     solve: SIDES.flatMap((side) => [
       {

@@ -3,6 +3,7 @@ import type {
   IAutoMovieEnvironmentGroundGeometry,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 import { AutoMoviePhysicsCordMechanics } from "@automovie/physics";
 
@@ -26,12 +27,14 @@ import { tellWay } from "./tellWay";
  * @param tolerance Metres by which a height may miss.
  * @param findings Gets what the law and the ground say, once for each cause with the greatest miss, and why a
  *   deck has no height.
+ * @param work Charged an attempt for each rest, and what the search for that rest charges.
  * @returns No ground where the cord has no rest under the load.
  */
 export function settleDeck(
   { id, cord, width, mass }: AutoMovieKinematicsPathLaying.IDeck,
   tolerance: number,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): readonly IAutoMovieEnvironmentGroundGeometry[] {
   /** What the law has said by its cause, because every place of the load can meet the same one. */
   const told: Map<string, StagedFinding> = new Map();
@@ -39,6 +42,7 @@ export function settleDeck(
 
   /** Rest of the cord while the load stands at a place along it. */
   const settle = (at: number): ISpot | null => {
+    work?.debit("attempts");
     const answer: IAutoMovieStagingResult<
       AutoMoviePhysicsCordMechanics.ISettledSpan,
       AutoMoviePhysicsCordMechanics.ISettledSpan | null
@@ -46,7 +50,7 @@ export function settleDeck(
       ...cord,
       // This is the question of a rest. That the load moves is told below, because its speed is not known yet.
       loads: [...cord.loads, { mass, at, speed: 0 }],
-    });
+    }, work);
     for (const finding of findingsOf(answer)) {
       const cause: string = `${finding.kind}: ${finding.expected}`;
       const before: StagedFinding | undefined = told.get(cause);

@@ -7,6 +7,7 @@ import type {
 import { AutoMovieKinematicsCoordinateTolerance } from "../../services/AutoMovieKinematicsCoordinateTolerance";
 import { standCurve } from "../curve-writing/standCurve";
 import type { ITimed } from "../leg-solving/ITimed";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import { ballOfSwing } from "../motion-measuring/ballOfSwing";
 import { keepSwing } from "./keepSwing";
 import { prescribedAt } from "./prescribedAt";
@@ -73,6 +74,7 @@ export function keepSwings(
         (start: number, end: number): void => {
           spans.push({ start, end });
         },
+        requestedInstants(timed.passes),
       );
       if (kept === null) continue;
       if (spans.length > 0)

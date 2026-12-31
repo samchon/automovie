@@ -12,5 +12,6 @@ export type { ILooseSite } from "../internal/loose-site/ILooseSite";
 export type { ILooseSitePlace } from "../internal/loose-site/ILooseSitePlace";
 export type { ILooseSiteTurns } from "../internal/loose-site/ILooseSiteTurns";
 export { followLooseSite } from "../internal/loose-site/followLooseSite";
+export { followLooseSites } from "../internal/loose-site/followLooseSites";
 export { placeLooseSite } from "../internal/loose-site/placeLooseSite";
 export { turnLooseSite } from "../internal/loose-site/turnLooseSite";

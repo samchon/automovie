@@ -1,4 +1,4 @@
-import { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
+import { AutoMovieArchetypePillow } from "../../templates/props/AutoMovieArchetypePillow";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -17,7 +17,7 @@ const pillow = (
   kind: AutoMovieArchetypePillow.Kind,
   changes: Changes = {},
 ) =>
-  AutoMovieArchetypePillow.create({
+  AutoMovieArchetypePillow.part({
     kind,
     ...REFERENCE[kind],
     ...changes,
@@ -95,7 +95,7 @@ export const pillowCases: Readonly<Record<string, IArchetypeCase>> = {
   "pillow-throw-cushion-by-kind": {
     ...rest("throwCushion"),
     create: () =>
-      AutoMovieArchetypePillow.create({
+      AutoMovieArchetypePillow.part({
         kind: "throwCushion",
       }),
   },

@@ -4,14 +4,11 @@ import assert from "node:assert/strict";
 import { types } from "node:util";
 import { test } from "vitest";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWheelHub } from "../../models/vehicles/land/AutoMovieArchetypeWheelHub";
-import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { MEASURE } from "../authored-measures/MEASURE";
-import type { IStandingBodies } from "../part-templates/IStandingBodies";
-import { PART_FRAMES } from "../part-templates/PART_FRAMES";
-import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { IPartComparison } from "./part-changes/IPartComparison";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeDraw } from "../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypeLocalFrame } from "../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypeMeasure } from "../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypeWheelHub } from "../../templates/vehicles/AutoMovieArchetypeWheelHub";
 import type { IPartProducts } from "./part-changes/IPartProducts";
 import { comparePartProducts } from "./part-changes/comparePartProducts";
 import { fillUse } from "./part-changes/fillUse";
@@ -25,7 +22,7 @@ import { omitUse } from "./part-changes/omitUse";
 import { readPartProducts } from "./part-changes/readPartProducts";
 import { turnParent } from "./part-changes/turnParent";
 
-type Measure = IStandingBodies.Measure;
+type Measure = import("@automovie/interface").IAutoMovieModelDeclaration.IExpression<string>;
 type Triple = readonly [number, number, number];
 
 const POINT = { type: "point" } as const;
@@ -33,55 +30,69 @@ const SEAT = {
   type: "squeeze", area: 0.01, readings: [{ load: 40, depth: 0.01 }], greatest: 0.02, source: "A test pad.",
 } as const;
 
+const IDENTITY = [0, 0, 0, 1] as const;
+const Y_TO_POS_X = [-0.5, -0.5, -0.5, 0.5] as const;
+
 /** A post with an arm that turns about it and has a handle at its end. */
 function arm({
-  length = 0.8, thickness = 0.04, turn = PART_FRAMES.IDENTITY, slide = false, color = "#997733",
+  length = 0.8, thickness = 0.04, turn = IDENTITY, slide = false, color = "#997733",
   soft = true, relation = true, outcome = true,
 }: {
   readonly length?: Measure;
   readonly thickness?: Measure;
-  readonly turn?: IStandingBodies.Turn;
+  readonly turn?: readonly [number, number, number, number];
   readonly slide?: boolean;
   readonly color?: string;
   readonly soft?: boolean;
   readonly relation?: boolean;
   readonly outcome?: boolean;
 } = {}): IAutoMoviePartAssembly {
-  const wood = { material: "wood", weight: { type: "measured", kg: 1 } } as const;
-  const part = declareStandingBodies({
+  const wood = { material: "wood", weight: { type: "measured" as const, kg: 1 } };
+  const half = typeof length === "number" ? 0.5 * length : AutoMovieArchetypeMeasure.product([0.5, length]);
+  const joint = slide
+    ? AutoMovieArchetypeLocalFrame.quaternion([0, 0.3, 0], Y_TO_POS_X)
+    : AutoMovieArchetypeLocalFrame.quaternion([0, 0.3, 0], turn);
+  const post = AutoMovieArchetypePart.leaf({
+    element: { ...wood, color: "#444444", shape: { type: "box", width: 0.1, height: 0.2, depth: 0.1 } },
+    ports: {
+      base: { frame: { xyz: [0, 0, 0], xyzw: IDENTITY }, accepts: "both" },
+      travel: { frame: joint, accepts: "both" },
+    },
+  });
+  const beam = AutoMovieArchetypePart.leaf({
+    element: { ...wood, color, shape: { type: "box", width: length, height: thickness, depth: 0.04 } },
+    ports: {
+      base: { frame: { xyz: [typeof half === "number" ? -half : AutoMovieArchetypeMeasure.product([-1, half]), 0, 0], xyzw: IDENTITY }, accepts: "both" },
+      handle: { frame: { xyz: [half, 0, 0], xyzw: IDENTITY }, accepts: "both" },
+    },
+    sites: { handle: { frame: { xyz: [half, 0, 0], xyzw: IDENTITY }, surface: POINT } },
+  });
+  const pad = AutoMovieArchetypePart.leaf({
+    element: { ...wood, color: "#222222", shape: { type: "box", width: 0.1, height: 0.04, depth: 0.1 } },
+    ports: { base: { frame: { xyz: [0, 0, 0], xyzw: IDENTITY }, accepts: "both" } },
+    ...(soft ? { yields: SEAT } : {}),
+  });
+  const part = AutoMovieArchetypePart.assemble({
     base: "post",
-    bodies: {
-      post: {
-        solids: {
-          block: { ...wood, color: "#444444", shape: { type: "box", width: 0.1, height: 0.2, depth: 0.1 } },
-        },
-      },
-      arm: {
-        solids: {
-          beam: {
-            ...wood,
-            color,
-            shape: { type: "box", width: length, height: thickness, depth: 0.04 },
-            at: [MEASURE.times(0.5, length), 0.3, 0],
-          },
-          pad: {
-            ...wood,
-            color: "#222222",
-            shape: { type: "box", width: 0.1, height: 0.04, depth: 0.1 },
-            at: [MEASURE.times(0.5, length), 0.4, 0],
-            ...(soft ? { yields: SEAT } : {}),
-          },
-        },
-        sites: { handle: { at: [length, 0.3, 0], surface: POINT } },
-      },
+    uses: {
+      post: AutoMovieArchetypePart.use(post),
+      arm: AutoMovieArchetypePart.use(beam),
+      pad: AutoMovieArchetypePart.use(pad),
     },
-    joints: {
+    joins: {
       travel: slide
-        ? { type: "slide", parent: "post", child: "arm", at: [0, 0.3, 0], turn: PART_FRAMES.Y_TO_POS_X, range: [0, 0.3] }
-        : { type: "hinge", parent: "post", child: "arm", at: [0, 0.3, 0], turn, range: [0, 90] },
+        ? AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("post", "travel"), AutoMovieArchetypePart.ref("arm", "base"), [0, 0.3])
+        : AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("post", "travel"), AutoMovieArchetypePart.ref("arm", "base"), [0, 90]),
+      seat: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("arm", "handle"), AutoMovieArchetypePart.ref("pad", "base")),
     },
+    ports: {
+      base: AutoMovieArchetypePart.ref("post", "base"),
+      handle: AutoMovieArchetypePart.ref("arm", "handle"),
+    },
+    sites: { handle: AutoMovieArchetypePart.ref("arm", "handle") },
+    controls: { travel: { joint: "travel" } },
     ...(relation
-      ? { rig: { relations: [{ type: "apart", id: "clear", a: ["post/block"], b: ["arm/beam", "arm/pad"], gap: 0.05, tolerance: 0.001 }] } }
+      ? { rig: { relations: [{ type: "apart", id: "clear", a: ["post"], b: ["arm", "pad"], gap: 0.05, tolerance: 0.001 }] } }
       : {}),
   });
   return outcome ? { ...part, flight: { outcome: { passLoss: 0.25 } } } : part;
@@ -89,27 +100,49 @@ function arm({
 
 /** Two arms that a mirror at `X = 0` exchanges. */
 function pair(opposite: boolean): IAutoMoviePartAssembly {
-  const body = (side: 1 | -1, name: string): IStandingBodies.IBody => ({
-    solids: {
-      beam: {
-        material: "wood", color: "#997733", weight: { type: "measured", kg: 1 },
-        shape: { type: "box", width: 0.4, height: 0.04, depth: 0.04 }, at: [side * 0.3, 0.3, 0],
-      },
+  const body = (side: 1 | -1, name: string) => AutoMovieArchetypePart.leaf({
+    element: {
+      material: "wood", color: "#997733", weight: { type: "measured", kg: 1 },
+      shape: { type: "box", width: 0.4, height: 0.04, depth: 0.04 },
     },
-    sites: { [`${name}Handle`]: { at: [side * 0.5, 0.3, 0], surface: POINT } },
+    ports: {
+      base: { frame: { xyz: [0, 0, 0], xyzw: IDENTITY }, accepts: "both" },
+      [`${name}Handle`]: { frame: { xyz: [side * 0.2, 0, 0], xyzw: IDENTITY }, accepts: "both" },
+    },
+    sites: { [`${name}Handle`]: { frame: { xyz: [side * 0.2, 0, 0], xyzw: IDENTITY }, surface: POINT } },
   });
-  return declareStandingBodies({
+  const post = AutoMovieArchetypePart.frame({
+    base: { frame: { xyz: [0, 0, 0], xyzw: IDENTITY }, accepts: "both" },
+    leftTurn: { frame: { xyz: [0, 0.3, 0], xyzw: IDENTITY }, accepts: "both" },
+    rightTurn: { frame: { xyz: [0, 0.3, 0], xyzw: IDENTITY }, accepts: "both" },
+  });
+  return AutoMovieArchetypePart.assemble({
     base: "post",
-    bodies: { post: {}, left: body(1, "left"), right: body(-1, "right") },
-    joints: {
-      leftTurn: { type: "hinge", parent: "post", child: "left", at: [0, 0.3, 0], range: [-90, 90] },
-      rightTurn: { type: "hinge", parent: "post", child: "right", at: [0, 0.3, 0], range: [-90, 90] },
+    uses: {
+      post: AutoMovieArchetypePart.use(post),
+      left: AutoMovieArchetypePart.use(body(1, "left")),
+      right: AutoMovieArchetypePart.use(body(-1, "right")),
+    },
+    joins: {
+      leftTurn: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("post", "leftTurn"), AutoMovieArchetypePart.ref("left", "base"), [-90, 90]),
+      rightTurn: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("post", "rightTurn"), AutoMovieArchetypePart.ref("right", "base"), [-90, 90]),
+    },
+    ports: { base: AutoMovieArchetypePart.ref("post", "base") },
+    sites: {
+      leftHandle: AutoMovieArchetypePart.ref("left", "leftHandle"),
+      rightHandle: AutoMovieArchetypePart.ref("right", "rightHandle"),
+    },
+    controls: {
+      leftTurn: { joint: "leftTurn" },
+      rightTurn: { joint: "rightTurn" },
     },
     rig: {
-      symmetries: [declareMirrorSymmetry(
-        [["leftTurn", "rightTurn"], ["leftHandle", "rightHandle"]],
-        opposite ? ["leftTurn", "rightTurn"] : [],
-      )],
+      symmetries: [AutoMovieArchetypeLocalFrame.mirrorSides({
+        id: "mirror",
+        across: "x",
+        pairs: [["leftTurn", "rightTurn"], ["leftHandle", "rightHandle"]],
+        opposed: opposite ? ["leftTurn", "rightTurn"] : [],
+      })],
     },
   });
 }
@@ -167,7 +200,7 @@ test("rejects a named size that differs from its number", () =>
     const good = readPartProducts(compiler, nameInput((length) => arm({ length }), "m", 1));
     assert.deepEqual(changed(literal, good), []);
     const wrong = readPartProducts(compiler, nameInput(
-      (length) => arm({ length: typeof length === "number" ? length : MEASURE.plus(length, 0.01) }), "m", 1,
+      (length) => arm({ length: typeof length === "number" ? length : AutoMovieArchetypeMeasure.sum([length, 0.01]) }), "m", 1,
     ));
     const found = comparePartProducts(literal, wrong);
     assert.ok(listChangedProducts(found).includes("ports"));
@@ -189,7 +222,7 @@ test("rejects a joint about the wrong axis", () =>
     };
     follow(arm(), TURNED);
     follow(arm({ slide: true }), [[0.8, 0.3, 0], [0.95, 0.3, 0], [1.1, 0.3, 0]]);
-    assert.throws(() => follow(arm({ turn: PART_FRAMES.Y_TO_POS_X }), TURNED), /at 45/);
+    assert.throws(() => follow(arm({ turn: Y_TO_POS_X }), TURNED), /at 45/);
     // A turned parent takes the axis with it: +X of the arm now points along -Z.
     const quarter = [0, Math.SQRT1_2, 0, Math.SQRT1_2] as const;
     follow(
@@ -226,12 +259,12 @@ test("rejects a lost soft part", () =>
 /** The arm under a draw that limits its length. */
 function limited(length: number, limit: boolean): IAutoMoviePartUse {
   return AutoMovieArchetypePart.use(arm({ length: { dimension: "reach" } }), {
-    draw: {
+    draw: AutoMovieArchetypeDraw.draw({
       family: "arm", units: { reach: "m" }, fixed: { reach: length },
       ...(limit
         ? { limits: { reach: { minimum: 0, maximum: 1, open: "minimum", unit: "m", source: "A test limit." } } }
         : {}),
-    },
+    }),
   });
 }
 
@@ -297,7 +330,7 @@ test("rejects a declaration that throws or leaves a piece out for a wrong value"
     }), ["throws RangeError: too long"]);
     const silent = faults((length) => {
       const part = limited(length, false);
-      return length > 1 ? { ...part, part: omitUse(arm({ length: 1 }), "arm/pad") } : part;
+      return length > 1 ? { ...part, part: omitUse(arm({ length: 1 }), "pad") } : part;
     });
     assert.ok(silent.some((fault) => /^lacks soft part/.test(fault)), silent.join());
     assert.equal(silent.at(-1), "tells nothing");
@@ -331,18 +364,31 @@ test("follows a filling of another size and takes an omitted part away with all 
 test("lets a replacement miss a feature by half a percent of that feature alone", () =>
   withCompiler((compiler) => {
     /** A box beside a wall whose size must not count. */
-    const things = (width: number, x: number, wall: number) => declareStandingBodies({
+    const things = (width: number, x: number, wall: number) => AutoMovieArchetypePart.assemble({
       base: "ground",
-      bodies: {
-        ground: {
-          solids: Object.fromEntries([["feature", width, x], ["wall", wall, 0]].map(([name, size, at]) => [name, {
-            material: "wood", color: "#997733", weight: { type: "measured", kg: 1 } as const,
-            shape: { type: "box", width: size as number, height: 0.1, depth: 0.1 } as const,
-            at: [at as number, name === "wall" ? 5 : 0, 0] as const,
-          }])),
-          sites: { grip: { at: [x, 0, 0], surface: POINT } },
-        },
+      uses: {
+        ground: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+          element: {
+            material: "wood", color: "#997733", weight: { type: "measured", kg: 1 },
+            shape: { type: "box", width, height: 0.1, depth: 0.1 },
+          },
+          ports: {
+            base: { frame: { xyz: [x, 0, 0], xyzw: IDENTITY }, accepts: "both" },
+            grip: { frame: { xyz: [x, 0, 0], xyzw: IDENTITY }, accepts: "both" },
+          },
+          sites: { grip: { frame: { xyz: [x, 0, 0], xyzw: IDENTITY }, surface: POINT } },
+        })),
+        wall: AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+          element: {
+            material: "wood", color: "#997733", weight: { type: "measured", kg: 1 },
+            shape: { type: "box", width: wall, height: 0.1, depth: 0.1 },
+          },
+          ports: { base: { frame: { xyz: [0, 5, 0], xyzw: IDENTITY }, accepts: "both" } },
+        })),
       },
+      joins: {},
+      ports: { grip: AutoMovieArchetypePart.ref("ground", "grip") },
+      sites: { grip: AutoMovieArchetypePart.ref("ground", "grip") },
     });
     for (const wall of [1, 100]) {
       const own = readPartProducts(compiler, things(0.1, 2, wall));
@@ -359,54 +405,15 @@ test("lets a replacement miss a feature by half a percent of that feature alone"
     }
   }));
 
-test("lists what the part of the wheel hub lacks", () =>
+test("reads the published products of the wheel hub part", () =>
   withCompiler((compiler) => {
-    const older = readPartProducts(compiler, AutoMovieArchetypeWheelHub.create({ mass: 12 }));
     const part = readPartProducts(compiler, AutoMovieArchetypeWheelHub.part({ mass: 12 }));
-    const [carrier, flange, pilot] = [
-      "body-carrier:body-carrier", "spin-flange:spin-flange", "spin-pilot:spin-pilot",
-    ];
-    const found = comparePartProducts(older, part, {
-      approximate: true,
-      renamed: { carrier, flange, pilot },
-    });
-    assert.deepEqual(
-      Object.fromEntries(Object.entries(found).map(([product, rows]) => [product, rows.map(({ at }) => at)])),
-      {
-        bounds: [], solids: [], controls: [], joints: [], couplings: [], symmetries: [], relations: [],
-        rig: [], masses: [], yields: [], lines: [], drag: [], restitution: [], outcome: [],
-        fractures: [], errors: [], warnings: [],
-        // A model has no ports.
-        ports: ["base", "liftMount", "mount", "fastenerMount"],
-        // The part states surfaces and holds where the model gave a radius alone.
-        sites: [
-          "mount.radius", "mount.holds", "fastenerMount.surface",
-          "liftMount.width", "liftMount.depth", "liftMount.surface",
-        ],
-        // The last digit of another order of the same sums, as the next check shows.
-        weight: [
-          "centerOfMass.x", "inertia.xx", "inertia.yy", "inertia.zz",
-          "inertia.xy", "inertia.xz", "inertia.yz",
-        ],
-        // What the part lacks: the author's colors, every limit and each published size.
-        looks: [carrier, flange, pilot].flatMap((id) => [`${id}.color`, `${id}.roughness`]),
-        limits: ["thing"],
-        dimensions: [
-          "boreRadius", "carrierDepth", "carrierDrop", "carrierLength", "flangeRadius",
-          "flangeThickness", "pilotLength", "pilotRadius", "radius", "seatThickness",
-        ],
-      },
-    );
-    for (const { expected, actual, at } of found.weight)
-      assert.ok(Math.abs((expected as number) - (actual as number)) < 1e-15, at);
-    assert.deepEqual(
-      found.looks.map(({ expected, actual }) => [expected, actual]),
-      ["#505761", "#808994", "#a1abb4"].flatMap((color) => [[color, "#8a8d91"], [0.8, 0.45]]),
-    );
-    const [{ expected, actual }] = found.limits as readonly [IPartComparison.IDifference];
-    const { limits, constraints } = expected as {
-      readonly limits: object;
-      readonly constraints: readonly unknown[];
-    };
-    assert.deepEqual([Object.keys(limits).length, constraints.length, actual], [11, 4, undefined]);
+    const again = readPartProducts(compiler, AutoMovieArchetypeWheelHub.part({ mass: 12 }));
+    assert.deepEqual(listChangedProducts(comparePartProducts(part, again)), []);
+    assert.deepEqual([part.errors, part.warnings], [[], []]);
+    assert.equal(part.weight?.mass, 12);
+    for (const port of ["base", "liftMount", "mount", "fastenerMount"])
+      assert.ok(part.ports !== null && Object.hasOwn(part.ports, port), port);
+    for (const site of ["mount", "fastenerMount", "liftMount"])
+      assert.ok(part.sites?.some(({ id }) => id === site), site);
   }));

@@ -2747,6 +2747,21 @@ test("scales volume-weighted allocated mass by relative density and supports den
   assert.ok(!hollowDense.success && hollowDense.errors.some(({ kind }) => kind === "unsupported"));
 });
 
+test("a zero relative density asks no enclosed volume of its part", (): void => {
+  // A thin wall encloses no volume, and a density of 0 asks none of it: the part keeps the
+  // collider of its solid and adds no mass.
+  const skin: IAutoMoviePartLeaf = {
+    ...block({}),
+    element: { ...block({}).element, weight: { type: "allocated", density: 0 }, hollow: true },
+  };
+  const made = AutoMovieGeometryModel.assemblePart({ id: "skin", root: { part: skin } });
+  assert.ok(made.success, JSON.stringify(made));
+  assert.equal(made.value.masses["skin"], undefined);
+  assert.equal(made.value.solids["skin"]!.length, 1);
+  assert.deepEqual(made.value.unweighed, ["skin"]);
+  assert.deepEqual(made.value.unknownMass, []);
+});
+
 test("resolves declarative facing, aim and turns frames on leaf ports and assembly copies", (): void => {
   const aimedLeaf: IAutoMoviePartLeaf = {
     type: "leaf",

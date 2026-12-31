@@ -3,12 +3,12 @@ import { describe, test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
-import { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
-import { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
-import { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
-import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeFlower } from "../../templates/nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeGrass } from "../../templates/nature/AutoMovieArchetypeGrass";
+import { AutoMovieArchetypeRock } from "../../templates/nature/AutoMovieArchetypeRock";
+import { AutoMovieArchetypeShrub } from "../../templates/nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeTree } from "../../templates/nature/AutoMovieArchetypeTree";
 
 describe("a plant drawn within its species' bands", (): void => {
   test("admits band middles, preserves mass, and hinges stems within limits", (): void => {

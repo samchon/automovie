@@ -2,11 +2,14 @@ import type { IAutoMovieResolvedPieces, IAutoMovieRigidTransform } from "@automo
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { ISitePlace } from "./ISitePlace";
+import type { ISurfaceShapes } from "./listSurfaceShapes";
 
 /** A moving intersection can change shape, even while both outlines stay rigid. */
 export interface IMovingContact extends AutoMovieKinematicsMassMovement.IContact {
   /** Bearing and borne outlines at the reading, with their subsequent world displacements. */
   readonly patches?: {
+    /** Non-enumerable preparation for one movement or reserve request. */
+    readonly surfaces?: ISurfaceShapes;
     readonly sites: readonly [ISitePlace, ISitePlace];
     readonly motions: readonly [IAutoMovieResolvedPieces | null, IAutoMovieResolvedPieces | null];
     /** At the anchor the pair has no intersection. Its point is only a diagnostic fallback. */

@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
@@ -31,6 +32,7 @@ import { countWayWork } from "./countWayWork";
 import { isSoft } from "./isSoft";
 import { listNearPairs } from "./listNearPairs";
 import { prepareNearing } from "./prepareNearing";
+import { prepareRideReads } from "./prepareRideReads";
 import { pressesWithin } from "./pressesWithin";
 import { reachesOthers } from "./reachesOthers";
 import { readMeets } from "./readMeets";
@@ -86,6 +88,7 @@ export function rideFrame(
     span.system.holds.some((node) => node >= 0) ||
     (start === span.start && span.pushes.length > 0) ||
     span.outside.some((outside) => outside !== null) ||
+    one.shifts.some(({ move }) => !standsWithin(move, start, end)) ||
     rigids.some(({ shape }) => !shape.stands(start, end))
   )
     return null;
@@ -130,13 +133,17 @@ export function rideFrame(
   const near: readonly ILooseNear[] = poses
     ? readMeets(one, gaps, poses, from.spots)
     : [];
-  const seats: readonly (ISeat | null)[] = rigids.map((_, rigid) => {
-    const own: readonly ITouch[] = near.flatMap(({ meet, contacts }) => {
-      const kept = contacts.filter(({ depth }) => depth >= -SETTLED * distance);
-      return kept.length > 0 && (solids[meet.a].rigid === rigid || solids[meet.b].rigid === rigid)
-        ? [{ meet, contacts: kept }]
-        : [];
-    });
+  // One pass over what is near hands each touch to the bodies on its two sides, in order.
+  const touching: ITouch[][] = rigids.map(() => []);
+  for (const { meet, contacts } of near) {
+    const kept = contacts.filter(({ depth }) => depth >= -SETTLED * distance);
+    if (kept.length === 0) continue;
+    const [first, second]: readonly number[] = [solids[meet.a].rigid, solids[meet.b].rigid];
+    const touch: ITouch = { meet, contacts: kept };
+    if (first >= 0) touching[first].push(touch);
+    if (second >= 0 && second !== first) touching[second].push(touch);
+  }
+  const seats: readonly (ISeat | null)[] = touching.map((own, rigid) => {
     if (own.length === 0) return null;
     const [{ meet: first }] = own;
     const mover: number = carriers[first.b];
@@ -184,11 +191,11 @@ export function rideFrame(
     const { move } = movers[laid[rigid]!.mover]!;
     const reach: number = rigids[rigid]!.reach;
     if (
-      hasKnotJump(move.place, start, end, SETTLED * distance, (SETTLED * distance) / Math.max(end - start, 1e-12)) ||
+      hasKnotJump(one, move.place, way.knots, SETTLED * distance, (SETTLED * distance) / Math.max(end - start, 1e-12)) ||
       hasKnotJump(
+        one,
         move.attitude,
-        start,
-        end,
+        way.knots,
         SETTLED * angle,
         (SETTLED * distance) / Math.max((end - start) * Math.max(reach, 1e-12), 1e-12),
       )
@@ -342,47 +349,37 @@ function keepPose(
   };
 }
 
-/** Whether any interior knot of a staged curve inside `(start, end)` has a value or rate jump. */
+/** Read the actual pass boundary, including the rise and terminal value of a repeated curve. */
 function hasKnotJump(
-  { width, times, coefficients }: IAutoMovieStagedCurve,
-  start: number,
-  end: number,
+  { work }: ILooseCase,
+  curve: IAutoMovieStagedCurve,
+  knots: readonly number[],
   valueTol: number,
   rateTol: number,
 ): boolean {
-  const pieces: number = times.length - 1;
-  for (let k: number = 1; k < pieces; ++k) {
-    const t: number = times[k]!;
-    if (t <= start || t >= end) continue;
-    const dt: number = t - times[k - 1]!;
-    let sign: number = 1;
-    if (width === 4) {
-      let dot: number = 0;
-      for (let c: number = 0; c < 4; ++c) {
-        const offL: number = 4 * ((k - 1) * 4 + c);
-        const vL: number =
-          coefficients[offL]! +
-          dt * (coefficients[offL + 1]! + dt * (coefficients[offL + 2]! + dt * coefficients[offL + 3]!));
-        dot += vL * coefficients[4 * (k * 4 + c)]!;
-      }
-      if (dot < 0) sign = -1;
+  const { width } = curve;
+  const release = work?.reserve(4 * width * Float64Array.BYTES_PER_ELEMENT);
+  try {
+    const left = new Float64Array(4 * width);
+    const before = left.subarray(width);
+    const right = left.subarray(2 * width);
+    const after = left.subarray(3 * width);
+    for (const second of knots) {
+      work?.debit("operations", 2);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "left", left, before);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", right, after);
+      let dot = 0;
+      if (width === 4)
+        for (let i = 0; i < width; ++i) dot += left[i] * right[i];
+      const sign = dot < 0 ? -1 : 1;
+      for (let i = 0; i < width; ++i)
+        if (Math.abs(sign * right[i] - left[i]) > valueTol || Math.abs(sign * after[i] - before[i]) > rateTol)
+          return true;
     }
-    for (let c: number = 0; c < width; ++c) {
-      const offL: number = 4 * ((k - 1) * width + c);
-      const a: number = coefficients[offL]!;
-      const b: number = coefficients[offL + 1]!;
-      const c2: number = coefficients[offL + 2]!;
-      const d: number = coefficients[offL + 3]!;
-      const vL: number = a + dt * (b + dt * (c2 + dt * d));
-      const rL: number = b + dt * (2 * c2 + dt * 3 * d);
-      const offR: number = 4 * (k * width + c);
-      const vR: number = sign * coefficients[offR]!;
-      const rR: number = sign * coefficients[offR + 1]!;
-      if (Math.abs(vR - vL) > valueTol || Math.abs(rR - rL) > rateTol)
-        return true;
-    }
+    return false;
+  } finally {
+    release?.();
   }
-  return false;
 }
 
 /**
@@ -487,28 +484,14 @@ function bearRide(
     SETTLED * distance,
   );
   let region: ReturnType<typeof prepareSupportRegion> | null = null;
-  let prevSecond: number = way.start;
-  let prevState: Float64Array = begun;
+  const sample = prepareRideReads(read, [[way.start, begun], [stop, stopState], [stopMid, stopMidState]]);
 
   return (start, end) => {
-    const startState: Float64Array = start === prevSecond
-      ? prevState
-      : start === stop
-        ? stopState
-        : start === stopMid
-          ? stopMidState
-          : read(start);
-    const state: Float64Array = end === stop
-      ? stopState
-      : end === stopMid
-        ? stopMidState
-        : read(end);
-    prevSecond = end;
-    prevState = state;
+    const { first: startState, last: state, middle: readMiddle } = sample(start, end);
     const wrenches: readonly IWrench[] =
       start === way.start && end === stop
         ? stopWrenches
-        : askWithMid(start, end, startState, read((start + end) / 2), state);
+        : askWithMid(start, end, startState, readMiddle(), state);
     const [first, last, mean] = wrenches.map(
       ({ force, moment }, at): ILine => {
         const turn: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(

@@ -21,9 +21,10 @@ export function posed(
   tag: string = "",
   from?: IAutoMovieInstantReference,
   omitAtArrival?: true,
+  rootFrom: IAutoMovieInstantReference | null | undefined = from,
 ): readonly StatementDraft[] {
   return [
-    ...(root === null ? [] : [settled(`root${tag}`, when, root, from, omitAtArrival)]),
+    ...(root === null ? [] : [settled(`root${tag}`, when, root, rootFrom ?? undefined, omitAtArrival)]),
     ...named.map((
       placing: IAutoMovieMotionPlacing,
       index: number,

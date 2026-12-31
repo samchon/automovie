@@ -16,6 +16,7 @@ import { borneAt } from "../../../internal/test/staging/borneAt";
 import { compileActs } from "../../../internal/test/staging/compileActs";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { findStatement } from "../../../internal/test/staging/findStatement";
+import { listedExclusions } from "../../../internal/test/staging/listedExclusions";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { readSupports } from "../../../internal/test/staging/readSupports";
@@ -79,7 +80,9 @@ describe("Exercises by their names", (): void => {
       const mark = { type: "kept", at: { type: "instant", id: `@Exercise/reps/way/${side}Back1x0` } };
       assert.deepEqual(trailing?.hold?.x, mark);
       assert.deepEqual(trailing?.hold?.z, mark);
-      assert.equal(trailing?.except?.length, count);
+      // The one lift of a pass is stated once, however often the pass comes.
+      assert.deepEqual(trailing?.except?.map(({ every }) => every), ["@Exercise/reps/way/pass"]);
+      assert.equal(listedExclusions(act, trailing!.except!).length, count);
     }
   });
 
@@ -195,7 +198,7 @@ describe("Exercises by their names", (): void => {
       const exceptions = (act: IAutoMovieStagingGroup) => {
         const second = secondsOf(act, "way/goes/way");
         return findStatement(act, "way/goes/way", "group").statements.flatMap((one) =>
-          one.type === "relation" ? (one.except ?? []).map((span) =>
+          one.type === "relation" ? listedExclusions(act, one.except ?? []).map((span) =>
             [second(span.from), second(span.to ?? assert.fail("missing return"))]) : []);
       };
       const lifts = exceptions(compact);
@@ -396,8 +399,13 @@ describe("Exercises by their names", (): void => {
     assert.equal(cycleRelations.length, 0);
     const goesRelations = findStatement(act, "way/goes/way", "group").statements.filter((s) => s.type === "relation");
     assert.equal(goesRelations.length, 4);
-    const heelRelations = goesRelations.filter((s) => s.type === "relation" && s.except !== undefined && s.except.length === 2);
+    const heelRelations = goesRelations.filter((s) => s.type === "relation" && s.except !== undefined);
     assert.equal(heelRelations.length, 2);
+    for (const heel of heelRelations) {
+      assert.ok(heel.type === "relation");
+      assert.deepEqual(heel.except?.map(({ every }) => every), ["@Exercise/reps/way/pass"]);
+      assert.equal(listedExclusions(act, heel.except!).length, 2);
+    }
     // Changing one beat time shifts the exclusion moments and keeps contacts on both sides of each pass.
     const varied = AutoMovieMotionExercise.exercise({ ...AGAIN, kind: "calfRaise", count: 2, expanded: true, seconds: { effort1: 1.5 } });
     const atVaried = secondsOf(varied);

@@ -1,4 +1,4 @@
-import { join } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import type { AutoMovieArchetypeShirt } from "../../../../../templates/garments/AutoMovieArchetypeShirt";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { neckReach } from "./neckReach";
@@ -43,7 +43,7 @@ export function fitCollarPart({
     unknowns: SIDES.flatMap((side) =>
       stretches(side).map(({ unknown }) => ({
         id: `${side}.${unknown}`,
-        from: params.halfNeck,
+        from: typeof params.halfNeck === "number" ? params.halfNeck : "halfNeck",
         below: `${side}.neckReach`,
       })),
     ),

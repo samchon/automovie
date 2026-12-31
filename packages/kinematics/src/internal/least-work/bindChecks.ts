@@ -2,6 +2,7 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import type { IPasses } from "../leg-solving/IPasses";
 import { isSameStage } from "../staged-motion/isSameStage";
 import type { IPreparedCheck } from "./IPreparedCheck";
+import { balancedLook } from "./balancedLook";
 import { prepareCheck } from "./prepareCheck";
 
 /**
@@ -48,7 +49,7 @@ export function bindChecks(
         !isSameStage(known.staging, props.staging)
       )
         known = prepareCheck(props, known, weighRig);
-      const name: string = `${place}/${order++}`;
+      const name: string = props.skipSupports === true ? `${place}/${order}` : `${place}/${order++}`;
       const namedSeen: ILast | undefined = seen.get(name);
       const tailSeen: ILast | undefined = props.last === null || keptBodies !== undefined
         ? (finalWithKept ?? finalSeen)
@@ -61,7 +62,7 @@ export function bindChecks(
         checkBase(unit, { ...props, prepared: known, beside: [...beside].filter((
           one,
         ) => one !== undefined) });
-      if (found.success) {
+      if (found.success && props.skipSupports !== true) {
         const { staging, schedule, pieces, masses, wanted, tracks, forces, loose, blows, interval, last } = props;
         looks.set(name, {
           staging, schedule, pieces, masses, wanted, interval,
@@ -70,7 +71,7 @@ export function bindChecks(
           ...(loose === undefined ? {} : { loose }),
           ...(blows === undefined ? {} : { blows }),
           checked: found.value,
-          before: last?.checked.answers ?? null,
+          before: balancedLook(last)?.checked.answers ?? null,
         });
       }
       return found;

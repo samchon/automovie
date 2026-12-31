@@ -1,4 +1,4 @@
-import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
+import type { IAutoMovieInspectionColorAssignment } from "@automovie/interface";
 import { AutoMovieRenderInspectionPath } from "@automovie/render";
 import {
   memo,
@@ -16,7 +16,6 @@ import type { IAutoMovieViewerInspectorPathNode } from "../../../inspector/IAuto
 import type { IAutoMovieViewerInspectorScene } from "../../../inspector/IAutoMovieViewerInspectorScene";
 import { buildInspectorPathTree } from "../../inspection/buildInspectorPathTree";
 import { markInspectorPaths } from "../../inspection/markInspectorPaths";
-import { readInspectorField } from "../../inspection/readInspectorField";
 import type { IInspectorPathOperation } from "../IInspectorPathOperation";
 import { INSPECTOR_PATH_OPERATIONS } from "../INSPECTOR_PATH_OPERATIONS";
 import { styleInspectorValues } from "../styleInspectorValues";
@@ -49,18 +48,25 @@ export function InspectorSelectionPanel(
       markInspectorPaths(tree, needle),
     [tree, needle],
   );
-  // Precompute direct color override path targets once per request using the
-  // canonical path parser so rows skip scanning `request.inspection.color`.
+  const {
+    parts: inspectionParts,
+    hide: inspectionHide,
+    label: inspectionLabel,
+    trail: inspectionTrail,
+    color: inspectionColor,
+  } = request.inspection;
+  // Precompute direct color override path targets once per color-list edit.
   const ownColorPaths: ReadonlySet<string> = useMemo((): ReadonlySet<string> => {
     const owned: Set<string> = new Set();
-    for (const { pattern } of request.inspection.color) {
+    for (const { pattern } of inspectionColor) {
       const selection = AutoMovieRenderInspectionPath.readSelection(pattern);
       if (selection !== null) owned.add(selection.path);
     }
     return owned;
-  }, [request.inspection.color]);
-  // Precompute switch operation pattern ownership once per request so rows look
-  // up their own patterns in O(1) instead of calling `readSelection` per row.
+  }, [inspectionColor]);
+  // Precompute switch operation pattern ownership from only the four switch
+  // lists so unrelated edits (such as scrubbing time) neither rebuild the index
+  // nor re-render open rows.
   const switchIndex: ReadonlyMap<
     string,
     {
@@ -68,6 +74,12 @@ export function InspectorSelectionPanel(
       readonly byPath: ReadonlyMap<string, string[]>;
     }
   > = useMemo(() => {
+    const lists: Readonly<Record<string, string[]>> = {
+      "inspection.parts": inspectionParts,
+      "inspection.hide": inspectionHide,
+      "inspection.label": inspectionLabel,
+      "inspection.trail": inspectionTrail,
+    };
     const map: Map<
       string,
       {
@@ -77,7 +89,7 @@ export function InspectorSelectionPanel(
     > = new Map();
     for (const operation of INSPECTOR_PATH_OPERATIONS) {
       if (operation.kind !== "switch") continue;
-      const patterns: string[] = readInspectorField(request, operation.field);
+      const patterns: string[] = lists[operation.field]!;
       const byPath: Map<string, string[]> = new Map();
       for (const pattern of patterns) {
         const selection = AutoMovieRenderInspectionPath.readSelection(pattern);
@@ -89,7 +101,7 @@ export function InspectorSelectionPanel(
       map.set(operation.field, { patterns, byPath });
     }
     return map;
-  }, [request]);
+  }, [inspectionParts, inspectionHide, inspectionLabel, inspectionTrail]);
   return (
     <div
       style={styleInspectorValues({
@@ -120,9 +132,10 @@ export function InspectorSelectionPanel(
         nodes={tree}
         depth={0}
         colorsOf={facts?.colorsOf ?? COLOURLESS}
+        colorAssignments={inspectionColor}
         ownColorPaths={ownColorPaths}
         switchIndex={switchIndex}
-        {...{ needle, kept, request, dispatch }}
+        {...{ needle, kept, dispatch }}
       />
     </div>
   );
@@ -165,7 +178,7 @@ const Row = memo(function Row(
   const {
     needle,
     kept,
-    request,
+    colorAssignments,
     dispatch,
     colorsOf,
     ownColorPaths,
@@ -192,13 +205,14 @@ const Row = memo(function Row(
               <InspectorPathSwitch
                 key={operation.field}
                 prepared={switchIndex.get(operation.field)}
-                {...{ operation, node, request, dispatch }}
+                {...{ operation, node, dispatch }}
               />
             ) : (
               <InspectorPathColor
                 key={operation.field}
                 colors={ownColors}
-                {...{ operation, node, request, dispatch }}
+                assigned={colorAssignments}
+                {...{ operation, node, dispatch }}
               />
             ),
         )}
@@ -234,7 +248,8 @@ const Row = memo(function Row(
           )}
           <InspectorPathColorReset
             ownPatterns={ownColorPaths}
-            {...{ node, request, dispatch }}
+            colors={colorAssignments}
+            {...{ node, dispatch }}
           />
         </span>
       </div>
@@ -255,8 +270,8 @@ interface IRowsProps {
   /** The nodes the filter keeps, with the number of paths under each. */
   readonly kept: ReadonlyMap<IAutoMovieViewerInspectorPathNode, number>;
 
-  /** The request shown. */
-  readonly request: IAutoMovieCapturePlanRequest;
+  /** Colour assignments list from the request's inspection section. */
+  readonly colorAssignments: readonly IAutoMovieInspectionColorAssignment[];
 
   /** The colours a path has by itself. */
   readonly colorsOf: IAutoMovieViewerInspectorScene.IFacts["colorsOf"];

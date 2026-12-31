@@ -1,10 +1,8 @@
 import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
-import type {
-  IAutoMovieInstantReference,
-  IAutoMovieStagingRelation,
-} from "@automovie/interface";
+import type { IAutoMovieInstantReference } from "@automovie/interface";
 
 import type { IReadingEntry } from "./IReadingEntry";
+import type { IReadingExclusion } from "./IReadingExclusion";
 import type { IReadingOrder } from "./IReadingOrder";
 import type { IReadingPart } from "./IReadingPart";
 import { findCallers } from "./findCallers";
@@ -24,7 +22,7 @@ import { orderDistance } from "./orderDistance";
 export function listParts(
   order: IReadingOrder,
   entry: IReadingEntry,
-  except: readonly IAutoMovieStagingRelation.IExclusion[],
+  except: readonly IReadingExclusion[],
   report: AutoMovieGeometryRigReadingOperations.IReadingReport,
 ): readonly Omit<IReadingPart, "whole">[] {
   const { reading } = order;
@@ -39,9 +37,9 @@ export function listParts(
   ): number =>
     stated === null
       ? 1
-      : findMoment(reading, entry, stated, [...segments, "except", index, field]);
+      : findMoment(reading, entry, stated, [...segments, "except", except[index]!.origin, field]);
   const exclusions: readonly IBlock[] = except.map(
-    ({ from, to }, index: number): IBlock => ({
+    ({ value: { from, to } }, index: number): IBlock => ({
       first: index,
       last: index,
       begin: momentOf(index, "from", from),
@@ -63,9 +61,9 @@ export function listParts(
     if (former !== undefined && tells(former.end, one.end) === false)
       AutoMovieGeometryRigReadingOperations.addFinding(report, {
         kind: "conflict",
-        segments: [...segments, "except", index, "to"],
+        segments: [...segments, "except", except[index]!.origin, "to"],
         expected: "An end that is not before that of the exclusion listed before it",
-        reason: `Exclusion ${index} of "${entry.node.id}" ends before exclusion ${index - 1}, so they do not follow each other.`,
+        reason: `Exclusion ${except[index]!.origin} of "${entry.node.id}" ends before exclusion ${except[index - 1]!.origin}, so they do not follow each other.`,
         fix: "List the exclusions in the order of time, and join two that overlap.",
       });
     if (

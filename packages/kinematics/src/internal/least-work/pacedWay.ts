@@ -20,7 +20,7 @@ import { timedWay } from "./timedWay";
  * @param findings What is told is added here.
  */
 export function pacedWay(
-  track: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time"> & Partial<Pick<IBaseTrack, "name">>,
+  track: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time" | "instants"> & Partial<Pick<IBaseTrack, "name">>,
   use: IBaseUse,
   from: readonly number[],
   findings: StagedFinding[],

@@ -34,7 +34,7 @@ export function sourceEffort(
   question: number = 0,
 ): IMeasureSource {
   const cuts: readonly number[] = [
-    ...cutBodies(context.motion, [body], interval, context.influences),
+    ...cutBodies(context.motion, [body], interval, context.influences, context.eventCuts),
     ...efforts.cuts,
     ...(context.motion.bodies[body]!.opened ?? []).flatMap(({ second }) =>
       (second > interval.start && second < interval.end ? [second] : [])),

@@ -9,6 +9,7 @@ import type { IClearancePart } from "./IClearancePart";
 import type { IClearancePose } from "./IClearancePose";
 import type { IClearanceWalk } from "./IClearanceWalk";
 import type { IPartBounds } from "./IPartBounds";
+import type { ITurnedHulls } from "./ITurnedHulls";
 import { boundAxisGap } from "./boundAxisGap";
 import { boundPairWidth } from "./boundPairWidth";
 import { boundPartBend } from "./boundPartBend";
@@ -16,11 +17,13 @@ import { boundPartTravel } from "./boundPartTravel";
 import { boundPassingWidth } from "./boundPassingWidth";
 import { boxesStayApart } from "./boxesStayApart";
 import { deeperBreach } from "./deeperBreach";
+import { hullsStayApart } from "./hullsStayApart";
 import { joinUnproven } from "./joinUnproven";
 import { placeClearancePose } from "./placeClearancePose";
 import { preparePartBounds } from "./preparePartBounds";
 import { readClearanceEnd } from "./readClearanceEnd";
 import { readClosedDistance } from "./readClosedDistance";
+import { surfacePairStaysApart } from "./surfacePairStaysApart";
 import { sweptApart } from "./sweptApart";
 import { turnsInItself } from "./turnsInItself";
 import { lowerHalf } from "./lowerHalf";
@@ -54,9 +57,13 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   let rates: Float64Array | undefined;
   let spanBendsKnown: boolean = false;
   const scratch: Float64Array = new Float64Array(3);
+  /** Hull corners of the open poses, turned once for every direction and pair that reads them. */
+  const turned: ITurnedHulls = new WeakMap();
   const excludes: ReturnType<typeof sweptApart> | undefined =
     closed.length === 0 ? sweptApart(links.length) : undefined;
   let passing: Float64Array | undefined;
+  let forward: Float64Array | undefined;
+  let backward: Float64Array | undefined;
   let placed: number = 0;
   /** The span of which `moves` tells. */
   let varied: readonly [IClearancePose, IClearancePose] | null = null;
@@ -589,12 +596,19 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         (first.normal[0] === second.normal[0] &&
           first.normal[1] === second.normal[1] &&
           first.normal[2] === second.normal[2]));
+    const clipHull = !singleNormal && pair.a.projectionError !== undefined &&
+      pair.b.projectionError !== undefined &&
+      (pair.a.solids.some(isHull) || pair.b.solids.some(isHull));
+    if (clipHull) {
+      forward ??= new Float64Array(2);
+      backward ??= new Float64Array(2);
+    }
     const width: number = lowerSum(
       singleNormal
-        ? boundPairWidth(pair, first.normal, one, other, scratch)
+        ? boundPairWidth(pair, first.normal, one, other, scratch, undefined, undefined, turned)
         : Math.max(
-            boundPairWidth(pair, first.normal, one, other, scratch),
-            boundPairWidth(pair, second.normal, other, one, scratch),
+            boundPairWidth(pair, first.normal, one, other, scratch, clipHull ? forward : undefined, undefined, turned),
+            boundPairWidth(pair, second.normal, other, one, scratch, clipHull ? backward : undefined, undefined, turned),
           ),
       -pair.gap,
     );
@@ -639,15 +653,36 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       const separated = boundAxisGap(pair, links, one, other, moves, rates);
       if (separated >= 0) return separated;
     }
+    // Surfaces that are apart at the start of a span can first be joined only at a vertex-face
+    // or an edge-edge pair. Where nothing above settles the span, their straight ways, widened
+    // by the sag, may settle it without another pose.
+    const meshes = (bound: number): number =>
+      bound < -slack && lowerSum(first.near, pair.gap) > 0 &&
+        surfacePairStaysApart(pair, one, other, sag, slack)
+        ? -slack
+        : bound;
     if (short) {
-      if (acceleration !== 0) return -Infinity;
+      if (acceleration !== 0) {
+        if (!clipHull || first.near < -slack || second.near < -slack)
+          return meshes(-Infinity);
+        passing ??= new Float64Array(3);
+        return hullsStayApart(
+          pair, one, other, slack, first.normal, second.normal,
+          forward!, backward!, passing, scratch, turned, sag,
+        ) ? -slack : meshes(-Infinity);
+      }
       passing ??= new Float64Array(3);
       const across: number = lowerSum(
         boundPassingWidth(pair, one, other, passing, scratch),
         -pair.gap,
       );
       if (across >= -slack || first.near < -slack || second.near < -slack)
-        return across;
+        return meshes(across);
+      if (clipHull)
+        return hullsStayApart(
+          pair, one, other, slack, first.normal, second.normal,
+          forward!, backward!, passing, scratch, turned,
+        ) ? -slack : meshes(across);
       return boxesStayApart(
         pair,
         one,
@@ -657,11 +692,14 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         scratch,
       )
         ? -slack
-        : across;
+        : meshes(across);
     }
-    return along;
+    return meshes(along);
   }
 
+  function isHull(solid: IClearancePart["solids"][number]): boolean {
+    return solid.type === "convex" && solid.solid.kind === "hull";
+  }
   function place(at: number): IClearancePose {
     ++placed;
     return placeClearancePose(walk, Float64Array.of(at));

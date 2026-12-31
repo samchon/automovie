@@ -54,6 +54,7 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { nextSection } from "../leg-solving/nextSection";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import type { RateBound } from "../mass-movement/RateBound";
 import type { IPieceChange } from "../piece-joining/IPieceChange";
 import { cutPieces } from "../piece-joining/cutPieces";
@@ -174,6 +175,47 @@ export function carryRoots(
     };
   };
 
+  const beforeByBody: Map<number, IMadeMovement.ISection[]> | undefined =
+    before === undefined ? undefined : new Map();
+  const beforePiecesByBody: Map<number, IAutoMovieResolvedPieces[]> | undefined =
+    before === undefined ? undefined : new Map();
+  if (before !== undefined) {
+    for (let i: number = 0; i < before.sections.length; ++i) {
+      const one = before.sections[i]!;
+      let list = beforeByBody!.get(one.section.body);
+      if (list === undefined) {
+        list = [];
+        beforeByBody!.set(one.section.body, list);
+      }
+      list.push(one);
+    }
+    for (let i: number = 0; i < before.pieces.length; ++i) {
+      const one = before.pieces[i]!;
+      let list = beforePiecesByBody!.get(one.body);
+      if (list === undefined) {
+        list = [];
+        beforePiecesByBody!.set(one.body, list);
+      }
+      list.push(one);
+    }
+  }
+  const resumedByBody: Map<number, IAutoMovieResolvedPieces[]> | undefined =
+    resumed === undefined ? undefined : new Map();
+  if (resumed !== undefined) {
+    for (let i: number = 0; i < resumed.length; ++i) {
+      const one = resumed[i]!;
+      let list = resumedByBody!.get(one.body);
+      if (list === undefined) {
+        list = [];
+        resumedByBody!.set(one.body, list);
+      }
+      list.push(one);
+    }
+  }
+  const resumedSecond: number = timed.begin === 0
+    ? -Infinity
+    : timed.schedule.seconds[timed.begin]!;
+
   while (open.length > 0) {
     const { index, section, late }: ReturnType<typeof nextSection> = nextSection(
       staging,
@@ -199,12 +241,10 @@ export function carryRoots(
       known =
         [...others, ...standLate(staging, late, { start, end }, laid, last.value)];
     }
-    const entry: IAutoMovieResolvedPieces = laid.find(
-      (one) => one.body === section.body,
-    )!;
-    const old: IMadeMovement.ISection | undefined = before?.sections.find(
-      (one) => isSameSection(one.section, section),
-    );
+    const entry: IAutoMovieResolvedPieces = laidByBody.get(section.body)!;
+    const old: IMadeMovement.ISection | undefined = beforeByBody
+      ?.get(section.body)
+      ?.find((one) => isSameSection(one.section, section));
     const asked: ReturnType<typeof listReads> = old === undefined || late.length > 0
       ? []
       : listReads(timed, section);
@@ -215,14 +255,10 @@ export function carryRoots(
         !old.resumed &&
         late.length === 0 &&
         !asked.some(isMoved);
-    const resumedSecond: number = timed.begin === 0
-      ? -Infinity
-      : timed.schedule.seconds[timed.begin]!;
     const keptPiece: IAutoMovieResolvedPieces | undefined =
-      resumed !== undefined && end <= resumedSecond
-        ? resumed.find(
+      resumedByBody !== undefined && end <= resumedSecond
+        ? resumedByBody.get(section.body)?.find(
             (one) =>
-              one.body === section.body &&
               one.holder === section.holder &&
               one.place !== null &&
               one.attitude !== null &&
@@ -306,8 +342,8 @@ export function carryRoots(
           const entry = laidByBody.get(body);
           return entry === undefined ? [] : inactiveEntries(entry, givers);
         }
-        return before !== undefined && !(changes.get(body)?.length ?? 0)
-          ? before.pieces.filter((one) => one.body === body)
+        return beforePiecesByBody !== undefined && !(changes.get(body)?.length ?? 0)
+          ? (beforePiecesByBody.get(body) ?? [])
           : joinEntries(done, body, laid);
       }),
     },
@@ -598,7 +634,7 @@ function layRoot(
     const unproved: IAutoMovieMotionInterval[] = [];
     const written: IAutoMovieStagingResult<IRootCurves> = fitMotion({
       interval,
-      bends: hold.bends,
+      bends: [...hold.bends, ...requestedInstants(passes)],
       bound: boundRow(localRates),
       open: (one) => void unproved.push(one),
       read: (second, side) => {

@@ -17,7 +17,8 @@ import { boxSites } from "../object-parts/boxSites";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { openBoxPieces } from "../object-parts/openBoxPieces";
 import { ownSizes } from "../object-parts/ownSizes";
-import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
@@ -44,21 +45,37 @@ export function declareBoxPart(
     );
     return carton(params, kg, width, height, depth, board, reach);
   }
-  return declareDrawnPart<"width" | "height" | "depth" | "board" | "minorReach">(
-    {
-      family: "box",
-      units: { width: "m", height: "m", depth: "m", board: "m", minorReach: "m" },
-      constraints: [
-        {
-          terms: { width: 1, minorReach: -2, board: -2 },
-          minimum: 0,
-          reason: "The inner flaps do not meet across the width.",
-        },
-      ],
-    },
-    { width, height, depth, board, minorReach },
-    (s) => carton(params, kg, s.width, s.height, s.depth, s.board, s.minorReach),
+  const inner = carton(
+    params,
+    kg,
+    { dimension: "width" },
+    { dimension: "height" },
+    { dimension: "depth" },
+    { dimension: "board" },
+    { dimension: "minorReach" },
   );
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: {
+      drawn: AutoMovieArchetypePart.use(inner, {
+        draw: {
+          family: "box",
+          units: { width: "m", height: "m", depth: "m", board: "m", minorReach: "m" },
+          constraints: [
+            {
+              terms: { width: 1, minorReach: -2, board: -2 },
+              minimum: 0,
+              reason: "The inner flaps do not meet across the width.",
+            },
+          ],
+          unseeded: "midpoint",
+        },
+        bindings: { width, height, depth, board, minorReach },
+      }),
+    },
+    joins: {},
+    ...forwarded("drawn", inner),
+  });
 }
 
 function carton(

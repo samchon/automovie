@@ -1,6 +1,7 @@
 import type { IFlightWay } from "./IFlightWay";
 import { STATE } from "./STATE";
 import { fallFreely } from "./fallFreely";
+import { prepareFlightEvents } from "./prepareFlightEvents";
 import { pushBody } from "./pushBody";
 import { readWays } from "./readWays";
 
@@ -20,5 +21,7 @@ export function extendWays(
   const state: Float64Array = new Float64Array(STATE);
   readWays(ways, from, state);
   // The pushes at the last second of a movement belong to what follows it.
-  return [...ways, ...fallFreely(given, pushBody(given, state, from), from, end)];
+  const events = prepareFlightEvents(given.outside);
+  const start = pushBody(given, state, from, events?.pushes(from));
+  return [...ways, ...fallFreely(given, start, from, end, events)];
 }

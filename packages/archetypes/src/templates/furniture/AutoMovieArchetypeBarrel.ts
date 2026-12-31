@@ -133,10 +133,16 @@ export namespace AutoMovieArchetypeBarrel {
     /** The listed drum, which gives a steel drum its height and mass. Default `DWG20459`. */
     readonly model?: Drum;
 
+    /** `published` when absent; `specimen` omits catalogue drum model selection. */
+    readonly sizes?: "published" | "specimen";
+
+    /** Colour of the barrel, as `#rrggbb`. */
+    readonly color?: string;
+
     /** Mass of the empty barrel, kilograms. */
     readonly mass?: number;
 
-    /** What stands in it, fixed to it; empty when absent. */
+    /** What stands in it, fixed or driven by `filling`; empty when absent. */
     readonly contents?: IPartContents;
 
     /** High-detail forms of single solids, keyed `<member>-<solid>`. */
@@ -145,7 +151,7 @@ export namespace AutoMovieArchetypeBarrel {
 
   /** What stands in a barrel part. */
   export interface IPartContents {
-    /** Its mass, kilograms, beside that of the barrel. */
+    /** Its mass, kilograms. Added to tare when fixed; borne via `filling` when dynamic. */
     readonly mass: number;
 
     /** How high it stands over the lower head, metres; the whole inside when absent. */
@@ -153,6 +159,12 @@ export namespace AutoMovieArchetypeBarrel {
 
     /** What it is made of. Default `polyethylene`. */
     readonly material?: keyof typeof MATERIAL_DENSITIES;
+
+    /** Its colour, as `#rrggbb`. */
+    readonly color?: string;
+
+    /** When true, exposes a level-staying `filling` channel (-1..1 share of cavity) instead of a fixed solid. */
+    readonly filling?: boolean;
   }
 
   /**

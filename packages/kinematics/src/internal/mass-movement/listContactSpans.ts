@@ -22,11 +22,12 @@ export function listContactSpans(
   pieces: readonly IAutoMovieResolvedPieces[],
   interval: IAutoMovieMotionInterval,
   target: IRelationSide,
+  byBody?: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
 ): readonly IContactSpan[] {
   const { body, bodies, frame, link } = target;
   const group: Int32Array = Int32Array.from(bodies);
   // The bound of a chain counts a link as off all along the entry that names it.
-  const moving = group.length ? cutAtPartings(listMovingPieces(staging, pieces, group)) : [];
+  const moving = group.length ? cutAtPartings(listMovingPieces(staging, pieces, group, byBody)) : [];
   const shifted: number[] = [];
   const clocks = new Map<number, Set<number>>();
   // Held frames use a single pose. A delayed frame carries the source
@@ -48,7 +49,7 @@ export function listContactSpans(
   for (const [delay, members] of clocks) {
     if (!members.size) continue;
     const sources = Int32Array.from(members);
-    const delayedPieces = listMovingPieces(staging, pieces, sources);
+    const delayedPieces = listMovingPieces(staging, pieces, sources, byBody);
     const start: number = interval.start - delay;
     const end: number = interval.end - delay;
     const source = selectMovement(staging, pieces, sources, [], { start, end }, [], delayedPieces);

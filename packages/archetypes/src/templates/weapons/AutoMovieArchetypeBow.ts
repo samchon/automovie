@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareBowPart } from "../../../internal/templates/weapons/declareBowPart";
+import { declareBowPart } from "../../internal/templates/weapons/declareBowPart";
 
 /** A hand bow or spanning crossbow with limbs, string and trigger. */
 export namespace AutoMovieArchetypeBow {

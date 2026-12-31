@@ -1,33 +1,44 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { declareBicyclePart } from "../../internal/templates/bicycle/declareBicyclePart";
+import {
+  BICYCLE_BUILD,
+  BICYCLE_COLORS,
+  BICYCLE_REFERENCE,
+  BICYCLE_UNITS,
+  declareBicyclePart,
+  type BicycleColored,
+  type BicycleDimension,
+  type IBicycleBuild,
+  type IBicycleChain,
+  type IBicycleGear,
+} from "../../internal/templates/bicycle/declareBicyclePart";
 
-/** A bicycle with two rolling wheels, a frame, saddle and handlebar. */
+/** A road bicycle with steering fork, crank, level pedals, spoked wheels and optional gears. */
 export namespace AutoMovieArchetypeBicycle {
   export type Affordance =
     | "seat" | "leftGrip" | "rightGrip" | "leftPedal" | "rightPedal"
-    | "frontSpin" | "rearSpin";
-  export type Dimension =
-    | "wheelDiameter" | "bottomBracket" | "saddleHeight" | "handlebarWidth"
-    | "chainstay" | "saddleWidth" | "mass";
-  export type Colored = "frame" | "metal" | "tyres" | "saddle" | "handlebar";
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    frame: "#2c6fb7", metal: "#90959c", tyres: "#222528", saddle: "#2a2622", handlebar: "#30343a",
-  };
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    wheelDiameter: "m", bottomBracket: "m", saddleHeight: "m", handlebarWidth: "m",
-    chainstay: "m", saddleWidth: "m", mass: "kg",
-  };
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    wheelDiameter: 0.687, bottomBracket: 0.275, saddleHeight: 0.71, handlebarWidth: 0.42,
-    chainstay: 1.0, saddleWidth: 0.145, mass: 11,
-  };
+    | "steering" | "crank" | "leftSpindle" | "rightSpindle" | "frontSpin" | "rearSpin";
+  export type Dimension = BicycleDimension;
+  export type Colored = BicycleColored;
+  export type IBuild = IBicycleBuild;
+  export type IChain = IBicycleChain;
+  export type IGear = IBicycleGear;
+
+  export const BUILD: Readonly<IBuild> = BICYCLE_BUILD;
+  export const COLORS: Readonly<Record<Colored, string>> = BICYCLE_COLORS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = BICYCLE_UNITS;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = BICYCLE_REFERENCE;
+
   export interface IPartParams
     extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+    readonly gears?: readonly IGear[];
+    readonly spokes?: number;
+    readonly build?: Readonly<Partial<IBuild>>;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareBicyclePart(params, { colors: COLORS, reference: REFERENCE });
+
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBicyclePart(params);
   }
 }

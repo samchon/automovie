@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeSkin } from "../../templates/AutoMovieArchetypeSkin";
+import type { AutoMovieArchetypeSkin } from "../../templates/mechanisms/AutoMovieArchetypeSkin";
 
 /** A web has no solid. A hanging or stretching sheet is held at its fixed ports. */
 export function declareSkinDeclare<Drawn extends NonNullable<IAutoMoviePartAssembly["webs"]>[string]

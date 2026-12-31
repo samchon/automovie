@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWheelModule } from "../../../../templates/vehicles/AutoMovieArchetypeWheelModule";
+import type { AutoMovieArchetypeWheelModule } from "../../../../templates/vehicles/AutoMovieArchetypeWheelModule";
+import { declareTyrePart } from "./declareTyrePart";
+import { declareWheelHubPart } from "./declareWheelHubPart";
 import { asPartUse } from "./asPartUse";
 
 /**
@@ -17,11 +19,11 @@ export function declareWheelModulePart(
   const hubUse =
     params.hub !== undefined
       ? asPartUse(params.hub)
-      : AutoMovieArchetypePart.use(AutoMovieArchetypeWheelModule.hub());
+      : AutoMovieArchetypePart.use(declareWheelHubPart());
   const baseWheelUse =
     params.wheel !== undefined
       ? asPartUse(params.wheel)
-      : AutoMovieArchetypePart.use(AutoMovieArchetypeWheelModule.tyre());
+      : AutoMovieArchetypePart.use(declareTyrePart());
   const wheelUse =
     params.wheelDetail !== undefined
       ? { ...baseWheelUse, detail: params.wheelDetail }

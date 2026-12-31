@@ -51,6 +51,10 @@ export function expandPartGroups(
   let totalKg = base.totalKg;
   const outputs = [...(base.outputs ?? [])];
   const bends = [...(base.bends ?? [])];
+  const fits = [...(base.fits ?? [])];
+  const relations = [...(base.relations ?? [])];
+  const relationThings = new Map<number, string[]>();
+  const relationFrom = new Map<number, string[]>();
   const drawings = { ...childDrawings };
   const children = new Map<string, IChild>();
   function child(name: string): IChild {
@@ -88,6 +92,16 @@ export function expandPartGroups(
     append(drawings, body.childDrawings, ...path, "childDrawings");
     if (body.outputs) for (const output of body.outputs) outputs.push(output);
     if (body.bends) for (const bend of body.bends) bends.push(bend);
+    if (body.fits) for (const fit of body.fits) fits.push(fit);
+    if (body.relations) for (const relation of body.relations) relations.push(relation);
+    for (const [target, additions] of [
+      [relationThings, body.relationThings], [relationFrom, body.relationFrom],
+    ] as const)
+      for (const [index, names] of Object.entries(additions ?? {})) {
+        let list = target.get(Number(index));
+        if (!list) target.set(Number(index), list = []);
+        for (const name of names) list.push(name);
+      }
     if (body.copies)
       for (const [name, copies] of Object.entries(body.copies))
         for (const copy of copies) (child(name).copies ??= []).push(copy);
@@ -156,6 +170,18 @@ export function expandPartGroups(
       "No matching surface in this assembly.", "Name an active surface of the corresponding kind."));
   }
   for (const [name, drawing] of Object.entries(drawings)) child(name).drawing = drawing;
+  // Indices name the assembly's own relations, not the ones that groups add.
+  const authored = base.relations?.length ?? 0;
+  for (const [index, names] of relationThings) {
+    const relation = index >= 0 && index < authored ? relations[index] : undefined;
+    if (!relation) missingTarget("relationThings", String(index));
+    else relations[index] = { ...relation, things: [...relation.things, ...names] };
+  }
+  for (const [index, names] of relationFrom) {
+    const relation = index >= 0 && index < authored ? relations[index] : undefined;
+    if (relation?.type !== "apart") missingTarget("relationFrom", String(index));
+    else relations[index] = { ...relation, from: [...relation.from, ...names] };
+  }
 
   for (const [name, changes] of children) {
     const missing = (field: string): void => tell(familyFinding(producer, "reference",
@@ -285,6 +311,8 @@ export function expandPartGroups(
     ...(Object.keys(lines).length && { lines }),
     ...(outputs.length && { outputs }),
     ...(bends.length && { bends }),
+    ...(fits.length && { fits }),
+    ...(relations.length && { relations }),
     ...(rig && { rig }),
   };
 }

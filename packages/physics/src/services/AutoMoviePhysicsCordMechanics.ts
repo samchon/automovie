@@ -1,6 +1,7 @@
 import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import * as bendingFromMomentsModule from "../internal/cord-mechanics/bendingFromMoments";
@@ -471,10 +472,14 @@ export namespace AutoMoviePhysicsCordMechanics {
    * `undecided` error for each, because the effect of the motion is not bounded. There is no
    * state for a load without a known mass, for a cord that does not stretch and has no
    * slack, or for one that hangs folded.
+   *
+   * @param work Optional observer of this rest alone, charged before each pass over the pieces. It is
+   *   not kept and changes no answer. One that throws leaves no answer.
    */
   export function settleSpan(
     props: ISpanProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieStagingResult<ISettledSpan, ISettledSpan | null> {
-    return settleCordSpan(props);
+    return settleCordSpan(props, work);
   }
 }

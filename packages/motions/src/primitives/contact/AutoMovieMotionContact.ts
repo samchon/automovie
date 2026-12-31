@@ -1,8 +1,11 @@
 import type {
   IAutoMovieCoordinateReference,
   IAutoMovieDirections,
+  IAutoMovieFrameBody,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
+  IAutoMovieStagingAttitude,
+  IAutoMovieStagingCourseSurface,
   IAutoMovieStagingGroup,
   IAutoMovieStagingInterval,
   IAutoMovieStagingNumber,
@@ -219,32 +222,84 @@ export namespace AutoMovieMotionContact {
    * @returns The act with the moments `begin`, `contact` and `end`.
    */
   export function slide(props: ISlide): IAutoMovieStagingGroup {
-    return act(
-      props,
-      ({ arrives, lasts: takes, stance, way, a: surface, b: moving, ...join }) => {
-        const a = sharedFrame("@Contact/surface", surface);
-        const b = sharedFrame("@Contact/moving", moving);
-        const { moments } = meets("contact", arrives, takes);
-        const interval: IAutoMovieStagingInterval = during(
-          at("contact"),
-          at("end"),
-        );
-        return {
-          moments,
-          lasting: borne(stance, at("end")),
-          way: [
-            joined("touches", interval, a, b, {
-              ...join,
-              begin: arrives === undefined
-                ? join.begin
-                : approached(join.begin, at("begin")),
-            }),
-            led("way", interval, b, a, way),
-            ...stood(leading("contact", arrives, at("end")), at("contact"), stance),
-          ],
-        };
-      },
+    return act(props, ({ way, a: surface, b: moving, ...given }) => {
+      const a = sharedFrame("@Contact/surface", surface);
+      const b = sharedFrame("@Contact/moving", moving);
+      return wandering({ ...given, a, b }, (interval) =>
+        led("way", interval, b, a, way),
+      );
+    });
+  }
+
+  /** A contact that goes over the surface of a site through places on it. */
+  export interface ITrace extends Omit<ISlide, "a" | "way"> {
+    /** The site whose surface carries the way. */
+    readonly a: IAutoMovieFrameBody;
+
+    /**
+     * The places of the way in order. A place in shares keeps its relation to the edges of the
+     * surface, so `along` from -1 to 1 goes from edge to edge at any size. A place in metres
+     * keeps its distance from the origin of the site.
+     *
+     * @minItems 1
+     */
+    readonly places: readonly [
+      IAutoMovieStagingCourseSurface.IPoint,
+      ...IAutoMovieStagingCourseSurface.IPoint[],
+    ];
+
+    /** The attitude of `b` on the way. */
+    readonly attitude: IAutoMovieStagingAttitude;
+
+    /** How time runs along it. */
+    readonly pace: IAutoMovieStagingPace;
+  }
+
+  /**
+   * Draw one frame over the surface of a site, through places on it, while both keep touching.
+   *
+   * A cloth that wipes a table from edge to edge and a finger that follows a route on a screen are
+   * this act. {@link slide} takes the way as points in space instead.
+   *
+   * @returns The act with the moments `begin`, `contact` and `end`.
+   */
+  export function trace(props: ITrace): IAutoMovieStagingGroup {
+    return act(props, ({ places, attitude, pace, b: moving, ...given }) => {
+      const b = sharedFrame("@Contact/moving", moving);
+      return wandering({ ...given, b }, (interval) => ({
+        type: "path",
+        id: "way",
+        during: interval,
+        course: { type: "surface", frame: b, on: given.a, places, attitude },
+        pace,
+      }));
+    });
+  }
+
+  /** The parts of a contact that lasts as long as `b` is on its way over `a`. */
+  function wandering(
+    { arrives, lasts: takes, stance, a, b, ...join }: Omit<ISlide, "way" | "id" | "location">,
+    way: (interval: IAutoMovieStagingInterval) => StatementDraft,
+  ) {
+    const { moments } = meets("contact", arrives, takes);
+    const interval: IAutoMovieStagingInterval = during(
+      at("contact"),
+      at("end"),
     );
+    return {
+      moments,
+      lasting: borne(stance, at("end")),
+      way: [
+        joined("touches", interval, a, b, {
+          ...join,
+          begin: arrives === undefined
+            ? join.begin
+            : approached(join.begin, at("begin")),
+        }),
+        way(interval),
+        ...stood(leading("contact", arrives, at("end")), at("contact"), stance),
+      ],
+    };
   }
 
   /** A round surface on another one. */

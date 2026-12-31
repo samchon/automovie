@@ -1,15 +1,15 @@
 import { CUE_TABLE_REFERENCE } from "../../internal/sport-implements/CUE_TABLE_REFERENCE";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { TABLE_TENNIS_TABLE_REFERENCE } from "../../internal/racquet-geometry/TABLE_TENNIS_TABLE_REFERENCE";
 import { VOLLEYBALL_NET_CLASSES } from "../../internal/field-and-court/VOLLEYBALL_NET_CLASSES";
 import { PADEL_COURT_REFERENCE } from "../../internal/sport-implements/PADEL_COURT_REFERENCE";
 import { SQUASH_COURT_REFERENCE } from "../../internal/sport-implements/SQUASH_COURT_REFERENCE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
-import { AutoMovieArchetypeBowlingLane } from "../../models/sport/court/AutoMovieArchetypeBowlingLane";
-import { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
-import { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovieArchetypePadelCourt";
-import { AutoMovieArchetypeSquashCourt } from "../../models/sport/court/AutoMovieArchetypeSquashCourt";
-import { AutoMovieArchetypeTableTennisTable } from "../../models/sport/court/AutoMovieArchetypeTableTennisTable";
+import { AutoMovieArchetypeBowlingLane } from "../../templates/sport/AutoMovieArchetypeBowlingLane";
+import { AutoMovieArchetypeCueTable } from "../../templates/sport/AutoMovieArchetypeCueTable";
+import { AutoMovieArchetypePadelCourt } from "../../templates/sport/AutoMovieArchetypePadelCourt";
+import { AutoMovieArchetypeSquashCourt } from "../../templates/sport/AutoMovieArchetypeSquashCourt";
+import { AutoMovieArchetypeTableTennisTable } from "../../templates/sport/AutoMovieArchetypeTableTennisTable";
 import { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -20,6 +20,7 @@ import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** One inch, metres. */
 const INCH: number = AutoMovieArchetypeUnits.INCH;
@@ -47,10 +48,10 @@ const triangle = (headpin: number, spacing: number): IArchetypePromise[] =>
 
 /** An author's own short lane for small pins, in round metric sizes. */
 const bowlingLane = (
-  changes: Partial<AutoMovieArchetypeBowlingLane.IParams> = {},
+  changes: Partial<AutoMovieArchetypeBowlingLane.IPartParams> = {},
 ) =>
-  AutoMovieArchetypeBowlingLane.create({
-    mass: 700,
+  AutoMovieArchetypeBowlingLane.part({
+    massKg: 700,
     width: 1.05,
     spacing: 0.25,
     headpin: 12,
@@ -66,9 +67,9 @@ const bowlingLane = (
   });
 
 /** A pool table at the rules' other ends, with an author's own deep bags. */
-const cueTable = (changes: Partial<AutoMovieArchetypeCueTable.IParams> = {}) =>
-  AutoMovieArchetypeCueTable.create({
-    mass: 420,
+const cueTable = (changes: Partial<AutoMovieArchetypeCueTable.IPartParams> = {}) =>
+  AutoMovieArchetypeCueTable.part({
+    massKg: 420,
     width: 1.272,
     length: 2.542,
     height: 0.78,
@@ -86,10 +87,10 @@ const cueTable = (changes: Partial<AutoMovieArchetypeCueTable.IParams> = {}) =>
 
 /** An author's own small table for children. */
 const tableTennisTable = (
-  changes: Partial<AutoMovieArchetypeTableTennisTable.IParams> = {},
+  changes: Partial<AutoMovieArchetypeTableTennisTable.IPartParams> = {},
 ) =>
-  AutoMovieArchetypeTableTennisTable.create({
-    mass: 45,
+  AutoMovieArchetypeTableTennisTable.part({
+    massKg: 45,
     length: 1.8,
     width: 1,
     height: 0.64,
@@ -112,10 +113,10 @@ const tableTennisTable = (
 
 /** A court for one against one, with the fence at one height all round. */
 const padelCourt = (
-  changes: Partial<AutoMovieArchetypePadelCourt.IParams> = {},
+  changes: Partial<AutoMovieArchetypePadelCourt.IPartParams> = {},
 ) =>
-  AutoMovieArchetypePadelCourt.create({
-    mass: 5000,
+  AutoMovieArchetypePadelCourt.part({
+    massKg: 5000,
     width: 6,
     fence: 4,
     panel: 1.5,
@@ -129,10 +130,10 @@ const padelCourt = (
 
 /** An author's own practice court with lower and thicker walls. */
 const squashCourt = (
-  changes: Partial<AutoMovieArchetypeSquashCourt.IParams> = {},
+  changes: Partial<AutoMovieArchetypeSquashCourt.IPartParams> = {},
 ) =>
-  AutoMovieArchetypeSquashCourt.create({
-    mass: 15000,
+  AutoMovieArchetypeSquashCourt.part({
+    massKg: 15000,
     length: 8,
     width: 5,
     front: 3.6,
@@ -147,7 +148,7 @@ const squashCourt = (
 /** The lanes, tables and courts the games are played on. */
 export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
   "court-bowling-lane": {
-    create: () => AutoMovieArchetypeBowlingLane.create({ ...SPORT_INPUTS.bowlingLane }, 3),
+    create: () => asPartCase("case", AutoMovieArchetypeBowlingLane.part({ massKg: SPORT_INPUTS.bowlingLane.mass }), { seed: 3 }),
     promises: [
       {
         name: "the lane runs from the foul line to the pit at the USBC length",
@@ -217,7 +218,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "court-cue-table": {
-    create: () => AutoMovieArchetypeCueTable.create({ ...SPORT_INPUTS.cueTable }, 3),
+    create: () => asPartCase("case", AutoMovieArchetypeCueTable.part({ massKg: SPORT_INPUTS.cueTable.mass }), { seed: 3 }),
     promises: [
       {
         name: "the cabinet stands on the floor",
@@ -300,7 +301,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "court-table-tennis": {
-    create: () => AutoMovieArchetypeTableTennisTable.create({ ...SPORT_INPUTS.tableTennisTable }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeTableTennisTable.part({ massKg: SPORT_INPUTS.tableTennisTable.mass }), { seed: 1 }),
     promises: [
       {
         name: "the playing surface stands the ITTF's 76 cm above the floor",
@@ -438,7 +439,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "court-padel": {
-    create: () => AutoMovieArchetypePadelCourt.create({ ...SPORT_INPUTS.padelCourt }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePadelCourt.part({ massKg: SPORT_INPUTS.padelCourt.mass }), { seed: 1 }),
     promises: [
       {
         name: "the play area is 20 m between the back walls' inner faces",
@@ -563,7 +564,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "court-squash": {
-    create: () => AutoMovieArchetypeSquashCourt.create({ ...SPORT_INPUTS.squashCourt }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSquashCourt.part({ massKg: SPORT_INPUTS.squashCourt.mass }), { seed: 1 }),
     promises: [
       {
         name: "the floor is 9.75 m between the walls' inner faces",

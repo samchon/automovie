@@ -134,6 +134,35 @@ The phases and their bounds are shared by all places of the second, and each bou
 
 - satisfied: true
 
+# src/fluid/AutoMoviePhysicsFluidWaves.ts#AutoMoviePhysicsFluidWaves.IPrepared.series
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+`src/internal/fluid-waves/prepareWaveSum.ts` reads a declared path of places and seconds with the inverse and checks of `at`, and returns the samples in the declared order. A path whose length is not a multiple of three, and any read that `at` would refuse, throw.
+
+Callers: `src/internal/influence/prepareWaveFrame.ts` reads with it the places that `src/internal/influence/readFlowPoints.ts` asks for at one second, the eight parts of one solid that a fluid pushes. The path holds only these places, so what is written for a solid depends on its pose and its second alone. A caller that names which read failed keeps every place by itself, and `at` and `frame` remain the random reads.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested work: Reviewed and applied. One sample is made for each stated place, and still or undisplaced water evaluates no inverse.
+- Physical response: Reviewed and applied as in `at`.
+- Coupling: Reviewed and inapplicable. No bodies react.
+- Collision pruning: Reviewed and inapplicable. There are no candidate pairs.
+- Continuous clearance: Reviewed and inapplicable. Each place is read at its own second.
+- Contact and convergence: Reviewed and applied. The offset equation is `F(o) = o - D(q + o, t)` with `dD/dq` of spectral norm at most the steepness, so `F_o` is invertible and the root is unique wherever the margin is positive. The next start solves `F_o dOffset = -(F_q dq + F_t dt)` at the last accepted read. It is used only while every wave turns by at most one radian and the start lies within the reach; a start that cannot meet the residual target restarts from zero, and every accepted read passes the same certificates as `at`.
+- Approximation: Reviewed and applied. The prediction chooses only where Newton's iteration begins. A sample may differ from the one of `at` within the residual target.
+- Total cost: Reviewed and applied. For `p` places and `n` displaced waves the path is sorted in `O(p log p)`, the time phases are made once for each distinct second, and a prediction turns each wave once. Close places need fewer evaluations of the inverse than a start from zero; places far apart cost what `at` costs plus that one turn.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+The last accepted offset and Jacobian live only within one call. No read of `at` or `frame` starts from them. The path is visited in the order of its seconds, X and Z, so a permutation of it gives the same samples. Scratch buffers of the surface are shared with the other synchronous reads and nothing of them is retained in a result.
+
+- satisfied: true
+
 # src/fluid/AutoMoviePhysicsFluidWaves.ts#AutoMoviePhysicsFluidWaves.IPrepared.particle
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand

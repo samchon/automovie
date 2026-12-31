@@ -20,6 +20,7 @@ import { nearestShares } from "./nearestShares";
  *
  * @param slack Those metres.
  * @param record Pair indices and drift bounds only when another step will reuse the search.
+ * @param only Matters to search, whole groups of them. Absent: all that have a partner.
  * @returns The number of candidates before the close collector applies its own filters.
  */
 export function visitMeshPairs(
@@ -29,6 +30,7 @@ export function visitMeshPairs(
   slack: number,
   firstClose?: ICloseCollector,
   record?: IMeshPairs,
+  only?: readonly boolean[],
 ): number {
   if (crosses.size === 0) return 0;
   const { facets, edges, points, joins } = meshes!;
@@ -43,14 +45,14 @@ export function visitMeshPairs(
 
   const trees: ILooseMeshSpan["searchCache"] = searchCache ?? createSearchCache(pointCount);
   bindMatters({ meshes, matters, owners, cords }, crosses, trees);
-  fitMatterTrees({ meshes, radii }, trees, places, slack);
+  fitMatterTrees({ meshes, radii }, trees, places, slack, only);
   const {
     matterFacetIds, matterFacetTrees, matterFacetBoxes, matterFacetWide,
     matterEdgeIds, matterEdgeTrees, matterEdgeBoxes, matterEdgeLong,
   } = trees;
   /** For each matter, the sorted list of partner matters it may meet in `crosses`. */
   const partners: readonly (readonly number[])[] = trees.partners!;
-  const asks: readonly boolean[] = trees.asks!;
+  const asks: readonly boolean[] = only ?? trees.asks!;
 
   const spots: Float64Array = trees.pointBoxes.length === 6 * pointCount
     ? trees.pointBoxes

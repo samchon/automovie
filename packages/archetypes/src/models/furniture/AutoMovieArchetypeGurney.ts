@@ -13,7 +13,7 @@ import { BED_COLORS } from "../../internal/bed-geometry/BED_COLORS";
 import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
 import type { IBedInputs } from "../../internal/bed-geometry/IBedInputs";
 import { createGurneyArchetype } from "../../internal/bed-geometry/createGurneyArchetype";
-import { AutoMovieArchetypeRunner } from "../../templates/AutoMovieArchetypeRunner";
+import { AutoMovieArchetypeRunner } from "../../templates/mechanisms/AutoMovieArchetypeRunner";
 import { declareGurneyPart } from "../../internal/part-templates/furniture/declareGurneyPart";
 
 /** Constructs a stretcher that rolls and lifts, with long-edge seat frames. */

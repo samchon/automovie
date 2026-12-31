@@ -4,6 +4,7 @@ import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 import { statementInterval } from "../least-work/statementInterval";
 import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IMeasureContext } from "./IMeasureContext";
+import { addEventCuts } from "./addEventCuts";
 import { frameParts } from "./frameParts";
 import { nameStatement } from "./nameStatement";
 import { prepareFrameReaders } from "./prepareFrameReaders";
@@ -22,13 +23,48 @@ export function createContext(
   laid: IMeasureContext["laid"],
   weigh: NonNullable<IMeasureContext["weigh"]> = prepareWeights(),
 ): IMeasureContext {
+  // A coordinate trace reads its own curves without walking the placements
+  // of other bodies or collecting the forces acting on them.
+  let pieces: IMeasureContext["pieces"] | undefined;
+  let influences: IMeasureContext["influences"] | undefined;
+  let prepare: IMeasureContext["prepareSolids"];
+  const statementAt = prepareStatementNumbers(staging);
+  return {
+    staging,
+    weigh,
+    bearings: new WeakMap(),
+    eventCuts: addEventCuts.prepare(),
+    selectBodies: prepareFrameReaders(motion, laid, weigh),
+    prepareSolids: (props, temporary) => {
+      prepare ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
+      return prepare(props, temporary);
+    },
+    schedule,
+    motion,
+    get pieces() {
+      pieces ??= viewPieces(staging, motion, statementAt);
+      return pieces;
+    },
+    tracks,
+    laid,
+    statementAt,
+    relationAt: prepareRelationAt(motion, statementAt),
+    get influences() {
+      influences ??= listInfluences(staging, schedule);
+      return influences;
+    },
+  };
+}
+
+/** Collect applied forces only for readers that ask for them. */
+function listInfluences(
+  staging: IMeasureContext["staging"],
+  schedule: IMeasureContext["schedule"],
+): IMeasureContext["influences"] {
   const influences: IMeasureContext["influences"][number][] = [];
   for (const one of staging.statements) {
     if (one.statement.type !== "influence") continue;
-    const during: IAutoMovieMotionInterval | null = statementInterval(
-      one,
-      schedule,
-    );
+    const during: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
     if (!during || during.start === during.end) continue;
     const bodies: Set<number> = new Set(one.bodies);
     for (const set of one.sets)
@@ -42,23 +78,5 @@ export function createContext(
       bodies,
     });
   }
-  let prepare: IMeasureContext["prepareSolids"];
-  const statementAt = prepareStatementNumbers(staging);
-  return {
-    staging,
-    weigh,
-    selectBodies: prepareFrameReaders(motion, laid, weigh),
-    prepareSolids: (props, temporary) => {
-      prepare ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
-      return prepare(props, temporary);
-    },
-    schedule,
-    motion,
-    pieces: viewPieces(staging, motion, statementAt),
-    tracks,
-    laid,
-    statementAt,
-    relationAt: prepareRelationAt(motion, statementAt),
-    influences,
-  };
+  return influences;
 }

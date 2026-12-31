@@ -105,6 +105,7 @@ export function decodeMusicXmlScore(
   const tempos: { tick: number; order: number; secondsPerQuarter: number }[] =
     [];
   const meters: IAutoMovieScore.IMeter[] = [];
+  const seenMeters: Set<string> = new Set();
   const notes: IDraft[] = [];
   const unsupported: IAutoMovieDecodedScore.IUnsupported[] = [];
   const bars: IScoreBar[] = [];
@@ -210,15 +211,11 @@ export function decodeMusicXmlScore(
               continue;
             }
             const { numerator, denominator, groups, ambiguous }: IScoreMeter = meter;
-            if (
-              !meters.some(
-                (other: IAutoMovieScore.IMeter): boolean =>
-                  other.tick === tick &&
-                  other.numerator === numerator &&
-                  other.denominator === denominator,
-              )
-            )
+            const meterKey: string = `${tick}:${numerator}:${denominator}`;
+            if (!seenMeters.has(meterKey)) {
+              seenMeters.add(meterKey);
               meters.push({ tick, numerator, denominator, groups, ambiguous });
+            }
           }
         } else if (element.name === "backup") {
           offset = Math.max(offset - ticks(element, "backup"), 0);

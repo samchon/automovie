@@ -1,17 +1,18 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
-import { declareRickshawPart } from "../../internal/templates/rickshaw/declareRickshawPart";
-import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
-/** A Rickshaw built on the drawn carriage template. */
+import { declareRickshawPart, type IRickshawPartInput } from "../../internal/templates/rickshaw/declareRickshawPart";
+import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
+
+/** A rickshaw drawn by a runner. */
 export namespace AutoMovieArchetypeRickshaw {
+  export type Model = keyof typeof AutoMovieArchetypeCart.MODELS.figures.rickshaw;
   export type Dimension = AutoMovieArchetypeCart.Dimension;
   export type Affordance = AutoMovieArchetypeCart.Affordance;
-  export type Colored = AutoMovieArchetypeCart.Colored;
-  export type IPartParams = Omit<AutoMovieArchetypeCart.IPartParams, "kind">;
-  export const COLORS = AutoMovieArchetypeCart.COLORS;
-  export const UNITS = AutoMovieArchetypeCart.UNITS;
-  export const REFERENCE = AutoMovieArchetypeCart.REFERENCE;
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export type IPartParams = IRickshawPartInput;
+
+  export const CHOICES = { model: ["edo89210382", "edo90360001", "powerhouse245268"] as const } as const;
+
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareRickshawPart(params);
   }
 }

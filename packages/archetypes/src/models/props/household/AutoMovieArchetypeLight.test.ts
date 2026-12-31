@@ -1,3 +1,4 @@
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
@@ -568,20 +569,26 @@ test("sets a lantern globe's opacity from the stated opacity parameter", (): voi
 
 test("sizes each turned lamp collar to the post that stands on it", () => {
   for (const kind of ["tableLamp", "floorLamp"] as const) {
-    const producer = AutoMovieArchetypeLight.PRODUCERS[kind];
     for (const post of [0.018, 0.024]) {
+      const { size: _size, mass, ...partSizes } = SPECIMENS[kind];
       const params = { ...SPECIMENS[kind], post };
-      const { after, dimensions } = assertDetailSelection(
-        (options) => producer({ ...params, ...options }), "base", [],
+      const { after } = assertDetailSelection(
+        (options) => AutoMovieArchetypePart.use(
+          AutoMovieArchetypeStandingLamp.part({ ...partSizes, post, kg: mass }),
+          options,
+        ),
+        "base",
+        [],
       );
-      const top = after("base").filter(({ y }) => Math.abs(y - dimensions.plate!) <= 1e-9);
+      const lamp = prepareStationery(AutoMovieArchetypeLight.create(params));
+      const { plate, base, stem: stemHeight } = lamp.model.dimensions;
+      const top = after("base").filter(({ y }) => Math.abs(y - plate!) <= 1e-9);
       assert.ok(top.length > 0, kind);
       const radius = Math.max(...top.map(({ x, z }) => Math.hypot(x, z)));
-      assertNear(radius, 0.1 * dimensions.base! + 0.4 * post, kind + " collar radius");
-      const lamp = prepareStationery(AutoMovieArchetypeLight.create(params));
+      assertNear(radius, 0.1 * base! + 0.4 * post, kind + " collar radius");
       const stem = archetypeExtent(lamp.reader, "y", ["stem"]);
-      assertNear(stem.low, dimensions.plate!, kind + " stem on the collar");
-      assertNear(stem.high, dimensions.stem!, kind + " lamp holder");
+      assertNear(stem.low, plate!, kind + " stem on the collar");
+      assertNear(stem.high, stemHeight!, kind + " lamp holder");
       assert.equal(stationerySite(lamp.model, "grip").aperture, post);
     }
   }

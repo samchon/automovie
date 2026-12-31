@@ -42,6 +42,8 @@ export function layBody(
     readonly pieces: readonly IAutoMovieResolvedPieces[];
     readonly tracks: readonly AutoMovieKinematicsFrameReading.ITrack[];
     readonly weigh?: ReturnType<typeof prepareWeights>;
+    /** Seconds at which every fit reads its law. */
+    readonly instants?: readonly number[];
   },
   body: number,
   stated: readonly number[],
@@ -50,7 +52,7 @@ export function layBody(
   curves?: IKeyedCurves,
   only?: { readonly root: boolean; readonly coordinates: ReadonlySet<number> | null },
 ): IAutoMovieResolvedPieces {
-  const { staging, schedule } = ground;
+  const { staging, schedule, instants = [] } = ground;
   const { id, rig, start, from, to } = staging.bodies[body]!;
   const second = (moment: number): number => (schedule.seconds[moment]! < Infinity
     ? schedule.seconds[moment]!
@@ -99,6 +101,7 @@ export function layBody(
           },
           tolerance: coordinateTolerance(rig, index, staging.staging.tolerance),
           time: staging.staging.tolerance.time,
+          instants,
           uses: bases.coordinates[index]!,
         },
         findings,
@@ -114,7 +117,7 @@ export function layBody(
     },
   );
   const root = wantRoot
-    ? layRoot(staging, body, life, bases, axes!, way, findings, curves)
+    ? layRoot(staging, body, life, bases, axes!, way, findings, curves, instants)
     : { holder: way?.holder ?? -1, place: way?.place ?? null, attitude: way?.attitude ?? null };
 
   if (rig.couplings.length === 0 || (wantCoords !== null && wantCoords.size === 0)) {
@@ -139,6 +142,6 @@ export function layBody(
     ...root,
     ...followCouplings(staging, body, life, named, { coordinates, still }, (index, begin, end): void => {
       findings.push(openFit(nameOf(index), coordinateTolerance(rig, index, staging.staging.tolerance), begin, end));
-    }),
+    }, instants),
   };
 }

@@ -1,9 +1,9 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
-import { declareKeyRingPart } from "../../internal/templates/props-equipment/legacy/hand-prop-parts/declareKeyRingPart";
-import { KEY_RING_COLORS } from "../../internal/templates/props-equipment/legacy/key-ring/KEY_RING_COLORS";
+import { declareKeyRingPart } from "../../internal/templates/key-ring/hand-prop-parts/declareKeyRingPart";
+import { KEY_RING_COLORS } from "../../internal/templates/key-ring/key-ring/KEY_RING_COLORS";
 
-import { KEY_RING_UNITS } from "../../internal/templates/props-equipment/legacy/key-ring/KEY_RING_UNITS";
+import { KEY_RING_UNITS } from "../../internal/templates/key-ring/key-ring/KEY_RING_UNITS";
 
 
 export namespace AutoMovieArchetypeKeyRing {
@@ -16,8 +16,8 @@ export namespace AutoMovieArchetypeKeyRing {
    * the author omits the count. Set `keyCount` to zero for the ring alone. Its only site
    * then is `ringLoop`, and it has no swing controls.
    *
-   * It hangs from the ring's middle at the origin and has the places and controls of
-   * {@link create}. The reference mass holds for the reference bunch, and any other weighs
+   * It hangs from the ring's middle at the origin with its named places and controls.
+   * The reference mass holds for the reference bunch, and any other weighs
    * by its matter unless `kg` states it.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {

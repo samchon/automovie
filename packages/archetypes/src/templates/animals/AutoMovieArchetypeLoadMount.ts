@@ -1,4 +1,15 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartLeaf, IAutoMoviePartPort, IAutoMoviePartUse } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartDeclaredFrame,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartMount,
+  IAutoMoviePartPort,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
+import { attachLoadMount } from "../../internal/templates/equid/part-templates/attachLoadMount";
 import { declareLoadBoxPart } from "../../internal/templates/equid/part-templates/declareLoadBoxPart";
 import { declareLoadMountPart } from "../../internal/templates/equid/part-templates/declareLoadMountPart";
 
@@ -75,8 +86,26 @@ export namespace AutoMovieArchetypeLoadMount {
   }
 
 
+  /** Options for mounting a load mount onto a separately declared carrier with clearance settling. */
+  export interface IAttachOptions extends IParams {
+    readonly site?: string;
+    readonly frame?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
+    readonly clearParts?: readonly string[];
+    readonly toward?: readonly [number, number, number];
+    readonly gap?: number;
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
   /** Declare a body attachment mount as a composable part assembly. */
   export function part(params: IParams): IAutoMoviePartAssembly {
     return declareLoadMountPart(params);
+  }
+
+  /** Mount a load mount onto a wearer's saddle site through `AutoMovieArchetypePart.attach`. */
+  export function attach(
+    wearer: IAutoMoviePartMount["wearer"],
+    options: IAttachOptions,
+  ): IAutoMoviePartUse {
+    return attachLoadMount(wearer, options);
   }
 }

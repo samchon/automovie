@@ -1,11 +1,11 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelLine, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/props-equipment/legacy/authored-measures/kindsOf";
-import { FACE_MASK_BUILD } from "../../internal/templates/props-equipment/legacy/face-mask/FACE_MASK_BUILD";
-import { FACE_MASK_COLORS } from "../../internal/templates/props-equipment/legacy/face-mask/FACE_MASK_COLORS";
-import { FACE_MASK_UNITS } from "../../internal/templates/props-equipment/legacy/face-mask/FACE_MASK_UNITS";
+import { kindsOf } from "../../internal/templates/face-mask/authored-measures/kindsOf";
+import { FACE_MASK_BUILD } from "../../internal/templates/face-mask/face-mask/FACE_MASK_BUILD";
+import { FACE_MASK_COLORS } from "../../internal/templates/face-mask/face-mask/FACE_MASK_COLORS";
+import { FACE_MASK_UNITS } from "../../internal/templates/face-mask/face-mask/FACE_MASK_UNITS";
 
-import { declareFaceMaskPart } from "../../internal/templates/props-equipment/legacy/face-mask/declareFaceMaskPart";
+import { declareFaceMaskPart } from "../../internal/templates/face-mask/face-mask/declareFaceMaskPart";
 
 
 export namespace AutoMovieArchetypeFaceMask {

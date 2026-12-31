@@ -29,6 +29,7 @@ import { pointAllowance } from "./pointAllowance";
 import { prepareArc } from "./prepareArc";
 import { prepareFlightSweep } from "./prepareFlightSweep";
 import { prepareFlightEvents } from "./prepareFlightEvents";
+import { prepareLimitRoot } from "./prepareLimitRoot";
 import { pushBody } from "./pushBody";
 import { readGap } from "./readGap";
 import { readPassing } from "./readPassing";
@@ -153,12 +154,12 @@ function walk(
       finishSpan("touch" in next ? next.touch.solid :
         next.type === "departure" && estimated >= 0 ? next.solid : undefined);
     event = event === null ? next :
-      event.type === "touch" && event.released === undefined && next.type === "release"
-        ? { ...event, released: next.statement } :
-      event.type === "release" && event.also === undefined && next.type === "release"
-        ? { ...event, also: next.statement } :
-      next.type === "touch" && event.type === "release" && event.also === undefined
-        ? { ...next, released: event.statement } : { type: "open" };
+      event.type === "touch" && next.type === "release"
+        ? { ...event, released: [...(event.released ?? []), next.statement] } :
+      event.type === "release" && next.type === "release"
+        ? { ...event, also: [...(event.also ?? []), next.statement] } :
+      next.type === "touch" && event.type === "release"
+        ? { ...next, released: [event.statement, ...(event.also ?? [])] } : { type: "open" };
   };
   /** The touch since which nothing has moved the body, or `null`. */
   const readTouch = (): IFlightTouch | null => (event?.type === "touch" ? event.touch : null);
@@ -178,17 +179,27 @@ function walk(
     });
   const finish = (stopped: AutoMoviePhysicsFlight.ITouched | null, incoming?: IFlightWay): IFlown => {
     finishSpan();
+    let movement: IFlown["move"] | undefined;
+    let uncertain = false;
     return {
-      // A body that is stopped where it begins still has a place there.
-      move: ways.length === 0
-        ? holdRoot(writeRoot(body, now, state, 1), now)
-        : writeFlightPieces(body, ways, distance, angle),
+      // A trial for a rebound only needs the endpoint of the last arc.
+      // Fit the whole path on the first request for the movement.
+      get move() {
+        movement ??= ways.length === 0
+          ? holdRoot(writeRoot(body, now, state, 1), now)
+          : writeFlightPieces(body, ways, distance, angle, () => { uncertain = true; });
+        return movement;
+      },
+      get uncertainFit() {
+        return uncertain;
+      },
       stretches,
       touches,
       exits,
       parted,
       stopped,
       incoming,
+      until: end,
       ways,
       stepped: stepped || (estimated >= 0 && (missed !== undefined || stopped !== null ||
         given.outside?.limits.some(({ type }) => type === "parts") === true)),
@@ -415,12 +426,14 @@ function walk(
     let touch: IFlightTouch | null = null;
     /** Limits that may be passed unseen, each with the second behind which that is so. */
     const opens: [AutoMoviePhysicsInfluencePreparing.ILimit, number][] = [];
+    let root: ReturnType<typeof prepareLimitRoot> | undefined;
     /** The first second until another one at which a limit is passed. */
     const findPassed = (
       limit: AutoMoviePhysicsInfluencePreparing.ILimit,
       until: number,
     ): number | null => {
-      const { second, open }: IPassing = findLimitPassing(body, path, limit, now, until);
+      root ??= prepareLimitRoot(body, path, now, path.end);
+      const { second, open }: IPassing = findLimitPassing(body, path, limit, now, until, root);
       if (open !== null) opens.push([limit, open]);
       return second;
     };

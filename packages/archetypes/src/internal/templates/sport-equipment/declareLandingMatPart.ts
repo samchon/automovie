@@ -1,65 +1,95 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMovieModelYieldSqueeze, IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
+﻿import type { IAutoMovieModelDeclaration, IAutoMovieModelYieldSqueeze, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeFinish } from "../../../primitives/shapes/AutoMovieArchetypeFinish";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 
-/** Declare a landing mat as foam blocks with an optional yielding surface and front pads. */
+const FOAM_BLOCK = AutoMovieArchetypeFinish.edged({
+  along: "y",
+  unit: "y",
+  corner: 0.05,
+  stations: [
+    [0, 0.03], [0.02, 0.006], [0.05, 0], [0.47, 0],
+    [0.48, 0.012], [0.49, 0], [0.95, 0], [0.98, 0.006], [1, 0.03],
+  ],
+});
+
+/** Declare a foam landing mat lying on y = 0 with optional front pads straddling a vault box. */
 export function declareLandingMatPart(input: {
-  readonly kind?: "highJump" | "poleVault"; readonly length?: M; readonly width?: M; readonly height?: M;
-  readonly padLength?: M; readonly boxGap?: M; readonly massKg?: M; readonly frontPads?: boolean;
-  readonly foam?: Omit<IAutoMovieModelYieldSqueeze, "type">; readonly color?: string;
+  readonly kind?: "highJump" | "poleVault";
+  readonly length?: M;
+  readonly width?: M;
+  readonly height?: M;
+  readonly padLength?: M;
+  readonly boxGap?: M;
+  readonly massKg?: M;
+  readonly frontPads?: boolean;
+  readonly foam?: Omit<IAutoMovieModelYieldSqueeze, "type">;
+  readonly color?: string;
 } = {}): IAutoMoviePartAssembly {
   const kind = input.kind ?? "highJump";
-  const stock = kind === "poleVault" ? { length: 5, width: 4, height: 0.8 } : { length: 5, width: 3, height: 0.7 };
-  const length = input.length ?? stock.length;
-  const width = input.width ?? stock.width;
-  const height = input.height ?? stock.height;
+  const ref = kind === "poleVault"
+    ? { length: 5, width: 5, height: 0.8 }
+    : { length: 3, width: 5, height: 0.7 };
+  const length = input.length ?? ref.length;
+  const width = input.width ?? ref.width;
+  const height = input.height ?? ref.height;
   const padLength = input.padLength ?? 1;
-  const boxGap = input.boxGap ?? 0.3;
+  const boxGap = input.boxGap ?? 0.65;
   const massKg = input.massKg ?? 450;
   const frontPads = input.frontPads === true;
-  const color = input.color ?? "#2f5d9e";
-  const bedZ = frontPads ? AutoMovieArchetypeMeasure.product([0.5, padLength]) : 0;
-  const yields = input.foam === undefined ? undefined : ({ type: "squeeze" as const, ...input.foam });
-  const box = (leafWidth: M, leafDepth: M, x: M, z: M, name: string) => {
-    const leaf = AutoMovieArchetypePart.leaf({
-      element: { shape: { type: "box", width: leafWidth, height, depth: leafDepth }, material: "composite", color, weight: { type: "allocated" } },
-      ports: { base: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([-0.5, height]), 0], []), accepts: "base" } },
-      ...(yields === undefined ? {} : { yields }),
-    });
-    return { leaf, at: AutoMovieArchetypeLocalFrame.turns([x, 0, z], []), name };
+  const color = input.color ?? "#3a6ea5";
+
+  const halfH = AutoMovieArchetypeMeasure.product([0.5, height]);
+  const bedZ: M = frontPads ? AutoMovieArchetypeMeasure.product([0.5, padLength]) : 0;
+  const yields = input.foam === undefined ? undefined : ({ type: "squeeze", ...input.foam } as const);
+  const drawing = yields === undefined ? FOAM_BLOCK : undefined;
+  const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
+
+  const mkBlock = (w: M, h: M, d: M): IAutoMoviePartLeaf => AutoMovieArchetypePart.leaf({
+    element: { shape: { type: "box", width: w, height: h, depth: d }, material: "composite", color, weight: { type: "allocated" } },
+    ports: { base: { frame: identity, accepts: "both" } },
+    ...(drawing === undefined ? {} : { drawing }),
+    ...(yields === undefined ? {} : { yields }),
+  });
+
+  const framePorts: Record<string, import("@automovie/interface").IAutoMoviePartPort> = {
+    base: { frame: identity, accepts: "both" },
+    bedMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, halfH, bedZ], []), accepts: "base" },
   };
-  const leaves = [box(width, length, 0, bedZ, "bed")];
+  const uses: Record<string, import("@automovie/interface").IAutoMoviePartUse> = {
+    bed: AutoMovieArchetypePart.use(mkBlock(width, height, length)),
+  };
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {
+    bed: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "bedMount"), AutoMovieArchetypePart.ref("bed", "base")),
+  };
   if (frontPads) {
     const padWidth = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.difference(width, boxGap)]);
     const padX = AutoMovieArchetypeMeasure.product([0.25, AutoMovieArchetypeMeasure.sum([width, boxGap])]);
     const padZ = AutoMovieArchetypeMeasure.product([-0.5, length]);
-    leaves.push(box(padWidth, padLength, padX, padZ, "leftPad"), box(padWidth, padLength, AutoMovieArchetypeMeasure.difference(0, padX), padZ, "rightPad"));
+    framePorts.leftPadMount = { frame: AutoMovieArchetypeLocalFrame.turns([padX, halfH, padZ], []), accepts: "base" };
+    framePorts.rightPadMount = { frame: AutoMovieArchetypeLocalFrame.turns([AutoMovieArchetypeMeasure.product([-1, padX]), halfH, padZ], []), accepts: "base" };
+    uses.leftPad = AutoMovieArchetypePart.use(mkBlock(padWidth, height, padLength));
+    uses.rightPad = AutoMovieArchetypePart.use(mkBlock(padWidth, height, padLength));
+    joins.leftPad = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "leftPadMount"), AutoMovieArchetypePart.ref("leftPad", "base"));
+    joins.rightPad = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "rightPadMount"), AutoMovieArchetypePart.ref("rightPad", "base"));
   }
-  const top = AutoMovieArchetypeContact.of({ frame: AutoMovieArchetypeLocalFrame.turns([0, height, bedZ], []), shape: { type: "top", width, depth: length } });
-  const ports: Record<string, IAutoMoviePartPort> = {
-    base: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []), accepts: "both" },
-    top: { frame: top.frame, accepts: "support" },
-  };
-  for (const item of leaves) ports[`${item.name}Mount`] = { frame: item.at, accepts: "base" };
-  const frame = AutoMovieArchetypePart.frame(ports, { top });
-  const uses: Record<string, ReturnType<typeof AutoMovieArchetypePart.use>> = { frame: AutoMovieArchetypePart.use(frame) };
-  const joins: Record<string, ReturnType<typeof AutoMovieArchetypePart.fixed>> = {};
-  for (const item of leaves) {
-    uses[item.name] = AutoMovieArchetypePart.use(item.leaf);
-    joins[item.name] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", `${item.name}Mount`), AutoMovieArchetypePart.ref(item.name, "base"));
-  }
+  const topSite = AutoMovieArchetypeContact.face({
+    frame: AutoMovieArchetypeLocalFrame.turns([0, height, bedZ], []),
+    width, depth: length,
+  });
+  uses.frame = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, { top: topSite }));
+
   return AutoMovieArchetypePart.assemble({
-    base: "frame", uses, joins,
-    ports: { base: AutoMovieArchetypePart.ref("frame", "base"), top: AutoMovieArchetypePart.ref("frame", "top") },
+    base: "frame",
+    uses,
+    joins,
+    ports: { base: AutoMovieArchetypePart.ref("frame", "base") },
     sites: { top: AutoMovieArchetypePart.ref("frame", "top") },
     totalKg: massKg,
   });
 }
-
-
-

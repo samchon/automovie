@@ -81,7 +81,7 @@ function train(): IStagedCase {
       { side: "left", to: floorOf("carriage", 0.1, 1.2), lift: 0.08 }, { side: "right", to: floorOf("carriage", -0.1, 1.2) },
     ],
   } as const satisfies Pick<stepsTo.IWay, "seconds" | "ground" | "steps">;
-  const place = { at: { x: 0, y: -AutoMovieArchetypeRailCarriage.REFERENCE.floor, z: 2.095 }, facing: 90, fixed: true } as const;
+  const place = { at: { x: 0, y: -AutoMovieArchetypeRailCarriage.BUILD.floor, z: 2.095 }, facing: 90, fixed: true } as const;
   const shown: IStagedCase = companyCase("transit-board-train", {
     seconds: 0.3 + stepsTo.lasts(way) + 0.5, persons: [{ id: "a", moves: true }],
     things: () => [
@@ -131,7 +131,7 @@ function lift(): IStagedCase {
       at: { x: 0, y: 0, z: 0.7 }, facing: 180, fixed: true,
       declaration: partModel("lift", AutoMovieArchetypeElevator.part({
         wall: 0.05, leaf: 0.03, mass: 900, door: 1.05, callHeight: 1.05,
-        car: "2200", doorway: "2100", panel: { floors: 5, lowest: 1, pitch: 0.07, button: 0.035, travel: 0.003 },
+        height: 2.2, doorHeight: 2.1, panel: { floors: 5, lowest: 1, pitch: 0.07, button: 0.035, travel: 0.003 },
       })),
     })],
     does: () => [

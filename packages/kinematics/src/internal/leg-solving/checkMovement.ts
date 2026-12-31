@@ -7,6 +7,7 @@ import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKi
 import { measureClearance } from "../edge-passing/measureClearance";
 import { findingsOf } from "../finding-placing/findingsOf";
 import type { IMovedFrame } from "../frame-adding/IMovedFrame";
+import { balancedLook } from "../least-work/balancedLook";
 import { simulatedIn } from "../loose-running/simulatedIn";
 import { trackLoose } from "../loose-running/trackLoose";
 import { forcesOfPhases } from "../outside-influence/forcesOfPhases";
@@ -30,6 +31,8 @@ import { retimeCorrections } from "./retimeCorrections";
  * @param until The second up to which it is played, when a leg ends before the staging does.
  * @param known Distances measured since the last look at the same staging. Absent, those of that look are
  *   gone on from.
+ * @param skipSupports Leaves the balance out. A second look at the same movement that goes on from this one
+ *   reads only what is missing.
  * @returns The look with what it was asked of, so that the next one can begin at it.
  */
 export function checkMovement(
@@ -40,6 +43,7 @@ export function checkMovement(
   moved: readonly IMovedFrame[] = [],
   until: number = Infinity,
   known: ILook["distances"] | null = null,
+  skipSupports: boolean = false,
 ): IAutoMovieStagingResult<ILook> {
   const { passes, staging, reads, schedule } = timed;
   // What hangs on the staging and its seconds is taken over only where nothing changed beside the movement.
@@ -110,6 +114,7 @@ export function checkMovement(
       ),
       interval,
       last,
+      ...(skipSupports && { skipSupports }),
     },
   );
   if (!checked.success) return checked;
@@ -139,6 +144,7 @@ export function checkMovement(
       runs,
       followed,
       heard,
+      ...(skipSupports && { supported: balancedLook(last) }),
     },
   };
 }

@@ -40,7 +40,9 @@ const QUARTERS = [
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): the wider of two
  *   sections governs the seat
  */
-export function trouserFigures(params: AutoMovieArchetypeTrousers.IParams): readonly Figure[] {
+export function trouserFigures(
+  params: AutoMovieArchetypeTrousers.IParams<Formula>,
+): readonly Figure[] {
   const { rise, depth } = params;
   const block = trouserBlock(params);
   return [
@@ -61,7 +63,8 @@ export function trouserFigures(params: AutoMovieArchetypeTrousers.IParams): read
     ),
     ...QUARTERS.flatMap(([id, face, quarter]): Figure[] => {
       const dart = params.darts.find((one) => one.quarter === quarter);
-      const intake: number = dart?.intake ?? 0;
+      const intake: Formula = dart?.intake ?? 0;
+      const optional = dart?.optional === true;
       return [
         {
           id: `${id}.seatArc`,
@@ -81,7 +84,21 @@ export function trouserFigures(params: AutoMovieArchetypeTrousers.IParams): read
           id: `${id}.waistArc`,
           value: { type: "sum", values: [sectionArc(params.waist, quarter), params.waistEase[quarter]] },
         },
-        { id: `${id}.reach`, value: { type: "sum", values: [`${id}.waistArc`, intake] } },
+        ...(dart === undefined ? [] : [
+          ...(optional ? [{ id: `${id}.intake`, value: dart.intake }] : []),
+          ...(typeof dart.depth === "number" ? [] : [{ id: `${id}.dartDepth`, value: dart.depth }]),
+          ...(typeof dart.centre === "number" ? [] : [{ id: `${id}.dartCentre`, value: dart.centre }]),
+        ]),
+        {
+          id: `${id}.reach`,
+          value: {
+            type: "sum",
+            values: [
+              `${id}.waistArc`,
+              optional ? { type: "most", values: [0, `${id}.intake`] } : intake,
+            ],
+          },
+        },
         { id: `${id}.belowReach`, value: { type: "product", values: [-1, `${id}.reach`] } },
         {
           id: `${id}.cutWaist`,
@@ -111,10 +128,12 @@ export function trouserFigures(params: AutoMovieArchetypeTrousers.IParams): read
       ];
     }),
     ...(["left", "right"] as const).flatMap((side): Figure[] => {
-      const leg: AutoMovieArchetypeTrousers.ILeg = params[side];
+      const leg: AutoMovieArchetypeTrousers.ILeg<Formula> = params[side];
       return [
         // Without the wearer's own side no length fits the corner.
         ...(params.side === undefined ? [{ id: `${side}.corner`, value: "corner" }] : []),
+        ...(typeof leg.knee === "number" ? [] : [{ id: `${side}.legKnee`, value: leg.knee }]),
+        ...(typeof leg.inseam === "number" ? [] : [{ id: `${side}.legInseam`, value: leg.inseam }]),
         { id: `${side}.inseam`, value: leg.inseam },
         {
           id: `${side}.shin`,

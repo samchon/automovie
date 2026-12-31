@@ -20,11 +20,14 @@ import {
 
 afterAll(() => environmentCompiler.close());
 
-import { AutoMovieArchetypeMirror } from "@automovie/archetypes";
-import { AutoMovieArchetypeSeat } from "@automovie/archetypes";
-import { AutoMovieArchetypeTable } from "@automovie/archetypes";
-import { AutoMovieArchetypeRock } from "@automovie/archetypes";
-import { AutoMovieArchetypeTree } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeMirror,
+  AutoMovieArchetypePart,
+  AutoMovieArchetypeRock,
+  AutoMovieArchetypeSeat,
+  AutoMovieArchetypeTable,
+  AutoMovieArchetypeTree,
+} from "@automovie/archetypes";
 
 describe("AutoMovieEnvironmentLayout support report", (): void => {
   const create = compileEnvironment;
@@ -40,7 +43,7 @@ describe("AutoMovieEnvironmentLayout support report", (): void => {
     requireFixture(environmentCompiler.environment.supportReport(environment)).find(
       (entry: IAutoMovieSetPieceSupport): boolean => entry.node === node,
     );
-  const mirror = AutoMovieArchetypeMirror.create({ kind: "wall", bottom: 1.016, mass: 9 }, 1019);
+  const mirror = AutoMovieArchetypePart.use(AutoMovieArchetypeMirror.part({ kind: "wall", bottom: 1.016, mass: 9 }), { seed: 1019 });
 
   test("rests every supplied cafe piece on a terrain pad's ground", (): void => {
     const furniture = [
@@ -223,12 +226,12 @@ describe("AutoMovieEnvironmentLayout support report", (): void => {
                 pieces: [
                   {
                     id: "sofa",
-                    prop: {}, model: AutoMovieArchetypeSeat.create({ kind: "sofa", ...{ places: 2, mass: 20, seatDepth: 0.55, backHeight: 0.4, armHeight: 0.25 } }, 1022),
+                    prop: {}, model: AutoMovieArchetypePart.use(AutoMovieArchetypeSeat.part({ kind: "sofa", places: 2, mass: 20, seatDepth: 0.55, backHeight: 0.4, armHeight: 0.25 }), { seed: 1022 }),
                     relation: { type: "wall", wall: "-z", along: { align: "start", offset: 0.4 } },
                   },
                   {
                     id: "coffee",
-                    prop: {}, model: AutoMovieArchetypeTable.create({ kind: "coffee", mass: 12, height: 0.43 }, 1016),
+                    prop: {}, model: AutoMovieArchetypePart.use(AutoMovieArchetypeTable.part({ kind: "coffee", mass: 12, height: 0.43 }), { seed: 1016 }),
                     relation: { type: "beside", piece: "sofa", side: "front", gap: 0.45, faces: "toward" },
                   },
                   {
@@ -288,7 +291,7 @@ describe("AutoMovieEnvironmentLayout support report", (): void => {
                     species: [
                       AutoMovieEnvironmentFeature.tree({
                         id: "oak",
-                        model: AutoMovieArchetypeTree.create({ kind: "whiteOak", id: "oak" }),
+                        model: AutoMovieArchetypePart.use(AutoMovieArchetypeTree.part({ kind: "whiteOak" })),
                         trunk: { dimension: "dbh" },
                         varied: {
                           stature: { dimension: "height" },
@@ -307,16 +310,16 @@ describe("AutoMovieEnvironmentLayout support report", (): void => {
             id: "rock",
             place: { on: ["land", "amenities", "rock"] },
             type: "place", content: AutoMovieEnvironmentFeature.prop({
-              model: AutoMovieArchetypeRock.create({
+              model: AutoMovieArchetypePart.use(AutoMovieArchetypeRock.part({
                 kind: "boulder", form: "irregular", outline: "00000000000003ff",
-              }, 1023),
+              }), { seed: 1023 }),
             }),
           },
           {
             id: "bench",
             place: { on: ["land", "amenities", "bench"] },
             type: "place", content: AutoMovieEnvironmentFeature.prop({
-              model: AutoMovieArchetypeSeat.create({ kind: "bench", ...{ places: 2, mass: 9 } }, 1024),
+              model: AutoMovieArchetypePart.use(AutoMovieArchetypeSeat.part({ kind: "bench", places: 2, mass: 9 }), { seed: 1024 }),
             }),
           },
         ],

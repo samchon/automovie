@@ -33,6 +33,7 @@ import { strikeBodies } from "../strike-resolving/strikeBodies";
 import { strikesAt } from "../strike-resolving/strikesAt";
 import { waysOfRoot } from "../way-playing/waysOfRoot";
 import { beforeLaunch } from "./beforeLaunch";
+import { participantStatement } from "./participantStatement";
 import { solidsAt } from "./solidsAt";
 import { solveSecond } from "./solveSecond";
 import { withoutBlows } from "./withoutBlows";
@@ -76,7 +77,7 @@ export function rateSides(
     readonly solved: readonly ISolvedKnot[];
     /** Active statements and the side already solved at a replayed contact. */
     readonly replay?: { readonly active: readonly number[]; readonly rated: AutoMovieCompilerSide | null };
-  } & Pick<Parameters<typeof solveSecond>[1], "plan" | "locks" | "solids" | "ties">,
+  } & Pick<Parameters<typeof solveSecond>[1], "plan" | "locks" | "solids" | "ties" | "participants" | "framePieces">,
   knot: ISolvedKnot,
 ): IAutoMovieStagingResult<ISolvedKnot> {
   const { passes, staging, schedule: { seconds } } = timed;
@@ -84,6 +85,8 @@ export function rateSides(
   // The first and the last second have one side each.
   if (second === seconds[0] || second === seconds[1])
     return { success: true, value: knot };
+  const framePieces = props.framePieces ?? findPieces.reader(props.pieces);
+  const bodiesAtKnot = knot.pose.bodies.map(({ body }) => body);
   const read = (
     side: AutoMovieCompilerSide,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
@@ -91,7 +94,8 @@ export function rateSides(
       passes,
       staging,
       pieces: props.pieces,
-      bodies: knot.pose.bodies.map(({ body }) => body),
+      framePieces,
+      bodies: bodiesAtKnot,
       second,
       side,
     });
@@ -99,9 +103,13 @@ export function rateSides(
   if (!below.success) return below;
   const behind: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read("right");
   if (!behind.success) return behind;
-  const active: readonly number[] = props.replay?.active ?? Array.from(
-    activeAt(staging, seconds, second),
+  const participants = props.participants && !timed.touches?.length &&
+    !strikesAt(timed).has(second) ? props.participants : undefined;
+  const all = props.replay?.active ?? Array.from(
+    (props.plan?.active ?? activeAt)(staging, seconds, second),
   );
+  // Both rate decisions and the sided solve must see the same closed group.
+  const active = participants ? all.filter(participantStatement(timed, participants)) : all;
   const [left, right] = (["left", "right"] as const).map((side) =>
     active.filter((one) => countsOnSide(timed, one, second, side)),
   );
@@ -123,9 +131,9 @@ export function rateSides(
   const changesHolder = (body: number): boolean => {
     if (meeting.some(({ a, b }) => body === a.body || body === b.body))
       return false;
-    const holder: number = findPieces(props.pieces, body, second, "right")?.holder ??
+    const holder: number = framePieces(body, second, "right")?.holder ??
       -1;
-    const prior = findPieces(props.pieces, body, second, "left")?.holder ?? -1;
+    const prior = framePieces(body, second, "left")?.holder ?? -1;
     if (prior === holder) {
       // A body staying on one continuing holder can still switch between a
       // world-led approach and bearer-relative sections in carryRoots when a
@@ -154,8 +162,9 @@ export function rateSides(
       const link = holderLink(staging, body, holder);
       if (link === null || link.body < 0) return true;
       const target = [linkFrame(link.body, link.link)];
-      const leftLink = frameMotion(timed, props.pieces, target, second, "left");
-      const rightLink = frameMotion(timed, props.pieces, target, second, "right");
+      const timeline = { ...timed, framePieces };
+      const leftLink = frameMotion(timeline, props.pieces, target, second, "left");
+      const rightLink = frameMotion(timeline, props.pieces, target, second, "right");
       if (!leftLink.success || !rightLink.success) return false;
       const lv = leftLink.value[0]!.velocity;
       const rv = rightLink.value[0]!.velocity;
@@ -225,6 +234,8 @@ export function rateSides(
       return { success: true, value: near };
     const one: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(at, {
       ...props,
+      framePieces,
+      participants,
       unit: `${props.unit}/${side}`,
       second,
       near,

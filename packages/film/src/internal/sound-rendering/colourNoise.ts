@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import { AUTOMOVIE_ROOM_TONE } from "../room-tone/AUTOMOVIE_ROOM_TONE";
 import type { IRoomToneSlope } from "../room-tone/IRoomToneSlope";
@@ -15,7 +16,31 @@ export function colourNoise(
   samples: Float64Array,
   power: number,
   rate: number,
+  filters?: colourNoise.IFilters,
+  work?: IAutoMovieWorkObserver,
 ): Float64Array {
+  const cached = filters?.get(power);
+  if (!cached) work?.debit("attempts");
+  const filter = cached ?? prepare(power, rate);
+  if (!cached) filters?.set(power, filter);
+  const { slope, gain } = filter;
+  if (work) {
+    const passes: number = Math.floor(slope.length / 4) + slope.length % 4;
+    work.debit("operations", samples.length * slope.length);
+    work.debit("traversed", 2 * passes * samples.byteLength);
+  }
+  return apply(samples, slope, gain);
+}
+
+export namespace colourNoise {
+  /** One sample rate per mix. Filter histories belong to individual signals. */
+  export type IFilters = Map<number, ReturnType<typeof prepare>>;
+}
+
+function prepare(power: number, rate: number): {
+  readonly slope: readonly IRoomToneSlope[];
+  readonly gain: number;
+} {
   const octaves: readonly number[] = AUTOMOVIE_ROOM_TONE.bandsHz.filter(
     (hz): boolean => hz < rate / 2,
   );
@@ -32,7 +57,14 @@ export function colourNoise(
       (part * (b0 * b0 + b1 * b1 + 2 * b0 * b1 * cosine)) / (1 + a1 * a1 + 2 * a1 * cosine), 1);
     width += hz;
   }
-  const gain: number = Math.sqrt(width / whole);
+  return { slope, gain: Math.sqrt(width / whole) };
+}
+
+function apply(
+  samples: Float64Array,
+  slope: readonly IRoomToneSlope[],
+  gain: number,
+): Float64Array {
   const total: number = samples.length;
   const sectionCount: number = slope.length;
   let sectionIndex: number = 0;

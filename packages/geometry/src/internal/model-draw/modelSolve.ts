@@ -10,6 +10,8 @@ import type {
 import { bracketedMinimum } from "../numeric-search/bracketedSearch/bracketedMinimum";
 import { bracketedRootSearch } from "../numeric-search/bracketedSearch/bracketedRootSearch";
 import type { IModelMeasure } from "./IModelMeasure";
+import type { IOutlineRun } from "./IOutlineRun";
+import { meetingPoint } from "./meetingPoint";
 import { modelArithmetic } from "./modelArithmetic";
 import { modelBound } from "./modelBound";
 import { orderedMeasure } from "./orderedMeasure";
@@ -45,15 +47,11 @@ export function modelSolve(
   let low: number = lowEnd.value;
   let high: number = highEnd.value;
   if (low > high) {
-    const slack: number = (lowEnd.error ?? 0) + (highEnd.error ?? 0);
-    if (slack > 0 && slack < Infinity && low - high <= slack) {
-      const midSum: number = low + high;
-      const collapsed: number = Math.abs(midSum) === Infinity ? low / 2 + high / 2 : midSum / 2;
-      low = collapsed;
-      high = collapsed;
-    } else {
+    const meeting: number | undefined = meetingPoint(lowEnd, highEnd);
+    if (meeting === undefined)
       throw new RangeError(`${open.name} cannot lie between ${low} and ${high}`);
-    }
+    low = meeting;
+    high = meeting;
   }
   let failure: unknown;
   const fixedOutline: readonly (IAutoMovieVector2 | IAutoMovieModelSolve.IArc | null)[] | null =
@@ -62,6 +60,11 @@ export function modelSolve(
           outlineEntryMentions(entry, open.name) ? null : evaluateOutlineEntry(entry, readCached),
         )
       : null;
+  /** The length of each arc that does not read the size, kept by the first measure of it. */
+  const fixedArcs: Map<IAutoMovieModelSolve.IArc, IOutlineRun | undefined> = new Map();
+  for (const entry of fixedOutline ?? [])
+    if (entry !== null && "center" in entry) fixedArcs.set(entry, undefined);
+  const readStations: Map<number, IStation | undefined> = new Map();
   const foldedMeasure: FoldedExpr | null =
     fixedOutline === null ? foldExpression(law.measure as Expression, open.name, readCached) : null;
   if (low === high) {
@@ -79,19 +82,34 @@ export function modelSolve(
   // Wide opposite-sign finite brackets can overflow high - low to Infinity.
   const step: number =
     span === Infinity ? high / STATIONS - low / STATIONS : span / STATIONS;
-  const stations: (IStation | undefined)[] = Array.from(
-    { length: STATIONS + 1 },
-    (_, k: number) =>
-      station(
-        k === 0
-          ? low
-          : k === STATIONS
-            ? high
-            : span === Infinity
-              ? ((STATIONS - k) / STATIONS) * low + (k / STATIONS) * high
-              : low + step * k,
-      ),
-  );
+  const place = (k: number): number =>
+    k === 0
+      ? low
+      : k === STATIONS
+        ? high
+        : span === Infinity
+          ? ((STATIONS - k) / STATIONS) * low + (k / STATIONS) * high
+          : low + step * k;
+  // Read the stations in order. The first exact one, or the first change of sign that closes within
+  // the accuracy of the measures read so far, is certified, because more stations only loosen it.
+  // A jump, or a crossing that only the whole bracket accepts, reads every station.
+  const stations: (IStation | undefined)[] = [];
+  let greatest: number = Math.abs(target.value);
+  let early: boolean = true;
+  for (let k: number = 0; k <= STATIONS; ++k) {
+    const here: IStation | undefined = station(place(k));
+    stations.push(here);
+    if (here === undefined) continue;
+    greatest = Math.max(greatest, Math.abs(here.value));
+    if (!early) continue;
+    const before: IStation | undefined = stations[k - 1];
+    if (before !== undefined && before.miss > 0 !== here.miss > 0) {
+      const found: IStation | undefined = close(before, here, ACCURACY * greatest);
+      if (found !== undefined && Math.abs(found.miss) <= ACCURACY * greatest)
+        return resultWith(found, ACCURACY * greatest);
+      early = false;
+    } else if (here.miss === 0) return resultWith(here, ACCURACY * greatest);
+  }
   const known: IStation[] = stations.filter((here) => here !== undefined);
   if (!known.length) throw failure;
   const accuracy: number = ACCURACY *
@@ -211,8 +229,15 @@ export function modelSolve(
     return resultWith(best, limit);
   }
 
-  /** The measure at one size, or nothing where it has none. */
+  /** The measure at one size, or nothing where it has none, read once for each size. */
   function station(at: number): IStation | undefined {
+    if (readStations.has(at)) return readStations.get(at);
+    const read: IStation | undefined = measureAt(at);
+    readStations.set(at, read);
+    return read;
+  }
+
+  function measureAt(at: number): IStation | undefined {
     try {
       const { value, unit }: IModelMeasure = taken(at);
       if (
@@ -251,6 +276,7 @@ export function modelSolve(
           (entry, i): IAutoMovieVector2 | IAutoMovieModelSolve.IArc =>
             fixedOutline![i] ?? evaluateOutlineEntry(entry, own),
         ),
+        fixedArcs,
       ),
     };
   }

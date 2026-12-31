@@ -15,19 +15,49 @@ export function hangingMoments(
   { moments, durations }: Pick<IAutoMovieResolvedStaging, "moments" | "durations">,
   contact: number,
 ): ReadonlySet<number> {
-  const before: Map<number, IAutoMovieResolvedDuration[]> = new Map<number, IAutoMovieResolvedDuration[]>();
-  for (const one of durations)
-    if (one.least > -Infinity && one.from !== one.to)
-    before.set(one.to, [...(before.get(one.to) ?? []), one]);
+  const before: Map<number, IAutoMovieResolvedDuration[]> = new Map();
+  const dependents: Map<number, number[]> = new Map();
+  const addDependent = (from: number, to: number): void => {
+    let list = dependents.get(from);
+    if (list === undefined) {
+      list = [];
+      dependents.set(from, list);
+    }
+    list.push(to);
+  };
+  for (let i: number = 0; i < durations.length; ++i) {
+    const one = durations[i]!;
+    if (one.least > -Infinity && one.from !== one.to) {
+      let list = before.get(one.to);
+      if (list === undefined) {
+        list = [];
+        before.set(one.to, list);
+      }
+      list.push(one);
+      addDependent(one.from, one.to);
+    }
+  }
+  for (let moment: number = 2; moment < moments.length; ++moment) {
+    const { second, between } = moments[moment]!;
+    if (second !== null || between === null) continue;
+    addDependent(between.from, moment);
+    addDependent(between.to, moment);
+  }
   const hanging: Set<number> = new Set<number>([contact]);
-  for (let size: number = 0; size !== hanging.size;) {
-    size = hanging.size;
-    moments.forEach(({ second, between }, moment: number): void => {
-      if (
-        moment > 1 && second === null && hanging.has(moment) === false && isHung(moment, between)
-      )
+  const queue: number[] = [contact];
+  for (let head: number = 0; head < queue.length; ++head) {
+    const nexts = dependents.get(queue[head]!);
+    if (nexts === undefined) continue;
+    for (let i: number = 0; i < nexts.length; ++i) {
+      const moment: number = nexts[i]!;
+      if (moment <= 1 || hanging.has(moment)) continue;
+      const entry = moments[moment]!;
+      if (entry.second !== null) continue;
+      if (isHung(moment, entry.between)) {
         hanging.add(moment);
-    });
+        queue.push(moment);
+      }
+    }
   }
   return hanging;
 

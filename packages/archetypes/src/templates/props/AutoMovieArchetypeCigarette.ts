@@ -1,17 +1,17 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { CIGARETTE_COLORS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/CIGARETTE_COLORS";
-import type { ISmokingPropDrawParams } from "../../internal/templates/props-equipment/legacy/handheld-accessories/ISmokingPropDrawParams";
-import { SMOKING_PROP_DRAW_UNITS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/SMOKING_PROP_DRAW_UNITS";
+import { CIGARETTE_COLORS } from "../../internal/templates/cigarette/handheld-accessories/CIGARETTE_COLORS";
+import type { ISmokingPropDrawParams } from "../../internal/templates/cigarette/handheld-accessories/ISmokingPropDrawParams";
+import { SMOKING_PROP_DRAW_UNITS } from "../../internal/templates/cigarette/handheld-accessories/SMOKING_PROP_DRAW_UNITS";
 
-import { declareCigarettePart } from "../../internal/templates/props-equipment/legacy/table-prop-parts/declareCigarettePart";
+import { declareCigarettePart } from "../../internal/templates/cigarette/table-prop-parts/declareCigarettePart";
 
 
 export namespace AutoMovieArchetypeCigarette {
 /**
    * The cigarette as a composable part, the reference one where the author states no other.
    *
-   * It lies along `+Z` like that of {@link create}, on the ground instead of about its axis.
+   * It lies along `+Z` from its filter end at zero to its lit end, resting on the ground.
    * Another one weighs by its tobacco and filter unless `kg` states it.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {

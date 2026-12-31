@@ -20,16 +20,16 @@ export function boundedSheetCell(
   // An unbounded reference cannot set a finite position tolerance.
   if ((largest === Infinity && breadth === Infinity) || nodalError === Infinity || cap === 0) return 0;
   const { finiteBinary64Grid, integerSqrt } = AutoMovieGeometryBinary64Operations;
-  const limit: number = Math.min(cap, Number.MAX_VALUE);
   // An infinite derivative bound gives no restriction on stretch and
   // conversely. Inextensibility needs no finite force bound.
   const smooth: number = tangentVariation ?? Infinity;
   const rigid: boolean = compliance === 0;
   const stretch: boolean = rigid || (compliance < Infinity && traction < Infinity);
+  if (!stretch && smooth === Infinity) return 0;
   const [unit, panel, width, error, k, c, t, ceiling] = finiteBinary64Grid([
     1, largest < Infinity ? largest : 0, breadth < Infinity ? breadth : 0,
     nodalError, smooth < Infinity ? smooth : 0,
-    stretch && !rigid ? compliance : 0, stretch && !rigid ? traction : 0, limit,
+    stretch && !rigid ? compliance : 0, stretch && !rigid ? traction : 0, cap,
   ]);
   // Decide exhaustion before taking a root. Two adjacent panel areas
   // can have the same rounded side with the nodal demand between them.
@@ -38,17 +38,20 @@ export function boundedSheetCell(
   const fromWidth: boolean = largest === Infinity || (breadth < Infinity && width! * width! <= area);
   let room: bigint = fromWidth ? width! - spent : area - spent * spent;
   if (room < 0n) return 0;
-  if (smooth === 0) return limit;
+  if (smooth === 0) return cap;
   if (room === 0n) return 0;
+  // With no nodal error the squared stretch allowance already uses
+  // the area. Taking a root and squaring it would lose exact ties.
+  const useArea: boolean = !fromWidth && spent === 0n;
   let divisor: bigint = 1n;
-  if (!fromWidth) {
+  if (!fromWidth && (!useArea || smooth < Infinity)) {
     const side: bigint = integerSqrt(area);
     if (side * side === area) room = side - spent;
     // Rationalize √area - spent. Round only its denominator upward,
     // so even a difference below one grid step remains positive.
     else divisor = side + 1n + spent;
   }
-  // The remaining allowance is at least room / (200 unit divisor).
+  // Where a length is needed, room / (200 unit divisor) rounds it down.
   const square: bigint = unit! * unit!;
   const capSquare: bigint = ceiling! * ceiling!;
   let numerator: bigint = 0n;
@@ -56,16 +59,17 @@ export function boundedSheetCell(
   if (smooth < Infinity) {
     numerator = 6n * room;
     denominator = 200n * k! * divisor;
-    if (capSquare * denominator <= numerator * square) return limit;
+    if (capSquare * denominator <= numerator * square) return cap;
   }
   if (stretch) {
     const loaded: bigint = square + c! * t!;
-    const top: bigint = 3n * room * room * square;
-    const bottom: bigint = 40000n * loaded * loaded * divisor * divisor;
+    const top: bigint = 3n * (useArea ? area : room * room) * square;
+    const scaled: bigint = useArea ? loaded : loaded * divisor;
+    const bottom: bigint = 40000n * scaled * scaled;
     if (top * denominator > numerator * bottom) {
       numerator = top;
       denominator = bottom;
-      if (capSquare * denominator <= numerator * square) return limit;
+      if (capSquare * denominator <= numerator * square) return cap;
     }
   }
   if (numerator === 0n) return 0;

@@ -1318,7 +1318,12 @@ describe("compiler.parts AC24 staged playback, exposed controls and timed attach
         attachments: [attachment],
         statements: [
           driveGroup,
-          { type: "group", id: "__part_attachment_0", statements: [] },
+          // An author may take the very name that the attachment below would get.
+          {
+            type: "group",
+            id: String.raw`__part_attachment_["carrier",null,"hub","wheel","mount",{"type":"interval","from":{"type":"instant","id":"drive\u002fbegin"},"to":{"type":"instant","id":"drive\u002frelease"}}]`,
+            statements: [],
+          },
         ],
         seconds: 2,
         body: "wheel",

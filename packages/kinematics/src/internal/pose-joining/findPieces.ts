@@ -26,6 +26,17 @@ export function findPieces(
 }
 
 export namespace findPieces {
+  /** Defer grouping until a repeated reader actually needs a piece. */
+  export function reader(
+    pieces: readonly IAutoMovieResolvedPieces[],
+  ): ReturnType<typeof prepare>["at"] {
+    let index: ReturnType<typeof prepare> | undefined;
+    return (body, second, side) => {
+      index ??= prepare(pieces);
+      return index.at(body, second, side);
+    };
+  }
+
   /** Index a fixed list once for all knots and both sides of a correction. */
   export function prepare(pieces: readonly IAutoMovieResolvedPieces[]) {
     const { byBody, ordered } = movementIndex({ pieces });

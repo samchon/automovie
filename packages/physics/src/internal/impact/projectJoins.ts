@@ -1,21 +1,22 @@
-import type { IEliminatedRows } from "./IEliminatedRows";
 import type { IImpactSystem } from "./IImpactSystem";
+import type { IJoinConflictState } from "./IJoinConflictState";
 import type { IProjectedJoins } from "./IProjectedJoins";
-import type { ISpareRow } from "./ISpareRow";
-import { eliminateRows } from "./eliminateRows";
-import { firstJoinConflict } from "./firstJoinConflict";
+import { findJoinConflicts } from "./findJoinConflicts";
 
 /**
  * Take the held rows out of a system, so that what is left moves only as they allow.
  *
  * @param free Number of the rows that are not held. The held ones follow them.
  * @param wanted Speed that each held row shall have.
+ * @param resolved Elimination for these rows after any pivot changes.
  */
 export function projectJoins(
-  { rows, inverse, speeds, scales }: IImpactSystem,
+  whole: IImpactSystem,
   free: number,
   wanted: Float64Array,
+  resolved?: IJoinConflictState,
 ): IProjectedJoins {
+  const { rows, inverse, speeds, scales } = whole;
   const size: number = rows.length;
   const held: number = size - free;
   if (held === 0) {
@@ -26,27 +27,7 @@ export function projectJoins(
       conflict: null,
     };
   }
-  const matrix: Float64Array = new Float64Array(held * held);
-  const rights: Float64Array = new Float64Array(held * (free + 1));
-  for (let row: number = 0; row < held; ++row) {
-    rights[row * (free + 1)] = wanted[row]! - speeds[free + row]!;
-    for (let k: number = 0; k < free; ++k)
-      rights[row * (free + 1) + k + 1] = inverse[(free + row) * size + k]!;
-    for (let k: number = 0; k < held; ++k)
-      matrix[row * held + k] = inverse[(free + row) * size + free + k]!;
-  }
-  const { solution, spare }: IEliminatedRows = eliminateRows(
-    matrix,
-    rights,
-    held,
-    free + 1,
-  );
-  const conflict: ISpareRow | null = firstJoinConflict(
-    spare,
-    scales,
-    free,
-    wanted,
-  );
+  const { solution, conflict } = resolved ?? findJoinConflicts(whole, free, wanted);
 
   const left: Float64Array = new Float64Array(free * free);
   const after: Float64Array = speeds.slice(0, free);

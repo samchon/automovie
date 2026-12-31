@@ -463,15 +463,51 @@ export function prepareGltfBatch(
       return false;
     }
     const { takes } = result.value;
+    const entryIndex: Map<string, number> = new Map();
+    for (let i: number = 0; i < entryIds.length; ++i)
+      if (!entryIndex.has(entryIds[i]!)) entryIndex.set(entryIds[i]!, i);
+    const documentFor = (
+      take: IAutoMovieFilmDeliveryCapture.ITake,
+    ): IGltfAsset => {
+      const idx: number = take.segment.source
+        ? (entryIndex.get(take.segment.entryId) ?? -1)
+        : 0;
+      return documents[idx]!.value;
+    };
+    const takesByDocument: Map<
+      IGltfAsset,
+      IAutoMovieFilmDeliveryCapture.ITake[]
+    > = new Map();
+    for (let i: number = 0; i < takes.length; ++i) {
+      const take: IAutoMovieFilmDeliveryCapture.ITake = takes[i]!;
+      const doc: IGltfAsset = documentFor(take);
+      let list = takesByDocument.get(doc);
+      if (list === undefined) {
+        list = [];
+        takesByDocument.set(doc, list);
+      }
+      list.push(take);
+    }
+    const influencesByEntry: Map<string, IGltfEvaluation["influences"]> =
+      new Map();
+    for (let i: number = 0; i < evaluation.influences.length; ++i) {
+      const entry = evaluation.influences[i]!;
+      let list = influencesByEntry.get(entry.study.document);
+      if (list === undefined) {
+        list = [];
+        influencesByEntry.set(entry.study.document, list);
+      }
+      list.push(entry);
+    }
     for (const [index, { value }] of documents.entries())
       measureSkins(
-        entryIds[index]!,
+        influencesByEntry.get(entryIds[index]!) ?? [],
         value,
-        takes.filter((take): boolean => documentOf(take) === value),
+        takesByDocument.get(value) ?? [],
       );
     const measured: ReturnType<typeof measureTracks> = measureTracks(
       takes,
-      (take): IGltfAsset["nodes"] => documentOf(take).nodes,
+      (take): IGltfAsset["nodes"] => documentFor(take).nodes,
     );
     errors.push(...measured.findings);
     const animation = indexGltfAnimation(
@@ -485,21 +521,13 @@ export function prepareGltfBatch(
     return true;
   }
 
-  /** The file that a take plays in. Clips that no edit joins share the only one. */
-  function documentOf(take: IAutoMovieFilmDeliveryCapture.ITake): IGltfAsset {
-    return documents[take.segment.source ? entryIds.indexOf(take.segment.entryId) : 0]!.value;
-  }
-
   /** Add to each reduced skin of a file how far its vertices move. */
   function measureSkins(
-    entryId: string,
+    reduced: readonly IGltfEvaluation["influences"][number][],
     { nodes }: IGltfAsset,
     takes: readonly IAutoMovieFilmDeliveryCapture.ITake[],
   ): void {
-    const reduced: IGltfEvaluation["influences"] = evaluation.influences.filter(
-      ({ study }): boolean => study.document === entryId,
-    );
-    if (!reduced.length) return;
+    if (reduced.length === 0) return;
     const worst: ReturnType<typeof measureReductions> = measureReductions(
       reduced.map(({ study }) => study),
       nodes,

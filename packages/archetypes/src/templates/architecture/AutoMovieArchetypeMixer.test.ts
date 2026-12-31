@@ -21,6 +21,8 @@ test("Mixer compose exposes mount, mouth, grip, tap and lift capabilities", () =
     stream: { flow: 0.0002, speed: 0.2, falls: 0.15 },
   });
   assert.ok(streaming.controls?.pouring, "authored stream exposes pouring channel");
+  assert.ok(streaming.uses.water, "authored stream mounts a water stream occurrence");
+  assert.deepEqual(streaming.controls?.pouring, { use: "water", name: "pouring" });
 });
 
 test("Mixer compose preserves symbolic measures, faulty values and mirrored uses", () => {
@@ -46,6 +48,7 @@ test("Mixer deck mounts a default or supplied mixer on the deck top", () => {
   });
   assert.ok(JSON.stringify(supplied).includes('"dimension":"width"'));
   assert.ok(supplied.controls?.pouring, "streaming deck exposes pouring channel");
+  assert.deepEqual(supplied.controls?.pouring, { use: "mixer", name: "pouring" });
   const faulty = AutoMovieArchetypeMixer.deck({ width: -1 });
   assert.ok(JSON.stringify(faulty).includes("-1"));
   const mirrored = AutoMovieArchetypePart.use(assembly, { mirror: "x" });

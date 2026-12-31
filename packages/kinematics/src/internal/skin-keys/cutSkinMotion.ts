@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedBody,
@@ -31,7 +32,7 @@ export function cutSkinMotion(
     if (previous !== undefined) return previous;
     const curve = motion.curves[number];
     if (!curve) return -1;
-    const index = curves.push(cutCurve(curve, start, end)) - 1;
+    const index = curves.push(cutCoordinate(curve, start, end)) - 1;
     indices.set(number, index);
     return index;
   });
@@ -61,4 +62,21 @@ export function cutSkinMotion(
       loose: [],
     }],
   };
+}
+
+/** Keep a jump at the end for an explicit exposure. The preview reads the incoming cubic. */
+function cutCoordinate(curve: IAutoMovieStagedCurve, start: number, end: number): IAutoMovieStagedCurve {
+  const part = cutCurve(curve, start, end);
+  if (part === curve || part.terminal !== undefined || start >= end || part.times.at(-1) !== end)
+    return part;
+  const { locateCurvePiece, readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
+  if (curve.repeats === undefined) {
+    const { piece } = locateCurvePiece(curve.times, end, "right");
+    if (curve.times[piece] !== end) return part;
+  }
+  const incoming = new Float64Array(1);
+  const terminal = new Float64Array(1);
+  readStagedCurve(curve, end, "left", incoming);
+  readStagedCurve(curve, end, "right", terminal);
+  return Object.is(incoming[0], terminal[0]) ? part : { ...part, terminal };
 }

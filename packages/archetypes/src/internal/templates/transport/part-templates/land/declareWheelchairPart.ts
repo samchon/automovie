@@ -4,9 +4,18 @@ import type {
   IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
+  IAutoMoviePartAxis,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartPort,
+  IAutoMoviePartRef,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWheelchair } from "../../../../../templates/vehicles/AutoMovieArchetypeWheelchair";
+import { AutoMovieArchetypeDraw } from "../../../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypeLocalFrame } from "../../../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypePart } from "../../../../../primitives/assembly/AutoMovieArchetypePart";
+import { MATERIAL_DENSITIES } from "../../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../../authored-measures/difference";
 import { scaled } from "../../authored-measures/scaled";
 import { WHEELCHAIR_COLORS } from "../../wheeled-carriages/WHEELCHAIR_COLORS";
@@ -15,24 +24,28 @@ import { WHEELCHAIR_RECIPE_RANGES } from "../../wheeled-carriages/WHEELCHAIR_REC
 import { WHEELCHAIR_RECIPE_UNITS } from "../../wheeled-carriages/WHEELCHAIR_RECIPE_UNITS";
 import { WHEELCHAIR_REFERENCE } from "../../wheeled-carriages/WHEELCHAIR_REFERENCE";
 import { WHEELCHAIR_RIMS } from "../../wheeled-carriages/WHEELCHAIR_RIMS";
+import { placedPort } from "../placedPort";
+import { repeatedRow } from "../repeatedRow";
+import { statedCounts } from "../statedCounts";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
+import { MATERIAL_FINISH } from "../mechanism/MATERIAL_FINISH";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { barSolid } from "../mechanism/barSolid";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { braking } from "../mechanism/braking";
-import { declareDrawnPart } from "../mechanism/declareDrawnPart";
-import { declareMechanismPart } from "../mechanism/declareMechanismPart";
+import { defaultPartDrawing } from "../mechanism/defaultPartDrawing";
 import { facing } from "../mechanism/facing";
 import { gripContact } from "../mechanism/gripContact";
 import { least } from "../mechanism/least";
 import { middled } from "../mechanism/middled";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
+import { passedOn } from "../mechanism/passedOn";
 import { plus } from "../mechanism/plus";
 import { product } from "../mechanism/product";
 import { rollingWheel } from "../mechanism/rollingWheel";
@@ -172,53 +185,65 @@ export function declareWheelchairPart(params: AutoMovieArchetypeWheelchair.IPart
     ...ranged,
     ...listed,
   };
-  return declareDrawnPart<Drawn>(
+  const drawUnits = {
+    ...WHEELCHAIR_RECIPE_UNITS,
+    seatPitch: "degrees", seatDrop: "m", seatRear: "m", casterDrop: "m", braceRise: "m",
+    backPitch: "degrees", caneRise: "m", caneSetback: "m",
+  } as const;
+  const own = sized<Dimension>(defaults, stated);
+  const bindings: Record<string, IAutoMovieModelDeclaration.IExpression<string>> = {};
+  for (const name of Object.keys(drawUnits) as Drawn[]) {
+    const value = own[name as Dimension];
+    if (value !== undefined) bindings[name] = value;
+  }
+  const size = Object.fromEntries(
+    (Object.keys(drawUnits) as Drawn[]).map((name) => [name, { dimension: name }]),
+  ) as Record<Drawn, PartMeasure>;
+  // Note: uses.drawn is retained because IAutoMoviePartAssembly has no assembly-level `bindings` field.
+  return passedOn(
+    wheelchair(
+      size,
+      {
+        rims,
+        locks: wheelLocks,
+        swingAway: swingAwayFootplates,
+        mounted: removableArmrests,
+        wheelSpokes,
+        rimStays,
+      },
+      paint,
+      drawings,
+    ),
     {
-      family: "wheelchair",
-      ...(model === undefined ? {} : {
-        choices: {
-          model: {
-            value: model,
-            options: Object.fromEntries([...keys, "specimen"].map((key) => [key, {}])),
+      draw: AutoMovieArchetypeDraw.draw<Drawn>({
+        family: "wheelchair",
+        ...(model === undefined ? {} : {
+          choices: {
+            model: {
+              value: model,
+              options: Object.fromEntries([...keys, "specimen"].map((key) => [key, {}])),
+            },
           },
+        }),
+        units: drawUnits,
+        laws: {
+          seatPitch: difference<Drawn>(90, { dimension: "seatTilt" }),
+          seatDrop: { type: "run", rise: "seatDepth", angle: "seatPitch" },
+          seatRear: difference<Drawn>({ dimension: "seatHeight" }, { dimension: "seatDrop" }),
+          casterDrop: { type: "run", rise: "casterSetback", angle: "seatPitch" },
+          braceRise: { type: "run", rise: "hangerTube", angle: "seatPitch" },
+          backPitch: difference<Drawn>(90, { dimension: "backAngle" }),
+          caneRise: difference<Drawn>(
+            difference<Drawn>({ dimension: "height" }, scaled<Drawn>(0.5, { dimension: "gripDiameter" })),
+            { dimension: "seatRear" },
+          ),
+          caneSetback: { type: "run", rise: "caneRise", angle: "backPitch" },
         },
+        constraints: constraintsOf(rims, wheelLocks),
+        unseeded: "midpoint",
       }),
-      units: {
-        ...WHEELCHAIR_RECIPE_UNITS,
-        seatPitch: "degrees", seatDrop: "m", seatRear: "m", casterDrop: "m", braceRise: "m",
-        backPitch: "degrees", caneRise: "m", caneSetback: "m",
-      },
-      laws: {
-        // Heights along the upper rails are measured from the front of the seat.
-        seatPitch: difference<Drawn>(90, { dimension: "seatTilt" }),
-        seatDrop: { type: "run", rise: "seatDepth", angle: "seatPitch" },
-        seatRear: difference<Drawn>({ dimension: "seatHeight" }, { dimension: "seatDrop" }),
-        casterDrop: { type: "run", rise: "casterSetback", angle: "seatPitch" },
-        braceRise: { type: "run", rise: "hangerTube", angle: "seatPitch" },
-        backPitch: difference<Drawn>(90, { dimension: "backAngle" }),
-        caneRise: difference<Drawn>(
-          difference<Drawn>({ dimension: "height" }, scaled<Drawn>(0.5, { dimension: "gripDiameter" })),
-          { dimension: "seatRear" },
-        ),
-        caneSetback: { type: "run", rise: "caneRise", angle: "backPitch" },
-      },
-      constraints: constraintsOf(rims, wheelLocks),
+      bindings,
     },
-    sized<Dimension>(defaults, stated),
-    (size) =>
-      wheelchair(
-        size,
-        {
-          rims,
-          locks: wheelLocks,
-          swingAway: swingAwayFootplates,
-          mounted: removableArmrests,
-          wheelSpokes,
-          rimStays,
-        },
-        paint,
-        drawings,
-      ),
   );
 }
 
@@ -644,18 +669,123 @@ function wheelchair(
   if (swingAway) pairs.push(["footplateHingeLeft", "footplateHingeRight"]);
   if (mounted) pairs.push(...sidePairs("ArmRelease"));
 
-  return declareMechanismPart({
-    members: { body: { solids, sites }, ...members },
-    ...(couplings.length > 0 ? { couplings } : {}),
-    pairs,
-    opposed,
-    counts: {
-      wheelSpokes: spokeCount(wheelSpokes),
-      ...(rims
-        ? { rimStays: { count: rimStays, least: 1, reason: "A stay holds the handrim to its wheel." } }
-        : {}),
+  const allMembers: Record<string, IPartMember> = { body: { solids, sites }, ...members };
+  const uses: Record<string, IAutoMoviePartUse> = {};
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+  const pubPorts: Record<string, IAutoMoviePartRef> = {};
+  const pubSites: Record<string, IAutoMoviePartRef> = {};
+  const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
+  const bands: Record<string, NonNullable<IAutoMoviePartAssembly["bands"]>[string]> = {};
+  const frames: Record<string, Record<string, IAutoMoviePartPort>> = {};
+  const contacts: Record<string, Record<string, NonNullable<IAutoMoviePartLeaf["sites"]>[string]>> = {};
+
+  for (const name of Object.keys(allMembers)) {
+    frames[name] = {};
+    contacts[name] = {};
+  }
+  frames.body!.base = placedPort({ at: [0, 0, 0], accepts: "base" });
+  pubPorts.base = AutoMovieArchetypePart.ref("body", "base");
+
+  for (const [name, member] of Object.entries(allMembers)) {
+    if (name !== "body") {
+      const carrier = member.on ?? "body";
+      const by = member.joint ?? member.mount ?? { at: [0, 0, 0] as const };
+      const source = AutoMovieArchetypePart.ref(carrier, `${name}Mount`);
+      const target = AutoMovieArchetypePart.ref(name, "root");
+      frames[carrier]![source.name] = placedPort(by);
+      frames[name]!.root = member.joint === undefined
+        ? placedPort({ at: [0, 0, 0], accepts: "base" })
+        : placedPort({ at: member.joint.at, turn: member.joint.turn, accepts: "base" });
+      if (!("type" in by)) {
+        joins[name] = AutoMovieArchetypePart.fixed(source, target);
+      } else {
+        const joint: IAutoMoviePartAxis = {
+          type: by.type, from: source, to: target, range: by.range,
+          ...(by.home === undefined ? {} : { home: by.home }),
+          ...(by.drive === undefined ? {} : { drive: by.drive }),
+        };
+        joins[name] = joint;
+        controls[name] = { joint: name };
+      }
+    }
+    for (const [key, solid] of Object.entries(member.solids ?? {})) {
+      const id = `${name}-${key}`;
+      const drawing = solid.yields !== undefined ? undefined : (drawings?.[id] ?? solid.drawing ?? defaultPartDrawing(solid));
+      const local: Record<string, IAutoMoviePartLeaf.IPort> = { origin: placedPort({ at: solid.origin ?? [0, 0, 0], accepts: "base" }), ...solid.ports };
+      const localSites: Record<string, NonNullable<IAutoMoviePartLeaf["sites"]>[string]> = {};
+      for (const [site, { at, turn, ...surface }] of Object.entries(solid.sites ?? {})) {
+        const mount = placedPort({ at, turn });
+        local[site] = mount;
+        localSites[site] = { ...surface, frame: mount.frame };
+        const ref = AutoMovieArchetypePart.ref(id, site);
+        pubPorts[site] = ref;
+        pubSites[site] = ref;
+      }
+      const leaf = AutoMovieArchetypePart.leaf({
+        element: {
+          shape: solid.shape, material: solid.material, ...MATERIAL_FINISH[solid.material],
+          ...(solid.baseColor === undefined ? {} : { baseColor: solid.baseColor }),
+          ...(solid.color === undefined ? {} : { color: solid.color }),
+          ...(solid.opacity === undefined ? {} : { opacity: solid.opacity }),
+          ...(solid.roughness === undefined ? {} : { roughness: solid.roughness }),
+          ...(solid.emissive === undefined ? {} : { emissive: solid.emissive }),
+          weight: solid.weight ?? { type: "density", kgPerM3: MATERIAL_DENSITIES[solid.material] },
+        },
+        ports: local,
+        ...(solid.sites === undefined ? {} : { sites: localSites }),
+        ...(drawing === undefined ? {} : { drawing }),
+        ...(solid.yields === undefined ? {} : { yields: solid.yields }),
+      });
+      const place = `solid-${key}`;
+      frames[name]![place] = placedPort({ at: solid.at, turn: solid.out === undefined ? solid.turn : { out: solid.out } });
+      uses[id] = solid.course !== undefined ? AutoMovieArchetypePart.use(repeatedRow(key, leaf, solid.course, [])) : AutoMovieArchetypePart.use(leaf);
+      joins[id] = AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref(name, place),
+        AutoMovieArchetypePart.ref(id, solid.course !== undefined ? "base" : "origin"),
+      );
+    }
+    for (const [key, { at, turn, ...surface }] of Object.entries(member.sites ?? {})) {
+      const mount = placedPort({ at, turn });
+      contacts[name]![key] = { ...surface, frame: mount.frame };
+      frames[name]![key] = mount;
+      pubPorts[key] = AutoMovieArchetypePart.ref(name, key);
+      pubSites[key] = AutoMovieArchetypePart.ref(name, key);
+    }
+    for (const [key, place] of Object.entries(member.ports ?? {})) {
+      frames[name]![key] = placedPort(place);
+      pubPorts[key] = AutoMovieArchetypePart.ref(name, key);
+    }
+    for (const [key, { at, turn, radius, width, material }] of Object.entries(member.treads ?? {})) {
+      frames[name]![key] = placedPort({ at, turn });
+      bands[key] = { at: AutoMovieArchetypePart.ref(name, key), axis: { joint: name }, coaxialGap: 0, coaxialAngle: 0, radius, interval: [0, width], material };
+    }
+  }
+  for (const name of Object.keys(allMembers)) {
+    uses[name] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(frames[name]!, contacts[name]!));
+  }
+  const assembly = AutoMovieArchetypePart.assemble({
+    base: "body",
+    uses,
+    joins,
+    ports: pubPorts,
+    sites: pubSites,
+    controls,
+    bands,
+    rig: {
+      ...(couplings.length > 0 ? { couplings } : {}),
+      symmetries: [
+        AutoMovieArchetypeLocalFrame.mirrorSides({
+          id: "sides",
+          across: "x",
+          pairs,
+          opposed: opposed.map((of) => ({ of })),
+        }),
+      ],
     },
     totalKg: S.mass,
-    ...(drawings === undefined ? {} : { drawings }),
+  });
+  return statedCounts(assembly, "body", {
+    wheelSpokes: spokeCount(wheelSpokes),
+    ...(rims ? { rimStays: { count: rimStays, least: 1, reason: "A stay holds the handrim to its wheel." } } : {}),
   });
 }

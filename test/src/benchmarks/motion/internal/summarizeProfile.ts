@@ -230,14 +230,17 @@ export function summarizeProfile(run: IRun, read: (path: string) => string | und
         const mesh = builds[0];
         if (builds.length !== 1 || !mesh || ![mesh.digest, mesh.inputHash, mesh.boundaryHash].every(
           (hash) => typeof hash === "string" && /^[0-9a-f]{64}$/u.test(hash),
-        ) || ![mesh.vertices, mesh.triangles, mesh.boundaryCount].every(
+        ) || ![mesh.vertices, mesh.triangles].every(
           (value) => Number.isSafeInteger(value) && value > 0,
         ) || mesh.vertices !== mesh.normals || !Array.isArray(mesh.diagnostics) ||
           !mesh.diagnostics.every((note) => note && [note.node, note.contract, note.detail]
             .every((field) => typeof field === "string"))) {
           fail("requires one fully consumed mesh, its input, ordered findings and boundary paths");
         } else {
-          meshes.set(name, mesh);
+          if (!Number.isSafeInteger(mesh.boundaryCount) || mesh.boundaryCount <= 0)
+            fail("requires one fully consumed mesh, its input, ordered findings and boundary paths. " +
+              "Missing or invalid physical boundary count.");
+          else meshes.set(name, mesh);
           const { inspection } = mesh;
           if (mesh.diagnostics.some(({ node }) => node === "skin"))
             fail("has unresolved surface construction findings");
@@ -260,7 +263,8 @@ export function summarizeProfile(run: IRun, read: (path: string) => string | und
         if (phases.length !== expected.length || phases[0]?.label !== "1" ||
           phases.some((p, i) => p.phase !== expected[i] || !Number.isSafeInteger(p.atUs) ||
             p.atUs < 0 || (i > 0 && p.atUs < phases[i - 1]!.atUs)))
-          fail("requires one ordered fresh construction through mesh consumption");
+          fail("requires one ordered fresh construction through mesh consumption. Observed " +
+            phases.map(({ phase }) => phase).join(", "));
         if (boot?.fixture !== "HUMAN_CAST.hana" || boot.detail !== "coordinates" ||
           boot.profile !== (name === "human-stacks") || results.filter((r) => r.stage === "bootstrap").length !== 1 ||
           errors.length) fail("has no matching successful construction setup");
@@ -275,7 +279,7 @@ export function summarizeProfile(run: IRun, read: (path: string) => string | und
         }
         for (const row of results.filter((row) => row.stage === "lofts"))
           lines.push("Assembly " + row.union + " unions, " + row.difference + " differences, " + row.parts +
-            " parts, " + row.built + " distinct lofts built, " + row.placements + " placements.");
+            " parts, " + row.built + " lofts built on cache misses, " + row.placements + " placements.");
       } else {
         const measured = results.filter((row) => row.stage === "row");
         const cast = measured[0];

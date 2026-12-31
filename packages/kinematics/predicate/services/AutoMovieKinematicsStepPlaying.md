@@ -58,7 +58,11 @@ In the earlier comparison, the second and fourth flights of a thrown body each h
 
 `keepOpened.ts`, `keepSwing.ts`, `swingSize.ts` and `keepHolders.ts` now state directly which intervals, limits and rates they accept. Every admitted number takes the same branch as before. The results above predate this.
 
+Where the Newton steps of [swingSize](../../src/internal/joint-keeping/swingSize.ts) do not reach a measured border, its bracketed search takes over. The bracket halves at least once in three rounds, so the 192 rounds give at least 64 halvings of a bracket no wider than 180 degrees. The search ends earlier at the stated tolerance or where no binary64 value lies inside.
+
 No bound exists for a swing through the middle, for a measured border that some way out of the middle passes more than once, for a body with a parted link or one that does not hang on the led root, and for a frame that can jump. `keepSwings.ts`, `keepLed.ts` and `carryRoots.ts` keep the open time with their result. `listOpenFits.ts` tells it for the movement that is played, also when a later movement takes the result over. `rootUnderMass.ts` and `wayBelowBases.ts` tell theirs themselves. A root with an open time is fitted anew and not taken over in part.
+
+The fallback for open time is the law at the second that the passes ask for. [requestedInstants](../../src/internal/leg-solving/requestedInstants.ts) hands it to the fits of the table as a knot, with the value and the rate of the law on both sides. The curve is accurate at that second. The open time beside it keeps its warning.
 
 A cut inside of a cubic leaves an attitude whose four numbers are not of unit length. `rootUnderMass.ts` lets that length run out over a short piece of its own (`easeLength.ts`) instead of at one second, so the curve has no jump there.
 
@@ -81,6 +85,12 @@ Threads prior compiled per-body state explicitly through `movement.made` (keyed 
 # src/services/AutoMovieKinematicsStepPlaying.ts#AutoMovieKinematicsStepPlaying.play
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+[solveSpan](../../src/internal/span-correcting/solveSpan.ts) starts from the bodies reachable through the span, includes mass participants and both sides of gaps, and asks the play's [component index](../../src/internal/target-solving/prepareTargetBodies.ts) for the connected groups. A discovered touch, loose run, struck body or declared impact in the group of seconds keeps the full read. A changed mass or gap list renews the selection. The earlier end of a [held correction](../../src/internal/span-correcting/carryHeldPose.ts) reads the open bodies and their carriers. The destination includes the passive members of the solve. Interior easing, contact guidance and the position and rate requests use this selection.
+
+The original movement and each changed replay use separate lazy piece indexes. [bendStretched](../../src/internal/span-correcting/bendStretched.ts) asks both sides of each candidate from the same index. [joinSpan](../../src/internal/span-correcting/joinSpan.ts) changes its lookup with the base. Grouping locked seconds keeps the declaration's ordering of dependent sources. An added landing second requires its own groups. Position changes can still require replay of preceding locked groups. These revisions have no measured work counts.
+
+When a step asks for a joint pose, the direct [settleJoint](../../src/internal/pose-solve/settleJoint.ts) branch is limited to a single keyed, eased or even `keys` statement that fixes every unknown uniquely at finite equal bounds. It requires a ranked statement, a fixed root, a positive cost for each coordinate, null starting rates and velocity, and no `by`, swing, ties or rig relations. Each target must clear both room boundaries by more than `AT_LIMIT` times the room width at the resulting pose. Zero rounds, residual and active limits describe that joint answer alone. They say nothing about the number of pose requests, contact checks or corrections in a step. This branch remains unverified and the oscillation timeout remains unexplained.
 
 `src/services/AutoMovieKinematicsStepPlaying.ts` passes the declaration, prior round, solve request and optional histories directly to `src/internal/leg-solving/playSteps.ts`. That pass lays the declared roots, orders dependent steps and delegates poses, obstacle routing, coupled mass motion and loose runs to their owners. The public `AutoMovieKinematicsStepPlaying.test.ts` exercises unrelated rigs and scales, verifies the played pieces and cuts only the selected body. The ownership and dependency choices use statements and rig data throughout. After the earlier long-advance timeout, a subsequent check recorded 945 of 945 Kinematics files and 6,471 of 6,471 tests passing, including `playSteps.test.ts`. Geometry and Physics failed in the same check. In earlier testing, all 80 tests in the public step and mass suites and `compileStagingMotion.work`, `continueStaging` and `openEdition` passed.
 
@@ -266,7 +276,7 @@ Evaluates where every declared spatial path leads its target frame in the world 
 
 [boundFrame](../../src/internal/least-work/boundFrame.ts) states the bound of each of these rules, and `followWays` asks for it through [boundMotion](../../src/internal/frame-moving/boundMotion.ts). A mean has one while the gap between the two leading directions stays open. A projection has one while its line stays on the same face and no other solid comes before it. A mass has one while the bodies that count stay the same, and an aim while both ends stay apart. A link that turns too far for a bound over a whole piece is halved until it has one.
 
-Outside of these conditions the rule itself can jump. The fit then reads the law at both quarters and the middle, halves down to the time tolerance, and `fitMotion` tells the open time as an `undecided` warning. So no such piece passes for a proven one.
+Outside of these conditions the rule itself can jump. The fit then reads the law at both quarters and the middle, halves down to the time tolerance, and `fitMotion` tells the open time as an `undecided` warning. So no such piece passes for a proven one. Where the passes ask for one second, [followWays](../../src/internal/way-playing/followWays.ts) makes it a knot of the fit, read from the law on both sides. The way is accurate at that second, and nothing beside it is proved by this.
 
 The answer rests on this source. The cases are in `.wiki/engine/ae30-k3-fits-between-samples.md`. No case has a carrier that swings between two compared seconds, compares the pieces and readings with those before the bound, or reads a way in the frame of a mass. The suites named above ran before the bound and compared samples alone.
 

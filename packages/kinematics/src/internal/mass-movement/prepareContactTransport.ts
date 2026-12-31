@@ -5,9 +5,11 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
+import { findPieces } from "../pose-joining/findPieces";
 import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IContactMotion } from "./IContactMotion";
 import type { IMovementSource } from "./IMovementSource";
+import { prepareCarriers } from "./listCarriers";
 import { placeRelationSide } from "./placeRelationSide";
 import { preparePhasePlacing } from "./preparePhasePlacing";
 
@@ -23,9 +25,18 @@ export function prepareContactTransport(
   given: IMovementSource = law,
 ): IContactMotion.Read {
   if (law.prepared) return law.prepared;
-  const source: IMovementSource = given.weigh ? given : { ...given, weigh: prepareWeights() };
+  let lookup: ReturnType<typeof findPieces.prepare> | undefined;
+  const source: IMovementSource = {
+    ...given,
+    weigh: given.weigh ?? prepareWeights(),
+    lookup: given.lookup ?? (() => (lookup ??= findPieces.prepare(given.pieces))),
+    heldFrames: given.heldFrames ?? new Map(),
+    carriersAt: given.carriersAt ?? prepareCarriers(given),
+  };
   const producer = "AutoMovieKinematicsContactReading.read";
-  const placing = source.placingAt ?? preparePhasePlacing(producer, law.staging, law.pieces, true);
+  const placing = source.placingAt ?? preparePhasePlacing(
+    producer, law.staging, law.pieces, true, undefined, undefined, undefined, source.lookup?.().byBody,
+  );
   const back = law.turns ? AutoMovieGeometryQuaternion.inverse(law.from.rotation) : null;
   return (second, side) => {
     const placed = placeRelationSide(

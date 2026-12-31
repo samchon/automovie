@@ -242,6 +242,9 @@ export namespace IPoseProblem {
     /** Where its last joint lies in the frame that is placed, metres. The zero vector where the attitude of that frame is not asked. */
     readonly arm: IAutoMovieVector3;
 
+    /** Least distance between both joints, metres: how far the folded limb still keeps them apart. */
+    readonly least: number;
+
     /** Greatest distance between both joints, metres. */
     readonly most: number;
   }

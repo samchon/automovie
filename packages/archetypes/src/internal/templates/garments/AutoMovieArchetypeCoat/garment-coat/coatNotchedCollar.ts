@@ -17,7 +17,7 @@ import { coatGorge } from "./coatGorge";
  *   undercollar
  */
 export function coatNotchedCollar(
-  params: AutoMovieArchetypeCoat.ITailored,
+  params: AutoMovieArchetypeCoat.ITailored<IAutoMovieGarmentDeclaration.Formula>,
   lap: IAutoMovieGarmentDeclaration.Coordinate,
 ): IAutoMovieGarmentDeclaration.IPiece {
   const { width, standHeight, lapel, notch } = params.collar;

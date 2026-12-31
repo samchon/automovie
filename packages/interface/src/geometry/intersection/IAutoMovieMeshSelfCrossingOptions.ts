@@ -21,6 +21,13 @@ export interface IAutoMovieMeshSelfCrossingOptions {
   margin?: number;
 
   /**
+   * Keep this measurement so that the next one, of a locally edited pose,
+   * visits only pairs on changed triangles. A first measurement otherwise
+   * copies and compares nothing. The answers do not change.
+   */
+  retain?: boolean;
+
+  /**
    * Consume facing pairs during traversal. Each pair arrives once, with
    * the smaller triangle ordinal first and the distance in metres. The
    * traversal order is unspecified. When supplied, the returned facing

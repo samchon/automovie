@@ -24,6 +24,12 @@ export function passTies(props: {
     ...ties.changes,
     ...changed,
   ];
+  const lastByBody = new Map<
+    string,
+    AutoMovieKinematicsStepPlaying.ILegTies["changes"][number]
+  >();
+  for (const one of changes) lastByBody.set(one.body, one);
+  const changedSet = new Set(changed);
   return {
     changes,
     isRead: false,
@@ -31,8 +37,8 @@ export function passTies(props: {
       bodies.flatMap((body, number) => {
         const known = ties.states.get(body.id);
         if (known === undefined) return [];
-        const last = changes.filter((one) => one.body === body.id).at(-1);
-        if (last !== undefined && (last.stays || changed.includes(last)))
+        const last = lastByBody.get(body.id);
+        if (last !== undefined && (last.stays || changedSet.has(last)))
           return [[body.id, last.states] as const];
         const { sample } = state.bodies[number]!;
         return [

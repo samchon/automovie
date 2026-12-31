@@ -9,7 +9,6 @@ import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { chosenBySize } from "../part-templates/chosenBySize";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { forwarded } from "../part-templates/mechanism/forwarded";
-import { passedOn } from "../part-templates/mechanism/passedOn";
 import { roundRod } from "../part-templates/roundRod";
 import { strutBetween } from "../part-templates/strutBetween";
 import { dressOf } from "../sport-parts/dressOf";
@@ -141,7 +140,7 @@ export function declareClimbingRopePart(
       { when: isLying, base: "lying", ...forwarded("lying", lying) },
     ],
   });
-  return passedOn(rope, chosenBySize({
+  const options = chosenBySize({
     family: "climbingRope",
     axis: "rope",
     zero: "clear",
@@ -150,5 +149,11 @@ export function declareClimbingRopePart(
     unit: "m",
     size: MEASURE.most(slack, 0),
     source: "A rope longer than its anchor is high lies on the floor with the rest of it.",
-  }));
+  });
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: { drawn: AutoMovieArchetypePart.use(rope, options) },
+    joins: {},
+    ...forwarded("drawn", rope),
+  });
 }

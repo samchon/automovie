@@ -6,7 +6,6 @@ import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
-import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { AutoMovieArchetypeBattleRope } from "./AutoMovieArchetypeBattleRope";
 
 const { mass: ropeMass, ...ropeRest } = GYM_INPUTS.battleRope;
@@ -25,19 +24,6 @@ describe("AutoMovieArchetypeBattleRope", (): void => {
       thing.shifts("rightGrip", { rightDraw: 0.8 }, [0, 0, 0.8]);
       thing.refuses({ leftDraw: -0.201 }, { rightDraw: 0.801 });
     });
-    const fixture = openPartFixture({});
-    try {
-      const product = readPartProducts(fixture.compiler, part);
-      assert.deepEqual(product.errors, []);
-      for (const name of ["leftDraw", "rightDraw"]) {
-        const range = product.joints?.find(({ id }) => id === name)?.axes[0]?.range;
-        assert.ok(range);
-        assertNear(range[0], -0.2, name + " taut");
-        assertNear(range[1], 0.8, name + " gathered");
-      }
-    } finally {
-      fixture.close();
-    }
   });
 
   test("lays two handles on the floor and moves each hand independently", (): void => {

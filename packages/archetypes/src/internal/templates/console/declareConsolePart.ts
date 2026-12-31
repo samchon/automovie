@@ -1,66 +1,128 @@
-import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartPort,
+  IAutoMoviePartRef,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetypeConsole } from "../../../templates/furniture/AutoMovieArchetypeConsole";
-import type { M } from "./M";
-import { assemble } from "./assemble";
-import { block } from "./block";
-import { edge } from "./edge";
-import { facing } from "./facing";
-import { pad } from "./pad";
-import { share } from "./share";
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import { AutoMovieArchetypeConsole } from "../../../templates/furniture/AutoMovieArchetypeConsole";
 
-interface Params {
-  readonly size?: "48in" | "60in" | "72in";
-  readonly width?: M;
-  readonly height?: M;
-  readonly depth?: M;
-  readonly reach?: M;
-  readonly slab?: M;
-  readonly panel?: M;
-  readonly sheet?: M;
-  readonly mass?: number;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
+type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+type Point = readonly [Measure, Measure, Measure];
+type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
+
+const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]);
 const INCH = 0.0254;
-const WIDTHS = { "48in": 48 * INCH, "60in": 60 * INCH, "72in": 72 * INCH } as const;
 
-export function declareConsolePart(params: AutoMovieArchetypeConsole.IPartParams = {}): IAutoMoviePartAssembly {
-  const p = params as Params;
-  const width: M = p.width ?? WIDTHS[p.size ?? "60in"];
-  const height: M = p.height ?? 29 * INCH;
-  const depth: M = p.depth ?? 34.625 * INCH;
-  const reach: M = p.reach ?? 20 * INCH;
-  const slab: M = p.slab ?? 1.125 * INCH;
-  const panel: M = p.panel ?? 0.03;
-  const sheet: M = p.sheet ?? 0.0015;
-  const x = mul(0.5, width);
-  const bay = sub(depth, reach);
-  const under = sub(height, slab);
-  return assemble({
-    members: {
-      body: {
-        solids: {
-          surface: block("birch", [neg(x), under, bay], [x, height, depth], { weight: share(10), color: "#8a6a4a" }),
-          panelLeft: block("birch", [sub(x, panel), 0, bay], [x, under, depth], { weight: share(7), color: "#8a6a4a" }),
-          panelRight: block("birch", [neg(x), 0, bay], [add(neg(x), panel), under, depth], { weight: share(7), color: "#8a6a4a" }),
-          bayLeft: block("steel", [neg(x), 0, 0], [add(neg(x), sheet), height, bay], { weight: share(1.5), color: "#7f858a" }),
-          bayRight: block("steel", [sub(x, sheet), 0, 0], [x, height, bay], { weight: share(1.5), color: "#7f858a" }),
-          bayBack: block("steel", [neg(x), 0, 0], [x, height, sheet], { weight: share(1.5), color: "#7f858a" }),
-          bayBottom: block("steel", [neg(x), 0, 0], [x, sheet, bay], { weight: share(1.5), color: "#7f858a" }),
-          bayRoof: block("steel", [neg(x), sub(height, sheet), 0], [x, height, bay], { weight: share(1.5), color: "#7f858a" }),
+/** Declare a work surface on two end panels before a hollow steel equipment bay. */
+export function declareConsolePart(
+  params: AutoMovieArchetypeConsole.IPartParams = {},
+): IAutoMoviePartAssembly {
+  const { size: name, mass = 85, drawings, ...stated } = params;
+  const width: Measure = stated.width ?? AutoMovieArchetypeConsole.SIZES[name ?? "60in"].width ?? 60 * INCH;
+  const height: Measure = stated.height ?? 29 * INCH;
+  const depth: Measure = stated.depth ?? 34.625 * INCH;
+  const reach: Measure = stated.reach ?? 20 * INCH;
+  const slab: Measure = stated.slab ?? 1.125 * INCH;
+  const panel: Measure = stated.panel ?? 0.03;
+  const sheet: Measure = stated.sheet ?? 0.0015;
+  const x: Measure = AutoMovieArchetypeMeasure.product([0.5, width]);
+  const bay: Measure = AutoMovieArchetypeMeasure.difference(depth, reach);
+  const under: Measure = AutoMovieArchetypeMeasure.difference(height, slab);
+  const birch = AutoMovieArchetypeMatter.weighed("birch");
+  const steel = AutoMovieArchetypeMatter.weighed("steel");
+
+  const uses: Record<string, IAutoMoviePartUse> = {};
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+  const bodyPorts: Record<string, IAutoMoviePartPort> = {
+    base: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base"),
+  };
+  const bodySites: Record<string, Site> = {};
+  const ports: Record<string, IAutoMoviePartRef> = { base: AutoMovieArchetypePart.ref("body", "base") };
+  const sites: Record<string, IAutoMoviePartRef> = {};
+
+  const addBlock = (
+    key: string,
+    matter: ReturnType<typeof AutoMovieArchetypeMatter.weighed>,
+    low: Point,
+    high: Point,
+    share: number,
+  ): void => {
+    const id = `body-${key}`;
+    const drawing = drawings?.[id];
+    uses[id] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+      element: {
+        ...matter,
+        shape: {
+          type: "box",
+          width: AutoMovieArchetypeMeasure.difference(high[0], low[0]),
+          height: AutoMovieArchetypeMeasure.difference(high[1], low[1]),
+          depth: AutoMovieArchetypeMeasure.difference(high[2], low[2]),
         },
-        sites: {
-          top: pad([width, reach], [0, height, sub(depth, mul(0.5, reach))], facing("+y"), {}, "top"),
-          edge: edge(width, [0, height, depth], facing("+y")),
-        },
+        weight: { type: "allocated", share },
       },
-    },
-    totalKg: p.mass ?? 85,
-    ...(p.drawings === undefined ? {} : { drawings: p.drawings }),
+      ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
+      ...(drawing === undefined ? {} : { drawing }),
+    }));
+    bodyPorts[`solid-${key}`] = AutoMovieArchetypeLocalFrame.port(
+      AutoMovieArchetypeLocalFrame.quaternion([
+        AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([low[0], high[0]])]),
+        AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([low[1], high[1]])]),
+        AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([low[2], high[2]])]),
+      ], [0, 0, 0, 1]),
+      "support",
+    );
+    joins[id] = AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("body", `solid-${key}`),
+      AutoMovieArchetypePart.ref(id, "origin"),
+    );
+  };
+
+  addBlock("surface", birch, [AutoMovieArchetypeMeasure.product([-1, x]), under, bay], [x, height, depth], 10);
+  addBlock("panelLeft", birch, [AutoMovieArchetypeMeasure.difference(x, panel), 0, bay], [x, under, depth], 7);
+  addBlock("panelRight", birch, [AutoMovieArchetypeMeasure.product([-1, x]), 0, bay], [AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([-1, x]), panel]), under, depth], 7);
+  addBlock("bayLeft", steel, [AutoMovieArchetypeMeasure.difference(x, sheet), 0, 0], [x, height, bay], 1.5);
+  addBlock("bayRight", steel, [AutoMovieArchetypeMeasure.product([-1, x]), 0, 0], [AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([-1, x]), sheet]), height, bay], 1.5);
+  addBlock("bayBack", steel, [AutoMovieArchetypeMeasure.product([-1, x]), 0, 0], [x, height, sheet], 1.5);
+  addBlock("bayFront", steel, [AutoMovieArchetypeMeasure.product([-1, x]), 0, AutoMovieArchetypeMeasure.difference(bay, sheet)], [x, height, bay], 1.5);
+  addBlock("bayBottom", steel, [AutoMovieArchetypeMeasure.product([-1, x]), 0, 0], [x, sheet, bay], 1.5);
+  addBlock("bayRoof", steel, [AutoMovieArchetypeMeasure.product([-1, x]), AutoMovieArchetypeMeasure.difference(height, sheet), 0], [x, height, bay], 1.5);
+
+  const addSite = (key: string, site: Site): void => {
+    bodyPorts[key] = AutoMovieArchetypeLocalFrame.port(site.frame, "support");
+    bodySites[key] = site;
+    const ref = AutoMovieArchetypePart.ref("body", key);
+    ports[key] = ref;
+    sites[key] = ref;
+  };
+  addSite("top", AutoMovieArchetypeContact.top({
+    frame: AutoMovieArchetypeLocalFrame.facing(
+      [0, height, AutoMovieArchetypeMeasure.difference(depth, AutoMovieArchetypeMeasure.product([0.5, reach]))],
+      [0, 1, 0],
+      [1, 0, 0],
+    ),
+    width,
+    depth: reach,
+  }));
+  addSite("edge", AutoMovieArchetypeContact.edge({
+    frame: AutoMovieArchetypeLocalFrame.facing([0, height, depth], [0, 1, 0], [1, 0, 0]),
+    length: width,
+  }));
+
+  uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts, bodySites));
+  return AutoMovieArchetypePart.assemble({
+    base: "body",
+    uses,
+    joins,
+    ports,
+    sites,
+    totalKg: mass,
   });
 }
-
-function add(a: M, b: M): M { return { operator: "+", left: a, right: b }; }
-function sub(a: M, b: M): M { return { operator: "-", left: a, right: b }; }
-function mul(a: M, b: M): M { return { operator: "*", left: a, right: b }; }
-function neg(a: M): M { return mul(-1, a); }

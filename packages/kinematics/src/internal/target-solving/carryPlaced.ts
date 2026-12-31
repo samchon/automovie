@@ -59,30 +59,39 @@ export function carryPlaced(
         -Infinity)
       )
         placed.set(body, one);
+  if (placed.size === 0) return { success: true, value: pieces };
+  const sections = rootSections(timed, true);
   let out: IAutoMovieResolvedPieces[] | undefined;
+  let lookup: ReturnType<typeof findPieces.prepare> | undefined;
   for (const [body, { second: then, knot }] of placed) {
     // One hold may take over from another on the way.
-    const until: number = rootSections(timed, true).reduce((
-      reached,
-      { body: other, by, interval: { start, end } },
-    ) =>
-      (other === body && by === "rest" && start <= reached ? Math.max(reached, end) : reached), then);
+    let until: number = then;
+    for (let i: number = 0; i < sections.length; ++i) {
+      const { body: other, by, interval: { start, end } } = sections[i]!;
+      if (other === body && by === "rest" && start <= until && end > until)
+        until = end;
+    }
+    if (second > until) continue;
     // What was let go in between has gone where its flight took it.
-    const touches: ReadonlySet<boolean> = new Set(
-      timed.holders.flatMap(({ body: other, phase, holder, relations }) => {
-        const { start, end } = timed.schedule.phases[phase]!.interval;
-        return other === body && start < second && then < end
-          ? [holder !== -1 || relations.length > 0]
-          : [];
-      }),
-    );
-    const isHeld: boolean = second <= until && touches.size === 1;
+    let seenHeld: boolean = false;
+    let seenFree: boolean = false;
+    for (let i: number = 0; i < timed.holders.length; ++i) {
+      const { body: other, phase, holder, relations } = timed.holders[i]!;
+      if (other !== body) continue;
+      const { start, end } = timed.schedule.phases[phase]!.interval;
+      if (start < second && then < end) {
+        if (holder !== -1 || relations.length > 0) seenHeld = true;
+        else seenFree = true;
+        if (seenHeld && seenFree) break;
+      }
+    }
+    const isHeld: boolean = seenHeld !== seenFree;
     if (!isHeld) continue;
     let next = Infinity;
     for (const [at, bodies] of changed)
       if (then < at && at < next && bodies.includes(body)) next = at;
     if (next <= second) continue;
-    const current = findPieces(pieces, body, second, "left");
+    const current = (lookup ??= findPieces.prepare(pieces)).at(body, second, "left");
     if (current === null) continue;
     const moved: IAutoMovieRigidTransform[] = [];
     for (const at of [then, second]) {
@@ -90,6 +99,7 @@ export function carryPlaced(
         passes,
         staging,
         pieces,
+        framePieces: lookup.at,
         bodies: [body],
         second: at,
         side: "left",

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeRotor } from "../../../templates/AutoMovieArchetypeRotor";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeRotor } from "../../../templates/mechanisms/AutoMovieArchetypeRotor";
 
 /** A fan turning about +Y with either one opposed pair or two perpendicular pairs. */
 export function rotaryFan(length: number, blades: 2 | 4): IAutoMoviePartAssembly {

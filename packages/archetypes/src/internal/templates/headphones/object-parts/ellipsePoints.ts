@@ -4,7 +4,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { passedOn } from "../part-templates/mechanism/passedOn";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import type { IObjectPart } from "./IObjectPart";
 
 type Measure = IObjectPart.Measure;
@@ -34,8 +35,11 @@ export function ellipsePoints(family: string) {
       laws[y] = { type: "projection", length: vertical, angle: bearing, axis: "across" };
       return { x: { dimension: x }, y: { dimension: y } };
     },
-    bind: (part: IAutoMoviePartAssembly) => passedOn(part, {
-      bindings, draw: { family, units, laws },
+    bind: (part: IAutoMoviePartAssembly) => AutoMovieArchetypePart.assemble({
+      base: "drawn",
+      uses: { drawn: AutoMovieArchetypePart.use(part, { bindings, draw: { family, units, laws } }) },
+      joins: {},
+      ...forwarded("drawn", part),
     }),
   };
 }

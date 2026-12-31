@@ -8,12 +8,14 @@ import type {
   IAutoMovieRecoveryError,
 } from "../contracts";
 
+import type { IRecoveryChartLeafBlock } from "./IRecoveryChartLeafBlock";
 import { createRecoveryChartFitSystem } from "./createRecoveryChartFitSystem";
 import { prepareRecoveryChartFit } from "./prepareRecoveryChartFit";
 
 /** Admit one chart fit and assemble its normal equations with their rank. */
 export function prepareRecoveryChartFitSystem(
   input: IAutoMovieRecoveryChartFit.IInput,
+  retained?: Map<string, IRecoveryChartLeafBlock>,
 ): IAutoMovieResult<IAssembledFit, IAutoMovieRecoveryError.IAdmission, null> {
   const prepared: ReturnType<typeof prepareRecoveryChartFit> = prepareRecoveryChartFit(
     input,
@@ -22,6 +24,7 @@ export function prepareRecoveryChartFitSystem(
   const system: ReturnType<typeof createRecoveryChartFitSystem> = createRecoveryChartFitSystem(
     input,
     prepared.value,
+    retained,
   );
   if (!system.success) return system;
   return {

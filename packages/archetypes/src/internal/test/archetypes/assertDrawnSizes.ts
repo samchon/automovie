@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
-import { quantity } from "../../authored-measures/quantity";
+import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import type { IPartFixture } from "./IPartFixture";
 import { archetypeRange } from "./archetypeRange";
 import { openPartFixture } from "./openPartFixture";
@@ -25,7 +25,7 @@ export function assertDrawnSizes(
       string,
       {
         /** The part with the size; the one of its norm when absent. */
-        readonly make: (size?: ReturnType<typeof quantity>) => IAutoMoviePartAssembly;
+        readonly make: (size?: IAutoMovieModelDeclaration.IQuantity<string>) => IAutoMoviePartAssembly;
         readonly band: IAutoMovieModelBand<IAutoMovieModelDeclaration.IExpression<never>>;
         readonly read: (fixture: IPartFixture, id: string) => number;
         readonly within?: number;
@@ -37,7 +37,7 @@ export function assertDrawnSizes(
     { make, band }: (typeof rows)[string],
     values?: IAutoMoviePartUse["values"],
   ): IAutoMoviePartUse =>
-    AutoMovieArchetypePart.use(make(quantity("size")), {
+    AutoMovieArchetypePart.use(make(AutoMovieArchetypeMeasure.quantity("size")), {
       draw: {
         family: "norm",
         units: { size: band.unit },

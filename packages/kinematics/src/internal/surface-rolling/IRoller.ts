@@ -1,9 +1,14 @@
+import type { IAutoMovieTolerance } from "@automovie/interface";
+
 import type { IRollingPair } from "./IRollingPair";
 
 /** A relation in which a round side rolls over a flat one, with what of its rig can turn it. */
 export interface IRoller {
   /** Number of the relation. */
   readonly statement: number;
+
+  /** Limits of this relation, with absent members taken from the staging. */
+  readonly tolerance: IAutoMovieTolerance;
 
   /** Both sides. */
   readonly pair: IRollingPair;

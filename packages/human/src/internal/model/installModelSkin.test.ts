@@ -305,6 +305,35 @@ for (const count of [16, 32])
     assert.deepEqual(fixture().skin(context, plain), expected);
   });
 
+test("the surface stage runs through the session's kept results under its purpose", (): void => {
+  const plain = identify({
+    construction: { accuracy: 0.0001, detail: "coordinates" },
+    skeleton: { bones: [], centerlines: [], helpers: [] },
+    parameters: createHumanParameterExample(),
+  });
+  const direct = fixture().skin(context, plain);
+  const asked: [string, unknown][] = [];
+  let kept: unknown;
+  function ask(): ReturnType<IFixture["skin"]> {
+    const queries = fixture();
+    return queries.skin({
+      ...queries.context,
+      keep: <Input, Output>(name: string, run: (input: Input) => Output, input: Input): Output => {
+        asked.push([name, input]);
+        return (kept ??= run(input)) as Output;
+      },
+    }, plain);
+  }
+  assert.deepEqual(ask(), direct);
+  assert.deepEqual(ask(), direct);
+  const measures = {
+    parameters: plain.parameters,
+    skeleton: plain.skeleton,
+    construction: { accuracy: 0.0001 },
+  };
+  assert.deepEqual(asked, [["surface.binding", measures], ["surface.binding", measures]]);
+});
+
 test("branch edits invalidate detached bindings and removal restores the original preparation", () => {
   const compiler = new AutoMovieCompiler();
   const branch = crest();

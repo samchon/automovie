@@ -19,6 +19,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import type { IMassState } from "../mass-leading/IMassState";
 import { joinMasses } from "../mass-leading/joinMasses";
 import { sweepMasses } from "../mass-leading/sweepMasses";
+import { findPieces } from "../pose-joining/findPieces";
 import { arrivesAt } from "../target-solving/arrivesAt";
 import type { IImpactBody } from "./IImpactBody";
 import type { IPushed } from "./IPushed";
@@ -212,11 +213,13 @@ export function impactsAt(
     reached: ReadonlySet<number>,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
     const asked = [...reached].sort((a, b) => a - b);
+    const framePieces = findPieces.reader(pieces);
     const known: IAutoMovieResolvedPose["bodies"] = solved?.bodies.filter(({ body }) => reached.has(body)) ?? [];
     const read: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,
       pieces,
+      framePieces,
       bodies: known.length === 0 ? asked : asked.filter((body) => !known.some((one) => one.body === body)),
       second,
       side: "left",
@@ -232,6 +235,7 @@ export function impactsAt(
       passes,
       staging,
       pieces,
+      framePieces,
       bodies: others,
       second,
       side: "right",

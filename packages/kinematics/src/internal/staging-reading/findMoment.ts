@@ -43,16 +43,19 @@ export function findMoment(
     : readMoment(stated, segments, operandReader(reading, reader));
   if (reference !== null)
     return findResolved(reading, reader, reference, segments);
-  return reading.textual === true ? openMoment(reading, reader, segments) : -1;
+  return reading.textual === true ? openMoment(reading, reader, stated, segments) : -1;
 }
 
 /** A moment of which the text alone tells only that it lies in the staging. */
 function openMoment(
   reading: IReading,
   { address }: IReadingEntry,
+  stated: IAutoMovieInstantReference | IOwnEdge,
   segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): number {
-  const key: string = ownMomentKey(address, `open ${segments.join(".")}`);
+  // One declared place names another moment in each pass of an exclusion that comes in every one.
+  const passed: string = "entry" in stated ? "" : JSON.stringify(stated);
+  const key: string = ownMomentKey(address, `open ${segments.join(".")} ${passed}`);
   const known: number | undefined = reading.derived.get(key);
   if (known !== undefined) return known;
   const moment: number = addMoment(reading, address, "at");
@@ -318,7 +321,7 @@ function findResolved(
     const field: "from" | "to" = side === "begin" ? "to" : "from";
     const stated: IAutoMovieInstantReference | null = index === null
       ? null
-      : node.except![index]![field];
+      : entry.exclusions![index]!.value[field];
     const named: number = isNone
       ? statedEdge(entry, "end")
       : stated === null
@@ -328,7 +331,7 @@ function findResolved(
             `except.${index}.${field}`,
             node.id,
             (): number =>
-              findMoment(reading, entry, stated, [...own, "except", index!, field]),
+              findMoment(reading, entry, stated, [...own, "except", entry.exclusions![index!]!.origin, field]),
           );
     // A part without a time owns its begin, so that it never holds for an instant.
     return named < 0 || (isNone === false && findCallers(entry).length === 0)

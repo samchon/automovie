@@ -257,7 +257,7 @@ One call copies the coordinates once and uses them for both passes. `src/interna
 
 One operation serves polynomial pieces of any degree, rational pieces such as conic arcs, and pieces that are rational across an axis and polynomial along it. The coefficients name no part or model. A weight must be positive because the denominator must not vanish. An axis must have unit length because its row counts millimetres along it.
 
-`src/internal/curve/engineCurve/evaluateBernstein64.test.ts#evaluates a polynomial piece and its derivative per unit t`, `src/internal/curve/engineCurve/evaluateBernstein64.test.ts#applies the quotient rule to a rational piece` and `src/internal/curve/engineCurve/evaluateBernstein64.test.ts#evaluates a hybrid piece on its own polynomial row along any axis` check the three kinds. They passed on this source.
+`src/internal/curve/engineCurve/evaluateBernstein64.test.ts#evaluates a polynomial piece and its derivative per unit t`, `src/internal/curve/engineCurve/evaluateBernstein64.test.ts#applies the quotient rule to a rational piece` and `src/internal/curve/engineCurve/evaluateBernstein64.test.ts#evaluates a hybrid piece on its own polynomial row along any axis` check the three kinds. The earlier pass predates this change.
 
 - satisfied: true
 
@@ -274,7 +274,32 @@ One operation serves polynomial pieces of any degree, rational pieces such as co
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A single evaluation makes no preparation worth keeping. Its working rows belong to the call, so a nested read cannot change them. `src/internal/curve/engineCurve/evaluateBernstein64.test.ts#nested Bernstein reads leave the outer control rows intact` checks that and passed on this source. A changed and restored weight is read again each time.
+A single evaluation makes no preparation worth keeping. Its working rows belong to the call, so a nested read cannot change them. `src/internal/curve/engineCurve/evaluateBernstein64.test.ts#nested Bernstein reads leave the outer control rows intact` covers this case. Its earlier pass predates this change. A changed and restored weight is read again each time.
+
+- satisfied: true
+
+# src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.prepareBernstein64
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+[prepareBernstein64](../../../src/internal/curve/engineCurve/prepareBernstein64.ts) takes the coefficients of a polynomial, rational or hybrid Bernstein piece and returns a reader for its point and derivative per local parameter. Geometry owns this static curve calculation for any degree and axis. It needs neither an enclosing model nor a phase chart.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Reviewed and applied. [assertBernstein64](../../../src/internal/curve/engineCurve/assertBernstein64.ts) checks degree, domain, weights, cache and axis before returning a reader. Each read checks its own local parameter. Reduction supplies both requested quantities.
+- Shape construction: Reviewed. An evaluation constructs two triples and no tessellation.
+- Spatial queries: Reviewed. The caller selects the piece and local parameter directly.
+- Coupling: Reviewed. Rational coordinates share one denominator and derivative. The scalar axis row has its own degree.
+- Numerical decisions: Reviewed and applied. [evaluateAdmittedBernstein64](../../../src/internal/curve/engineCurve/evaluateAdmittedBernstein64.ts) reduces each row in the same order as a single read, with the same scaled retry, quotient checks and refusal of unrepresentable results.
+- Approximation: Reviewed. The reader evaluates the generating coefficients directly at each requested parameter.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+One private copy preserves the admitted weights and coefficients across reads. The reader shares no working rows or result triples between calls. For q queries of a degree d rational piece, the d + 1 weights and optional cached quotients undergo one admission pass instead of q. Each query still needs its own reduction. A caller editing the piece prepares a new reader.
 
 - satisfied: true
 
@@ -286,7 +311,7 @@ A single evaluation makes no preparation worth keeping. Its working rows belong 
 
 The curve may be a cubic path, a path of Bernstein pieces or an analytic oval, in any plane or in space. The operation answers one sample and admits the curve for it. The loft and the Hermite field read many samples of one curve and prepare its spans instead. At a seam the following piece answers, which is a rule of the phase and not of a model.
 
-`src/internal/curve/engineCurve/evaluateCurve64.test.ts#selects the following piece at a seam and the last at the end`, `src/internal/curve/engineCurve/evaluateCurve64.test.ts#selects the following Bernstein piece at a normalized seam` and `src/internal/curve/engineCurve/evaluateCurve64.test.ts#evaluates an analytic oval and its turn derivative` check the three kinds. They passed on this source.
+`src/internal/curve/engineCurve/evaluateCurve64.test.ts#selects the following piece at a seam and the last at the end`, `src/internal/curve/engineCurve/evaluateCurve64.test.ts#selects the following Bernstein piece at a normalized seam` and `src/internal/curve/engineCurve/evaluateCurve64.test.ts#evaluates an analytic oval and its turn derivative` check the three kinds. The earlier pass predates this change.
 
 - satisfied: true
 
@@ -304,6 +329,31 @@ The curve may be a cubic path, a path of Bernstein pieces or an analytic oval, i
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
 The selected piece is admitted once and goes to [evaluateAdmittedBernstein64](../../../src/internal/curve/engineCurve/evaluateAdmittedBernstein64.ts), which admits nothing again. The sine and cosine buffer now belongs to the call, where a buffer of the module used to be shared. The function therefore holds no state, and restored widths give the first result.
+
+- satisfied: true
+
+# src/geometry/curve/AutoMovieGeometryCurve.ts#AutoMovieGeometryCurve.prepareCurve64
+
+## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
+
+[prepareCurve64](../../../src/internal/curve/engineCurve/prepareCurve64.ts) takes a cubic path, Bernstein path or analytic oval and supplies a reader of the point and tangent per phase unit. Geometry owns the static chart and its derivatives. The caller chooses the phases independently of any schedule or motion.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
+
+- Requested properties: Reviewed and applied. [assertCurve64](../../../src/internal/curve/engineCurve/assertCurve64.ts) admits every piece once and records the ends in the width pass. A sample of n pieces takes at most ceil(log₂ n) boundary comparisons to locate its piece. An oval takes no search.
+- Shape construction: Reviewed. [evaluateCurvePhase64](../../../src/internal/curve/engineCurve/evaluateCurvePhase64.ts) evaluates only the selected piece or the analytic oval.
+- Spatial queries: Reviewed. The ordered phase ends give the first end strictly after the query, except that the final end belongs to the last piece.
+- Coupling: Reviewed. Local position and tangent scaling both use the declared width. Subtracting two rounded ends could change that width.
+- Numerical decisions: Reviewed and applied. Both readers sum widths in declaration order, including the check that each width advances the sum. Both select local 1 at the terminal endpoint and use identical overflow and underflow checks on the tangent.
+- Approximation: Reviewed. Phase lookup uses exact comparisons of the same binary64 ends. No sampled interpolation replaces a piece.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+The reader retains its own curve and n ends. For q samples, one pass over the declared chart replaces q admissions. Neither working storage nor result triples escape to another read. Changes to the input require new preparation. The single-query operation retains no index.
 
 - satisfied: true
 
@@ -524,7 +574,7 @@ On [0, 1], let h = 1/128. Take the derivative along X to be 6s(1 − s)/h for s 
 
 It serves sections whose connection is not stated. Where the connection is known, the document states it, and no distance decides. Loops are matched by winding and distance only, so any number of sections, loops and events can be given. A loop without a partner is returned with its reason. Two distances count as equal within their rounding, which follows from the size of the loops.
 
-`src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#joins the closest loops of one winding first`, `src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#leaves a loop without a partner of its winding unsupported` and `src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#gives an event's loops one group and matches only the others` check the choice. They passed on this source.
+`src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#joins the closest loops of one winding first`, `src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#leaves a loop without a partner of its winding unsupported` and `src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#gives an event's loops one group and matches only the others` check the choice. The earlier pass predates this change.
 
 - satisfied: true
 
@@ -532,18 +582,20 @@ It serves sections whose connection is not stated. Where the connection is known
 
 - Requested properties: Reviewed and applied. A loop is sampled once, and only where two or more pairs compete. A sole pair needs no sample, because its distance decides nothing. No face or mass is computed.
 - Shape construction: Reviewed, not applicable. The result is a list of intervals.
-- Spatial queries: Reviewed. The distance of loops with m and n points compares 2mn points with chords. A closed-segment projection gives each distance. No pair is pruned.
+- Spatial queries: Reviewed and applied. The largest axis gap between sample boxes bounds every distance to a chord. Subtracting the full rounding allowance gives the initial lower bound. A pair outside the closest free distance plus the tie allowance waits. For overlapping boxes, the partial sums of nonnegative distances give increasing bounds with the original divisors. A complete comparison of m and n samples still takes up to 2mn projections.
 - Coupling: Reviewed. A loop can be used once, so earlier choices limit later ones. The result joins the closest free pair first, as documented, and is not a global optimum.
 - Numerical decisions: Reviewed and applied. [prepareLoopSeparation64](../../../src/internal/curve/engineCurve/prepareLoopSeparation64.ts) scales all competing loops by one power of two, so no square leaves binary64. It returns the difference up to which rounding can change the order of two distances. For n points in the longest loop this is twice 132 + 4n half units of the largest coordinate. Pairs within that difference count as equal and keep the declared order of their loops, so truly equal pairs always do.
 - Approximation: Reviewed, not applicable. `IAutoMovieNearestContourIntervals64` defines the distance by the points that the caller's sample count selects. The chords belong to that definition and replace no other law. The contract states that a shape between two points takes no part.
 
-`src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#joins the first of two mirrored loops, whichever side rounding favours` checks equal pairs, and `src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#makes the same choice at sizes whose squares leave binary64` checks the scale. `src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations` requires no span read for a sole pair and four for four competing loops, where one read per pair and side makes eight. All three passed on this source.
+Consider k loops on each section with m samples each and the same winding. Suppose each corresponding pair is closer than every other pair's lower bound by more than the tie allowance. The search computes k² box bounds but at most 2km² projections, since only the k corresponding pairs reach the distance calculation. Measuring every pair needs 2k²m² projections on the same samples. Each paused comparison resumes in the same summation order, so it adds no rounding step to the final means.
+
+`src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#joins the first of two mirrored loops, whichever side rounding favours` checks equal pairs, and `src/internal/curve/engineCurve/nearestContourIntervals64.test.ts#makes the same choice at sizes whose squares leave binary64` checks the scale. `src/geometry/curve/AutoMovieGeometryCurve.test.ts#verifies Batch 11 work counts, lazy sampling, extreme scales, and edit/undo parity for remaining Curve operations` requires no span read for a sole pair and four for four competing loops, where one read per pair and side makes eight. The earlier pass predates this change.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-[prepareContourEventBrackets64](../../../src/internal/curve/engineCurve/prepareContourEventBrackets64.ts) indexes the events once per request. Samples of a loop serve all pairs that contain it, also on both sides of its section. Both belong to the request, so a changed sample count and its undo start from fresh samples.
+[prepareContourEventBrackets64](../../../src/internal/curve/engineCurve/prepareContourEventBrackets64.ts) indexes the events once per request. Samples, bounds and chords serve every pair containing that loop on either side of its section. A paused comparison retains the next point and both sums. A pair that loses a loop needs no more work. Removing loops can only increase the minimum free distance, so a surviving tie stays eligible. Two heaps retain those pairs by distance and declaration order. A new request starts with fresh samples.
 
 - satisfied: true
 

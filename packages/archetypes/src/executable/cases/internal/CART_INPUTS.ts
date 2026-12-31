@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../../templates/vehicles/AutoMovieArchetypeCart";
 import { cartAnimal } from "./cartAnimal";
 
 /**
@@ -39,4 +39,4 @@ export const CART_INPUTS = {
     lineGripAhead: 0.525,
     lineGripSpacing: 0.2,
   },
-} as const satisfies Record<AutoMovieArchetypeCart.Kind, Partial<AutoMovieArchetypeCart.IParams>>;
+} as const satisfies Record<AutoMovieArchetypeCart.Kind, Partial<AutoMovieArchetypeCart.IPartParams>>;

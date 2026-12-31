@@ -3,6 +3,8 @@ import type {
   IAutoMovieNearestContourIntervals64,
 } from "@automovie/interface";
 
+import { popBinaryMinHeap } from "../../priority-queue/popBinaryMinHeap";
+import { pushBinaryMinHeap } from "../../priority-queue/pushBinaryMinHeap";
 import { prepareContourEventBrackets64 } from "./prepareContourEventBrackets64";
 import { prepareLoopSeparation64 } from "./prepareLoopSeparation64";
 
@@ -15,6 +17,15 @@ interface IPair {
 
   /** Loop on the upper section. */
   readonly j: number;
+}
+
+/** A sampled distance or a lower bound with the next sample still pending. */
+interface ICandidate {
+  readonly pair: IPair;
+  readonly order: number;
+  distance: number;
+  complete: boolean;
+  resume: ((limit: number) => number) | undefined;
 }
 
 /** An interval whose events are grouped and whose pairs are not yet joined. */
@@ -121,32 +132,77 @@ function draftInterval(
 /** Join the closest free pair until none is left. */
 function joinPairs(
   { groups, below, above, usedBelow, usedAbove, pairs }: IDraft,
-  { distance, resolution }: ReturnType<typeof prepareLoopSeparation64>,
+  { lower, start, resolution }: ReturnType<typeof prepareLoopSeparation64>,
 ): void {
-  const ranked: { pair: IPair; order: number; distance: number }[] = pairs.map(
-    (pair: IPair, order: number) => ({
-      pair,
-      order,
-      distance:
-        pairs.length > 1 ? distance(below[pair.i]!, above[pair.j]!) : 0,
-    }),
-  );
-  ranked.sort((a, b): number => a.distance - b.distance);
-  const free = ({ i, j }: IPair): boolean =>
-    !usedBelow.has(i) && !usedAbove.has(j);
-  for (let at: number = 0; at < ranked.length; ) {
-    let next: (typeof ranked)[number] = ranked[at]!;
-    if (!free(next.pair)) {
-      ++at;
-      continue;
+  if (!pairs.length) return;
+  if (pairs.length === 1) {
+    join(pairs[0]!);
+    return;
+  }
+  function free({ i, j }: IPair): boolean {
+    return !usedBelow.has(i) && !usedAbove.has(j);
+  }
+  function earlier(a: ICandidate, b: ICandidate): boolean {
+    return a.order < b.order;
+  }
+  function nearer(a: ICandidate, b: ICandidate): boolean {
+    return a.distance < b.distance ||
+      (a.distance === b.distance && earlier(a, b));
+  }
+  const pending: ICandidate[] = [];
+  for (let order: number = 0; order < pairs.length; ++order) {
+    const pair: IPair = pairs[order]!;
+    pushBinaryMinHeap(
+      pending,
+      {
+        pair,
+        order,
+        distance: lower(below[pair.i]!, above[pair.j]!),
+        complete: false,
+        resume: undefined,
+      },
+      nearer,
+    );
+  }
+
+  // Once a pair enters the tie interval it stays eligible until used.
+  // Removing loops can only increase the closest free distance. Index
+  // eligible pairs by both distance and declaration to avoid rescanning ties.
+  const active: ICandidate[] = [];
+  const ties: ICandidate[] = [];
+  for (;;) {
+    while (active.length && !free(active[0]!.pair))
+      popBinaryMinHeap(active, nearer);
+    let limit: number = active.length
+      ? active[0]!.distance + resolution
+      : Infinity;
+    while (pending.length && pending[0]!.distance <= limit) {
+      const candidate: ICandidate = popBinaryMinHeap(pending, nearer);
+      if (!free(candidate.pair)) continue;
+      if (candidate.complete) {
+        // No unmeasured pair can be closer than this heap minimum.
+        pushBinaryMinHeap(active, candidate, nearer);
+        pushBinaryMinHeap(ties, candidate, earlier);
+        limit = Math.min(limit, candidate.distance + resolution);
+        continue;
+      }
+      const { i, j } = candidate.pair;
+      candidate.resume ??= start(below[i]!, above[j]!);
+      candidate.distance = candidate.resume(limit);
+      if (candidate.distance <= limit) {
+        candidate.complete = true;
+        candidate.resume = undefined;
+        limit = Math.min(limit, candidate.distance + resolution);
+      }
+      pushBinaryMinHeap(pending, candidate, nearer);
     }
-    const limit: number = next.distance + resolution;
-    for (let k: number = at + 1; k < ranked.length; ++k) {
-      const other: (typeof ranked)[number] = ranked[k]!;
-      if (other.distance > limit) break;
-      if (other.order < next.order && free(other.pair)) next = other;
-    }
-    const { i, j }: IPair = next.pair;
+    while (ties.length && !free(ties[0]!.pair))
+      popBinaryMinHeap(ties, earlier);
+    if (!ties.length) return;
+    join(popBinaryMinHeap(ties, earlier).pair);
+  }
+
+  function join({ i, j }: IPair): void {
     usedBelow.add(i);
     usedAbove.add(j);
     groups.push({ before: [i], after: [j], supported: true, reason: null });

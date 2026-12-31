@@ -180,6 +180,26 @@ export function inspectSample(
     };
   }
 
+  if (check.check === "focus") {
+    const narrow = reader.focusSample?.(filmSecond, side);
+    const view = narrow
+      ? collectRead<IShotReader.IFocus>(narrow)
+      : collectRead<IAutoMovieFilmView>(reader.read(filmSecond, side));
+    if (!view || !region) return sample;
+    const followed = "followed" in view
+      ? view.followed
+      : reader.follow?.(filmSecond, side) ?? staged.follow(filmSecond, side);
+    const points = regionPoints(reader.inputs, followed, region.id);
+    if (!points?.length) return sample;
+    const depthOf = prepareAxialDepth(view.camera);
+    for (const point of points) {
+      const blur: number | null = blurDiameter(view, depthOf(point));
+      if (blur === null) return sample;
+      if (blur > view.settings.circleOfConfusion)
+        return { ...sample, result: "violated" };
+    }
+    return { ...sample, result: "passed" };
+  }
   const result: ReturnType<typeof reader.read> = reader.read(filmSecond, side);
   const view: IAutoMovieFilmView | null = collectRead(result);
   if (!view) return sample;
@@ -194,16 +214,6 @@ export function inspectSample(
       ? regionPoints(reader.inputs, followSample, region.id)
       : null;
   if (!points?.length) return sample;
-  if (check.check === "focus") {
-    const depthOf = prepareAxialDepth(view.camera);
-    for (const point of points) {
-      const blur: number | null = blurDiameter(view, depthOf(point));
-      if (blur === null) return sample;
-      if (blur > view.settings.circleOfConfusion)
-        return { ...sample, result: "violated" };
-    }
-    return { ...sample, result: "passed" };
-  }
   const links: ICameraLinks | null = staged.links(filmSecond, side).value;
   if (!links) return sample;
   // The points of a region are looked at past the same places of the bodies.

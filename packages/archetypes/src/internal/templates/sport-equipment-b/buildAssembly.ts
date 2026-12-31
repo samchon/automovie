@@ -29,13 +29,21 @@ export function buildAssembly(input: {
     readonly weight?: Bind<IAutoMoviePartLeaf.Weight>;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
     readonly yields?: Bind<IAutoMoviePartLeaf["yields"]>;
-    readonly motion?: {
-      readonly type: "slide" | "hinge";
-      readonly range: IAutoMoviePartAxis["range"];
-      readonly home?: IAutoMoviePartAxis["home"];
-      readonly drive?: IAutoMoviePartAxis["drive"];
-      readonly control?: string;
-    };
+    readonly motion?:
+      | {
+          readonly type: "slide";
+          readonly range: readonly [Measure, Measure];
+          readonly home?: IAutoMoviePartAxis["home"];
+          readonly drive?: IAutoMoviePartAxis["drive"];
+          readonly control?: string;
+        }
+      | {
+          readonly type: "hinge";
+          readonly range: IAutoMoviePartAxis["range"];
+          readonly home?: IAutoMoviePartAxis["home"];
+          readonly drive?: IAutoMoviePartAxis["drive"];
+          readonly control?: string;
+        };
   }>>;
   readonly sites?: Readonly<Record<string, Bind<IAutoMoviePartLeaf.ISurface>>>;
   readonly ports?: Readonly<Record<string, IAutoMoviePartPort>>;
@@ -89,7 +97,7 @@ export function buildAssembly(input: {
         : AutoMovieArchetypePart.slide(
             from,
             to,
-            spec.motion.range as Exclude<IAutoMoviePartAxis["range"], "endless">,
+            spec.motion.range,
             options,
           );
       controls[spec.motion.control ?? name] = { joint: name };

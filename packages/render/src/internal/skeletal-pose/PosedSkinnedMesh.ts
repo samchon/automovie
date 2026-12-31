@@ -104,6 +104,9 @@ export class PosedSkinnedMesh<
    */
   private readonly cpu: ISkinPose = createSkinPose(this);
 
+  /** Precision of the materials when the current culling sphere was written. */
+  private sphereHighPrecision: boolean = true;
+
   /** Lazily allocated per-mesh scratch for single-vertex skin queries and raycasts. */
   private queryWorkspace: ISkinQueryWorkspace | undefined;
 
@@ -183,6 +186,16 @@ export class PosedSkinnedMesh<
    */
   public override updateMatrixWorld(force?: boolean): void {
     super.updateMatrixWorld(force);
+    this.refreshSkinBounds();
+  }
+
+  private refreshSkinBounds(): void {
+    const bounds: INullableSkinnedBounds = this;
+    if (
+      bounds.boundingSphere !== null &&
+      this.sphereHighPrecision !== drawsInHighPrecision(this.material)
+    )
+      bounds.boundingSphere = null;
     if (readPartSkin(this)) this.invalidatePartSkinIfChanged();
     else this.clearMovedBounds();
   }
@@ -204,9 +217,8 @@ export class PosedSkinnedMesh<
   }
 
   /**
-   * Update world matrices as Three does, checking a part skin as above. Three
-   * leaves the inverse of the attached mesh to `updateMatrixWorld`, so that call
-   * is the one that finds a move of another skin.
+   * Three updates the inverse bind only in `updateMatrixWorld`. A placement
+   * query can use this path alone before asking for the pose or its bounds.
    */
   public override updateWorldMatrix(
     updateParents: boolean,
@@ -214,7 +226,11 @@ export class PosedSkinnedMesh<
     force?: boolean,
   ): void {
     super.updateWorldMatrix(updateParents, updateChildren, force);
-    if (readPartSkin(this)) this.invalidatePartSkinIfChanged();
+    if (this.bindMode === THREE.AttachedBindMode)
+      this.bindMatrixInverse.copy(this.matrixWorld).invert();
+    else if (this.bindMode === THREE.DetachedBindMode)
+      this.bindMatrixInverse.copy(this.bindMatrix).invert();
+    this.refreshSkinBounds();
   }
 
   private invalidatePartSkinIfChanged(): void {
@@ -461,7 +477,8 @@ export class PosedSkinnedMesh<
         sphere.radius = this.cpu.radius + this.cpu.padding;
       }
     }
-    if (!sphere.isEmpty() && !drawsInHighPrecision(this.material))
+    this.sphereHighPrecision = drawsInHighPrecision(this.material);
+    if (!sphere.isEmpty() && !this.sphereHighPrecision)
       sphere.radius = Infinity;
     this.boundingSphere = sphere;
     return sphere;

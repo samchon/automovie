@@ -232,6 +232,77 @@ test("inverts the displacement to read the surface above a moved particle", () =
   assert.deepEqual(ground.normal(particle.x, 0), sample.normal);
 });
 
+/** The X of the trochoid particle at rest `x0` and second `t`, beside its exact height `0.25 cos(x0 - t)`. */
+function trochoidAt(x0: number, t: number): { readonly x: number; readonly height: number } {
+  return { x: x0 - 0.5 * Math.sin(x0 - t), height: 0.25 * Math.cos(x0 - t) };
+}
+
+test("series reads a declared path as `at` does, in any declared order", () => {
+  const surface = prepareWaveSum(0, 0.25, 0.5, 1, pack(trochoid));
+  // Close places, a repeated one, an abrupt jump of several radians and another second.
+  const stated: readonly (readonly [number, number])[] = [
+    [1.5, 0], [1.501, 0], [1.501, 0], [1.502, 0], [6.2, 0], [1.5, 0.001], [1.5, 2.5],
+  ];
+  const triples = (order: readonly number[]): number[] =>
+    order.flatMap((k) => [trochoidAt(...stated[k]!).x, 0, stated[k]![1]]);
+  const forward: number[] = stated.map((_, k) => k);
+  const shuffled: readonly number[] = [4, 2, 6, 0, 5, 3, 1];
+  const samples = surface.series(triples(forward));
+  const reordered = surface.series(triples(shuffled));
+  assert.equal(samples.length, stated.length);
+  shuffled.forEach((k, place) => assert.deepEqual(reordered[place], samples[k]));
+  stated.forEach(([x0, t], k) => {
+    const truth = trochoidAt(x0, t);
+    const single = surface.at(truth.x, 0, t);
+    // Each read resolves rest x to 5e-4 m, so a·k·5e-4 bounds its height.
+    close(samples[k]!.height, truth.height, 1.25e-4);
+    close(samples[k]!.height, single.height, 2.5e-4);
+    closeVector(samples[k]!.normal, single.normal, 2e-3);
+  });
+  // A path of one place is the single read itself.
+  const lone = trochoidAt(2, 0.5);
+  assert.deepEqual(surface.series([lone.x, 0, 0.5]), [surface.at(lone.x, 0, 0.5)]);
+  assert.deepEqual(surface.series([]), []);
+  assert.throws(() => surface.series([0, 0]), RangeError);
+});
+
+test("series restarts near a singular map and still meets the surface", () => {
+  // shiftX * kx = 0.99 leaves J_xx = 0.01 at the crest, where a predicted start is poorly scaled.
+  const sharp: IWave = wave({ amplitude: 0.25, kx: 1, frequency: 1, shiftX: 0.99, slopeX: 0.25, riseRate: 0.25, travelX: 0.99 });
+  const surface = prepareWaveSum(0, 0.25, 0.99, 1, pack(sharp));
+  const rests: readonly number[] = [-0.3, -0.05, 0, 0.05, 0.3, 1.2];
+  const path: number[] = rests.flatMap((x0) => [x0 - 0.99 * Math.sin(x0), 0, 0]);
+  const samples = surface.series(path);
+  rests.forEach((_, k) => {
+    const single = surface.at(path[3 * k]!, 0, 0);
+    close(samples[k]!.height, single.height, 2.5e-4);
+    closeVector(samples[k]!.normal, single.normal, 0.02);
+  });
+});
+
+test.each([32, 64])("series turns the waves fewer times than %i separate reads of a smooth path", (count): void => {
+  let reads = 0;
+  const table: IPackedWaveTable = {
+    ...pack(trochoid),
+    shiftXArr: watch(Float64Array.of(0.5), { read: () => { ++reads; } }),
+  };
+  const surface = prepareWaveSum(0, 0.25, 0.5, 1, table);
+  const xs: readonly number[] = Array.from({ length: count }, (_, k) => trochoidAt(1.5 + 0.002 * k, 0).x);
+  reads = 0;
+  for (const x of xs) surface.at(x, 0, 0);
+  const separate: number = reads;
+  reads = 0;
+  surface.series(xs.flatMap((x) => [x, 0, 0]));
+  // Each read after the first turns once to predict and once per evaluation.
+  assert.ok(reads < separate, `${reads} of ${separate}`);
+});
+
+test("still water answers a declared path and refuses a partial place", () => {
+  const still = prepareWaveSum(2, 0, 0, 0, null);
+  assert.deepEqual(still.series([0, 0, 0, 5, 5, 1]), [still.at(0, 0, 0), still.at(5, 5, 1)]);
+  assert.throws(() => still.series([0, 0]), RangeError);
+});
+
 test("throws on an unrepresentable phase, particle, normal or inverse", () => {
   assert.throws(() => prepareWaveSum(0, 1, 0, 1, pack(flat)).at(0, 0, Number.MAX_VALUE), {
     message: "The fluid wave phase is unrepresentable.",

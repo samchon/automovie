@@ -21,3 +21,10 @@ test("Open timber bell frame with a hanging bell, clapper and lip preserves symb
   const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypeBellFrame.part(), { mirror: "x" });
   assert.equal(mirrored.mirror, "x");
 });
+
+test("BellFrame uses half bellDiameter as the cone radius", () => {
+  const assembly = AutoMovieArchetypeBellFrame.part({ bellDiameter: 0.6 });
+  const bell = assembly.uses.bell?.part;
+  assert.ok(bell && bell.type === "leaf");
+  assert.ok(JSON.stringify(bell.element.shape).includes('{"operator":"*","left":0.5,"right":0.6}'));
+});

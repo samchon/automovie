@@ -10,10 +10,10 @@ import { describe, test } from "vitest";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeLoadMount } from "../../../models/animals/equid/AutoMovieArchetypeLoadMount";
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWateringCan } from "../../../models/props/container/AutoMovieArchetypeWateringCan";
-import { AutoMovieArchetypeBasketballHoop } from "../../../models/sport/court/AutoMovieArchetypeBasketballHoop";
+import { AutoMovieArchetypeLoadMount } from "../../../templates/animals/AutoMovieArchetypeLoadMount";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeWateringCan } from "../../../templates/props/AutoMovieArchetypeWateringCan";
+import { AutoMovieArchetypeBasketballHoop } from "../../../templates/sport/AutoMovieArchetypeBasketballHoop";
 import type { IPartDetailCheck } from "./IPartDetailCheck";
 import { checkPartDetailCoverage } from "./checkPartDetailCoverage";
 import { collectCommittedPartFamilies } from "./collectCommittedPartFamilies";
@@ -272,7 +272,7 @@ describe("part low-vs-high detail inventory coverage", (): void => {
       "AutoMovieArchetypeWeaponRack.part sizes=specimen",
     ]);
     const chair = named.get(
-      "models/vehicles/land/AutoMovieArchetypeWheelchair.ts#AutoMovieArchetypeWheelchair.part",
+      "templates/vehicles/AutoMovieArchetypeWheelchair.ts#AutoMovieArchetypeWheelchair.part",
     );
     assert.ok(chair?.has("kind=selfPropelled") && chair.has("kind=transport"), [...(chair ?? [])].join(", "));
   });
@@ -538,13 +538,13 @@ describe("part low-vs-high detail inventory coverage", (): void => {
     );
   });
 
-  test("verifies create-named composable assembly builders and extra part exports", (): void => {
+  test("verifies composable assembly builders and extra part exports", (): void => {
     const keys: ReadonlySet<string> = new Set([
-      "models/gym/AutoMovieArchetypeSleeve.ts#AutoMovieArchetypeSleeve.create",
-      "models/props/tool/AutoMovieArchetypeShear.ts#AutoMovieArchetypeShear.create",
-      "models/weapons/AutoMovieArchetypeStageCarriage.ts#AutoMovieArchetypeStageCarriage.create",
-      "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partHub",
-      "models/vehicles/rail/AutoMovieArchetypeRailCarriage.ts#AutoMovieArchetypeRailCarriage.partPlatform",
+      "templates/gym/AutoMovieArchetypeSleeve.ts#AutoMovieArchetypeSleeve.part",
+      "templates/props/tool/AutoMovieArchetypeShear.ts#AutoMovieArchetypeShear.part",
+      "templates/weapons/AutoMovieArchetypeStageCarriage.ts#AutoMovieArchetypeStageCarriage.part",
+      "templates/vehicles/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partHub",
+      "templates/vehicles/AutoMovieArchetypeRailCarriage.ts#AutoMovieArchetypeRailCarriage.partPlatform",
     ]);
     const subjects: readonly IPartDetailCheck.ISubject[] =
       collectCommittedPartFamilies().filter((s) => keys.has(s.key));

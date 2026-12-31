@@ -65,11 +65,16 @@ export function summarizePhysicalHullFaces(
       const py: number = p.y;
       const pz: number = p.z;
       let outermost: number = -Infinity;
+      const cutoff: number = -buried;
       for (let f: number = 0; f < faceCount; ++f) {
         const face: IAutoMoviePhysicalHullFaces.IFace = faces[f]!;
         const n: IAutoMovieVector3 = face.normal;
         const d: number = n.x * px + n.y * py + n.z * pz - face.offset;
-        if (d > outermost) outermost = d;
+        if (d > outermost) {
+          outermost = d;
+          // Any face with d >= -buried certifies -outermost <= buried, so this point cannot deepen buried.
+          if (d >= cutoff) break;
+        }
       }
       if (-outermost > buried) buried = -outermost;
     }

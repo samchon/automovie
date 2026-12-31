@@ -8,9 +8,9 @@ import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypeContact } from "../../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCord } from "../../../../primitives/media/AutoMovieArchetypeCord";
 import { AutoMovieArchetypeSheet } from "../../../../primitives/media/AutoMovieArchetypeSheet";
-import { AutoMovieArchetypeCourse } from "../../../../templates/AutoMovieArchetypeCourse";
-import { AutoMovieArchetypeFrame } from "../../../../templates/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeSlides } from "../../../../templates/AutoMovieArchetypeSlides";
+import { AutoMovieArchetypeCourse } from "../../../../templates/mechanisms/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeFrame } from "../../../../templates/mechanisms/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeSlides } from "../../../../templates/mechanisms/AutoMovieArchetypeSlides";
 import type { AutoMovieArchetypeParachuteCanopy } from "../../../../templates/props/AutoMovieArchetypeParachuteCanopy";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
@@ -99,9 +99,15 @@ export function declareParachuteCanopyPart(
     ...Object.fromEntries(
       heldNames.map((name, index) => {
         const sign = index < 4 ? 1 : -1;
-        const angle = ((index % 4) * 22.5 * Math.PI) / 180;
-        const x = sign * 0.225 * Math.cos(angle);
-        const z = 0.225 * Math.sin(angle);
+        const degrees = (index % 4) * 22.5;
+        const x = AutoMovieArchetypeMeasure.product<never>([
+          sign * 0.225,
+          AutoMovieArchetypeMeasure.cos(degrees),
+        ]);
+        const z = AutoMovieArchetypeMeasure.product<never>([
+          0.225,
+          AutoMovieArchetypeMeasure.sin(degrees),
+        ]);
         return [
           name,
           AutoMovieArchetypeContact.of({

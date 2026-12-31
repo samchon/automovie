@@ -19,8 +19,9 @@ import { secondsWithin } from "../schedule-setting/secondsWithin";
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassReader } from "./IMassReader";
 import { isWeighed } from "./isWeighed";
+import { prepareMassInputs } from "./prepareMassInputs";
 import type { prepareMassReaders } from "./prepareMassReaders";
-import { supportAnchor } from "./supportAnchor";
+import type { supportAnchor } from "./supportAnchor";
 
 /**
  * Write the ways on which a common mass keeps the contacts that no joint can meet.
@@ -38,9 +39,10 @@ export function leadsOfContacts(
   { body, phases }: Pick<IMassGroup, "body" | "phases">,
   { phase, bodies, contacts, interval }: IMassGroup.IPhase,
   massOf: ReturnType<typeof prepareMassReaders>,
+  inputs: ReturnType<typeof prepareMassInputs> = prepareMassInputs(timed, pieces),
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.ILead[]> {
   const { passes, staging, schedule } = timed;
-  const readBodies: IMassReader = massOf(bodies);
+  const readBodies: IMassReader<IMassReader.IMoved> = (massOf.moved ?? massOf)(bodies);
   const rankOf = (relation: number): number => staging.statements[relation]!.rank ??
     Infinity;
   const bearing: ReadonlySet<number> = new Set(
@@ -58,9 +60,8 @@ export function leadsOfContacts(
     .sort((a, b) => rankOf(b) - rankOf(a));
   const leads: AutoMovieKinematicsMassMovement.ILead[] = [];
   for (const relation of relations) {
-    const support: ReturnType<typeof supportAnchor> = supportAnchor(
+    const support: ReturnType<typeof supportAnchor> = inputs.anchor(
       timed,
-      pieces,
       body,
       relation,
       phases[0]!.interval.start,
@@ -82,10 +83,10 @@ export function leadsOfContacts(
       kind: "place",
       seconds: secondsWithin(
         interval,
-        bendsOf(staging, pieces, [...bodies, ...others], body, interval),
+        bendsOf(staging, inputs.byBody(), [...bodies, ...others], body, interval),
       ),
       read: (second: number, side: AutoMovieCompilerSide) => {
-        const found: ReturnType<IMassReader> = readBodies(second, side);
+        const found: ReturnType<typeof readBodies> = readBodies(second, side);
         if (!found.success) return found;
         const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
           timed,

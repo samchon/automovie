@@ -8,7 +8,7 @@ import { compareArchetypeCatalogCoverage } from "./compareArchetypeCatalogCovera
 import { discoverPublishedArchetypes } from "./discoverPublishedArchetypes";
 
 describe("compareArchetypeCatalogCoverage parity guards", (): void => {
-  const baseModule: string = "models/vehicles/land/AutoMovieArchetypeWheelHub.ts";
+  const baseModule: string = "templates/vehicles/AutoMovieArchetypeWheelHub.ts";
   const baseExport: string = "AutoMovieArchetypeWheelHub";
   const target: string = "AC31:WheelHub";
 
@@ -324,7 +324,7 @@ describe("compareArchetypeCatalogCoverage parity guards", (): void => {
   });
 
   test("enforces per-variant role obligations and explicit witnessed variant equivalents", (): void => {
-    const walkerModule: string = "models/props/equipment/AutoMovieArchetypeWalker.ts";
+    const walkerModule: string = "templates/props/AutoMovieArchetypeWalker.ts";
     const walkerExport: string = "AutoMovieArchetypeWalker";
     const walkerTarget: string = "AC37:Walker";
     const walkerVariants: readonly string[] = [
@@ -490,25 +490,25 @@ describe("compareArchetypeCatalogCoverage parity guards", (): void => {
       ],
       [
         "src/index.ts",
-        'export { AutoMovieArchetypeWheelHub } from "./models/AutoMovieArchetypeWheelHub";\nexport { AutoMovieArchetypeCart } from "./models/AutoMovieArchetypeCart";\n',
+        'export { AutoMovieArchetypeWheelHub } from "./templates/vehicles/AutoMovieArchetypeWheelHub";\nexport { AutoMovieArchetypeCart } from "./templates/vehicles/AutoMovieArchetypeCart";\n',
       ],
       [
-        "src/models/AutoMovieArchetypeWheelHub.ts",
+        "src/templates/vehicles/AutoMovieArchetypeWheelHub.ts",
         "export namespace AutoMovieArchetypeWheelHub { export function create() { return {}; } export function part() { return {}; } }",
       ],
       [
-        "src/models/AutoMovieArchetypeCart.ts",
+        "src/templates/vehicles/AutoMovieArchetypeCart.ts",
         'import { AutoMovieArchetypeWheelHub } from "./AutoMovieArchetypeWheelHub";\nexport namespace AutoMovieArchetypeCart { export const PRODUCERS = { get hub() { return AutoMovieArchetypeWheelHub.create; } }; export function create() { return {}; } }',
       ],
     ]);
     const readers: ReadonlyMap<string, string> = new Map([
       [
-        "packages/archetypes/src/models/AutoMovieArchetypeCart.ts",
-        files.get("src/models/AutoMovieArchetypeCart.ts")!,
+        "packages/archetypes/src/templates/vehicles/AutoMovieArchetypeCart.ts",
+        files.get("src/templates/vehicles/AutoMovieArchetypeCart.ts")!,
       ],
       [
         "packages/archetypes/src/executable/internal/landCaptureDetails.ts",
-        'import { AutoMovieArchetypeWheelHub as WheelHub } from "../../models/AutoMovieArchetypeWheelHub";\nexport const run = () => WheelHub.create();',
+        'import { AutoMovieArchetypeWheelHub as WheelHub } from "../../templates/vehicles/AutoMovieArchetypeWheelHub";\nexport const run = () => WheelHub.create();',
       ],
       [
         "packages/motions/src/aliased.ts",
@@ -529,7 +529,7 @@ describe("compareArchetypeCatalogCoverage parity guards", (): void => {
     assert.ok(hubCreate !== undefined);
     assert.deepEqual(hubCreate.internalCallPaths, [
       "src/executable/internal/landCaptureDetails.ts",
-      "src/models/AutoMovieArchetypeCart.ts",
+      "src/templates/vehicles/AutoMovieArchetypeCart.ts",
     ]);
     assert.deepEqual(hubCreate.uses, {
       motions: ["packages/motions/src/aliased.ts"],

@@ -9,7 +9,7 @@ export function flightSearch(
   outside: IFlightCase["outside"],
   trial: number,
   targetStops: number,
-): { readonly pending: number; readonly horizon: number } {
+): { readonly pending: number; readonly horizon: number; readonly retreatFrom: number } {
   const jumps = outside?.jumps;
   let pending = Math.max(targetStops, jumps?.[jumps.length - 1] ?? -Infinity, outside?.freeFrom ?? -Infinity);
   // A change of slope can redirect a launch without a jump. When the
@@ -30,7 +30,12 @@ export function flightSearch(
       }
     }
   }
-  return { pending, horizon: pending + trial * (1 << DOUBLINGS) };
+  // Losing drag need not end a monotone retreat. Keep the original
+  // search horizon for a launch that cannot prove this shortcut.
+  const retreatFrom = outside?.dissipative &&
+    !outside.pushes.length && !outside.limits.length
+    ? targetStops : pending;
+  return { pending, horizon: pending + trial * (1 << DOUBLINGS), retreatFrom };
 }
 
 /** The trial covers 256 initial intervals for a heavily damped flight. */

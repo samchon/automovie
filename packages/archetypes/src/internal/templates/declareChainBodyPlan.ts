@@ -1,7 +1,7 @@
 import type { IAutoMoviePartRef } from "@automovie/interface";
 
-import type { AutoMovieArchetypeChain } from "../../templates/AutoMovieArchetypeChain";
-import type { IAutoMovieArchetypeMounted } from "../../templates/IAutoMovieArchetypeMounted";
+import type { AutoMovieArchetypeChain } from "../../templates/mechanisms/AutoMovieArchetypeChain";
+import type { IAutoMovieArchetypeMounted } from "../../templates/mechanisms/IAutoMovieArchetypeMounted";
 import { mountParts } from "./mountParts";
 
 /** Repeat one limb definition at keyed ports and return the side and join of each. */

@@ -18,6 +18,8 @@ import { createFindingReport } from "../internal/findings/createFindingReport";
 import type { ILooseKnown } from "../internal/loose-simulation/ILooseKnown";
 import { boundLooseResponse } from "../internal/loose-simulation/boundLooseResponse";
 import { createState } from "../internal/loose-simulation/createState";
+import { followGaps } from "../internal/loose-simulation/followGaps";
+import { followMeets } from "../internal/loose-simulation/followMeets";
 import { layLengths } from "../internal/loose-simulation/layLengths";
 import { layStart } from "../internal/loose-simulation/layStart";
 import { listMeets } from "../internal/loose-simulation/listMeets";
@@ -25,6 +27,8 @@ import { packMemory } from "../internal/loose-simulation/packMemory";
 import { prepareContactFrames } from "../internal/loose-simulation/prepareContactFrames";
 import { prepareLoose } from "../internal/loose-simulation/prepareLoose";
 import { prepareSpan } from "../internal/loose-simulation/prepareSpan";
+import { readMeetGaps } from "../internal/loose-simulation/readMeetGaps";
+import { rideFrame } from "../internal/loose-simulation/rideFrame";
 import { stepFrame } from "../internal/loose-simulation/stepFrame";
 import { storeRigids } from "../internal/loose-simulation/storeRigids";
 import { tellContactFit } from "../internal/loose-simulation/tellContactFit";
@@ -286,6 +290,77 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     assert.deepEqual(found.pushed.map(({ body }) => body), [9]);
     assert.ok(found.pushed[0].force >= 3 * G - 0.01, `the plate is pushed by ${found.pushed[0].force}`);
     assert.deepEqual(found.assumed.map(({ friction, sliding, restitution }) => [friction, sliding, restitution]), [[0.5, 0.5, 0], [0.5, 0.5, 0], [0.5, 0.5, 0]]);
+  });
+
+  test("a common turn of two spheres keeps the gap only when the centres follow it", () => {
+    const ball: IAutoMovieRigSolid = { kind: "sphere", id: "ball", material: "wood", radius: 1, transform: { position: zero, rotation: still } };
+    const prepared = prepareLoose(createFindingReport("common turn"), {
+      bodies: [0, 1].map((body) => free(body, 1, [0.4, 0.4, 0.4], [ball])),
+      led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 1 }, start: [], most: 1e9,
+    });
+    const state = createState(prepared, layStart(prepared, 0), 0, prepared.rest);
+    const { meets } = prepareSpan(prepared, 0, 1, state);
+    assert.equal(meets.length, 1);
+    const before = Float64Array.of(-1.125, 0, 0, 0, 0, 0, 1, 1.125, 0, 0, 0, 0, 0, 1);
+    const [found] = readMeetGaps(prepared, meets, before);
+    assert.equal(found.gap, 0.25);
+    const reader = prepared.clearance!;
+    let calls = 0;
+    const one = { ...prepared, clearance: { ...reader, readBatch(...args: Parameters<typeof reader.readBatch>) {
+      calls += args[0].length;
+      return reader.readBatch(...args);
+    } } };
+    for (const centre of [1.125, 0.875]) {
+      // At 0.875 both old witnesses stay at their original world positions.
+      const y = centre === 1.125 ? 3 : 0;
+      const poses = Float64Array.of(centre, y, 0, 0, 0, 1, 0, -centre, y, 0, 0, 0, 1, 0);
+      const fresh = readMeetGaps(prepared, meets, poses)[0];
+      assert.equal(fresh.gap, 2 * centre - 2);
+      const search = () => new Map([[found.meet, { found, poses: before, near: null }]]);
+      assert.equal(followGaps(one, search(), meets, poses, 1)[0].gap, fresh.gap);
+      assert.equal(followMeets(one, search(), meets, poses, [])[0].gap, fresh.gap);
+      assert.equal(calls, centre === 1.125 ? 0 : 2);
+    }
+  });
+
+  test("a plate can enter a crate and return inside one clock cut", () => {
+    const cut = 1 / 4_294_967_296;
+    const base = curve("place", [0, 0, 0]);
+    const place = {
+      ...base, times: Float64Array.of(0, cut, 2 * cut, 1),
+      coefficients: Float64Array.of(...base.coefficients, ...curve("place", [0, 1, 0]).coefficients, ...base.coefficients),
+    };
+    const request = {
+      bodies: [crate(0, 1, [0.1, 0.1, 0.1])], contacts: [answers(0.5)],
+      start: [at(0, [0, 1, 0])], interval: { start: 0, end: 1 / 60 }, gravity: zero,
+    };
+    assert.ok(ask({ ...request, led: [plate()] }).success);
+    const result = ask({ ...request, led: [{ ...plate(), move: { place, attitude: curve("attitude", about(0)) } }] });
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ kind, reason }) => kind === "undecided" && reason.includes("may have crossed")));
+  });
+
+  test("a resting crate cannot follow an instantaneous rise at a repeated pass", () => {
+    for (const rise of [0, 0.02]) {
+      const place = {
+        ...curve("place", [0, 0, 0]), times: Float64Array.of(0, 1 / 128),
+        repeats: { count: 2, rise: Float64Array.of(0, rise, 0) },
+      };
+      const one = prepareLoose(createFindingReport("repeated lift"), {
+        bodies: [crate(0, 1, [0.1, 0.1, 0.1])], contacts: [answers(0.5)],
+        led: [{ ...plate(), move: { place, attitude: curve("attitude", about(0)) } }],
+        holds: [], changes: [], laws: [], gravity: { ...zero, y: -G },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end: 1 / 64 }, start: [], most: 1e9,
+      });
+      const state = createState(one, layStart(one, 0), 0, one.rest);
+      state.rigids.set([0, 0.1, 0, 0, 0, 0, 1]);
+      const span = prepareSpan(one, 0, 1 / 64, state);
+      const ride = rideFrame(one, span, state, 0, 1 / 64, { left: 1e9 });
+      assert.equal(ride === null, rise !== 0);
+    }
   });
 
   test("a ball in a lift that speeds up presses with its weight and with what speeds it up", (): void => {

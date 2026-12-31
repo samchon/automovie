@@ -433,12 +433,13 @@ export function prepareProductionSoundSampler(
     entryId: string,
     frame: number,
     second: number,
+    bodies: readonly string[],
   ): ReturnType<IAutoMovieProductionReader["layerStaged"]>["value"] {
-    const key: string = `${entryId}@${frame}`;
+    const key: string = `${entryId}@${frame}:${tupleKey(bodies)}`;
     if (stagedCache.has(key)) {
       return getBoundedCache(stagedCache, key) ?? null;
     }
-    const read = production.layerStaged(entryId, second);
+    const read = production.layerStaged(entryId, second, bodies);
     const value = read.success ? read.value : null;
     setBoundedCache(stagedCache, key, value, MAX_RETAINED_SAMPLES);
     return value;
@@ -591,8 +592,6 @@ export function prepareProductionSoundSampler(
       const second: number = frameToSecond(frame);
       const span = playAtSecond(second);
       if (span === undefined) return null;
-      const staged = readStaged(span.entryId, frame, second);
-      if (staged === null) return null;
 
       // Exact speaker binding lookup: single-segment speaker name or exact canonical tuple.
       const speakerBindings: readonly IAutoMovieDialogueSpeakerBinding[] =
@@ -605,6 +604,16 @@ export function prepareProductionSoundSampler(
             (b.startFrame === undefined || frame >= b.startFrame) &&
             (b.endFrame === undefined || frame < b.endFrame),
         );
+      // Only the bodies that can answer this path are read.
+      const wanted: readonly string[] =
+        activeBindings.length > 0
+          ? activeBindings.map((binding): string => binding.actor)
+          : path.length === 1
+            ? [path[0]]
+            : [];
+      if (wanted.length === 0) return null;
+      const staged = readStaged(span.entryId, frame, second, wanted);
+      if (staged === null) return null;
 
       const candidates: resolveSoundSource.IActorSample[] = [];
       const seenIds: Set<string> = new Set();

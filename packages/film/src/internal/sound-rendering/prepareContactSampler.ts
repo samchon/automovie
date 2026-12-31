@@ -29,6 +29,7 @@ export function prepareContactSampler(
     readonly absSumUpper: number;
     readonly exactAbsSum?: () => number;
   },
+  reserve?: (bytes: number) => void,
 ): (index: number) => number {
   const { burstSeconds, modes } = voice;
   const count: number = modes.length;
@@ -98,6 +99,7 @@ export function prepareContactSampler(
     }))
     .sort((a, b): number => b.endSample - a.endSample);
 
+  reserve?.(8 * count * Float64Array.BYTES_PER_ELEMENT);
   const stepRe: Float64Array = new Float64Array(count);
   const stepIm: Float64Array = new Float64Array(count);
   const stateRe: Float64Array = new Float64Array(count);

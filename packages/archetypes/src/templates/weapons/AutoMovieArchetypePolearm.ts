@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declarePolearmPart } from "../../../internal/templates/weapons/declarePolearmPart";
+import { declarePolearmPart } from "../../internal/templates/weapons/declarePolearmPart";
 
 /** A staff, spear or lance with its shaft and optional head. */
 export namespace AutoMovieArchetypePolearm {

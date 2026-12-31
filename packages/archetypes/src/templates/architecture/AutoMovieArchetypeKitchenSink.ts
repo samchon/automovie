@@ -1,40 +1,29 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
+import { KITCHEN_SINK_CONSTANTS } from "../../internal/templates/AutoMovieArchetypeKitchenSink/KITCHEN_SINK_CONSTANTS";
+const { KITCHEN_SINK_BANDS, KITCHEN_SINK_COLORS, KITCHEN_SINK_REFERENCE, KITCHEN_SINK_UNITS } = KITCHEN_SINK_CONSTANTS;
 import { declareKitchenSinkPart } from "../../internal/templates/AutoMovieArchetypeKitchenSink/declareKitchenSinkPart";
 
-/** Kitchen sink cabinet, worktop, mixer and optional pouring channel */
+/** Declares a kitchen sink worktop, bowl, cabinet and deck-mounted mixer tap. */
 export namespace AutoMovieArchetypeKitchenSink {
-  /** A measure or symbolic expression passed to the compiler unchanged. */
-  export type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+  export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
+  export type Dimension = keyof typeof KITCHEN_SINK_UNITS;
+  export type Colored = keyof typeof KITCHEN_SINK_COLORS;
+  export type Affordance = "edge" | "bowl" | "mouth" | "handle";
+  export const COLORS: Readonly<Record<Colored, string>> = KITCHEN_SINK_COLORS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = KITCHEN_SINK_UNITS;
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> = KITCHEN_SINK_BANDS;
+  export const REFERENCE = KITCHEN_SINK_REFERENCE;
 
-  /** Authored inputs of one KitchenSink construction. */
-  export interface IInput {
-    readonly [key: string]: unknown;
-    readonly width?: Measure;
-    readonly depth?: Measure;
-    readonly height?: Measure;
-    readonly rim?: Measure;
-    readonly bowlDepth?: Measure;
-    readonly bowlWidth?: Measure;
-    readonly bowlLength?: Measure;
-    readonly tapHeight?: Measure;
-    readonly mixerInset?: Measure;
-    readonly worktop?: Measure;
-    readonly knee?: Measure;
-    readonly panel?: Measure;
-    readonly leverLift?: Measure;
-    readonly leverTurn?: Measure;
-    readonly mass?: Measure;
-    readonly stream?: Readonly<Record<string, unknown>>;
-    readonly drawings?: Readonly<Record<string, unknown>>;
-    readonly colors?: Readonly<Record<string, string>>;
+  export interface IPartParams extends Readonly<Partial<Record<Dimension, Measure>>> {
+    readonly stream?: boolean;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
+  export type IInput = IPartParams;
 
-  /** Accepted authoring inputs. */
-  export type IPartParams = IInput;
-
-  /** Kitchen sink cabinet, worktop, mixer and optional pouring channel */
-  export function part(input: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareKitchenSinkPart(input);
+  /** Declare a kitchen sink with cabinet, bowl and mixer tap as a composable part. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareKitchenSinkPart(params);
   }
 }

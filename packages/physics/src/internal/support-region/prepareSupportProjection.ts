@@ -132,7 +132,11 @@ function finishRegion(
 }
 
 interface ICoplanarPlane extends ICoplanarContacts {
+  /** The hull of a level plane, which every load projects alike. */
   hull?: ReturnType<typeof SupportHullProjection.project>;
+
+  /** Corners of the latest hull of a tilted plane, in their cyclic order. */
+  order?: readonly number[];
 }
 
 /**
@@ -162,8 +166,9 @@ function tryCoplanarHullTrace(
   // decisions and maximum over discarded points, is independent of the load.
   let hull = plane.hull;
   if (hull === undefined) {
-    hull = SupportHullProjection.project(bearings, push, extent, tolerance);
+    hull = SupportHullProjection.project(bearings, push, extent, tolerance, plane.order);
     if (plane.level) plane.hull = hull;
+    else if (hull !== null) plane.order = hull.map(({ index }) => index);
   }
   if (hull === null) return null;
   const corners: IRegionReach[] = hull.map(({ index, x, z }) => {

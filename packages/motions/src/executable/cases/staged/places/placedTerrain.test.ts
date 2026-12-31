@@ -29,7 +29,7 @@ import {
 afterAll(() => environmentCompiler.close());
 
 import { requireFixture } from "./requireFixture";
-import { AutoMovieArchetypeTree } from "@automovie/archetypes";
+import { AutoMovieArchetypePart, AutoMovieArchetypeTree } from "@automovie/archetypes";
 import { requireDrawnFaults } from "./requireDrawnFaults";
 
 function box(
@@ -67,7 +67,7 @@ function trees(seed: number, varied: boolean = true): IAutoMovieEnvironmentSpeci
     const { height, dbh } = TREE_BANDS[kind];
     return AutoMovieEnvironmentFeature.tree({
       id: kind,
-      model: AutoMovieArchetypeTree.create({ kind, id: kind }, seed),
+      model: AutoMovieArchetypePart.use(AutoMovieArchetypeTree.part({ kind }), { seed }),
       trunk: { dimension: "dbh" },
       ...(varied && {
         varied: {

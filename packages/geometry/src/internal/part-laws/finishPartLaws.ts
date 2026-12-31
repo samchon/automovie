@@ -34,7 +34,7 @@ export function finishPartLaws(
     }
     if (active) own.push({
       laws, source: row === use ? source : [...source, "part"], path, choices, values, units,
-      ...(laws.stems && use.scale !== undefined && { beamScale: use.scale }),
+      ...((laws.stems || laws.fits) && use.scale !== undefined && { scale: use.scale }),
     });
   }
   if (own.length) tree.partLaws = tree.partLaws ? [...own, ...tree.partLaws] : own;

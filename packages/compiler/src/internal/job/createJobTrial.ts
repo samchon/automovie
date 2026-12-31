@@ -1,5 +1,6 @@
 import type { IAutoMovieCompilerJobRequest } from "../../session";
 import { bufferByteLength } from "../records/inputs/bufferByteLength";
+import { TrialExhausted } from "./TrialExhausted";
 
 /** Proposed per-request rejection thresholds for the compiler experiment (#9165). */
 const CEILINGS: IAutoMovieCompilerJobRequest.ILimits = {
@@ -18,7 +19,10 @@ const CEILINGS: IAutoMovieCompilerJobRequest.ILimits = {
 };
 
 /** Meter one outer request without retaining its payloads or changing production limits. */
-export function createJobTrial(overrides: Partial<IAutoMovieCompilerJobRequest.ILimits> = {}): IAutoMovieCompilerJobRequest.ITrial {
+export function createJobTrial(
+  overrides: Partial<IAutoMovieCompilerJobRequest.ILimits> = {},
+  mode: "observe" | "bounded" = "observe",
+): IAutoMovieCompilerJobRequest.ITrial {
   const limits = { ...CEILINGS };
   for (const key of Object.keys(limits) as (keyof IAutoMovieCompilerJobRequest.ILimits)[]) {
     const value: number | undefined = overrides[key];
@@ -53,6 +57,15 @@ export function createJobTrial(overrides: Partial<IAutoMovieCompilerJobRequest.I
   let childReserved = 0;
   const owners = new WeakMap<ArrayBufferLike, { references: number; release: () => void }>();
   const decisions = new Map<string, Set<string> | null>();
+
+  let stoppedAt: string | undefined;
+  function checkpoint(stage: string, allocation = 0): void {
+    if (!Number.isSafeInteger(allocation) || allocation < 0 || allocation > limits.live - live - working)
+      exceeded ??= "live";
+    if (exceeded === null && !incomplete) return;
+    stoppedAt ??= stage;
+    throw new TrialExhausted(exceeded ?? "incomplete accounting", stoppedAt);
+  }
 
   function debit(resource: IAutoMovieCompilerJobRequest.Resource, count: number = 1): boolean {
     if (!Number.isSafeInteger(count) || count < 0 || count > limits[resource] - spent[resource])
@@ -182,6 +195,7 @@ export function createJobTrial(overrides: Partial<IAutoMovieCompilerJobRequest.I
 
   return {
     beginChild,
+    ...(mode === "bounded" && { checkpoint }),
     debit, dispatch, renew, hold,
     reserve(bytes, kind = "allocation") {
       if (kind === "allocation" && Number.isSafeInteger(bytes) && bytes >= 0)
@@ -221,6 +235,7 @@ export function createJobTrial(overrides: Partial<IAutoMovieCompilerJobRequest.I
     },
     usage: () => ({
       incomplete: incomplete || children !== 0,
+      ...(stoppedAt !== undefined && { stoppedAt }),
       limits, exceeded, spent: { ...spent }, peak: { ...peak },
       live, allocated, reserved, peakReserved,
     }),

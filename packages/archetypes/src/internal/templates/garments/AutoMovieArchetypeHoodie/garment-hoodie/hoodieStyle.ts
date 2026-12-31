@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
@@ -13,6 +14,8 @@ import { zipLimit } from "../garment-shirt/zipLimit";
 import { hoodieHood } from "./hoodieHood";
 import { hoodiePocket } from "./hoodiePocket";
 
+type Formula = IAutoMovieGarmentDeclaration.Formula;
+
 const SIDES = [
   ["left", "Left"],
   ["right", "Right"],
@@ -20,10 +23,14 @@ const SIDES = [
 
 /** The hood, the kangaroo pocket and the places of a hoodie on the shirt's cut. */
 export function hoodieStyle(
-  params: AutoMovieArchetypeHoodie.IParams,
+  params: AutoMovieArchetypeHoodie.IParams<Formula>,
   attachedWaist: boolean,
 ): AutoMovieArchetypeShirt.IStyle {
   const { pocket, stations, slider } = params;
+  const first: Formula = stations?.[0] ?? 0;
+  const zipRest = typeof first === "number"
+    ? first / 2
+    : { at: 0, plus: { "zip.rest": 1 } };
   const pull = stations === undefined
     ? { sites: [], solids: [] }
     : AutoMovieArchetypeGarmentClosure.pull({
@@ -31,11 +38,11 @@ export function hoodieStyle(
         piece: "left.placket",
         closure: "placket",
         rest: {
-          point: { x: 0, y: (stations[0] ?? 0) / 2 },
+          point: { x: 0, y: zipRest },
           toward: { x: 0, y: 0 },
         },
-        marks: stations.map((y) => ({
-          point: { x: 0, y },
+        marks: stations.map((y, i) => ({
+          point: { x: 0, y: typeof y === "number" ? y : { at: 0, plus: { [`station.${i}`]: 1 } } },
           toward: { x: 0, y: 0 },
         })),
         top: {
@@ -52,14 +59,19 @@ export function hoodieStyle(
     // which changes how stiff its edge hangs.
     plies: { cuff: 2, placket: stations === undefined ? 1 : 2, hem: 2, ...params.plies },
     neck: hoodieHood(params),
-    parts: pocket ? [hoodiePocket(params, pocket)] : [],
+    parts: [
+      ...(stations !== undefined && typeof first !== "number"
+        ? [{ pieces: [], figures: [{ id: "zip.rest", value: { type: "product" as const, values: [first, 0.5] } }] }]
+        : []),
+      ...(pocket ? [hoodiePocket(params, pocket)] : []),
+    ],
     ...(attachedWaist ? { attachedWaist: true } : {}),
     ...(stations === undefined ? { closed: true } : {}),
     sites: [
       ...(attachedWaist ? [] : [{
         type: "socket" as const,
         id: "wear",
-        depth: params.torso,
+        depth: typeof params.torso === "number" ? params.torso : { at: 0, plus: { torso: 1 } },
         at: { type: "opening" as const, opening: "hem" },
       }]),
       ...AutoMovieArchetypeShirt.cuffs({
@@ -97,7 +109,7 @@ export function hoodieStyle(
 }
 
 function pocketLimits(
-  params: AutoMovieArchetypeHoodie.IParams,
+  params: AutoMovieArchetypeHoodie.IParams<Formula>,
   pocket: AutoMovieArchetypeHoodie.IPocket,
 ): IAutoMovieGarmentLimit[] {
   return [

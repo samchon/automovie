@@ -20,7 +20,7 @@ import { boxSolid } from "../mechanism/boxSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
 import { facing } from "../mechanism/facing";
-import { AutoMovieArchetypeDrive } from "../../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { gripContact } from "../mechanism/gripContact";
 import { heft } from "../mechanism/heft";
 import { memberGroup } from "../mechanism/memberGroup";
@@ -87,7 +87,7 @@ function curtain(params: AutoMovieArchetypeWindowCovering.ICurtainPartParams): I
   const held: Record<string, IPartSolid> = {};
   const members: Record<string, IPartMember> = {};
   const couplings: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [
-    AutoMovieArchetypeDrive.follow({ id: "trackRightFollows", leader: "track", follower: "trackRight" }),
+    AutoMovieArchetypeCoupling.follow({ id: "trackRightFollows", leader: "track", follower: "trackRight" }),
   ];
   const pairs: [string, string][] = [
     ["track", "trackRight"],
@@ -176,7 +176,7 @@ function curtain(params: AutoMovieArchetypeWindowCovering.ICurtainPartParams): I
         sites: { [`${side}Hook{ring}`]: pointContact([at[0], hook, 0], facing("-y")) },
       };
       if (!fixed)
-        ties.push(AutoMovieArchetypeDrive.follow({ id: `${name}Follows`, leader: "track", follower: name }, share));
+        ties.push(AutoMovieArchetypeCoupling.follow({ id: `${name}Follows`, leader: "track", follower: name }, share));
     }
     return memberGroup({
       members: { body: {}, ...row },
@@ -352,7 +352,7 @@ function blinds(params: AutoMovieArchetypeWindowCovering.IBlindsPartParams): IAu
           solids: { slat: board(y, size.slatThickness, 0.06) },
         },
       },
-      couplings: [AutoMovieArchetypeDrive.follow({ id: `${slat}Follows`, leader: "slatTilt", follower: slat }), {
+      couplings: [AutoMovieArchetypeCoupling.follow({ id: `${slat}Follows`, leader: "slatTilt", follower: slat }), {
         type: "pickup", id: `${lifted}Pickup`,
         leader: { of: below }, follower: { of: lifted },
         point: { part: below, contact: "root" },
@@ -404,7 +404,7 @@ function blinds(params: AutoMovieArchetypeWindowCovering.IBlindsPartParams): IAu
       ),
     },
   };
-  couplings.push(AutoMovieArchetypeDrive.follow({ id: "cordPullFollows", leader: "lift", follower: "cordPull" }));
+  couplings.push(AutoMovieArchetypeCoupling.follow({ id: "cordPullFollows", leader: "lift", follower: "cordPull" }));
 
   const lines: Record<string, IPartLine> = {
     liftCord: {

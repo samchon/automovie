@@ -1,4 +1,4 @@
-import { IPocket } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import type { AutoMovieArchetypeGarmentPiece } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 
 /** The pocket of one quarter between the points of `skirtPockets`, named as those of trousers. */

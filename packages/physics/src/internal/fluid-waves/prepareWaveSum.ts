@@ -73,6 +73,11 @@ export function prepareWaveSum(
       reach: stillReach,
       at: () => stillSample(),
       frame: () => () => stillSample(),
+      series: (path) => {
+        if (path.length % 3 !== 0)
+          throw new RangeError("A wave path needs an X, a Z and a second for each of its places.");
+        return Array.from({ length: path.length / 3 }, stillSample);
+      },
       lagrangian: (plan) => {
         const rest: Float64Array = copyRestPlaces(plan);
         return () => ({
@@ -728,15 +733,18 @@ export function prepareWaveSum(
     normX: number,
     allTime: number,
     displacedTime: number,
+    fromX: number = 0,
+    fromZ: number = 0,
   ): IHorizontalSlot {
     if (!(least > 0) || !(target > 0))
       throw new RangeError(
         "The fluid surface inverse could not resolve the rest coordinates and the wave phase.",
       );
-    // Always start from zero offset (never warm-start); swap slots only on acceptance.
+    // A single read starts from zero offset, so it does not depend on any other read.
+    // Only `series` passes a start, and swaps of slots happen only on acceptance.
     let accepted: IHorizontalSlot = slotA!;
     let trial: IHorizontalSlot = slotB!;
-    horizontal(0, 0, phases, accepted);
+    horizontal(fromX, fromZ, phases, accepted);
     let residual: number = AutoMovieGeometryMath.hypot(accepted.x, accepted.z);
     let inverseAccepted: boolean = false;
     search: for (
@@ -1544,28 +1552,44 @@ export function prepareWaveSum(
     displacedTime: number,
     withVelocity: boolean,
     withHeight: boolean,
-  ): void {
+    fromX: number = 0,
+    fromZ: number = 0,
+  ): IHorizontalSlot | null {
     if (displacedCount === 0) {
       evaluateFlatSample(x, z, t, timePhases, allTime, withVelocity, withHeight);
-      return;
+      return null;
     }
     const phases: Float64Array = phasesOver(x, z, timePhases);
     const normX: number = upperHypot2(x, z);
-    acceptedPhaseErr = 0;
-    acceptedCosErr = 0;
-    acceptedZeroOffset = false;
-    const accepted: IHorizontalSlot = invert(
-      phases,
-      x,
-      z,
-      t,
-      true,
-      true,
-      withHeight,
-      normX,
-      allTime,
-      displacedTime,
-    );
+    const invertFrom = (startX: number, startZ: number): IHorizontalSlot => {
+      acceptedPhaseErr = 0;
+      acceptedCosErr = 0;
+      acceptedZeroOffset = false;
+      return invert(
+        phases,
+        x,
+        z,
+        t,
+        true,
+        true,
+        withHeight,
+        normX,
+        allTime,
+        displacedTime,
+        startX,
+        startZ,
+      );
+    };
+    let accepted: IHorizontalSlot;
+    if (fromX === 0 && fromZ === 0) accepted = invertFrom(0, 0);
+    else
+      try {
+        accepted = invertFrom(fromX, fromZ);
+      } catch (error) {
+        // A predicted start that does not converge restarts from zero offset.
+        if (!(error instanceof RangeError)) throw error;
+        accepted = invertFrom(0, 0);
+      }
     let height: number = level;
     let vx: number = 0;
     let vy: number = 0;
@@ -1605,7 +1629,14 @@ export function prepareWaveSum(
     sampleVx = vx;
     sampleVy = vy;
     sampleVz = vz;
+    return accepted;
   }
+
+  const sampled = (): AutoMoviePhysicsFluidWaves.ISample => ({
+    height: sampleHeight,
+    normal: { x: normalScratch[0]!, y: normalScratch[1]!, z: normalScratch[2]! },
+    velocity: { x: sampleVx, y: sampleVy, z: sampleVz },
+  });
 
   function sample(
     x: number,
@@ -1616,11 +1647,80 @@ export function prepareWaveSum(
     displacedTime: number = displacedBound(t),
   ): AutoMoviePhysicsFluidWaves.ISample {
     evaluateSample(x, z, t, timePhases, allTime, displacedTime, true, true);
-    return {
-      height: sampleHeight,
-      normal: { x: normalScratch[0]!, y: normalScratch[1]!, z: normalScratch[2]! },
-      velocity: { x: sampleVx, y: sampleVy, z: sampleVz },
-    };
+    return sampled();
+  }
+
+  // The inverse map is a contraction wherever `least > 0`, so one root exists and a
+  // predicted start can only change the work, not which root a read finds. The path is
+  // visited in the order of its seconds and places, so the declared order changes nothing.
+  function series(path: ArrayLike<number>): AutoMoviePhysicsFluidWaves.ISample[] {
+    if (path.length % 3 !== 0)
+      throw new RangeError("A wave path needs an X, a Z and a second for each of its places.");
+    const stated: Float64Array = Float64Array.from(path);
+    const places: number = stated.length / 3;
+    const order: number[] = Array.from({ length: places }, (_, place) => place);
+    order.sort(
+      (a, b) =>
+        stated[3 * a + 2]! - stated[3 * b + 2]! ||
+        stated[3 * a]! - stated[3 * b]! ||
+        stated[3 * a + 1]! - stated[3 * b + 1]!,
+    );
+    const samples: AutoMoviePhysicsFluidWaves.ISample[] = new Array(places);
+    let seconds: number | null = null;
+    let allTime: number = 0;
+    let displacedTime: number = 0;
+    let lastX: number = 0;
+    let lastZ: number = 0;
+    let lastT: number = 0;
+    let last: IHorizontalSlot | null = null;
+    for (const place of order) {
+      const x: number = stated[3 * place]!;
+      const z: number = stated[3 * place + 1]!;
+      const t: number = stated[3 * place + 2]!;
+      if (t !== seconds) {
+        fillPhasesAt(t, timePhasesAt);
+        allTime = timeBound(t);
+        displacedTime = displacedBound(t);
+        seconds = t;
+      }
+      let fromX: number = 0;
+      let fromZ: number = 0;
+      // Predict the offset from the last accepted read, F_o dOffset = -(F_q dq + F_t dt).
+      if (last !== null) {
+        let rx: number = 0;
+        let rz: number = 0;
+        let turned: number = 0;
+        for (let d: number = 0; d < displacedCount; ++d) {
+          const i: number = displacedArr![d]!;
+          const turn: number =
+            kxArr[i]! * (x - lastX) + kzArr[i]! * (z - lastZ) - freqArr[i]! * (t - lastT);
+          turned = Math.max(turned, Math.abs(turn));
+          const swing: number = cosineAt[i]! * turn;
+          rx += shiftXArr[i]! * swing;
+          rz += shiftZArr[i]! * swing;
+        }
+        const determinant: number = last.xx * last.zz - last.xz * last.zx;
+        const nextX: number = last.ox + (last.zz * rx - last.xz * rz) / determinant;
+        const nextZ: number = last.oz + (last.xx * rz - last.zx * rx) / determinant;
+        // An abrupt change of the request, or a start outside the reach, restarts from zero.
+        if (
+          turned <= 1 &&
+          determinant > 0 &&
+          AutoMovieGeometryMath.hypot(nextX, nextZ) <= reachHi
+        ) {
+          fromX = nextX;
+          fromZ = nextZ;
+        }
+      }
+      last = evaluateSample(
+        x, z, t, timePhasesAt, allTime, displacedTime, true, true, fromX, fromZ,
+      );
+      samples[place] = sampled();
+      lastX = x;
+      lastZ = z;
+      lastT = t;
+    }
+    return samples;
   }
 
   return {
@@ -1636,6 +1736,7 @@ export function prepareWaveSum(
       const displacedTime: number = displacedBound(t);
       return (x, z) => sample(x, z, t, phases, allTime, displacedTime);
     },
+    series,
     lagrangian: (plan) => {
       const rest: Float64Array = copyRestPlaces(plan);
       const places: number = rest.length / 2;

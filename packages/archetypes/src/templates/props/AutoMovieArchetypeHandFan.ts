@@ -1,14 +1,14 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/props-equipment/legacy/authored-measures/kindsOf";
+import { kindsOf } from "../../internal/templates/hand-fan/authored-measures/kindsOf";
 
-import { HAND_FAN_BUILDS } from "../../internal/templates/props-equipment/legacy/hand-fan/HAND_FAN_BUILDS";
-import { HAND_FAN_COLORS } from "../../internal/templates/props-equipment/legacy/hand-fan/HAND_FAN_COLORS";
+import { HAND_FAN_BUILDS } from "../../internal/templates/hand-fan/hand-fan/HAND_FAN_BUILDS";
+import { HAND_FAN_COLORS } from "../../internal/templates/hand-fan/hand-fan/HAND_FAN_COLORS";
 
-import { HAND_FAN_UNITS } from "../../internal/templates/props-equipment/legacy/hand-fan/HAND_FAN_UNITS";
+import { HAND_FAN_UNITS } from "../../internal/templates/hand-fan/hand-fan/HAND_FAN_UNITS";
 
-import { declareFoldingFanPart } from "../../internal/templates/props-equipment/legacy/hand-prop-parts/declareFoldingFanPart";
-import { declarePaddleFanPart } from "../../internal/templates/props-equipment/legacy/hand-prop-parts/declarePaddleFanPart";
+import { declareFoldingFanPart } from "../../internal/templates/hand-fan/hand-prop-parts/declareFoldingFanPart";
+import { declarePaddleFanPart } from "../../internal/templates/hand-fan/hand-prop-parts/declarePaddleFanPart";
 
 
 export namespace AutoMovieArchetypeHandFan {
@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeHandFan {
    * A fan as a composable part, the folding one of {@link REFERENCE} where the author states
    * no other.
    *
-   * It stands as {@link create} stands it and has the same places and controls. The reference
+   * It stands upright at the origin and exposes its named places and controls. The reference
    * mass holds for the reference sizes, and any other fan weighs by its matter unless `kg`
    * states it.
    */

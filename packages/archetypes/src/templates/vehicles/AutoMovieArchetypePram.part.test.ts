@@ -18,33 +18,55 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("Pram declares its default sites and mass", () => {
+test("Pram declares default swivel wheels, spoked rolling bands, sites and mass", () => {
   const product = read(AutoMovieArchetypePram.part());
-  assert.ok(product.sites?.some(({ id }) => id === "grip"), "published site");
+  for (const id of ["grip", "bassinet", "axleStep"]) {
+    assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
+  }
+  for (const wheel of ["frontLeftSpin", "frontRightSpin", "backLeftSpin", "backRightSpin"]) {
+    assert.ok(product.ports?.[`${wheel}Mark`], `${wheel}Mark`);
+  }
+  assert.ok(product.controls?.frontLeftSwivel, "frontLeftSwivel");
+  assert.ok(product.controls?.frontRightSwivel, "frontRightSwivel");
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
 
-test("Pram responds to length", () => {
-  const base = read(AutoMovieArchetypePram.part());
-  const changed = read(AutoMovieArchetypePram.part({ length: 1.05 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
+test("Pram fixed front wheels omit swivel controls", () => {
+  const product = read(AutoMovieArchetypePram.part({ frontWheels: "fixed" }));
+  assert.equal(product.controls?.frontLeftSwivel, undefined);
+  assert.equal(product.controls?.frontRightSwivel, undefined);
 });
 
-test("Pram binds symbolic length from its enclosing draw", () => {
+test("Pram supports folding hood and parking brake options", () => {
+  const product = read(AutoMovieArchetypePram.part({
+    hood: { radius: 0.45, cover: 120 },
+    brake: { travel: 25, pedalLength: 0.12, pedalWidth: 0.08 },
+    spokes: 6,
+  }));
+  assert.ok(product.ports?.hoodEdge, "hoodEdge");
+  assert.ok(product.controls?.hood, "hood control");
+  assert.ok(product.controls?.hoodFold, "hoodFold control");
+  assert.ok(product.controls?.brake, "brake control");
+  assert.ok(product.sites?.some((site) => site.id === "brakePedal"), "brakePedal site");
+});
+
+test("Pram responds to length and binds symbolic length", () => {
+  const base = read(AutoMovieArchetypePram.part());
   const numeric = read(AutoMovieArchetypePram.part({ length: 1.05 }));
   const symbolic = read(AutoMovieArchetypePart.use(
     AutoMovieArchetypePram.part({ length: { dimension: "outer" } }),
     { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.05 } } },
   ));
+  const delta = Math.abs(base.bounds!.size.x - numeric.bounds!.size.x)
+    + Math.abs(base.bounds!.size.y - numeric.bounds!.size.y)
+    + Math.abs(base.bounds!.size.z - numeric.bounds!.size.z);
+  assert.ok(delta > 1e-6, "bounds change");
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
   }
 });
 
-test("Pram forwards faulty depth to the compiler", () => {
-  const product = readPartProducts(compiler, AutoMovieArchetypePram.part({ depth: -1 }));
-  assert.ok(product.errors.length > 0, "compiler finding");
+test("Pram forwards faulty depth and spoke count to the compiler", () => {
+  assert.ok(readPartProducts(compiler, AutoMovieArchetypePram.part({ depth: -1 })).errors.length > 0);
+  assert.ok(readPartProducts(compiler, AutoMovieArchetypePram.part({ spokes: 2 })).errors.length > 0);
 });

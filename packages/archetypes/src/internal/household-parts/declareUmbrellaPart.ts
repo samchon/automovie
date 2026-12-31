@@ -6,8 +6,8 @@ import type {
 
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
-import { AutoMovieArchetypeDrive } from "../../templates/AutoMovieArchetypeDrive";
-import { AutoMovieArchetypeSkin } from "../../templates/AutoMovieArchetypeSkin";
+import { AutoMovieArchetypeCoupling } from "../../primitives/physics/AutoMovieArchetypeCoupling";
+import { AutoMovieArchetypeSkin } from "../../templates/mechanisms/AutoMovieArchetypeSkin";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { catalogueSizing } from "../authored-measures/catalogueSizing";
 import { nonzero } from "../authored-measures/nonzero";
@@ -242,8 +242,8 @@ export function declareUmbrellaPart(
       afterFirst: {
         rig: {
           couplings: [
-            AutoMovieArchetypeDrive.follow({ id: `${ribMove}Follows`, follower: ribMove, leader: "rib0" }),
-            AutoMovieArchetypeDrive.follow({ id: `${stretcherMove}Follows`, follower: stretcherMove, leader: "stretcher0" }),
+            AutoMovieArchetypeCoupling.follow({ id: `${ribMove}Follows`, follower: ribMove, leader: "rib0" }),
+            AutoMovieArchetypeCoupling.follow({ id: `${stretcherMove}Follows`, follower: stretcherMove, leader: "stretcher0" }),
           ],
         },
       },

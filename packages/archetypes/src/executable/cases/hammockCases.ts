@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeHammock } from "../../models/props/household/AutoMovieArchetypeHammock";
+import { AutoMovieArchetypeHammock } from "../../templates/props/AutoMovieArchetypeHammock";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -26,9 +26,10 @@ const REFERENCE = AutoMovieArchetypeHammock.REFERENCE;
 const hammock = (
   changes: Partial<Record<AutoMovieArchetypeHammock.Dimension, number>> = {},
 ) =>
-  AutoMovieArchetypeHammock.create({
+  AutoMovieArchetypeHammock.part({
     ...REFERENCE,
     ...changes,
+    kg: changes.mass ?? REFERENCE.mass,
   });
 
 /** What a sleeper needs of the hammock. */
@@ -127,8 +128,9 @@ export const hammockCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "hammock-custom-build": {
     create: () =>
-      AutoMovieArchetypeHammock.create({
+      AutoMovieArchetypeHammock.part({
         ...REFERENCE,
+        kg: REFERENCE.mass,
         build: { ropes: [-0.8, 0, 0.8], cloth: 0.4 },
       }),
     promises: [

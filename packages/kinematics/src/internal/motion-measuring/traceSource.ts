@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -44,6 +44,7 @@ export function traceSource(
   shortest: number,
   proof?: ITraceProof | null,
   recovery: "observe" | "refit" = "observe",
+  requested: readonly number[] = [],
 ): ITraced {
   const { cubicRate, cubicValue } = AutoMovieGeometryCubicPieceOperations;
   const pieces: IPiece[] = [];
@@ -72,6 +73,7 @@ export function traceSource(
   ): {
     readonly values: readonly number[];
     readonly readings: readonly IMeasureRange[];
+    readonly enclosures: readonly IMeasureRange[];
     readonly offsets: readonly number[];
     readonly last: IMeasureRange;
     readonly least: number;
@@ -79,6 +81,7 @@ export function traceSource(
   } | IMeasureOpen => {
     const values: number[] = [];
     const readings: IMeasureRange[] = [];
+    const enclosures: IMeasureRange[] = [];
     const offsets: number[] = [0];
     let last: IMeasureRange | null = before;
     let least = Infinity;
@@ -97,11 +100,40 @@ export function traceSource(
       least = range.by === "proof" ? Math.min(least, range.least) : -Infinity;
       most = range.by === "proof" ? Math.max(most, range.most) : Infinity;
       if (range.samples !== null) readings.push(range);
+      if (proof !== undefined && range.by === "proof") enclosures.push(range);
       while (values.length <= quarter) values.push(range.first);
       values.push(range.last);
       last = range;
     }
-    return { values, readings, offsets, last: last!, least, most };
+    return { values, readings, enclosures, offsets, last: last!, least, most };
+  };
+  /**
+   * Whether either half of the first uncovered quarter has a narrower enclosure than that quarter. An
+   * enclosure that keeps its width gains nothing from a shorter span.
+   */
+  const narrows = (
+    from: number,
+    to: number,
+    cubic: Float64Array,
+    nodes: readonly number[],
+    enclosures: readonly IMeasureRange[],
+  ): boolean => {
+    const quarter: number = enclosures.findIndex((range, index) =>
+      !coversPart(cubic, nodes[index]!, nodes[index + 1]!, range, tolerance));
+    if (quarter === -1) return false;
+    const start: number = from + ((to - from) * quarter) / 4;
+    const end: number = quarter === 3 ? to : from + ((to - from) * (quarter + 1)) / 4;
+    const middle: number = start + (end - start) / 2;
+    if (middle <= start || middle >= end) return false;
+    const width: number = enclosures[quarter]!.most - enclosures[quarter]!.least;
+    let last: IMeasureRange | null = quarter === 0 ? before : enclosures[quarter - 1]!;
+    for (const [low, high] of [[start, middle], [middle, end]] as const) {
+      const half: IMeasureRange | IMeasureOpen = source.enclose(low, high, last);
+      if (half.type === "open") return false;
+      if (half.by === "proof" && half.most - half.least < width) return true;
+      last = half;
+    }
+    return false;
   };
   const visit = (
     from: number,
@@ -136,6 +168,16 @@ export function traceSource(
       return;
     }
     const { values, last, offsets: nodes } = walked;
+    // A singleton enclosure on every quarter gives the original
+    // constant law. Do not let a numerical derivative bend it.
+    if (walked.least === walked.most && walked.least === values[0] &&
+        values.every((value) => Object.is(value, walked.least)) &&
+        walked.readings.every((one) => one.samples?.every(([, value]) => Object.is(value, walked.least)) &&
+          !one.offsets?.some(([low, high]) => low !== 0 || high !== 0))) {
+      pieces.push({ start: from, cubic: Float64Array.of(walked.least, 0, 0, 0) });
+      before = last;
+      return;
+    }
     const seconds: number = to - from;
     const leaves: number | null =
       fromRate !== undefined ? fromRate : rateAt(from, "right");
@@ -185,7 +227,7 @@ export function traceSource(
     if (proof !== undefined) {
       const greatest: Float64Array | null = proof && proof.rates(from, to);
       const off = (quarter: number): number => Math.max(quarter, enclosed);
-      const isCovered: boolean = greatest !== null && coversTrace({
+      let isCovered: boolean = greatest !== null && coversTrace({
         cubic,
         seconds,
         nodes,
@@ -204,6 +246,27 @@ export function traceSource(
         greatest,
         tolerance,
       });
+      const travel = greatest === null ? proof?.travel?.(from, to, widest) ?? null : null;
+      if (travel !== null) {
+        const speed = curveVariation({ coefficients: cubic, seconds }, false)[1]!;
+        const growth = directedSum(travel, speedRest(speed, widest), true);
+        isCovered = directedSum(off(miss), growth, true) <= tolerance;
+      }
+      if (!isCovered && walked.enclosures.length === 4)
+        isCovered = walked.enclosures.every((range, index) =>
+          coversPart(cubic, nodes[index]!, nodes[index + 1]!, range, tolerance));
+      if (!isCovered && source.less) {
+        // The source can subtract the proposed polynomial before taking
+        // extrema. This retains cancellation lost by separate ranges.
+        const [low, high] = source.less(from, to, cubic);
+        isCovered = low <= high && low >= -tolerance && high <= tolerance;
+        if (!isCovered && divides && low <= high &&
+          (low > tolerance || high < -tolerance)) {
+          visit(from, middle, leaves, undefined);
+          visit(middle, to, undefined, comes);
+          return;
+        }
+      }
       if (!isCovered && !coversRange(cubic, seconds, walked.least, walked.most, tolerance)) {
         // The odd eighths are new observations of the parent. If they
         // show a real miss, that split was needed even without the proof.
@@ -212,7 +275,11 @@ export function traceSource(
           cubicValue(parent.cubic!, 0, from - parent.start + nodes[quarter]!),
           values[quarter]!,
         ) > tolerance)) proving = 0;
-        if (greatest !== null && divides && proving < PROOF_LIMITS.halvings && unmet < PROOF_LIMITS.unmet) {
+        const bounded: boolean = greatest !== null || travel !== null ||
+          (walked.enclosures.length === 4 && walked.least > -Infinity && walked.most < Infinity &&
+            (!divides || proving >= PROOF_LIMITS.halvings || unmet >= PROOF_LIMITS.unmet ||
+              narrows(from, to, cubic, nodes, walked.enclosures)));
+        if (bounded && divides && proving < PROOF_LIMITS.halvings && unmet < PROOF_LIMITS.unmet) {
           const current = { start: from, cubic };
           visit(from, middle, leaves, undefined, proving + 1, current);
           visit(middle, to, undefined, comes, proving + 1, current);
@@ -224,16 +291,27 @@ export function traceSource(
           const probe = from + seconds * (Math.SQRT2 / 4);
           if (probe > from && probe < to) {
             const observed = source.enclose(from, probe, before);
-            if (observed.type === "range")
-              miss = Math.max(miss, distance(cubicValue(cubic, 0, probe - from), observed.last));
-            if (miss > tolerance) {
+            if (observed.type === "range") {
+              const fitted = cubicValue(cubic, 0, probe - from);
+              miss = Math.max(miss, distance(fitted, observed.last));
+              const offset = observed.offsets?.at(-1);
+              if (offset) {
+                const residual = Math.max(
+                  -boundDifference(observed.last, fitted, offset[0], false),
+                  boundDifference(observed.last, fitted, offset[1], true),
+                );
+                enclosed = Math.max(enclosed, residual);
+                if (residual > tolerance && Math.max(-offset[0], offset[1]) <= tolerance) refine = true;
+              }
+            }
+            if (miss > tolerance || refine || (observed.type === "open" && observed.halve)) {
               visit(from, middle, leaves, undefined);
               visit(middle, to, undefined, comes);
               return;
             }
           }
         }
-        if (greatest !== null) ++unmet;
+        if (bounded) ++unmet;
         unproved = { start: unproved === null ? from : unproved.start, end: to };
       }
     }
@@ -243,7 +321,7 @@ export function traceSource(
   };
   const borders: readonly number[] = [
     start,
-    ...[...new Set([...source.cuts, ...(proof?.knots ?? [])])].filter((cut) => cut > start && cut < end).sort((
+    ...[...new Set([...source.cuts, ...(proof?.knots ?? []), ...requested])].filter((cut) => cut > start && cut < end).sort((
       a,
       b,
     ) => a - b),
@@ -321,11 +399,38 @@ function distance(a: number, b: number): number {
 
 /** A proved range and the travel from the first value enclose the whole error, even at a corner. */
 function coversRange(cubic: Float64Array, seconds: number, least: number, most: number, tolerance: number): boolean {
-  if (!Number.isFinite(least) || !Number.isFinite(most) || least > most) return false;
+  // An open side cannot bound the whole curve.
+  if (least === -Infinity || most === Infinity || least > most) return false;
   const miss = Math.max(distance(cubic[0]!, least), distance(cubic[0]!, most));
   if (miss > tolerance) return false;
   const speed = curveVariation({ coefficients: cubic, seconds }, false)[1]!;
   return directedSum(miss, speedRest(speed, 2 * seconds), true) <= tolerance;
+}
+
+/** Enclose the cubic over the same local times as one proved source range. */
+function coversPart(
+  cubic: Float64Array,
+  start: number,
+  end: number,
+  range: IMeasureRange,
+  tolerance: number,
+): boolean {
+  if (range.least === -Infinity || range.most === Infinity || range.least > range.most) return false;
+  let low = cubic[3]!;
+  let high = low;
+  // Local seconds are nonnegative. For a negative coefficient the
+  // larger time gives the lower product, and conversely for the upper.
+  for (let i = 2; i >= 0; --i) {
+    const a = low * (low < 0 ? end : start);
+    const b = high * (high < 0 ? start : end);
+    // An overflowing interval cannot certify a finite tolerance.
+    if (Math.abs(a) === Infinity || Math.abs(b) === Infinity) return false;
+    low = directedSum(cubic[i]!, AutoMovieGeometryMath.adjacentFloat64(a, false), false);
+    high = directedSum(cubic[i]!, AutoMovieGeometryMath.adjacentFloat64(b, true), true);
+    if (Math.abs(low) === Infinity || Math.abs(high) === Infinity) return false;
+  }
+  return directedSum(high, -range.least, true) <= tolerance &&
+    directedSum(range.most, -low, true) <= tolerance;
 }
 
 /** The cubic with these values and rates at both ends of some seconds. */

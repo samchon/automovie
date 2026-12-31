@@ -37,7 +37,8 @@ export function markCast() {
         const increments = code.find("++rounds;");
         assert.equal(increments.length, 1, "Unexpected repair counter in " + file);
         assert(!code.has("castRenewal"), "Already marked " + file);
-        renewals = code.has(renew);
+        const debit = 'if (best.isRenewed === true) { props.debit?.("renewals"); ++renewals; } else ++rounds;';
+        renewals = code.has(renew) || code.has(debit);
         if (!renewals) {
           // The old unconditional increment must start a statement.
           const prior = increments[0]!.prior;
@@ -46,7 +47,10 @@ export function markCast() {
           files.add(file);
           return source;
         }
-        code.replace(renew, renew + " else rounds = castRenewal(rounds);", "Repeated renewal");
+        if (code.has(debit))
+          code.replace(debit, debit.replace("++renewals;", "++renewals; rounds = castRenewal(rounds);"),
+            "Repeated renewal");
+        else code.replace(renew, renew + " else rounds = castRenewal(rounds);", "Repeated renewal");
         files.add(file);
         return code.finish() + "\nfunction castRenewal(value) { return value; }\n";
       }

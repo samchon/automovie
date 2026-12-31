@@ -137,6 +137,8 @@ import type { IResolvedPartLayers } from "./IResolvedPartLayers";
 import type { AutoMovieGeometryPartLaws } from "../../model/AutoMovieGeometryPartLaws";
 import { applyPartCoats } from "../model-compiler/applyPartCoats";
 import { selectPartAssembly } from "../model-compiler/selectPartAssembly";
+import type { IModelMeasure } from "../model-draw/IModelMeasure";
+import { roundedSum } from "../model-draw/roundedSum";
 import { assembleDeformables } from "../model-compiler/assembleDeformables";
 import type { ILinkNode } from "../model-compiler/ILinkNode";
 import { assembleJoint } from "../model-compiler/assembleJoint";
@@ -153,7 +155,10 @@ import { bindPartBeam } from "../part-laws/bindPartBeam";
 import { bindPartLaws } from "../part-laws/bindPartLaws";
 import { boundPartMass } from "../part-laws/boundPartMass";
 import { finishPartLaws } from "../part-laws/finishPartLaws";
+import { resolvePartFits } from "../part-laws/resolvePartFits";
+import { allocateId } from "./allocateId";
 import { balanceAllocated } from "./balanceAllocated";
+import { reserveIds } from "./reserveIds";
 import { bendPartFree } from "./bendPartFree";
 import { bendPartSpan } from "./bendPartSpan";
 import { bindPartPayload } from "./bindPartPayload";
@@ -482,7 +487,7 @@ export function assemblePartModel(
 
     // Resolve internal hold sites created by fixed joins fastening cords or sheets.
     const holdRemap: Map<string, string> = new Map();
-    const takenSiteIds: Set<string> = new Set(Object.keys(sites));
+    const takenSiteIds: Map<string, number> = reserveIds(Object.keys(sites));
     if (rootTree.yieldHolds.size > 0) {
       // A hold and a site are one where their frames differ by no more than the rounding of the
       // translations that both are composed of.
@@ -809,7 +814,7 @@ export function assemblePartModel(
       });
     }
 
-    return {
+    const compiled: IAutoMovieGeometryPartCompiled = {
       id: input.id,
       rootLink: rootTree.rootLink,
       model: compiledModel,
@@ -900,6 +905,16 @@ export function assemblePartModel(
         ...substances.keys(),
       ], ownSubstances),
     };
+    if (!rootTree.partLaws) return compiled;
+    // The built scene states the overlaps of its parts. The fits product checks
+    // them through the poses, so a fault here is only a warning beside the model.
+    const declared: ModelIssues = new ModelIssues();
+    const fits = resolvePartFits(compiled, declared);
+    issues.warnings.push(
+      ...declared.errors.map((fault) => ({ ...fault, severity: "warning" as const })),
+      ...declared.warnings,
+    );
+    return fits.length ? { ...compiled, scene: { ...scene, fits } } : compiled;
 
     function buildUse(
       use: IAutoMoviePartUse,
@@ -967,7 +982,10 @@ export function assemblePartModel(
       };
       const finishUse = (built: ISubtree, applyScale: boolean = true): ISubtree => {
         const scaled = sizeUse(built, applyScale);
-        const placement = finishPartLaws(use, mergedValues, mergedUnits, choices, occPath,
+        // Groups also state laws. The build of the assembly tells their faults.
+        const lawful = use.part.type === "assembly" && use.part.groups
+          ? { ...use, part: expandPartGroups(use.part) } : use;
+        const placement = finishPartLaws(lawful, mergedValues, mergedUnits, choices, occPath,
           sourcePath, scaled, () => computeLocalLinkFrames(scaled), input.resolveCarrier, issues);
         const result: ISubtree = placement ? placeOccurrence(scaled, placement) : scaled;
         if (!isRootOccurrence(occPath) && use.slot !== undefined) {
@@ -1712,8 +1730,16 @@ export function assemblePartModel(
             hollow === true ? null : hollow,
             "Give the part a weight, or leave out `hollow`.",
           );
+        // A zero relative density asks no mass of the part, so its colliders need
+        // no enclosed volume, unless a follow law redistributes its rest volume.
+        const weightless: boolean =
+          boundElement.weight?.type === "allocated" &&
+          boundElement.weight.density === 0 &&
+          boundElement.weight.share === undefined;
+        const volumeFree: boolean =
+          drawnOnly || (weightless && formControl?.follows === undefined);
         // A part whose wall cannot be made is weighed as the solid it encloses.
-        const matters: ReturnType<typeof partMatter> = (drawnOnly ? undefined : issues.attempt(
+        const matters: ReturnType<typeof partMatter> = (volumeFree ? undefined : issues.attempt(
           "model.mass",
           [...elementPath, "hollow"],
           () => partMatter(baseForms, hollow, partName),
@@ -1801,11 +1827,7 @@ export function assemblePartModel(
                 cell: gIdx === 0 && !drawnOnly ? (form.cell ?? null) : null,
                 solids: gIdx === 0 ? solidList : [],
                 drawnOnly: gIdx === 0 ? drawnOnly : true,
-                weightless:
-                  gIdx === 0 &&
-                  boundElement.weight?.type === "allocated" &&
-                  boundElement.weight.density === 0 &&
-                  boundElement.weight.share === undefined,
+                weightless: gIdx === 0 && weightless,
                 occurrence: occPath,
                 featureIndex: index,
                 ...feature,
@@ -1847,8 +1869,7 @@ export function assemblePartModel(
               cell: !drawnOnly ? (form.cell ?? null) : null,
               solids: solidList,
               drawnOnly,
-              weightless: boundElement.weight?.type === "allocated" &&
-                boundElement.weight.density === 0 && boundElement.weight.share === undefined,
+              weightless,
               occurrence: occPath,
               featureIndex: index,
               ...feature,
@@ -1857,7 +1878,7 @@ export function assemblePartModel(
             });
           }
           const matter = matters[index] ?? matters[0];
-          if (!drawnOnly && matter && matter.volume > 0) {
+          if (!volumeFree && matter && matter.volume > 0) {
             totalVolume += matter.volume;
             const localCom: IAutoMovieVector3 = preparePoint({
               position: form.frame.translation,
@@ -1920,7 +1941,7 @@ export function assemblePartModel(
             })),
           });
         }
-        if (!drawnOnly && forms.length > 0 && totalVolume === 0)
+        if (!drawnOnly && !weightless && forms.length > 0 && totalVolume === 0)
           issues.tell(
             "model.mass",
             "unsupported",
@@ -2360,7 +2381,7 @@ export function assemblePartModel(
           tree.channels.set(id, { id, unit: "share", range: [0, 1], rest: 0 });
         for (const row of rig.couplings) tree.couplings.push({ row, path });
 
-        const used = new Set([
+        const used: Map<string, number> = reserveIds([
           tree.rootLink,
           ...tree.links.keys(),
           ...tree.channels.keys(),
@@ -2622,7 +2643,7 @@ export function assemblePartModel(
       const suppliedIn: Map<string, IAutoMovieTransform> = new Map();
       /** The links that move by the axes of a joint, from the parent to the child. */
       const axisLinks: Map<string, ReadonlyMap<string, string>> = new Map();
-      const usedLinks: Set<string> = new Set([
+      const usedLinks: Map<string, number> = reserveIds([
         tree.rootLink,
         ...record.joints.map(({ id }) => id),
       ]);
@@ -2747,7 +2768,7 @@ export function assemblePartModel(
         return supplied === undefined ? local : compose(supplied, local);
       };
       const availablePartIds = new Set(record.model.parts.map((part) => part.id));
-      const names = new Set(availablePartIds);
+      const names: Map<string, number> = reserveIds(availablePartIds);
       const covered = new Set<string>();
       const byDrawing = new Map<string, readonly IAutoMoviePhysicalShape[]>();
       const mounts = new Map<string, {
@@ -3017,8 +3038,8 @@ export function assemblePartModel(
 
       // State what the rig says of its coordinates and its reach, now that its names are settled.
       if (record.statedRig) {
-        const usedKeys: Set<string> = new Set([
-          ...usedLinks, ...names, ...Object.keys(imported.sites ?? {}),
+        const usedKeys: Map<string, number> = reserveIds([
+          ...usedLinks.keys(), ...names.keys(), ...Object.keys(imported.sites ?? {}),
         ]);
         const suppliedSites = new Map((entity?.sites ?? []).map((site) => [site.id, site]));
         const suppliedEnds: ReadonlyMap<string, number> = new Map(
@@ -3872,7 +3893,7 @@ export function assemblePartModel(
 
       // Orient the structural graph from baseEntry via fixed-point BFS (independent of authoring order).
       // A rig names links, channels, sites and solids side by side, so no two share a name.
-      const usedNames: Set<string> = new Set([tree.rootLink]);
+      const usedNames: Map<string, number> = reserveIds([tree.rootLink]);
       const placed: Map<IChildEntry, IPlacedChild> = new Map();
       const localJoinLinkIds: Map<string, string> = new Map();
       const pendingTravelCouplings: {
@@ -5959,7 +5980,9 @@ export function assemblePartModel(
       const balanced = (
         kilograms: number,
         knownKg: number,
-      ): readonly number[] | null => {
+        known: readonly ISubtreeMassItem[],
+        pending: readonly IPendingAllocated[],
+      ): { readonly masses: readonly number[]; readonly empty: readonly boolean[] } | null => {
         const { balance } = assembly;
         if (balance === undefined) return null;
         const path: readonly (string | number)[] = [...sourcePath, "balance"];
@@ -5978,11 +6001,15 @@ export function assemblePartModel(
           );
           return null;
         }
+        const measures: Map<object, IModelMeasure> = new Map();
         const offset: number | undefined = balance.offset === undefined
           ? 0
           : issues.attempt("model.bind", [...path, "offset"], (): number =>
-              evaluatePartExpression(balance.offset!, values, units, "m"));
+              evaluatePartExpression(balance.offset!, values, units, "m", measures));
         if (offset === undefined) return null;
+        const offsetError: number = typeof balance.offset === "object"
+          ? measures.get(balance.offset)?.error ?? 0
+          : 0;
         const againstSet: ReadonlySet<string> = new Set(balance.against);
         for (const [index, use] of balance.against.entries())
           if (!children.has(use))
@@ -5999,6 +6026,24 @@ export function assemblePartModel(
         );
         const normal: IAutoMovieVector3 = rotateVector(rotation, { x: 0, y: 1, z: 0 });
         const pointByLink: Map<string, (p: IAutoMovieVector3) => IAutoMovieVector3> = new Map();
+        // The size of the figure that the arms are measured on decides how far
+        // rounding may part two arms of one length. A centre near the origin
+        // does not show that size, because larger coordinates cancelled there.
+        let reach: number = Math.abs(offset);
+        const coverBody = ({ x, y, z }: IAutoMovieVector3, mass: number): void => {
+          // The farthest matter lies no nearer than the root mean square
+          // distance from the centre, whose square is half the trace.
+          if (mass > 0) reach = Math.max(reach, Math.sqrt((x + y + z) / (2 * mass)));
+        };
+        const cover = ({ x, y, z }: IAutoMovieVector3): void => {
+          reach = Math.max(reach, Math.abs(x), Math.abs(y), Math.abs(z));
+        };
+        cover(translation);
+        cover(port.frame.translation);
+        for (const { rootToMount } of placed.values()) cover(rootToMount.translation);
+        for (const { inertia, mass } of known) coverBody(inertia, mass);
+        for (const { cells } of pending)
+          for (const { unitInertia } of cells) coverBody(unitInertia, 1);
         const armOf = (link: string, center: IAutoMovieVector3): number => {
           let toWorld = pointByLink.get(link);
           if (toWorld === undefined) {
@@ -6008,11 +6053,14 @@ export function assemblePartModel(
               rotation: frame.rotation,
             });
             pointByLink.set(link, toWorld);
+            cover(frame.translation);
           }
           const at: IAutoMovieVector3 = toWorld(center);
+          cover(center);
+          cover(at);
           return dot(subtract(at, translation), normal) - offset;
         };
-        const parts = tree.pendingAllocated.map(({ share, volume, use, cells }) => ({
+        const parts = pending.map(({ share, volume, use, cells }) => ({
           share,
           volume,
           first: againstSet.has(use!),
@@ -6031,13 +6079,17 @@ export function assemblePartModel(
           );
           return null;
         }
-        const { masses, off } = balanceAllocated(parts, kilograms, {
+        const loads = known.map(({ mass, link, localCom }) => ({
+          factor: mass, arm: armOf(link, localCom),
+        }));
+        const near: number = weldDistance(reach) + offsetError;
+        const { masses, split, off } = balanceAllocated(parts, kilograms, {
           kilograms: knownKg,
-          moment: tree.massItems.reduce(
-            (sum, { mass, link, localCom }) => sum + mass * armOf(link, localCom),
-            0,
-          ),
-        });
+          moment: loads.reduce((sum, { factor, arm }) => sum + factor * arm, 0),
+          error: roundedSum(loads.map(({ factor, arm }) => ({
+            factor, term: { value: arm, error: near },
+          }))),
+        }, near);
         if (off !== null)
           issues.tell(
             "model.mass",
@@ -6046,7 +6098,7 @@ export function assemblePartModel(
             `No split of the ${kilograms} kg that are left balances the assembly there. The nearest one balances ${off} m from it.`,
             off,
           );
-        return masses;
+        return { masses, empty: parts.map(({ first }) => split === (first ? 0 : 1)) };
       };
       if (
         assembly.balance !== undefined &&
@@ -6340,19 +6392,25 @@ export function assemblePartModel(
         // A total that nothing gives has been told, and leaves nothing to share out.
         if (totalKg === undefined) tree.pendingAllocated.length = 0;
         else if (totalKg > 0 && totalKg !== Infinity) {
+          // Sum in the order of `aggregatePartMass`, so that the order in which
+          // the parts are written cannot move a split.
+          const known: readonly ISubtreeMassItem[] = [...tree.massItems].sort(byPart);
           let knownKg: number = 0;
-          for (const item of tree.massItems) knownKg += item.mass;
+          for (const item of known) knownKg += item.mass;
           const residual: number = totalKg - knownKg;
           const tol: number = SAME_MASS * totalKg;
           if (tree.pendingAllocated.length > 0) {
             if (residual > tol) {
-              const split = balanced(residual, knownKg);
-              const leafMasses: readonly number[] = split ?? divideAllocated(tree.pendingAllocated, residual);
+              const pending: readonly IPendingAllocated[] = tree.pendingAllocated
+                .map((row) => ({ ...row, cells: [...row.cells].sort(byPart) }))
+                .sort((a, b) => byPart(a.cells[0]!, b.cells[0]!));
+              const split = balanced(residual, knownKg, known, pending);
+              const leafMasses: readonly number[] = split?.masses ?? divideAllocated(pending, residual);
               let weightless: Set<string> | undefined;
-              for (const [index, p] of tree.pendingAllocated.entries()) {
+              for (const [index, p] of pending.entries()) {
                 const leafMass: number = leafMasses[index]!;
                 if (leafMass === 0) {
-                  if (split === null) {
+                  if (!split?.empty[index]) {
                     issues.tell("model.mass", "range", p.path,
                       "The mass allocated to this part vanished in binary64.", leafMass);
                     continue;
@@ -7801,6 +7859,13 @@ interface IUnstatedLook {
 
 type ISubtreeMassItem = IAutoMovieGeometryPartCompiled.IMassItem;
 
+/** The order in which `aggregatePartMass` sums what parts weigh. */
+function byPart(
+  a: Readonly<Record<"partId", string>>, b: Readonly<Record<"partId", string>>,
+): number {
+  return compareCodeUnits(a.partId, b.partId);
+}
+
 type IPendingAllocated = IAutoMovieGeometryPartCompiled.IPendingAllocated;
 
 function mapEdgeRun(
@@ -8957,7 +9022,7 @@ function registerChildLinks(
   child: IChildEntry,
   placement: IPlacedChild,
   target: ISubtree,
-  usedLinkIds: Set<string>,
+  usedLinkIds: Map<string, number>,
 ): void {
   const sub: ISubtree = child.subtree;
   placement.linkMap.set(sub.rootLink, placement.mountLink);
@@ -9185,7 +9250,7 @@ function scenePlaces(
   frames: ReadonlyMap<string, IAutoMovieTransform>,
 ): IAutoMovieModelPlace[] {
   if (!joints.length) return sites;
-  const names: Set<string> = new Set(sites.map(({ id }) => id));
+  const names: Map<string, number> = reserveIds(sites.map(({ id }) => id));
   const carriers: Map<string, IAutoMovieModelPlaceJoint> = new Map();
   const places: IAutoMovieModelPlace[] = [];
   for (const { id, kind, parent, parts, axes } of joints) {
@@ -9221,17 +9286,6 @@ function scenePlaces(
     return carrier === undefined ? fixed : { ...fixed, rides: carrier };
   });
   return result.concat(places);
-}
-
-function allocateId(used: Set<string>, preferred: string): string {
-  let candidate: string = preferred;
-  let suffix: number = 1;
-  while (used.has(candidate)) {
-    candidate = `${preferred}#${suffix}`;
-    suffix += 1;
-  }
-  used.add(candidate);
-  return candidate;
 }
 
 function isPartRef(value: unknown): value is IAutoMoviePartRef {
@@ -9533,7 +9587,7 @@ function mirrorSubtree(
   const keyedSites: Map<string, ISubtreeSite> = new Map();
   for (const [key, site] of sub.keyedSites) keyedSites.set(key, mirrorSite(site));
 
-  let usedKeys: Set<string> | undefined;
+  let usedKeys: Map<string, number> | undefined;
   const loopEnds: Map<string, string> = new Map();
   /** A link that turns with its joint, or across y, gets a site in the frame of a contact. */
   const loopEnd = (id: string): string => {
@@ -9541,7 +9595,7 @@ function mirrorSubtree(
     if (across !== "y" && !flippedLinks.has(id)) return id;
     const known: string | undefined = loopEnds.get(id);
     if (known !== undefined) return known;
-    usedKeys ??= new Set([
+    usedKeys ??= reserveIds([
       ...sub.links.keys(),
       ...sub.keyedSites.keys(),
       ...sub.sites.keys(),
@@ -9863,7 +9917,7 @@ function scaleSubtree(sub: ISubtree, factor: number, issues: ModelIssues): ISubt
       ...p,
       frameInLink: scaleTransform(p.frameInLink),
       geometry: scaled.geometry,
-      ...(p.stem && { stem: bindPartBeam(p.stem, { values: {}, units: {}, beamScale: s },
+      ...(p.stem && { stem: bindPartBeam(p.stem, { values: {}, units: {}, scale: s },
         [...p.sourcePath, "element", "shape", "rule", "stem"], issues) }),
       cell: scaled.cell,
       solids: scaled.solids,
@@ -10207,8 +10261,8 @@ function scaleSubtree(sub: ISubtree, factor: number, issues: ModelIssues): ISubt
 
   return {
     ...sub,
-    ...(sub.partLaws && { partLaws: sub.partLaws.map((scope) => scope.laws.stems
-      ? { ...scope, beamScale: (scope.beamScale ?? 1) * s }
+    ...(sub.partLaws && { partLaws: sub.partLaws.map((scope) => scope.laws.stems || scope.laws.fits
+      ? { ...scope, scale: (scope.scale ?? 1) * s }
       : scope) }),
     stated,
     links,

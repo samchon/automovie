@@ -1,12 +1,13 @@
 import { VESSEL_BUILDS } from "../../internal/container-geometry/VESSEL_BUILDS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
 import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
-import { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
-import { AutoMovieArchetypeFork } from "../../models/props/household/AutoMovieArchetypeFork";
-import { AutoMovieArchetypeLadle } from "../../models/props/household/AutoMovieArchetypeLadle";
-import { AutoMovieArchetypeSpoon } from "../../models/props/household/AutoMovieArchetypeSpoon";
+import { AutoMovieArchetypeCookingPot } from "../../templates/props/AutoMovieArchetypeCookingPot";
+import { AutoMovieArchetypeFork } from "../../templates/props/AutoMovieArchetypeFork";
+import { AutoMovieArchetypeLadle } from "../../templates/props/AutoMovieArchetypeLadle";
+import { AutoMovieArchetypeSpoon } from "../../templates/props/AutoMovieArchetypeSpoon";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** A cooking pot's body, without its handles. */
 const POT_BODY: string[] = ["floor", "wall"];
@@ -98,7 +99,7 @@ const POT_SPAN: readonly IArchetypePromise[] = [
 /** The facts that make each kitchen and table utensil right. */
 export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   "tableware-spoon": {
-    create: () => AutoMovieArchetypeSpoon.create({ ...TOOL_INPUTS.spoon }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSpoon.part({ ...TOOL_INPUTS.spoon, kg: TOOL_INPUTS.spoon.mass }), { seed: 1 }),
     promises: [
       ...HANDLED_LENGTH,
       {
@@ -111,11 +112,11 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tableware-spoon-all-bowl-faulty": {
-    create: () => AutoMovieArchetypeSpoon.create({ ...TOOL_INPUTS.spoon, bowl: 0.15 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSpoon.part({ ...TOOL_INPUTS.spoon, kg: TOOL_INPUTS.spoon.mass, bowl: 0.15 }), { seed: 1 }),
     faults: "Value outside The bowl ends a longer spoon.",
   },
   "tableware-fork": {
-    create: () => AutoMovieArchetypeFork.create({ ...TOOL_INPUTS.fork }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFork.part({ ...TOOL_INPUTS.fork }), { seed: 1 }),
     promises: [
       ...HANDLED_LENGTH,
       {
@@ -133,18 +134,18 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tableware-fork-negative-grip-faulty": {
-    create: () => AutoMovieArchetypeFork.create({ ...TOOL_INPUTS.fork, gripDiameter: -0.01 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFork.part({ ...TOOL_INPUTS.fork, gripDiameter: -0.01 }), { seed: 1 }),
     faults: "Value outside Measure the selected tool in metres.",
   },
   "tableware-carving-fork": {
     // Two long tines on an author's own plate.
     create: () =>
-      AutoMovieArchetypeFork.create({
+      AutoMovieArchetypeFork.part({
         length: 0.28,
         blade: 0.1,
         bladeWidth: 0.022,
         gripDiameter: 0.014,
-        mass: 0.12,
+        kg: 0.12,
         tines: 2,
         tineLength: 0.09,
         sheet: 0.003,
@@ -162,7 +163,7 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tableware-fork-tines-as-long-as-the-plate-faulty": {
     create: () =>
-      AutoMovieArchetypeFork.create({
+      AutoMovieArchetypeFork.part({
         ...TOOL_INPUTS.fork,
         tineLength: TOOL_INPUTS.fork.blade,
       }),
@@ -171,7 +172,7 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   "tableware-table-spoon": {
     // A longer spoon with an oval bowl of an author's sizes.
     create: () =>
-      AutoMovieArchetypeSpoon.create({
+      AutoMovieArchetypeSpoon.part({
         length: 0.2,
         bowl: 0.065,
         bowlWidth: 0.044,
@@ -179,7 +180,7 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
         sheet: 0.0012,
         gripLength: 0.09,
         gripDiameter: 0.0095,
-        mass: 0.06,
+        kg: 0.06,
       }),
     promises: [
       ...HANDLED_LENGTH,
@@ -201,7 +202,7 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   "tableware-gravy-ladle": {
     // A small ladle of an author's sizes with an oval bowl.
     create: () =>
-      AutoMovieArchetypeLadle.create({
+      AutoMovieArchetypeLadle.part({
         gripDiameter: TOOL_INPUTS.ladle.gripDiameter,
         length: 0.26,
         bowl: 0.07,
@@ -209,7 +210,7 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
         bowlDepth: 0.025,
         sheet: 0.0015,
         hook: 0.02,
-        mass: 0.15,
+        kg: 0.15,
       }),
     promises: [
       ...HANDLED_LENGTH,
@@ -224,14 +225,14 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tableware-ladle-hook-as-long-as-its-handle-faulty": {
     create: () =>
-      AutoMovieArchetypeLadle.create({
+      AutoMovieArchetypeLadle.part({
         ...TOOL_INPUTS.ladle,
         hook: 0.24,
       }),
     faults: "leave a handle",
   },
   "tableware-ladle": {
-    create: () => AutoMovieArchetypeLadle.create({ ...TOOL_INPUTS.ladle }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeLadle.part({ ...TOOL_INPUTS.ladle }), { seed: 1 }),
     promises: [
       ...HANDLED_LENGTH,
       {
@@ -245,8 +246,8 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tableware-saucepan": {
     create: () =>
-      AutoMovieArchetypeCookingPot.create({
-        ...CONTAINER_INPUTS.vessel.saucepan,
+      AutoMovieArchetypeCookingPot.part({
+        ...CONTAINER_INPUTS.vessel.saucepan, kg: CONTAINER_INPUTS.vessel.saucepan.mass,
       }),
     promises: [
       ...POT_SPAN,
@@ -265,8 +266,8 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tableware-stockpot": {
     create: () =>
-      AutoMovieArchetypeCookingPot.create({
-        ...CONTAINER_INPUTS.vessel.stockpot,
+      AutoMovieArchetypeCookingPot.part({
+        ...CONTAINER_INPUTS.vessel.stockpot, kg: CONTAINER_INPUTS.vessel.stockpot.mass,
       }),
     promises: [
       ...POT_SPAN,
@@ -293,8 +294,8 @@ export const tablewareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tableware-pot-negative-diameter-faulty": {
     create: () =>
-      AutoMovieArchetypeCookingPot.create({
-        ...CONTAINER_INPUTS.vessel.stockpot,
+      AutoMovieArchetypeCookingPot.part({
+        ...CONTAINER_INPUTS.vessel.stockpot, kg: CONTAINER_INPUTS.vessel.stockpot.mass,
         diameter: -1,
       }),
     faults: "Value outside IKEA 365+ pot 5 qt, 9 in across",

@@ -1,5 +1,5 @@
-﻿import type { AutoMovieArchetypeAircraft } from "../../../models/vehicles/air/AutoMovieArchetypeAircraft";
-import type { AutoMovieArchetypeHelicopter } from "../../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import type { AutoMovieArchetypeAircraft } from "../../../templates/vehicles/AutoMovieArchetypeAircraft";
+import type { AutoMovieArchetypeHelicopter } from "../../../templates/vehicles/AutoMovieArchetypeHelicopter";
 
 /** Specimen proportions and measurements for the test airframes, outside the type data. */
 export const AIR_INPUTS = {

@@ -1,0 +1,91 @@
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieAnalyticOvalCurve64,
+  type IAutoMovieBernsteinCurvePiece64,
+  type IAutoMovieCurvePrimitive64,
+  type IAutoMovieEvaluateBernstein64,
+  type IAutoMovieEvaluateCurve64,
+} from "@automovie/interface";
+
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { writeSineCosine } from "../../binary64/binary64Operations";
+import type { ICurvePhaseProbe } from "./ICurvePhaseProbe";
+import { evaluateAdmittedBernstein64 } from "./evaluateAdmittedBernstein64";
+
+/** Evaluate the oval or the selected span of an admitted phase chart. */
+export function evaluateCurvePhase64(
+  curve: IAutoMovieCurvePrimitive64,
+  parameter: number,
+  probe?: ICurvePhaseProbe,
+): IAutoMovieEvaluateCurve64.IResult {
+  if (curve.type === "analyticOval") {
+    if (parameter > 1) throw new Error("An analytic oval uses one turn");
+    const oval: IAutoMovieAnalyticOvalCurve64 = curve;
+    const angle: number = 2 * Math.PI * parameter;
+    const waves: Float64Array = new Float64Array(2);
+    writeSineCosine(angle, waves, 0);
+    const sin: number = waves[0]!;
+    const cos: number = waves[1]!;
+    const rc: number = oval.radiusU * cos;
+    const rs: number = oval.radiusV * sin;
+    const trc: number = -oval.radiusU * sin;
+    const trs: number = oval.radiusV * cos;
+    const twoPi: number = 2 * Math.PI;
+    const point: AutoMovieVector3Tuple = [
+      oval.center[0] + rc * oval.u[0] + rs * oval.v[0],
+      oval.center[1] + rc * oval.u[1] + rs * oval.v[1],
+      oval.center[2] + rc * oval.u[2] + rs * oval.v[2],
+    ];
+    const tangent: AutoMovieVector3Tuple = [
+      twoPi * (trc * oval.u[0] + trs * oval.v[0]),
+      twoPi * (trc * oval.u[1] + trs * oval.v[1]),
+      twoPi * (trc * oval.u[2] + trs * oval.v[2]),
+    ];
+    // Detects overflow of this code's own oval evaluation, not an invalid
+    // input.
+    if (
+      AutoMovieGeometryMath.overflowsBinary64(point[0]) ||
+      AutoMovieGeometryMath.overflowsBinary64(point[1]) ||
+      AutoMovieGeometryMath.overflowsBinary64(point[2]) ||
+      AutoMovieGeometryMath.overflowsBinary64(tangent[0]) ||
+      AutoMovieGeometryMath.overflowsBinary64(tangent[1]) ||
+      AutoMovieGeometryMath.overflowsBinary64(tangent[2])
+    )
+      throw new Error("Analytic oval point and tangent must remain finite");
+    return { point, tangentPerParameter: tangent };
+  }
+
+  if (probe === undefined || probe.index < 0)
+    throw new Error("Unresolved parameter partition");
+  const { index, local: t, width } = probe;
+  const piece: IAutoMovieBernsteinCurvePiece64 =
+    curve.type === "cubicBezier"
+      ? {
+          primitive: "polynomialBezier",
+          degree: 3,
+          controls: curve.spans[index]!,
+        }
+      : curve.pieces[index]!;
+  const evaluated: IAutoMovieEvaluateBernstein64.IResult =
+    evaluateAdmittedBernstein64(piece, t);
+  const dx: number = evaluated.derivative[0];
+  const dy: number = evaluated.derivative[1];
+  const dz: number = evaluated.derivative[2];
+  const tx: number = dx / width;
+  const ty: number = dy / width;
+  const tz: number = dz / width;
+  // Detects overflow of this code's own phase scaling, not an invalid input.
+  if (
+    AutoMovieGeometryMath.overflowsBinary64(tx) ||
+    AutoMovieGeometryMath.overflowsBinary64(ty) ||
+    AutoMovieGeometryMath.overflowsBinary64(tz)
+  )
+    throw new Error("Curve tangent per parameter must remain finite");
+  if (
+    (dx !== 0 && tx === 0) ||
+    (dy !== 0 && ty === 0) ||
+    (dz !== 0 && tz === 0)
+  )
+    throw new Error("Unresolved physical parameter derivative underflow");
+  return { point: evaluated.point, tangentPerParameter: [tx, ty, tz] };
+}

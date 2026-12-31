@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeBox } from "@automovie/archetypes";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieFormationSlotMotion,
@@ -7,12 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
+import { declareArchetype } from "./declareArchetype.ts";
 import { withCompiler } from "./withCompiler.ts";
 
 /** Cartons compiled in one session for placement and host-side matrix delivery. */
 export function formationInput(
   source: {
-    readonly archetypes: { readonly AutoMovieArchetypeBox: typeof AutoMovieArchetypeBox };
+    readonly archetypes: object;
     readonly compiler: { readonly AutoMovieCompiler: typeof AutoMovieCompiler };
   },
   count: number,
@@ -27,11 +27,13 @@ export function formationInput(
   const findings: unknown[] = [];
   withCompiler(source.compiler, (compiler) => {
     for (let i = 0; i < (distinct ? count : 1); ++i) {
-      const declaration = source.archetypes.AutoMovieArchetypeBox.create({
-        id: i ? "crowd-proxy-" + i : "crowd-proxy",
-        width: 0.4 + 0.1 * i / count,
-        height: 0.3, depth: 0.3, mass: 0.6,
-      }, seed);
+      const id: string = i ? "crowd-proxy-" + i : "crowd-proxy";
+      const width: number = 0.4 + 0.1 * i / count;
+      const declaration = declareArchetype(source.archetypes, "Box", id, {
+        create: { id, width, height: 0.3, depth: 0.3, mass: 0.6 },
+        seed,
+        part: { width, height: 0.3, depth: 0.3, kg: 0.6 },
+      });
       const result = compiler.model.product(declaration, { type: "scene" });
       if (!result.success) throw new Error(JSON.stringify(result.errors));
       findings.push(...result.warnings ?? []);

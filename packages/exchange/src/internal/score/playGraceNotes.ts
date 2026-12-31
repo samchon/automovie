@@ -79,6 +79,56 @@ export function playGraceNotes(
       else steps.push([note]);
     }
 
+    // Ends of the written notes in the order of their written starts, as a tree
+    // of maxima, so a note whose time is taken updates one path and not every
+    // later maximum.
+    let sorted: { readonly start: number; readonly note: IScoreDraft }[] | undefined;
+    let ends: Float64Array | undefined;
+    let places: Map<IScoreDraft, number> | undefined;
+    const raise = (place: number, value: number): void => {
+      let node: number = sorted!.length + place;
+      ends![node] = value;
+      for (node >>= 1; node > 0; node >>= 1)
+        ends![node] = Math.max(ends![2 * node]!, ends![2 * node + 1]!);
+    };
+    const moved = (note: IScoreDraft): void => {
+      const place: number | undefined = places?.get(note);
+      if (place !== undefined) raise(place, end(note));
+    };
+    const soundingBefore = (onset: number): number => {
+      if (sorted === undefined) {
+        sorted = Array.from(written, ([note, start]) => ({ start, note })).sort(
+          (a, b) => a.start - b.start,
+        );
+        ends = new Float64Array(2 * sorted.length);
+        places = new Map();
+        for (let i: number = 0; i < sorted.length; ++i) {
+          places.set(sorted[i]!.note, i);
+          ends[sorted.length + i] = end(sorted[i]!.note);
+        }
+        for (let node: number = sorted.length - 1; node > 0; --node)
+          ends[node] = Math.max(ends[2 * node]!, ends[2 * node + 1]!);
+      }
+      let lo: number = 0;
+      let hi: number = sorted.length;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (sorted[mid]!.start < onset) lo = mid + 1;
+        else hi = mid;
+      }
+      // The maximum of the first `lo` ends.
+      let maximum: number = 0;
+      for (
+        let left: number = sorted.length, right: number = sorted.length + lo;
+        left < right;
+        left >>= 1, right >>= 1
+      ) {
+        if (left & 1) maximum = Math.max(maximum, ends![left++]!);
+        if (right & 1) maximum = Math.max(maximum, ends![--right]!);
+      }
+      return maximum;
+    };
+
     for (const [onset, steps] of runs) {
       const after: readonly IScoreDraft[] = starting!.get(onset) ?? [];
       // Written ends are whole ticks, so half a tick tells one from the next.
@@ -192,9 +242,7 @@ export function playGraceNotes(
 
         if (policy !== undefined) {
           if (!freeMeasured) {
-            let sounding: number = 0;
-            for (const [note, start] of written)
-              if (start < onset) sounding = Math.max(sounding, end(note));
+            const sounding: number = soundingBefore(onset);
             free = Math.max(0, onset - sounding);
             freeMeasured = true;
           }
@@ -246,8 +294,10 @@ export function playGraceNotes(
         for (const step of lead)
           if (step.diagnostic !== undefined)
             record(step.notes[0]!, onset, step.diagnostic);
-        for (const note of before)
+        for (const note of before) {
           note.duration = Math.max(0, onset - lent - note.onset);
+          moved(note);
+        }
       }
       if (follow.length > 0) {
         if (own > 0) {
@@ -258,6 +308,7 @@ export function playGraceNotes(
           for (const note of after) {
             note.duration = Math.max(0, note.duration - taken);
             note.onset += taken;
+            moved(note);
           }
         } else {
           // Without a following host note, place each representable step sequentially

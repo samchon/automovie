@@ -88,6 +88,7 @@ export function sweepScene(
     columns,
     width,
     kept,
+    twists: new Map(),
     ...(heldValues === undefined ? {} : { heldValues }),
     solids,
     ...(selection && { selection }),

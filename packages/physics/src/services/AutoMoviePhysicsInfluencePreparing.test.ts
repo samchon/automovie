@@ -1350,6 +1350,44 @@ describe("Forces as a function of the state", (): void => {
     assert.deepEqual([...read(answer.value, state())], [0, 0, 0, 0, 0, 0]);
   });
 
+  test("an impulse enclosure needs no axis reading and survives state edits and release", () => {
+    for (const length of [0.5, 2]) {
+      let reads = 0, sign = 1;
+      const reader = prepare([], [{
+        ...base, type: "impulse", during: { start: 1, end: 1 }, at: link(0, length, 0),
+        in: { type: "told", read: (_, out) => {
+          ++reads;
+          out.set([0, 0, 0, sign, 0, 0, 0, sign, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]);
+        } },
+        impulse: vector(3), moment: null,
+      }]);
+      const [push] = reader.pushes;
+      assert.equal(push.varies, undefined);
+      assert.ok(push.enclosure);
+      const apart = { place: 0, turn: 0, speed: 0, turning: 0 };
+      const current = state(), out = new Float64Array(6);
+      const initial = push.enclosure(current, apart);
+      assert.ok(initial.force >= 6 && initial.moment >= 6 * length);
+      assert.equal(reads, 0);
+      for (const spin of [0, 1, 0]) {
+        current[5] = spin;
+        current[6] = 1 - spin;
+        const prior: number = reads;
+        assert.deepEqual(push.enclosure(current, apart), initial);
+        assert.equal(reads, prior);
+        for (sign of [1, -1]) {
+          push.read(current, out);
+          assert.equal(out[0], 3 * sign);
+          assert.equal(out[5], (spin ? 1 : -1) * 3 * sign * length);
+        }
+        assert.equal(reads, prior + 2);
+      }
+      assert.equal(reader.release(base.statement).pushes.length, 0);
+      assert.deepEqual(push.enclosure(current, apart), initial);
+      assert.equal(reads, 6);
+    }
+  });
+
   test("the bound of a push encloses how far it differs between two near states", (): void => {
     const strike = (axes: AutoMoviePhysicsInfluencePreparing.IFrame): AutoMoviePhysicsInfluencePreparing.IReader =>
       prepare([], [{ ...base, type: "impulse", during: { start: 1, end: 1 }, size: curve("scalar", [1], [0.5]), at: link(0.3, 1, 0), in: axes, impulse: vector(3, 1), moment: vector(0, 5) }]);

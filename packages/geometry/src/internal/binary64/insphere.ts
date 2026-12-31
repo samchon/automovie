@@ -338,6 +338,10 @@ function sumThreeScale(
   );
 }
 
+// One spare per stage. A nested call receives separate storage, and
+// clearing the backing array also resets unused expansion tails.
+let spareExact: ReturnType<typeof createExactBuffers> | undefined;
+
 function insphereExact(
   ax: number,
   ay: number,
@@ -355,50 +359,132 @@ function insphereExact(
   ey: number,
   ez: number,
 ): number {
-  const ab: Float64Array = new Float64Array(4);
-  const bc: Float64Array = new Float64Array(4);
-  const cd: Float64Array = new Float64Array(4);
-  const de: Float64Array = new Float64Array(4);
-  const ea: Float64Array = new Float64Array(4);
-  const ac: Float64Array = new Float64Array(4);
-  const bd: Float64Array = new Float64Array(4);
-  const ce: Float64Array = new Float64Array(4);
-  const da: Float64Array = new Float64Array(4);
-  const eb: Float64Array = new Float64Array(4);
+  const buffers = spareExact ?? createExactBuffers();
+  spareExact = undefined;
+  try {
+    return evaluateExact(buffers, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez);
+  } finally {
+    buffers.storage.fill(0);
+    spareExact = buffers;
+  }
+}
 
-  const abc: Float64Array = new Float64Array(24);
-  const bcd: Float64Array = new Float64Array(24);
-  const cde: Float64Array = new Float64Array(24);
-  const dea: Float64Array = new Float64Array(24);
-  const eab: Float64Array = new Float64Array(24);
-  const abd: Float64Array = new Float64Array(24);
-  const bce: Float64Array = new Float64Array(24);
-  const cda: Float64Array = new Float64Array(24);
-  const deb: Float64Array = new Float64Array(24);
-  const eac: Float64Array = new Float64Array(24);
+function createExactBuffers() {
+  const storage = new Float64Array(22208);
+  let offset = 0;
+  function take(length: number): Float64Array {
+    const start = offset;
+    offset += length;
+    return storage.subarray(start, offset);
+  }
+  return {
+    storage,
+    ab: take(4),
+    bc: take(4),
+    cd: take(4),
+    de: take(4),
+    ea: take(4),
+    ac: take(4),
+    bd: take(4),
+    ce: take(4),
+    da: take(4),
+    eb: take(4),
+    abc: take(24),
+    bcd: take(24),
+    cde: take(24),
+    dea: take(24),
+    eab: take(24),
+    abd: take(24),
+    bce: take(24),
+    cda: take(24),
+    deb: take(24),
+    eac: take(24),
+    adet: take(1152),
+    bdet: take(1152),
+    cdet: take(1152),
+    ddet: take(1152),
+    edet: take(1152),
+    abdet: take(2304),
+    cddet: take(2304),
+    cdedet: take(3456),
+    deter: take(5760),
+    s8: take(8),
+    s8b: take(8),
+    s8c: take(8),
+    s16: take(16),
+    s48: take(48),
+    s48b: take(48),
+    s96: take(96),
+    s192: take(192),
+    s384x: take(384),
+    s384y: take(384),
+    s384z: take(384),
+    s768: take(768),
+  };
+}
 
-  const adet: Float64Array = new Float64Array(1152);
-  const bdet: Float64Array = new Float64Array(1152);
-  const cdet: Float64Array = new Float64Array(1152);
-  const ddet: Float64Array = new Float64Array(1152);
-  const edet: Float64Array = new Float64Array(1152);
-  const abdet: Float64Array = new Float64Array(2304);
-  const cddet: Float64Array = new Float64Array(2304);
-  const cdedet: Float64Array = new Float64Array(3456);
-  const deter: Float64Array = new Float64Array(5760);
+function evaluateExact(
+  buffers: ReturnType<typeof createExactBuffers>,
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  ex: number,
+  ey: number,
+  ez: number,
+): number {
+  const ab: Float64Array = buffers.ab;
+  const bc: Float64Array = buffers.bc;
+  const cd: Float64Array = buffers.cd;
+  const de: Float64Array = buffers.de;
+  const ea: Float64Array = buffers.ea;
+  const ac: Float64Array = buffers.ac;
+  const bd: Float64Array = buffers.bd;
+  const ce: Float64Array = buffers.ce;
+  const da: Float64Array = buffers.da;
+  const eb: Float64Array = buffers.eb;
 
-  const s8: Float64Array = new Float64Array(8);
-  const s8b: Float64Array = new Float64Array(8);
-  const s8c: Float64Array = new Float64Array(8);
-  const s16: Float64Array = new Float64Array(16);
-  const s48: Float64Array = new Float64Array(48);
-  const s48b: Float64Array = new Float64Array(48);
-  const s96: Float64Array = new Float64Array(96);
-  const s192: Float64Array = new Float64Array(192);
-  const s384x: Float64Array = new Float64Array(384);
-  const s384y: Float64Array = new Float64Array(384);
-  const s384z: Float64Array = new Float64Array(384);
-  const s768: Float64Array = new Float64Array(768);
+  const abc: Float64Array = buffers.abc;
+  const bcd: Float64Array = buffers.bcd;
+  const cde: Float64Array = buffers.cde;
+  const dea: Float64Array = buffers.dea;
+  const eab: Float64Array = buffers.eab;
+  const abd: Float64Array = buffers.abd;
+  const bce: Float64Array = buffers.bce;
+  const cda: Float64Array = buffers.cda;
+  const deb: Float64Array = buffers.deb;
+  const eac: Float64Array = buffers.eac;
+
+  const adet: Float64Array = buffers.adet;
+  const bdet: Float64Array = buffers.bdet;
+  const cdet: Float64Array = buffers.cdet;
+  const ddet: Float64Array = buffers.ddet;
+  const edet: Float64Array = buffers.edet;
+  const abdet: Float64Array = buffers.abdet;
+  const cddet: Float64Array = buffers.cddet;
+  const cdedet: Float64Array = buffers.cdedet;
+  const deter: Float64Array = buffers.deter;
+
+  const s8: Float64Array = buffers.s8;
+  const s8b: Float64Array = buffers.s8b;
+  const s8c: Float64Array = buffers.s8c;
+  const s16: Float64Array = buffers.s16;
+  const s48: Float64Array = buffers.s48;
+  const s48b: Float64Array = buffers.s48b;
+  const s96: Float64Array = buffers.s96;
+  const s192: Float64Array = buffers.s192;
+  const s384x: Float64Array = buffers.s384x;
+  const s384y: Float64Array = buffers.s384y;
+  const s384z: Float64Array = buffers.s384z;
+  const s768: Float64Array = buffers.s768;
 
   function liftExact(
     alen: number,
@@ -663,6 +749,10 @@ function insphereExact(
   return deter[deterLen - 1]!;
 }
 
+// One spare per stage. A nested call receives separate storage, and
+// clearing the backing array also resets unused expansion tails.
+let spareAdapt: ReturnType<typeof createAdaptBuffers> | undefined;
+
 function insphereAdapt(
   ax: number,
   ay: number,
@@ -681,31 +771,96 @@ function insphereAdapt(
   ez: number,
   permanent: number,
 ): number {
-  const ab: Float64Array = new Float64Array(4);
-  const bc: Float64Array = new Float64Array(4);
-  const cd: Float64Array = new Float64Array(4);
-  const da: Float64Array = new Float64Array(4);
-  const ac: Float64Array = new Float64Array(4);
-  const bd: Float64Array = new Float64Array(4);
+  const buffers = spareAdapt ?? createAdaptBuffers();
+  spareAdapt = undefined;
+  try {
+    return evaluateAdapt(buffers, ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez, permanent);
+  } finally {
+    buffers.storage.fill(0);
+    spareAdapt = buffers;
+  }
+}
 
-  const s8: Float64Array = new Float64Array(8);
-  const s8b: Float64Array = new Float64Array(8);
-  const s8c: Float64Array = new Float64Array(8);
-  const s16: Float64Array = new Float64Array(16);
-  const s24: Float64Array = new Float64Array(24);
-  const s48: Float64Array = new Float64Array(48);
-  const xdet: Float64Array = new Float64Array(96);
-  const ydet: Float64Array = new Float64Array(96);
-  const zdet: Float64Array = new Float64Array(96);
-  const s192: Float64Array = new Float64Array(192);
+function createAdaptBuffers() {
+  const storage = new Float64Array(4072);
+  let offset = 0;
+  function take(length: number): Float64Array {
+    const start = offset;
+    offset += length;
+    return storage.subarray(start, offset);
+  }
+  return {
+    storage,
+    ab: take(4),
+    bc: take(4),
+    cd: take(4),
+    da: take(4),
+    ac: take(4),
+    bd: take(4),
+    s8: take(8),
+    s8b: take(8),
+    s8c: take(8),
+    s16: take(16),
+    s24: take(24),
+    s48: take(48),
+    xdet: take(96),
+    ydet: take(96),
+    zdet: take(96),
+    s192: take(192),
+    adet: take(288),
+    bdet: take(288),
+    cdet: take(288),
+    ddet: take(288),
+    abdet: take(576),
+    cddet: take(576),
+    fin: take(1152),
+  };
+}
 
-  const adet: Float64Array = new Float64Array(288);
-  const bdet: Float64Array = new Float64Array(288);
-  const cdet: Float64Array = new Float64Array(288);
-  const ddet: Float64Array = new Float64Array(288);
-  const abdet: Float64Array = new Float64Array(576);
-  const cddet: Float64Array = new Float64Array(576);
-  const fin: Float64Array = new Float64Array(1152);
+function evaluateAdapt(
+  buffers: ReturnType<typeof createAdaptBuffers>,
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  ex: number,
+  ey: number,
+  ez: number,
+  permanent: number,
+): number {
+  const ab: Float64Array = buffers.ab;
+  const bc: Float64Array = buffers.bc;
+  const cd: Float64Array = buffers.cd;
+  const da: Float64Array = buffers.da;
+  const ac: Float64Array = buffers.ac;
+  const bd: Float64Array = buffers.bd;
+
+  const s8: Float64Array = buffers.s8;
+  const s8b: Float64Array = buffers.s8b;
+  const s8c: Float64Array = buffers.s8c;
+  const s16: Float64Array = buffers.s16;
+  const s24: Float64Array = buffers.s24;
+  const s48: Float64Array = buffers.s48;
+  const xdet: Float64Array = buffers.xdet;
+  const ydet: Float64Array = buffers.ydet;
+  const zdet: Float64Array = buffers.zdet;
+  const s192: Float64Array = buffers.s192;
+
+  const adet: Float64Array = buffers.adet;
+  const bdet: Float64Array = buffers.bdet;
+  const cdet: Float64Array = buffers.cdet;
+  const ddet: Float64Array = buffers.ddet;
+  const abdet: Float64Array = buffers.abdet;
+  const cddet: Float64Array = buffers.cddet;
+  const fin: Float64Array = buffers.fin;
 
   function liftAdapt(
     a: Float64Array,

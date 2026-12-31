@@ -14,6 +14,7 @@ import type { ITouch } from "../contact-resting/ITouch";
 import { holdOf } from "../contact-resting/holdOf";
 import { isTouchPair } from "../contact-resting/isTouchPair";
 import { meetingsOf } from "../contact-resting/meetingsOf";
+import type { prepareMeetingReader } from "../contact-resting/prepareMeetings";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { rigidFrame } from "../frame-moving/rigidFrame";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -37,6 +38,7 @@ export function strikesOf(
   timed: Pick<ITimed, "staging" | "holders" | "schedule" | "requests" | "touches">,
   statement: number,
   touches: readonly ITouch[] = timed.touches ?? [],
+  meetings?: ReturnType<typeof prepareMeetingReader>,
 ): readonly IStrike[] {
   const { staging, schedule: { seconds } } = timed;
   const resolved = staging.statements[statement]!;
@@ -108,7 +110,7 @@ export function strikesOf(
       return [];
     const a: IAutoMovieResolvedFrameFixed | null = rigidFrame(frames[1]!);
     if (a === null || a.body === -1) return [];
-    const laws: ReturnType<typeof meetingsOf> = meetingsOf(timed, second, a);
+    const laws = meetings ? meetings(second)(a) : meetingsOf(timed, second, a);
     const b: IStrike.IStruck | null = struckBy(a, laws);
     if (b === null) return [];
     const met = laws.find(({ others }) =>

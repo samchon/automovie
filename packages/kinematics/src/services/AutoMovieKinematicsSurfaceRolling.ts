@@ -220,12 +220,16 @@ export namespace AutoMovieKinematicsSurfaceRolling {
    * Behind its last touch a turn goes on with the rate that it had until a statement takes it
    * over.
    *
-   * A single wheel on a fixed axle over a plane is written exactly. Any other movement is walked
-   * in steps that follow the turns, and then the slip of each touch is bounded at every second. The
-   * steps are taken half as long where that takes the slip away. A warning of the kind `undecided`
-   * names a touch whose slip may pass the tolerance or has no bound. The corrections stay in the
-   * answer. The cost is two or three sweeps of the body for each step, and some for each part of
-   * the bound.
+   * A coaxial wheel travelling along a fixed tangent on a stationary plane takes its signed
+   * travel directly from the cubic path. Other movements use adaptive steps. The folded curves
+   * are checked against each relation's distance over its continuous contact. This checks slip,
+   * not the heading of a trailer. A finer walk may reduce the slip.
+   *
+   * An `undecided` warning names an unresolved contact. Its value is an upper bound in metres
+   * when available and null otherwise. In particular, a turning projection axis, a curved
+   * support other than a ball under a ball, or persistent changes of the lowest point can
+   * prevent a bound. The corrections remain available. An unresolved step at clock precision
+   * instead returns an error with no correction.
    */
   export function roll(props: ILed): IAutoMovieStagingResult<IRolled, IRolled> {
     return rollBody(props);

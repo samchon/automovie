@@ -24,7 +24,7 @@ import { pocketMouths } from "../garment-pattern/pocketMouths";
  * @param depth Length of the bag.
  */
 export function trouserPockets(
-  params: AutoMovieArchetypeTrousers.IParams,
+  params: AutoMovieArchetypeTrousers.IParams<IAutoMovieGarmentDeclaration.Formula>,
   side: "left" | "right",
   face: "front" | "back",
   depth: Coordinate,
@@ -34,10 +34,14 @@ export function trouserPockets(
   const fit: string = face === "front" ? ".fit" : "";
   const inner: string = `waistIn${fit}`;
   const outer: string = `waistOut${fit}`;
-  const darted: boolean = params.darts.some(
+  const dart = params.darts.find(
     ({ quarter }) =>
       quarter === (`${face}${side === "left" ? "Left" : "Right"}` as const),
   );
+  const darted: boolean = dart !== undefined;
+  const optional: boolean = dart?.optional === true;
+  const hasDart: IAutoMovieGarmentDeclaration.IPresence = { figure: `${side}.${face}.intake`, positive: true };
+  const noDart: IAutoMovieGarmentDeclaration.IPresence = { figure: `${side}.${face}.intake`, positive: false };
   // A direction from the way the waist runs toward the side.
   const turned = (degrees: number): Coordinate => ({
     at: degrees,
@@ -57,7 +61,7 @@ export function trouserPockets(
     });
     const { side: from } = mouths.front;
     // Where both points lie without a dart, and each kept so many clearances outside one.
-    const [start, reach] = darted
+    const [start, reach] = darted && !optional
       ? (["pocketStart", "pocketReach"] as const)
       : (["pocketTop", "pocketBag"] as const);
     const beside = (id: string, point: string, times: number): Construction => ({
@@ -86,7 +90,12 @@ export function trouserPockets(
         to: inner,
         fraction: from,
       },
-      shift(start, "pocketWaist", turned(-90), { at: 0, plus: { "pocket.top": 1 } }),
+      ...(optional
+        ? [
+            { ...shift("pocketTop", "pocketWaist", turned(-90), { at: 0, plus: { "pocket.top": 1 } }), when: noDart },
+            { ...shift("pocketStart", "pocketWaist", turned(-90), { at: 0, plus: { "pocket.top": 1 } }), when: hasDart },
+          ]
+        : [shift(start, "pocketWaist", turned(-90), { at: 0, plus: { "pocket.top": 1 } })]),
       {
         type: "cross",
         id: "pocketSide",
@@ -99,8 +108,17 @@ export function trouserPockets(
       },
       { ...shift("pocketEndRaw", "pocketSide", 180, clear), when: wide(true) },
       { ...shift("pocketEndRaw", "side.out", 180, clear), when: wide(false) },
-      shift(reach, start, turned(180), share("pocket.reach")),
-      ...(darted ? [beside("pocketTop", start, 2), beside("pocketBag", reach, 1)] : []),
+      ...(optional
+        ? [
+            { ...shift("pocketBag", "pocketTop", turned(180), share("pocket.reach")), when: noDart },
+            { ...shift("pocketReach", "pocketStart", turned(180), share("pocket.reach")), when: hasDart },
+            { ...beside("pocketTop", "pocketStart", 2), when: hasDart },
+            { ...beside("pocketBag", "pocketReach", 1), when: hasDart },
+          ]
+        : [
+            shift(reach, start, turned(180), share("pocket.reach")),
+            ...(darted ? [beside("pocketTop", start, 2), beside("pocketBag", reach, 1)] : []),
+          ]),
       // Keep the lower outer corner outside the upper mouth corner so an out-of-bounds
       // mouth dropped by `leaveOpenings` never turns its bag into a self-crossing bowtie.
       {
@@ -123,19 +141,32 @@ export function trouserPockets(
   }
   const { centre, below } = mouths.back;
   return [
-    ...(darted
+    ...(darted && !optional
       ? // The dart ends at the middle of the mouth.
         [shift("pocketCentre", "dartTip", turned(-90), clear)]
-      : [
-          {
-            type: "toward" as const,
-            id: "pocketWaist",
-            from: inner,
-            to: outer,
-            fraction: centre,
-          },
-          shift("pocketCentre", "pocketWaist", turned(-90), share(below)),
-        ]),
+      : optional
+        ? [
+            { ...shift("pocketCentre", "dartTip", turned(-90), clear), when: hasDart },
+            {
+              type: "toward" as const,
+              id: "pocketWaist",
+              when: noDart,
+              from: inner,
+              to: outer,
+              fraction: centre,
+            },
+            { ...shift("pocketCentre", "pocketWaist", turned(-90), share(below)), when: noDart },
+          ]
+        : [
+            {
+              type: "toward" as const,
+              id: "pocketWaist",
+              from: inner,
+              to: outer,
+              fraction: centre,
+            },
+            shift("pocketCentre", "pocketWaist", turned(-90), share(below)),
+          ]),
     shift("pocketOuter", "pocketCentre", turned(0), share("pocket.half")),
     shift("pocketInner", "pocketCentre", turned(180), share("pocket.half")),
     ...["pocketOuter", "pocketInner"].map((corner) =>

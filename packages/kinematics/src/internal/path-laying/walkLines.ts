@@ -3,7 +3,9 @@ import {
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
+import { GAUSS_LEGENDRE_10 } from "../motion-path/geometry/GAUSS_LEGENDRE_10";
 import type { ILine } from "./ILine";
 import type { IRouteSpot } from "./IRouteSpot";
 import { sumCubic } from "./sumCubic";
@@ -22,6 +24,7 @@ import { sumHeading } from "./sumHeading";
  * @param slopes The slope for each stretch, over the same metres.
  * @param error Greatest distance between the walk and a spline whose knots are as even as in one
  *   stretch. It spaces the places and proves nothing across stretches.
+ * @param work Charged the lines, and the nodes of each curved stretch before it is walked.
  * @returns The begin, every place at which a derivative jumps, and those between them.
  */
 export function walkLines(
@@ -29,7 +32,9 @@ export function walkLines(
   bends: readonly ILine[],
   slopes: readonly ILine[],
   error: number,
+  work?: IAutoMovieWorkObserver,
 ): readonly IRouteSpot[] {
+  work?.debit("operations", bends.length + slopes.length);
   const { cubicRange, cubicValue, restartCubicPiece } = AutoMovieGeometryCubicPieceOperations;
   const { writeSineCosine } = AutoMovieGeometryBinary64Operations;
   const spots: IRouteSpot[] = [start];
@@ -112,6 +117,7 @@ export function walkLines(
     // A JavaScript array can hold at most 2^32 - 1 entries.
     const fits = spots.length + count <= 0xffff_ffff;
     if (!fits) return [];
+    work?.debit("operations", count * GAUSS_LEGENDRE_10.length);
     let [x, z] = [begin.x, begin.z];
     for (let part: number = 1; part <= count; ++part) {
       const [near, far] = [

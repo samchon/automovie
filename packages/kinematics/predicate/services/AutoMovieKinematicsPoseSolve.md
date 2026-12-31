@@ -34,6 +34,10 @@ The layout that the closure keeps has changed as described above. It still depen
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
+[settleJoint](../../src/internal/pose-solve/settleJoint.ts) can read the requested coordinates directly for one `keys` statement with keyed, eased or even pace. Each unknown must have a unique target with equal finite lower and upper bounds. The statement must have a rank and each unknown must have a positive cost. Each row names one coordinate of the same body with unit share and no inferred rate. The branch excludes a free root, `by`, swing, ties and rig relations. Starting rates and velocity must be null. The solver assigns the targets together, then requires a distance greater than `AT_LIMIT` times the room width from both limits at that pose. Within this domain the specified values determine the pose. The direct result records zero solver rounds, zero residual and no active limits.
+
+The zero counts describe the direct return in the source. They have not been measured. The branch does not cover a target on a room boundary, an unresolved freedom or an interaction between constraints. The earlier oscillation timeout remains unexplained.
+
 `src/internal/pose-solve/solvePose.ts` takes one part, clock instant and side. `stateProblem` identifies the movable roots and joint coordinates. `searchPose` seeks their positions, `answerPose` reports each wish and `rateOfPose` computes requested velocities. The solver uses the caller's constraints, rig, poses and weights. The public service tests cover opposed wishes, unrelated bodies in contact, a 200-hinge chain, an excavator and a moving target. All three `AutoMovieKinematicsPoseSolve*.test.ts` files passed in an earlier 116-test Kinematics selection.
 
 - satisfied: true
@@ -41,6 +45,8 @@ The layout that the closure keeps has changed as described above. It still depen
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
 `src/services/AutoMovieKinematicsPoseSolve.test.ts#the stronger of two wishes is met, and the weaker one misses only what is left` swaps the stronger wish on two points separated by 0.5 m with a 0.3 m final link. This controls rank preservation when a direct construction cannot serve both. For 8 and 16 pins the generated case `%i position pins determine a proper root turn in one placement` in [tryDirect.distance.test.ts](../../src/internal/pose-solve/tryDirect.distance.test.ts) checks the actual pin coordinates and rejects a reflected arrangement. The same file reverses a metre-long baseline exactly and with offsets of ±0.000001 radians. A third pin fixes the roll and a fourth sits outside the plane. The three controls require zero search rounds, twelve met components and the expected quaternion to 1e-12 allowing either sign. All passed.
+
+[reachRow](../../src/internal/pose-solve/reachRow.ts) bounds the way of a root by both ends of the reach that the rig admits for a limb: its stretched length above and its folded length below. A step therefore neither pulls the root beyond the limb nor pushes it into a place that the folded limb cannot keep. [isBeyondRoot](../../src/internal/pose-solve/isBeyondRoot.ts) reads either end as proof that the wishes for a fully placed root contradict each other.
 
 In an earlier version, a noncollinear pin triangle could still require a search when the target baseline opposed the local baseline. The usual swing quaternion has scalar part 1 + cos θ and vanishes at a half turn. The triangle normal still fixes a proper rotation. This was a missed direct solution in Kinematics.
 
@@ -103,6 +109,8 @@ A mass that no rig states was told by the number of its link in the rig. The que
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+Where the fold leaves a limb inside a solid that it is kept apart from, [findBlocked](../../src/internal/pose-solve/findBlocked.ts) reads the deepest such pair at that pose and [swivelAway](../../src/internal/pose-solve/swivelAway.ts) gives the closed angle about the line of the chain's ends that takes its bend farthest from that solid. The turned fold is kept only where the limb stands less deep and its end stays as near its place, and the search then corrects it like any start. Only a first joint that turns every way, a ball or three perpendicular hinges, has that circle. Where the chain cannot turn so, or the turn clears nothing, `solveTwoLinkChain` bends the joint to its other side instead, the second of the two places of the circle that the line and the plane of the chain leave, if the range of the bend allows it and no posture states a side. The same test keeps it or drops it, and a distance that cannot be read drops it, so the search corrects the plain fold in full. The angle aims at the middle of the ball around one solid, so it promises no clear path. [warmPose.test.ts](../../src/internal/pose-solve/warmPose.test.ts) states a ball shoulder, three perpendicular hinges and a single hinge; these cases are not run yet.
 
 [warmPose](../../src/internal/pose-solve/warmPose.ts) states no rotation law of its own. Geometry splits the attitude of a ball into its swing and twist and gives their rotation vectors, and the joint turns come from the solver that clip fitting uses. `alignRotation` serves the ball and the joint of three axes. The ball had its own copy of each before.
 

@@ -1,31 +1,37 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
 
+import { BATHTUB_CONSTANTS } from "../../internal/templates/AutoMovieArchetypeBathtub/BATHTUB_CONSTANTS";
+const { BATHTUB_BANDS, BATHTUB_COLORS, BATHTUB_REFERENCE, BATHTUB_UNITS } = BATHTUB_CONSTANTS;
 import { declareBathtubPart } from "../../internal/templates/AutoMovieArchetypeBathtub/declareBathtubPart";
 
-/** Wall-backed bathtub with rim, apron and well contact sites */
+/** A bath built in between walls, with an apron and a well to sit in. */
 export namespace AutoMovieArchetypeBathtub {
-  /** A measure or symbolic expression passed to the compiler unchanged. */
-  export type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+  export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
+  export type Affordance = "bottom" | "edge" | "top" | "seat" | "backrest";
+  export type Dimension =
+    | "length" | "mass" | "rim" | "waterDepth" | "wellDepth" | "wellLength" | "wellWidth" | "width";
+  export type Colored = "body";
 
-  /** Authored inputs of one Bathtub construction. */
-  export interface IInput {
-    readonly [key: string]: unknown;
-    readonly length?: Measure;
-    readonly width?: Measure;
-    readonly rim?: Measure;
-    readonly waterDepth?: Measure;
-    readonly wellDepth?: Measure;
-    readonly wellLength?: Measure;
-    readonly wellWidth?: Measure;
-    readonly mass?: Measure;
-    readonly drawings?: Readonly<Record<string, unknown>>;
+  export const COLORS: Readonly<Record<Colored, string>> = BATHTUB_COLORS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = BATHTUB_UNITS;
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> = BATHTUB_BANDS;
+  export const REFERENCE = BATHTUB_REFERENCE;
+
+  export interface IPartParams extends Readonly<Partial<Record<Exclude<Dimension, "waterDepth">, Measure>>> {
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
+  export type IInput = IPartParams;
 
-  /** Accepted authoring inputs. */
-  export type IPartParams = IInput;
-
-  /** Wall-backed bathtub with rim, apron and well contact sites */
-  export function part(input: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareBathtubPart(input);
+  /** Declare a bath as a part whose ports and sites carry the names of {@link Affordance}. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBathtubPart(params);
   }
 }

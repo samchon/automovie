@@ -738,7 +738,9 @@ Geometry owns bounded one-sided Jacobi singular value decomposition (`A = U * Si
 - Spatial queries: Reviewed and inapplicable; dense linear algebra only.
 - Coupling: Reviewed and applied via cyclic one-sided Jacobi column rotations (`DGESVJ` principle) avoiding condition-number squaring of `A^T * A`.
 - Numerical decisions: Reviewed; scales by max entry to guard pair dot products, reports `numericalRank` and `relativeReconstructionResidual`, and documents its lack of LAPACK preconditioning for extreme column scale disparities.
-- Approximation: Reviewed; converges iteratively to binary64 rotation orthogonality within `maxSweeps`.
+- Approximation: Applied. A sweep without rotations qualifies the active columns. The sweep cap can stop a rotating iterate. In that case `decomposeSingularMatrix.ts` measures its final correlations and reconstruction residual, then attaches the unfinished columns and measurements to the solver refusal as `partial`. A failed reconstruction also returns its measurements in the refusal. Neither failure reports a certified rank.
+
+The public result requires a measured reconstruction residual. A rotated matrix retains the full reconstruction. With no rotations the sorted right basis is a permutation of the identity, so one term per matrix entry suffices. Both paths reuse the norms updated by the rotations. These changes have not run.
 
 `src/math/algebra/AutoMovieGeometryMath.test.ts` checks two singular values and the reconstruction residual. The earlier selection passed 15 cases.
 
@@ -1243,24 +1245,24 @@ Stateless across calls with no caches; reads caller inputs and groups without mu
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Geometry owns finding all distinct real roots of a polynomial on `[0, 1]` from ascending coefficients in `src/internal/exact-polynomials/polynomialUnitRoots.ts`, shared by curve extrema, sweep roots, and collision time-of-impact queries. `AutoMovieGeometryMath.test.ts` checks linear, quadratic, tangent double root (`[0.25, -1, 1]`), constant, and no-real-root cases. Earlier checks passed in `src/math/algebra/AutoMovieGeometryMath.test.ts`.
+Geometry owns the distinct roots on `[0, 1]` of a polynomial supplied in ascending degree order. `src/internal/exact-polynomials/polynomialUnitRoots.ts` uses only those coefficients. It needs no trajectory simulation or contact policy. For example, `packages/kinematics/src/internal/clip-fitting/measureOmittedTrack.ts` asks for stationary parameters of a known track. `src/math/algebra/AutoMovieGeometryMath.test.ts` covers linear, quadratic, double-root, constant and no-real-root inputs.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Reviewed and applied; strips leading zero terms first, checks right endpoint sign before computing derivative roots so uncertain boundary signs skip straight to exact Sturm isolation, and uses closed-form `quadraticRoots` for derivatives of degree `<= 2` (polynomial degree `<= 3`) rather than recursing further.
+- Requested properties: After trimming high zero coefficients, `polynomialUnitRoots` records signs in the scale scan. Each nonzero power term keeps its sign for every positive parameter. Agreement proves there is no such root and the original constant decides zero. A degree-six sum of positive powers and a positive constant therefore needs one scan and no derivative or time grid. For mixed signs let sᵢ be the sum through term i. Then p(t) = (1 − t) Σᵢ₌₀ⁿ⁻¹ sᵢ tⁱ + sₙ tⁿ. For instance, 2 − t + t² has positive prefixes 2, 1, 2 and needs no derivative. Each normalized prefix must clear the endpoint rounding bound. The exact path can admit zero prefixes, including a zero at one, since it already sums the integer coefficients there. Unresolved cases retain the derivative and exact isolation paths. A derivative of degree at most two goes to `quadraticRoots`.
 - Shape construction: Reviewed and inapplicable; 1D polynomial root finder.
 - Spatial queries: Reviewed and inapplicable; 1D monotone interval isolation.
 - Coupling: Reviewed and applied via recursive derivative isolation, Ruckig safeguarded Newton-bisection on certified sign-changing brackets, and exact square-free Sturm fallback (`encloseUnitPolynomialRoots`) whenever `|value| <= signError = (4 * degree + 2) * (degree + 1) * EPSILON`.
-- Numerical decisions: Reviewed and previously verified in `src/internal/exact-polynomials/polynomialUnitRoots.ts` and `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier result, 15/15 matched); scales finite coefficients by max magnitude, switches to exact `BigInt` Sturm counts (`encloseUnitPolynomialRoots`) whenever `|value| <= signError`, separates exact double root `[0.25, -1, 1]` from shifted no-root `[0.25 + 1e-12, -1, 1]`, and preserves edit-and-undo parity.
-- Approximation: Reviewed; safeguarded Newton contracts simple roots to binary64 spacing, while exact Sturm isolation returns bisected intervals.
+- Numerical decisions. The sign scan uses unscaled coefficients. For mixed signs the constant decides the left endpoint. An uncertain right endpoint or stationary cut sends the original coefficients to exact isolation. The exact counts refer to those binary64 inputs. They cannot recover upstream coefficient error.
+- Approximation. A bracket contracts by Newton steps or bisection until the rounded value is zero or no new interior probe is available. The exact fallback keeps adjacent time enclosures internally and the public operation returns their midpoint, with duplicate roots removed.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stateless across calls with zero global, `WeakMap`, input-attached, or argument-passed caches (`src/internal/exact-polynomials/polynomialUnitRoots.ts`); leaves `input` unmodified, builds no spatial index, and satisfies edit-and-undo parity in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier result, 15/15 matched).
+`src/internal/exact-polynomials/polynomialUnitRoots.ts` keeps the original constant from the scale scan for the left boundary. `solveUnitPolynomialRoots/encloseUnitPolynomialRoots.ts` can also use numerator signs before forming a common integer scale for exact fractional inputs. Both discard the scan state after each call. `src/internal/exact-polynomials/polynomialUnitRoots.test.ts` covers a zero endpoint, a repeated root and nearby split roots. Execution of the sign exclusion change is outstanding.
 
 - satisfied: true
 
@@ -2403,6 +2405,8 @@ The input is one tetrahedron, and then any points. The result is whether each po
 - Approximation: Reviewed and inapplicable; exact geometric predicate.
 
 Earlier checks verified `prepareDelaunayCircumscribesImplementation.ts` snapshots all 12 scalar coordinates once at preparation (`0` per-probe tetrahedron reads, immune to `tet` mutation) with exact insphere sign and edit/undo parity in `src/math/algebra/AutoMovieGeometryMath.test.ts` (earlier result, 15/15 matched).
+
+[insphere](../../../src/internal/binary64/insphere.ts) keeps one spare work array for each of its adaptive and exact stages. A scalar filter hit uses neither. The predicate removes the array from its slot during use and clears every component before returning it, including after a refusal. A nested call receives separate storage. The arrays never hold an answer between calls. This storage change is unverified.
 
 - satisfied: true
 

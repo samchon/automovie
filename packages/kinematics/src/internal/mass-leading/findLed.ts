@@ -2,7 +2,7 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRootSection } from "../root-carrying/IRootSection";
 import { findOpenRoots } from "./findOpenRoots";
-import { isRootSettled } from "./isRootSettled";
+import { prepareRootSettlement } from "./isRootSettled";
 
 /**
  * The times in which the root of a body moves as its mass does, in order of time.
@@ -17,7 +17,8 @@ export function findLed(
   timed: ITimed,
   sections?: readonly IRootSection[],
 ): readonly IMovement.ILed[] {
-  return findOpenRoots(timed, sections).filter(
-    ({ body, interval }) => !isRootSettled(timed, body, interval),
-  );
+  const open = findOpenRoots(timed, sections);
+  if (!open.length) return open;
+  const settled = prepareRootSettlement(timed);
+  return settled.partition(open).filter(({ body, interval }) => !settled(body, interval));
 }

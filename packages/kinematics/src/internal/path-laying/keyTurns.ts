@@ -9,6 +9,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieStagedCurve,
   IAutoMovieStagingAttitudeKeyed,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
@@ -34,13 +35,16 @@ import { turnBetween } from "./turnBetween";
  *
  * @param start The attitude at the begin, for a first key that lies later.
  * @param findings Gets what the attitude does not meet, and what was assumed for it.
+ * @param work Charged the points and keys before they are matched, and each spline through them.
  */
 export function keyTurns(
   { keys }: AutoMovieResolvedNumbers<IAutoMovieStagingAttitudeKeyed>,
   start: IAutoMovieQuaternion,
   { points, passes, keys: seconds, duration, keyPoints, begin = 0, end = 1 }: IMoments,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagedCurve | null {
+  work?.debit("operations", points.length + keys.length);
   const list = ({ x, y, z, w }: IAutoMovieQuaternion): readonly number[] => [
     x,
     y,
@@ -180,7 +184,7 @@ export function keyTurns(
         times: [begin, end],
         coefficients: last.value.flatMap((value) => [value, 0, 0, 0]),
       }
-    : joinPoints(way, true, same);
+    : joinPoints(way, true, same, undefined, work);
   if (joined.unresolved) return null;
   return {
     kind: "attitude",

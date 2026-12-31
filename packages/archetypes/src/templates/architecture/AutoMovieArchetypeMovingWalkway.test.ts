@@ -21,3 +21,8 @@ test("Horizontal moving walkway with landings, band, handrails and run channel p
   const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypeMovingWalkway.part(), { mirror: "x" });
   assert.equal(mirrored.mirror, "x");
 });
+
+test("MovingWalkway declares its run channel", () => {
+  const assembly = AutoMovieArchetypeMovingWalkway.part();
+  assert.deepEqual(assembly.rig?.channels, [{ id: "run", unit: "m", range: null, rest: 0 }]);
+});

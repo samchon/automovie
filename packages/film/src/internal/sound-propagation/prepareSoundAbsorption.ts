@@ -44,6 +44,7 @@ export function prepareSoundAbsorption(
   propagation: IAutoMovieProductionSoundEvent.IPropagation | undefined,
   sampleRate: number,
   scope?: IAbsorptionWork,
+  signalReleases?: (() => void)[],
 ) => Float64Array {
   let sharedFourier: IFourier | undefined = fourier;
   const kernels: Map<string, IMinimumPhaseFilter> = new Map();
@@ -79,12 +80,13 @@ export function prepareSoundAbsorption(
     propagation: IAutoMovieProductionSoundEvent.IPropagation | undefined,
     sampleRate: number,
     scope?: IAbsorptionWork,
+    signalReleases?: (() => void)[],
   ): Float64Array => {
     const work: IAutoMovieWorkObserver | undefined = scope?.observer;
     const bands:
       | readonly { readonly hz: number; readonly gain: number }[]
       | undefined = propagation?.bandGains;
-    if (!bands) return absorbSound(samples, propagation, sampleRate, undefined, work);
+    if (!bands) return absorbSound(samples, propagation, sampleRate, undefined, work, signalReleases);
     if (sharedFourier === undefined)
       sharedFourier = prepareFourier(2 * MINIMUM_PHASE_RING, work);
     // Snapshot once so the filter uses the same values as its exact key.
@@ -168,6 +170,8 @@ export function prepareSoundAbsorption(
       releaseLevels?.();
       releaseFrequencies?.();
     }
+    if (work && signalReleases)
+      signalReleases.push(work.reserve((samples.length + MINIMUM_PHASE_RING) * Float64Array.BYTES_PER_ELEMENT));
     return filter.apply(samples, work);
   };
 }

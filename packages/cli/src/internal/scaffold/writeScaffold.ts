@@ -42,6 +42,8 @@ export function writeScaffold(
       );
   }
   const files: Record<string, string> = createScaffold(props);
+  // Every target is read before anything is written, so a path that cannot take its file stops the install.
+  if (existing !== null) assertTargets(directory, Object.keys(files));
   // An existing workspace file is planned before anything is written, so one that is not valid stops the install.
   let local: IWorkspaceCompletion | null = null;
   if (Object.hasOwn(files, "pnpm-workspace.yaml")) {
@@ -109,6 +111,30 @@ export function writeScaffold(
     ) +
     renderScaffoldNextSteps(directory, props.kind, kept.length !== 0)
   );
+}
+
+/**
+ * Refuse a target that holds something else than a file, or that lies below
+ * something else than a folder. A folder shared by several targets is read once.
+ */
+function assertTargets(directory: string, targets: readonly string[]): void {
+  const folders: Set<string> = new Set();
+  for (const relative of targets) {
+    const parts: string[] = relative.split("/");
+    let current: string = directory;
+    for (let i: number = 0; i < parts.length; ++i) {
+      current = path.join(current, parts[i]!);
+      const folder: boolean = i < parts.length - 1;
+      if (folder && folders.has(current)) continue;
+      const stat: fs.Stats | null = readStat(current);
+      if (stat === null) break;
+      if (folder ? !stat.isDirectory() : !stat.isFile())
+        throw new Error(
+          `${current} exists and is not a ${folder ? "directory" : "file"}.`,
+        );
+      if (folder) folders.add(current);
+    }
+  }
 }
 
 /** A titled list of files, or nothing when there are none. */

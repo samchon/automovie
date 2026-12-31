@@ -33,11 +33,20 @@ export function supportsAt(
   { pieces, masses }: Pick<IMovement, "pieces" | "masses">,
   second: number,
 ): readonly ISupportAt[] {
-  const { passes, staging, schedule } = timed;
-  const { gravity, tolerance } = staging.staging;
   const now: readonly IMovement.IMass[] = masses.filter(
     ({ interval: { start, end } }) => start <= second && second <= end,
   );
+  return activeSupports(timed, pieces, now, second);
+}
+
+/** Measure just the records selected at this instant, including both sides at a cut. */
+export function activeSupports(
+  { passes, staging, schedule }: Pick<ITimed, "passes" | "staging" | "schedule">,
+  pieces: IMovement["pieces"],
+  now: readonly IMovement.IMass[],
+  second: number,
+): readonly ISupportAt[] {
+  const { gravity, tolerance } = staging.staging;
   // At a handover only records with the same group can supersede one
   // another. Index by a shared body, retaining the original comparison
   // for groups with more than one body and for contact subsets.
@@ -102,11 +111,12 @@ export function supportsAt(
       return { x: values[0]!, y: values[1]!, z: values[2]! };
     };
     // What the contacts give together is asked of them again, so what else acts needs no name here.
+    const centre = readMass(record, second, side);
     const support: IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> = passes.measureSupport(
       {
         mass,
         gravity,
-        centre: readMass(record, second, side).value,
+        centre: { ...centre.value },
         acceleration: AutoMovieGeometryVector3.addScaled(
           gravity,
           read(load.force),
@@ -120,7 +130,7 @@ export function supportsAt(
         loads: false,
       },
     );
-    return support.success ? [{ record, support: support.value }] : [];
+    return support.success ? [{ record, support: support.value, centre }] : [];
   });
 }
 
@@ -131,4 +141,5 @@ type BorneMass = Extract<IMovement.IMass, { readonly bearing: Int32Array }>;
 interface ISupportAt {
   readonly record: IMovement.IMass;
   readonly support: AutoMovieKinematicsMassSupport.ISupport;
+  readonly centre?: ReturnType<typeof readMass>;
 }

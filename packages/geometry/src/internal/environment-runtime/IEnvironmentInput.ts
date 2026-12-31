@@ -85,6 +85,8 @@ export namespace IEnvironmentInput {
 
   export interface IModel {
     readonly publication: IAutoMovieModelPublication;
+    /** Key of the publication without its look. Absent, its complete key stands for it. */
+    readonly structure?: () => string;
     readonly scene: IAutoMovieModel;
     readonly fixed: IAutoMovieModelProducts["fixedParts"];
     readonly joints: IAutoMovieModelProducts["joints"];

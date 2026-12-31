@@ -32,14 +32,18 @@ const UP = { x: 0, y: 1, z: 0 };
 export function listTaken(
   staging: IAutoMovieResolvedStaging, { tip, ground, chain }: IContactSides, standing: readonly IStandingContact[],
   tolerance: { readonly distance: number; readonly angle: number },
+  outlineOf: readOutline.Reader = readOutline,
 ): readonly ITakenPlace[] {
-  if (ground.type !== "fixed") return [];
+  if (ground.type !== "fixed" || standing.length === 0) return [];
   const relate = AutoMovieGeometryRigidTransform.prepareRelative(
     ground.transform,
   );
   const level: number = AutoMovieGeometryMath.cos(
     AutoMovieGeometryMath.radians(tolerance.angle),
   );
+  const chainLinks = new Set<number>(chain.links);
+  chainLinks.add(tip.link);
+  const onOwnChainCache = new Map<number, boolean>();
   return standing.flatMap((one): readonly ITakenPlace[] => {
     const { frames, statement, address } = staging.statements[one.statement]!;
     const faces: boolean = (statement as RelationStatement).meet === "surfaces";
@@ -63,7 +67,7 @@ export function listTaken(
       const yaw: number = AutoMovieGeometryMath.radians(first && !faces ? -turn : turn);
       const at: IPlanePoint = placeOnGround(first, faces, yaw, one);
       const turned: number = turnAbout(seat.rotation, UP) ?? 0;
-      return (readOutline(staging, other, tolerance.distance) ?? []).map((
+      return (outlineOf(staging, other, tolerance.distance) ?? []).map((
         part,
       ) => ({
         outline: turnOutline(turnOutline(part, faces, yaw).map((corner) => ({ x: at.x + corner.x, z: at.z + corner.z })), false, turned)
@@ -75,14 +79,18 @@ export function listTaken(
 
   /** Whether a link lies on the chain of this end or hangs from its last link. */
   function isOnOwnChain(link: number): boolean {
+    if (chainLinks.has(link)) return true;
+    const cached = onOwnChainCache.get(link);
+    if (cached !== undefined) return cached;
     const { links } = staging.bodies[tip.body]!.rig;
-    if (link === tip.link || chain.links.includes(link)) return true;
-    for (let at: number = link; at >= 0; at = links[at]!.parent)
-      if (
-      at ===
-      tip.link
-    )
-      return true;
-    return false;
+    let found = false;
+    for (let at: number = link; at >= 0; at = links[at]!.parent) {
+      if (at === tip.link) {
+        found = true;
+        break;
+      }
+    }
+    onOwnChainCache.set(link, found);
+    return found;
   }
 }

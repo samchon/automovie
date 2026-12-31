@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareCannonPart } from "../../../internal/templates/weapons/declareCannonPart";
+import { declareCannonPart } from "../../internal/templates/weapons/declareCannonPart";
 
 /** Field, naval, siege and swivel guns with their carriages and controls. */
 export namespace AutoMovieArchetypeCannon {

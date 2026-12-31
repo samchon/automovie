@@ -85,13 +85,27 @@ export function decodeMidiScores(
   const pieces: IPiece[] = [
     { tempos: [], meters: [], notes: [], unsupported: [], findings },
   ];
+  // The meter last stated at each tick of the current piece. Tracks of one piece
+  // often repeat it, and a repeat changes nothing.
+  const metered: Map<number, IMidiTrack["meters"][number]> = new Map();
   tracks.forEach((chunk: IMidiChunk, track: number): void => {
-    if (format === 2 && track > 0)
+    if (format === 2 && track > 0) {
       pieces.push({ tempos: [], meters: [], notes: [], unsupported: [], findings: [] });
+      metered.clear();
+    }
     const piece: IPiece = pieces[pieces.length - 1]!;
     const read: IMidiTrack = readMidiTrack(bytes, chunk, track, piece.findings);
     piece.tempos.push(...read.tempos);
-    piece.meters.push(...read.meters);
+    for (const meter of read.meters) {
+      const last: IMidiTrack["meters"][number] | undefined = metered.get(meter.tick);
+      if (
+        last?.numerator === meter.numerator &&
+        last.denominator === meter.denominator
+      )
+        continue;
+      metered.set(meter.tick, meter);
+      piece.meters.push(meter);
+    }
     piece.unsupported.push(...read.unsupported);
     for (const note of pairMidiKeys(read.keys, track, piece.unsupported))
       piece.notes.push(note);

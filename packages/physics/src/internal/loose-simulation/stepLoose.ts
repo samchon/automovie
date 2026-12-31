@@ -74,6 +74,27 @@ import { writeWeights } from "./writeWeights";
 /** Empty lock set shared when a case declares no locks. */
 const EMPTY_LOCKED: ReadonlySet<number> = new Set();
 
+/** Shared empty arrays/records to avoid per-round allocations when features are absent. */
+const EMPTY_LOADS: readonly ILooseLoad[] = [];
+const EMPTY_NUMBERS: readonly number[] = [];
+const EMPTY_TOUCHES: readonly ILooseTouch[] = [];
+const EMPTY_NEARS: readonly ILooseNear[] = [];
+const EMPTY_HITS: readonly ILooseHit[] = [];
+const EMPTY_SPOTS: readonly ILooseSpot[] = [];
+const EMPTY_ROLLS: readonly ILooseRoll[] = [];
+const EMPTY_F64: Float64Array = new Float64Array(0);
+const EMPTY_SUNK: ReadonlyMap<Parameters<typeof writeLaps>[3][number], number> = new Map();
+const EMPTY_LAPPED: ReturnType<typeof writeLaps> = { touches: [], sunk: EMPTY_SUNK };
+const EMPTY_HELD: ReturnType<typeof writeHolds> = { loads: EMPTY_LOADS, depth: 0, pushed: EMPTY_NUMBERS };
+const EMPTY_WOVEN: ReturnType<typeof keepLaps> = {
+  laps: [],
+  unlapped: [],
+  strikes: false,
+  turns: false,
+  caught: false,
+  depth: 0,
+};
+
 /** Tighter Newton displacement criterion so post-update contact forces match equilibrium. */
 const SETTLED_FORCE: number = SETTLED / 256;
 
@@ -344,7 +365,7 @@ function advance(
   let grips: Float64Array = from.grips;
   let { sides } = from;
   /** Six numbers for each joint. */
-  let borne: Float64Array = new Float64Array(0);
+  let borne: Float64Array = EMPTY_F64;
   /** Radians by which each piece has turned about itself in this step. */
   const twisted: Float64Array = scratch.subarray(offset + 6 + kicks.length, rootStart);
   let attitudes: Float64Array = from.attitudes;
@@ -353,30 +374,41 @@ function advance(
   let change: number = Infinity;
   let round: number = 0;
   let share: number = 1;
+  const hasRigids: boolean = rigids.length > 0;
+  const hasCurls: boolean = one.curls.length > 0;
+  const hasJointWork: boolean =
+    one.joints.length > 0 ||
+    one.drives.length > 0 ||
+    one.poses.length > 0 ||
+    one.relations.length > 0;
   function follow(): void {
-    writeRigidSpeeds(states, from, near, far, reach, length, trapezoidal);
-    fillRoots(states, stop, roots);
-    for (let solid: number = 0; solid < solids.length; ++solid) {
-      const { rigid, shift } = solids[solid]!;
-      if (rigid >= 0)
-        frames[solid]![1] =
-          readRigidFrame(one, states, rigid, stop, shift, "right", roots[rigid]);
+    if (hasRigids) {
+      writeRigidSpeeds(states, from, near, far, reach, length, trapezoidal);
+      fillRoots(states, stop, roots);
+      for (let solid: number = 0; solid < solids.length; ++solid) {
+        const { rigid, shift } = solids[solid]!;
+        if (rigid >= 0)
+          frames[solid]![1] =
+            readRigidFrame(one, states, rigid, end, shift, "left", roots[rigid]);
+      }
+      for (let g: number = 0; g < one.guides.length; ++g) {
+        const { rigid, shift } = one.guides[g]!;
+        if (rigid >= 0)
+          guideFrames[g]![1] = readRigidFrame(
+            one,
+            states,
+            rigid,
+            end,
+            shift,
+            "left",
+            roots[rigid],
+          );
+      }
     }
-    for (let g: number = 0; g < one.guides.length; ++g) {
-      const { rigid, shift } = one.guides[g]!;
-      if (rigid >= 0)
-        guideFrames[g]![1] = readRigidFrame(
-          one,
-          states,
-          rigid,
-          stop,
-          shift,
-          "right",
-          roots[rigid],
-        );
+    if (hasCurls) {
+      clamped = readClamps(one, states, end, "left", clamped);
+      attitudes = turnPieces(one, base, from.attitudes, places, twisted, clamped);
     }
-    clamped = readClamps(one, states, end, "left", clamped);
-    attitudes = turnPieces(one, base, from.attitudes, places, twisted, clamped);
   }
   follow();
   /**
@@ -397,7 +429,10 @@ function advance(
     guideWork +
     4000 * meets.length +
     2000 * one.relations.length;
-  const changeLimit: number = SETTLED_FORCE * distance;
+  // Tighten Newton displacement stopping for rigid bodies so post-update
+  // contact forces match equilibrium; pure cord systems use SETTLED.
+  const settledShare: number = hasRigids ? SETTLED_FORCE : SETTLED;
+  const changeLimit: number = settledShare * distance;
   const balance: boolean = rigids.length > 0 && !one.matters.length && !one.joints.length && !holds.length &&
     !one.props.strands?.length && !one.props.laws.length && solids.length > 0;
   let unbalanced: boolean = false;
@@ -415,7 +450,7 @@ function advance(
   while (
     (change > changeLimit || unbalanced || predicted ||
     (round === 1 &&
-    drawn > SETTLED_FORCE * strongest)) &&
+    drawn > settledShare * strongest)) &&
     round < rounds
   ) {
     [strongest, drawn] = [0, 0];
@@ -446,65 +481,79 @@ function advance(
       rateReach,
     );
     writePulls(one, system, places, lengths, pulls, late, from.give);
-    writeBends(one, system, places);
-    const turned: readonly ILooseLoad[] = writeCurls(
-      one,
-      system,
-      places,
-      attitudes,
-      late,
-    );
-    const shifted: readonly ILooseLoad[] = twistCords(
-      one,
-      system,
-      places,
-      states,
-      end,
-      shoves && { second, length: rateReach, places: from.places, rigids: from.rigids },
-    );
-    writeRigids(
-      one,
-      system,
-      span.outside,
-      states,
-      from,
-      near,
-      far,
-      reach,
-      kicks,
-      stop,
-      roots,
-      rateReach,
-    );
-    const kept = writeHolds(
-      one,
-      system,
-      places,
-      states,
-      from,
-      pulls,
-      second,
-      end,
-    );
+    if (one.bends.length > 0) writeBends(one, system, places);
+    const turned: readonly ILooseLoad[] = hasCurls
+      ? writeCurls(
+          one,
+          system,
+          places,
+          attitudes,
+          late,
+        )
+      : EMPTY_LOADS;
+    const shifted: readonly ILooseLoad[] = one.pushes.length > 0
+      ? twistCords(
+          one,
+          system,
+          places,
+          states,
+          end,
+          shoves && { second, length: rateReach, places: from.places, rigids: from.rigids },
+        )
+      : EMPTY_LOADS;
+    if (hasRigids)
+      writeRigids(
+        one,
+        system,
+        span.outside,
+        states,
+        from,
+        near,
+        far,
+        reach,
+        kicks,
+        stop,
+        roots,
+        rateReach,
+      );
+    const kept = holds.length > 0
+      ? writeHolds(
+          one,
+          system,
+          places,
+          states,
+          from,
+          pulls,
+          second,
+          end,
+        )
+      : EMPTY_HELD;
     pushedRows = kept.pushed;
-    const joined = writeJoints(
-      one,
-      system,
-      states,
-      from,
-      turns,
-      swung,
-      rateReach,
-      stop,
-      pulls,
-      locked,
-      sides,
-      round > 1,
-      known,
-    );
-    ({ turns, grips, sides, loads: borne } = joined);
-    holding = [...kept.loads, ...turned, ...shifted];
-    depth = Math.max(kept.depth, joined.depth);
+    let joinedDepth: number = 0;
+    if (hasJointWork) {
+      const joined = writeJoints(
+        one,
+        system,
+        states,
+        from,
+        turns,
+        swung,
+        rateReach,
+        stop,
+        pulls,
+        locked,
+        sides,
+        round > 1,
+        known,
+      );
+      ({ turns, grips, sides, loads: borne } = joined);
+      joinedDepth = joined.depth;
+    }
+    holding =
+      kept.loads.length === 0 && turned.length === 0 && shifted.length === 0
+        ? EMPTY_LOADS
+        : [...kept.loads, ...turned, ...shifted];
+    depth = Math.max(kept.depth, joinedDepth);
     const roundPoses: Float64Array | undefined =
       pairs.length + meets.length > 0 && one.links
         ? placeLooseLinks(
@@ -515,8 +564,9 @@ function advance(
             writeRoots(rigids, states, end, roots),
           )
         : undefined;
-    touches =
-      writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end, undefined, roundPoses), length, old, reach, held, left, stop);
+    touches = pairs.length > 0
+      ? writeTouches(one, system, pairs, places, states, from, frames, readPairs(one, pairs, places, states, end, undefined, roundPoses), length, old, reach, held, left, stop)
+      : EMPTY_TOUCHES;
     if (one.guides.length > 0)
       guided = writeGuides(
         one,
@@ -529,14 +579,22 @@ function advance(
         old,
         reach,
       );
-    lapped =
-      writeLaps(one, span.weave, system, laps, places, from, length, old, reach, glued);
-    nears =
-      roundPoses ? followMeets(one, searched, meets, roundPoses, from.spots) : [];
-    ({ hits, lying, rolls, predicted } = writeMeets(
-      one, system, nears, states, from, frames, length, stop, reach, opens, stuck,
-      round < rounds ? trials : undefined,
-    ));
+    lapped = laps.length > 0
+      ? writeLaps(one, span.weave, system, laps, places, from, length, old, reach, glued)
+      : EMPTY_LAPPED;
+    if (meets.length > 0) {
+      nears = roundPoses ? followMeets(one, searched, meets, roundPoses, from.spots) : EMPTY_NEARS;
+      ({ hits, lying, rolls, predicted } = writeMeets(
+        one, system, nears, states, from, frames, length, stop, reach, opens, stuck,
+        round < rounds ? trials : undefined,
+      ));
+    } else {
+      nears = EMPTY_NEARS;
+      hits = EMPTY_HITS;
+      lying = EMPTY_SPOTS;
+      rolls = EMPTY_ROLLS;
+      predicted = false;
+    }
     const starts: readonly number[] = elimination.starts;
     const sizes: readonly number[] = elimination.sizes;
     for (let point: number = 0; point < points.length; ++point) {
@@ -684,7 +742,9 @@ function advance(
     return false;
   }
 
-  const woven = keepLaps(one, laps, lapped, from, places);
+  const woven = laps.length > 0 || lapped.touches.length > 0 || lapped.sunk.size > 0
+    ? keepLaps(one, laps, lapped, from, places)
+    : EMPTY_WOVEN;
   // A firm strand or unilateral hold bound catching its load is an inelastic impact too.
   const jumps: boolean =
     holds.some(
@@ -738,13 +798,17 @@ function advance(
   const marks: Map<number, ILooseMark> = new Map();
   for (const [slot, own] of left)
     if (own > 0) marks.set(slot, { mark: 0, anchor: [0, 0, 0], sunk: own });
-  const waiting = pairs.filter(({ slot }) => from.marks.get(slot)?.mark === 2);
-  for (
-    const [index, { distance: gap }] of
-    readPairs(one, waiting, places, states, end).entries()
-  )
-    if (gap <= 0)
-      marks.set(waiting[index]!.slot, { mark: 2, anchor: [0, 0, 0], sunk: 0 });
+  const waiting = pairs.length > 0 && from.marks.size > 0
+    ? pairs.filter(({ slot }) => from.marks.get(slot)?.mark === 2)
+    : [];
+  if (waiting.length > 0) {
+    for (
+      const [index, { distance: gap }] of
+      readPairs(one, waiting, places, states, end).entries()
+    )
+      if (gap <= 0)
+        marks.set(waiting[index]!.slot, { mark: 2, anchor: [0, 0, 0], sunk: 0 });
+  }
   for (const { pair, depth: own, anchor, slides } of touches) {
     marks.set(pair.slot, {
       mark: pair.rule.kind === "sticks" ? 3 : slides ? 5 : 1,

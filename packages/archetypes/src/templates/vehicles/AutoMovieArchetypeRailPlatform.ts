@@ -1,30 +1,40 @@
-import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
 
-import { declareRailPlatformPart } from "../../internal/templates/railPlatform/declareRailPlatformPart";
+import {
+  RAIL_PLATFORM_BUILD,
+  RAIL_PLATFORM_COLORS,
+  RAIL_PLATFORM_UNITS,
+  declareRailPlatformPart,
+  type IRailPlatformBuild,
+  type RailPlatformColored,
+  type RailPlatformDimension,
+} from "../../internal/templates/railPlatform/declareRailPlatformPart";
 
-/** A station platform beside a rail vehicle. */
+/** A level-boarding station platform beside a rail vehicle. */
 export namespace AutoMovieArchetypeRailPlatform {
   export type Affordance = "platform" | "platformEdge";
-  export type Dimension = "vehicleWidth" | "gap" | "height" | "length" | "depth" | "strip" | "density";
-  export type Colored = "strip" | "deck";
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    strip: "#e4b63a",
-    deck: "#a6a29b",
-  };
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    vehicleWidth: "m", gap: "m", height: "m", length: "m", depth: "m", strip: "m",
-    density: "kg/m3",
-  };
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    vehicleWidth: 2.65, gap: 0.075, height: 1.016, length: 22.86, depth: 3.3528,
-    strip: 0.3048, density: 2400,
-  };
+  export type IBuild = IRailPlatformBuild;
+  export type Dimension = RailPlatformDimension;
+  export type Colored = RailPlatformColored;
+
+  export const BUILD: Readonly<IBuild> = RAIL_PLATFORM_BUILD;
+  export const COLORS: Readonly<Record<Colored, string>> = RAIL_PLATFORM_COLORS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = RAIL_PLATFORM_UNITS;
+  export const REFERENCE: Readonly<IBuild> = RAIL_PLATFORM_BUILD;
+
   export interface IPartParams
     extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareRailPlatformPart(params, { colors: COLORS, reference: REFERENCE });
+
+  /** Declare a station platform whose `base` port stands at the vehicle origin at rail-top height. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRailPlatformPart(params);
   }
 }

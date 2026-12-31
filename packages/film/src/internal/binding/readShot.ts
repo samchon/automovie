@@ -33,11 +33,12 @@ export function readShot(
       : `${mode}\0${JSON.stringify(eachOwner(selection))}`;
   const cached = shotKey === undefined ? undefined : cache?.shots.get(shotKey);
   if (cached !== undefined) return cached;
-  const result = request.run<IBinding.IProjected, AutoMovieFilmFindingKind, IBinding.IProjected | null>(
+  const read = () => request.run<IBinding.IProjected, AutoMovieFilmFindingKind, IBinding.IProjected | null>(
     { selection },
     (context: IAutoMovieCompilerQueryContext) =>
       projectShot(context, selection, mode, cache),
   );
+  const result = cache?.capture ? cache.capture(read) : read();
   if (shotKey !== undefined) cache?.shots.set(shotKey, result);
   return result;
 }

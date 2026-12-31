@@ -3,13 +3,11 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { buildPart } from "../../internal/test/archetypes/buildPart";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../internal/test/equipment-parts/assertDrawnSizes";
 import { trialBand } from "../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import * as equipment from "../../models/props/equipment/AutoMovieArchetypeHat";
 import { AutoMovieArchetypeHat } from "./AutoMovieArchetypeHat";
 
 test("adds two drawn brim widths to the crown diameter", () =>
@@ -73,12 +71,9 @@ test("carries the two visor pinches on opposite sides of the selected station", 
       ],
     },
   } as const;
-  const cap = prepareArchetype(equipment.AutoMovieArchetypeHat.create({ ...AutoMovieArchetypeHat.REFERENCE.baseballCap, ...choice }));
   readObjects({ cap: AutoMovieArchetypeHat.part(choice) }, ({ site }) => {
     for (const [id, x] of [["grip", -0.077], ["leftBrim", 0.077]] as const) {
       const z = 0.154 * Math.sqrt(3) / 2;
-      const point = cap.site(id);
-      assertTriple([point.x, point.y, point.z], [x, 0.017, z], id);
       assertTriple(site("cap", id).at, [x, 0.017, z], id);
     }
     assertTriple(site("cap", "frontBrim").at, [0, 0.022, 0.17], "centre");
@@ -91,12 +86,8 @@ test("an absent visor station leaves the crown and front contact without substit
     const outline = [{ turn: 30, reach: 0.8, rise: 0.75 }, { turn: 60, reach: 0.25, rise: 0 }];
     for (const pinch of [-1, 0.5, outline.length, 0x1_0000_0000]) {
       const choice = { style: "baseballCap", build: { outline, pinch } } as const;
-      const model = compiler.model.compile(equipment.AutoMovieArchetypeHat.create({ ...AutoMovieArchetypeHat.REFERENCE.baseballCap, ...choice }));
-      assert.ok(!model.success && model.value);
       const finding = [["pinch", pinch]];
-      assert.deepEqual(model.errors.map(({ path, value }) => [path.split(".").at(-1), value]), finding);
       const kept = ["band", "crownTop", "frontBrim", "wear"];
-      assert.deepEqual(model.value.model.affordances.map(({ id }) => id).sort(), kept);
       const part = buildPart(compiler, AutoMovieArchetypeHat.part(choice));
       assert.deepEqual(part.told, finding);
       assert.deepEqual(part.sites, kept);

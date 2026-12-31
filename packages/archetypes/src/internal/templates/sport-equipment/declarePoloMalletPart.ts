@@ -1,71 +1,221 @@
 ﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
 
-import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBar } from "../../../primitives/shapes/AutoMovieArchetypeBar";
-import { AutoMovieArchetypeHoop } from "../../../primitives/shapes/AutoMovieArchetypeHoop";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
+import { SPORT_DRAWINGS } from "./sportDrawings";
+import { SPORT_FRAMES } from "./sportFrames";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 
-/** Declare a polo mallet as a cross head, cane shaft, grip and wrist sling. */
+/** Declare a polo mallet as a leaned cigar head, cane shaft, wound grip, square wrist sling and optional whip bend. */
 export function declarePoloMalletPart(input: {
-  readonly length?: M; readonly headLength?: M; readonly headDiameter?: M; readonly caneDiameter?: M;
-  readonly gripLength?: M; readonly gripDiameter?: M; readonly slingHeight?: M; readonly slingDiameter?: M;
-  readonly massKg?: M; readonly headKg?: M;
+  readonly length?: M;
+  readonly headLength?: M;
+  readonly headDiameter?: M;
+  readonly headLean?: M;
+  readonly caneDiameter?: M;
+  readonly gripLength?: M;
+  readonly gripDiameter?: M;
+  readonly slingHeight?: M;
+  readonly slingDiameter?: M;
+  readonly massKg?: M;
+  readonly headKg?: M;
   readonly whip?: { readonly length: M; readonly turn: M; readonly links?: number };
   readonly colors?: Readonly<Partial<Record<"head" | "cane" | "grip" | "sling", string>>>;
 } = {}): IAutoMoviePartAssembly {
   const length = input.length ?? 1.2192;
   const headLength = input.headLength ?? 0.21;
   const headDiameter = input.headDiameter ?? 0.045;
+  const headLean = input.headLean ?? 0;
   const caneDiameter = input.caneDiameter ?? 0.014;
   const gripLength = input.gripLength ?? 0.2;
   const gripDiameter = input.gripDiameter ?? 0.025;
   const slingHeight = input.slingHeight ?? 0.12;
   const slingDiameter = input.slingDiameter ?? 0.008;
   const massKg = input.massKg ?? 0.45;
+  const headKg = input.headKg ?? 0.2;
   const colors = { head: "#d9c7a0", cane: "#c8a86b", grip: "#2b2622", sling: "#4a3b2a", ...input.colors };
+
   const radius = AutoMovieArchetypeMeasure.product([0.5, headDiameter]);
+  const straight = AutoMovieArchetypeMeasure.difference(headLength, headDiameter);
+  const lifted = AutoMovieArchetypeMeasure.product([0.5, straight, AutoMovieArchetypeMeasure.sin(headLean)]);
+  const axis = AutoMovieArchetypeMeasure.sum([radius, lifted]);
+  const top = AutoMovieArchetypeMeasure.sum([length, lifted]);
+  const held = AutoMovieArchetypeMeasure.difference(top, gripLength);
   const gripR = AutoMovieArchetypeMeasure.product([0.5, gripDiameter]);
   const caneR = AutoMovieArchetypeMeasure.product([0.5, caneDiameter]);
-  const straight = AutoMovieArchetypeMeasure.difference(headLength, headDiameter);
-  const held = AutoMovieArchetypeMeasure.difference(length, gripLength);
-  const shaftLen = AutoMovieArchetypeMeasure.difference(held, radius);
   const half = AutoMovieArchetypeMeasure.product([0.5, slingHeight]);
   const behind = AutoMovieArchetypeMeasure.product([-0.5, AutoMovieArchetypeMeasure.sum([gripDiameter, slingDiameter])]);
-  const head = AutoMovieArchetypeBar.between({ matter: { material: "wood", color: colors.head, weight: { type: "allocated" } }, from: [AutoMovieArchetypeMeasure.product([-0.5, straight]), radius, 0], to: [AutoMovieArchetypeMeasure.product([0.5, straight]), radius, 0], radius, round: true });
-  const shaft = AutoMovieArchetypeTurned.solid({ matter: { material: "wood", color: colors.cane, weight: { type: "allocated" } }, stations: [{ y: 0, radius: caneR }, { y: shaftLen, radius: caneR }] });
-  const grip = AutoMovieArchetypeTurned.solid({ matter: { material: "rubber", color: colors.grip, weight: { type: "allocated" } }, stations: [{ y: 0, radius: gripR }, { y: gripLength, radius: gripR }] });
-  const sling = AutoMovieArchetypeHoop.whole({ matter: { material: "fabric", color: colors.sling, weight: { type: "allocated" } }, radius: half, tube: AutoMovieArchetypeMeasure.product([0.5, slingDiameter]) });
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
-  const shaftMount = AutoMovieArchetypeLocalFrame.turns([0, radius, 0], []);
+
+  const head = AutoMovieArchetypePart.leaf({
+    element: {
+      material: "wood",
+      color: colors.head,
+      weight: { type: "measured", kg: headKg },
+      shape: {
+        type: "strut",
+        radius,
+        round: true,
+        from: { part: null, offset: { y: AutoMovieArchetypeMeasure.product([-0.5, straight]) } },
+        to: { part: null, offset: { y: AutoMovieArchetypeMeasure.product([0.5, straight]) } },
+      },
+    },
+    ports: {
+      base: AutoMovieArchetypeLocalFrame.port(
+        AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "z", degrees: AutoMovieArchetypeMeasure.difference(90, headLean) }]),
+        "both",
+      ),
+    },
+    drawing: SPORT_DRAWINGS.poloMalletHead,
+  });
+  const headSite = AutoMovieArchetypeContact.point({
+    frame: AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], SPORT_FRAMES.Y_TO_NEG_Y),
+  });
+  const faceSite = AutoMovieArchetypeContact.of({
+    frame: AutoMovieArchetypeLocalFrame.turns([0, 0, radius], [{ axis: "z", degrees: headLean }, { axis: "x", degrees: 90 }]),
+    shape: { type: "pad", width: headLength, depth: headDiameter },
+  });
+  const shaft = AutoMovieArchetypePart.leaf({
+    element: {
+      material: "wood",
+      color: colors.cane,
+      weight: { type: "allocated" },
+      shape: {
+        type: "tube",
+        stations: [
+          { y: 0, outer: caneR },
+          { y: AutoMovieArchetypeMeasure.difference(held, axis), outer: caneR },
+        ],
+      },
+    },
+    ports: {
+      base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
+      head: AutoMovieArchetypeLocalFrame.port(headSite.frame, "support"),
+      face: AutoMovieArchetypeLocalFrame.port(faceSite.frame, "support"),
+    },
+    sites: { head: headSite, face: faceSite },
+  });
+  const grip = AutoMovieArchetypeTurned.solid({
+    matter: { material: "rubber", color: colors.grip, weight: { type: "allocated" } },
+    stations: [
+      { y: 0, radius: gripR },
+      { y: gripLength, radius: gripR },
+    ],
+    drawing: SPORT_DRAWINGS.poloMalletGrip,
+  });
+  const sling = AutoMovieArchetypePart.leaf({
+    element: {
+      material: "fabric",
+      color: colors.sling,
+      weight: { type: "allocated" },
+      shape: {
+        type: "path",
+        radius: AutoMovieArchetypeMeasure.product([0.5, slingDiameter]),
+        closed: true,
+        points: [
+          { x: 0, y: 0, z: 0 },
+          { x: half, y: AutoMovieArchetypeMeasure.product([-1, half]), z: 0 },
+          { x: 0, y: AutoMovieArchetypeMeasure.product([-1, slingHeight]), z: 0 },
+          { x: AutoMovieArchetypeMeasure.product([-1, half]), y: AutoMovieArchetypeMeasure.product([-1, half]), z: 0 },
+        ],
+      },
+    },
+    ports: { base: AutoMovieArchetypeLocalFrame.port(identity, "both") },
+  });
+
+  const gripSite = AutoMovieArchetypeContact.grip({
+    frame: AutoMovieArchetypeLocalFrame.quaternion(
+      [0, AutoMovieArchetypeMeasure.difference(top, AutoMovieArchetypeMeasure.product([0.5, gripLength])), 0],
+      SPORT_FRAMES.OUT_NEG_Z_ALONG_POS_Y,
+    ),
+    length: gripLength,
+    radius: gripR,
+  });
+  const slingSite = AutoMovieArchetypeContact.grip({
+    frame: AutoMovieArchetypeLocalFrame.quaternion(
+      [0, AutoMovieArchetypeMeasure.difference(top, half), behind],
+      SPORT_FRAMES.OUT_NEG_Z_ALONG_POS_Y,
+    ),
+    length: slingHeight,
+    radius: half,
+  });
+  const shaftMount = AutoMovieArchetypeLocalFrame.turns([0, axis, 0], []);
   const gripMount = AutoMovieArchetypeLocalFrame.turns([0, held, 0], []);
-  const slingMount = AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([length, AutoMovieArchetypeMeasure.difference(0, half)]), behind], []);
-  const gripSite = AutoMovieArchetypeContact.grip({ frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.difference(length, AutoMovieArchetypeMeasure.product([0.5, gripLength])), 0], [0, 0, -1], [0, 1, 0]), length: gripLength, radius: gripR });
-  const slingSite = AutoMovieArchetypeContact.grip({ frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.difference(length, half), behind], [0, 0, -1], [0, 1, 0]), length: slingHeight, radius: half });
-  const headSite = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([0, radius, 0], [0, -1, 0], [1, 0, 0]) });
-  const face = AutoMovieArchetypeContact.face({ frame: AutoMovieArchetypeLocalFrame.facing([0, radius, radius], [0, 0, 1], [1, 0, 0]), width: headLength, depth: headDiameter });
-  const sites = { grip: gripSite, sling: slingSite, head: headSite, face };
+  const slingMount = AutoMovieArchetypeLocalFrame.turns([0, top, behind], []);
   const ports: Record<string, IAutoMoviePartPort> = {
-    base: { frame: identity, accepts: "both" }, shaftMount: { frame: shaftMount, accepts: "base" }, gripMount: { frame: gripMount, accepts: "base" }, slingMount: { frame: slingMount, accepts: "base" },
+    base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
+    shaftMount: AutoMovieArchetypeLocalFrame.port(shaftMount, "base"),
+    gripMount: AutoMovieArchetypeLocalFrame.port(gripMount, "base"),
+    slingMount: AutoMovieArchetypeLocalFrame.port(slingMount, "base"),
+    grip: AutoMovieArchetypeLocalFrame.port(gripSite.frame, "support"),
+    sling: AutoMovieArchetypeLocalFrame.port(slingSite.frame, "support"),
   };
-  for (const [name, site] of Object.entries(sites)) ports[name] = { frame: site.frame, accepts: "support" };
-  const frame = AutoMovieArchetypePart.frame(ports, sites);
+  const frame = AutoMovieArchetypePart.frame(ports, { grip: gripSite, sling: slingSite });
+
+  const whip = input.whip;
   return AutoMovieArchetypePart.assemble({
     base: "frame",
-    uses: { frame: AutoMovieArchetypePart.use(frame), head: AutoMovieArchetypePart.use(head), shaft: AutoMovieArchetypePart.use(shaft), grip: AutoMovieArchetypePart.use(grip), sling: AutoMovieArchetypePart.use(sling) },
+    uses: {
+      frame: AutoMovieArchetypePart.use(frame),
+      head: AutoMovieArchetypePart.use(head),
+      shaft: AutoMovieArchetypePart.use(shaft),
+      grip: AutoMovieArchetypePart.use(grip),
+      sling: AutoMovieArchetypePart.use(sling),
+    },
     joins: {
       head: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "shaftMount"), AutoMovieArchetypePart.ref("head", "base")),
       shaft: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "shaftMount"), AutoMovieArchetypePart.ref("shaft", "base")),
       grip: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "gripMount"), AutoMovieArchetypePart.ref("grip", "base")),
       sling: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "slingMount"), AutoMovieArchetypePart.ref("sling", "base")),
     },
-    ports: { base: AutoMovieArchetypePart.ref("frame", "base"), ...Object.fromEntries(Object.keys(sites).map((name) => [name, AutoMovieArchetypePart.ref("frame", name)])) },
-    sites: Object.fromEntries(Object.keys(sites).map((name) => [name, AutoMovieArchetypePart.ref("frame", name)])),
+    ports: {
+      base: AutoMovieArchetypePart.ref("frame", "base"),
+      grip: AutoMovieArchetypePart.ref("frame", "grip"),
+      sling: AutoMovieArchetypePart.ref("frame", "sling"),
+      head: AutoMovieArchetypePart.ref("shaft", "head"),
+      face: AutoMovieArchetypePart.ref("shaft", "face"),
+    },
+    sites: {
+      grip: AutoMovieArchetypePart.ref("frame", "grip"),
+      sling: AutoMovieArchetypePart.ref("frame", "sling"),
+      head: AutoMovieArchetypePart.ref("shaft", "head"),
+      face: AutoMovieArchetypePart.ref("shaft", "face"),
+    },
     totalKg: massKg,
-    ...(input.whip === undefined ? {} : { bends: [{ form: "free" as const, part: "shaft", bend: { id: "whip", held: "last" as const, about: { x: 1, y: 0, z: 0 }, length: input.whip.length, turn: input.whip.turn, links: input.whip.links ?? 8, longest: input.whip.length, turnPerLink: true, halvings: 3, carries: ["head"] } }] }),
+    ...(whip === undefined
+      ? {}
+      : {
+          groups: [{
+            index: "link",
+            count: {
+              name: "links",
+              value: whip.links ?? 8,
+              least: 1,
+              reason: "A flexible cane has at least one link.",
+            },
+            atSecond: {
+              bends: [{
+                form: "free",
+                part: "shaft",
+                bend: {
+                  id: "whip",
+                  held: "last",
+                  about: { x: 1, y: 0, z: 0 },
+                  length: whip.length,
+                  turn: whip.turn,
+                  links: whip.links ?? 8,
+                  longest: whip.length,
+                  turnPerLink: true,
+                  halvings: 3,
+                  carries: ["head"],
+                },
+              }],
+            },
+          }],
+        }),
   });
 }

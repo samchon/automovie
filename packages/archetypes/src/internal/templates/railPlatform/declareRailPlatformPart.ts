@@ -1,108 +1,136 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartDeclaredFrame,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
-  IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 
-type E = IAutoMovieModelDeclaration.IExpression<string>;
-type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
-type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
-type Join = IAutoMoviePartAssembly["joins"][string];
-
-type Dimension = "vehicleWidth" | "gap" | "height" | "length" | "depth" | "strip" | "density";
-type Colored = "strip" | "deck";
-
-interface IData {
-  readonly colors: Readonly<Record<Colored, string>>;
-  readonly reference: Readonly<Record<Dimension, number>>;
+export type RailPlatformColored = "strip" | "deck";
+export interface IRailPlatformBuild {
+  readonly vehicleWidth: number;
+  readonly gap: number;
+  readonly height: number;
+  readonly length: number;
+  readonly depth: number;
+  readonly strip: number;
+  readonly density: number;
 }
-interface IInput extends Readonly<Partial<Record<Dimension, E>>> {
-  readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+export type RailPlatformDimension = keyof IRailPlatformBuild;
+
+const { FOOT, INCH } = AutoMovieArchetypeUnits;
+
+export const RAIL_PLATFORM_BUILD: Readonly<IRailPlatformBuild> = {
+  vehicleWidth: 126 * INCH,
+  gap: 0.075,
+  height: 40 * INCH,
+  length: 75 * FOOT,
+  depth: 11 * FOOT,
+  strip: FOOT,
+  density: 2200,
+};
+
+export const RAIL_PLATFORM_COLORS: Readonly<Record<RailPlatformColored, string>> = {
+  strip: "#e4b63a",
+  deck: "#a6a29b",
+};
+
+export const RAIL_PLATFORM_UNITS: Readonly<Record<RailPlatformDimension, AutoMovieModelUnit>> = {
+  vehicleWidth: "m",
+  gap: "m",
+  height: "m",
+  length: "m",
+  depth: "m",
+  strip: "m",
+  density: "kg/m3",
+};
+
+export interface IRailPlatformPartInput
+  extends Readonly<Partial<Record<RailPlatformDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+  readonly colors?: Readonly<Partial<Record<RailPlatformColored, string>>>;
   readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
 }
 
-const half = (value: E): E => AutoMovieArchetypeMeasure.product([0.5, value]);
-const minus = (from: E, away: E): E => AutoMovieArchetypeMeasure.difference(from, away);
-const plus = (a: E, b: E): E => AutoMovieArchetypeMeasure.sum([a, b]);
-function place(
-  xyz: readonly [E, E, E],
-  turns: readonly { readonly axis: "x" | "y" | "z"; readonly degrees: number }[] = [],
-): Frame {
-  return { type: "turns", xyz, turns };
-}
-function port(frame: Frame, accepts: IAutoMoviePartPort["accepts"] = "both"): IAutoMoviePartPort {
-  return { frame, accepts };
-}
+type E = IAutoMovieModelDeclaration.IExpression<string>;
+type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
 
-/** A station platform beside one rail vehicle, on +X of the vehicle origin. */
-export function declareRailPlatformPart(params: IInput, data: IData): IAutoMoviePartAssembly {
-  const colors: Readonly<Record<Colored, string>> = { ...data.colors, ...params.colors };
-  const size = (name: Dimension): E => params[name] ?? data.reference[name];
+const half = (v: E): E => AutoMovieArchetypeMeasure.product([0.5, v]);
+const sum = (...t: readonly E[]): E => AutoMovieArchetypeMeasure.sum([t[0]!, t[1]!, ...t.slice(2)]);
+const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+const idFrame = (xyz: readonly [E, E, E] = [0, 0, 0]): Frame => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+const port = (frame: Frame, accepts: IAutoMoviePartPort["accepts"] = "both"): IAutoMoviePartPort =>
+  AutoMovieArchetypeLocalFrame.port(frame, accepts);
+
+/** Declare a level-boarding station platform on `+X` of the vehicle origin at rail-top height. */
+export function declareRailPlatformPart(params: IRailPlatformPartInput = {}): IAutoMoviePartAssembly {
+  const colors: Readonly<Record<RailPlatformColored, string>> = { ...RAIL_PLATFORM_COLORS, ...params.colors };
+  const size = (name: RailPlatformDimension): E => params[name] ?? RAIL_PLATFORM_BUILD[name];
   const height = size("height");
   const length = size("length");
   const depth = size("depth");
   const strip = size("strip");
-  const edgeX: E = plus(half(size("vehicleWidth")), size("gap"));
-  const deckDepth: E = minus(depth, strip);
-  const deckX: E = plus(edgeX, plus(strip, half(deckDepth)));
-  const stripX: E = plus(edgeX, half(strip));
-  const plate: E = size("height");
   const density = size("density");
+  const edgeX = sum(half(size("vehicleWidth")), size("gap"));
+  const deckDepth = diff(depth, strip);
+  const stripX = sum(edgeX, half(strip));
+  const deckX = sum(edgeX, strip, half(deckDepth));
+  const midY = half(height);
 
-  const mounts: Record<string, IAutoMoviePartPort> = {
-    base: port(place([0, 0, 0]), "both"),
-    stripMount: port(place([stripX, minus(height, half(plate)), 0]), "support"),
-    deckMount: port(place([deckX, minus(height, half(plate)), 0]), "support"),
-    platformPort: port(place([plus(edgeX, half(depth)), height, 0]), "both"),
-    edgePort: port(place([edgeX, height, 0]), "both"),
-  };
-  const sites: Record<string, Site> = {
-    platform: AutoMovieArchetypeContact.top({
-      frame: place([plus(edgeX, half(depth)), height, 0]),
-      width: depth,
-      depth: length,
-    }),
-    platformEdge: AutoMovieArchetypeContact.ledge({
-      frame: place([edgeX, height, 0], [{ axis: "y", degrees: 90 }]),
-      length,
-      thickness: strip,
-    }),
-  };
-  const uses: Record<string, IAutoMoviePartUse> = {
-    body: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(mounts, sites)),
-  };
-  const joins: Record<string, Join> = {};
-  const attach = (name: string, mount: string, color: string, width: E, kind: AutoMovieArchetypeMatter.Kind): void => {
-    const leaf = AutoMovieArchetypePart.leaf({
+  const mkBlock = (name: string, width: E, color: string): IAutoMoviePartLeaf => {
+    const drawing = params.drawings?.[`body-${name}`];
+    return AutoMovieArchetypePart.leaf({
       element: {
-        ...AutoMovieArchetypeMatter.weighed(kind),
+        ...AutoMovieArchetypeMatter.weighed("concrete"),
         color,
         weight: { type: "density", kgPerM3: density },
-        shape: { type: "box", width, height: plate, depth: length },
+        shape: { type: "box", width, height, depth: length },
       },
-      ports: { base: port(place([0, 0, 0])) },
-      ...(params.drawings?.[`body-${name}`] === undefined ? {} : { drawing: params.drawings[`body-${name}`] }),
+      ports: { base: port(idFrame()) },
+      ...(drawing === undefined ? {} : { drawing }),
     });
-    uses[name] = AutoMovieArchetypePart.use(leaf);
-    joins[name] = AutoMovieArchetypePart.fixed(
-      AutoMovieArchetypePart.ref("body", mount),
-      AutoMovieArchetypePart.ref(name, "base"),
-    );
   };
-  attach("strip", "stripMount", colors.strip, strip, "concrete");
-  attach("deck", "deckMount", colors.deck, deckDepth, "concrete");
+
   return AutoMovieArchetypePart.assemble({
     base: "body",
-    uses,
-    joins,
+    uses: {
+      body: AutoMovieArchetypePart.use(
+        AutoMovieArchetypePart.frame(
+          {
+            base: port(idFrame(), "both"),
+            stripMount: port(idFrame([stripX, midY, 0]), "support"),
+            deckMount: port(idFrame([deckX, midY, 0]), "support"),
+            platformPort: port(idFrame([sum(edgeX, half(depth)), height, 0]), "both"),
+            edgePort: port(idFrame([edgeX, height, 0]), "both"),
+          },
+          {
+            platform: AutoMovieArchetypeContact.pad({
+              frame: AutoMovieArchetypeLocalFrame.facing([sum(edgeX, half(depth)), height, 0], [0, 1, 0]),
+              width: depth,
+              depth: length,
+            }),
+            platformEdge: AutoMovieArchetypeContact.ledge({
+              frame: AutoMovieArchetypeLocalFrame.facing([edgeX, height, 0], [0, 1, 0], [0, 0, 1]),
+              length,
+              thickness: strip,
+            }),
+          },
+        ),
+      ),
+      strip: AutoMovieArchetypePart.use(mkBlock("strip", strip, colors.strip)),
+      deck: AutoMovieArchetypePart.use(mkBlock("deck", deckDepth, colors.deck)),
+    },
+    joins: {
+      strip: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "stripMount"), AutoMovieArchetypePart.ref("strip", "base")),
+      deck: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "deckMount"), AutoMovieArchetypePart.ref("deck", "base")),
+    },
     ports: {
       base: AutoMovieArchetypePart.ref("body", "base"),
       platform: AutoMovieArchetypePart.ref("body", "platformPort"),

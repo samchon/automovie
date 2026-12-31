@@ -120,6 +120,7 @@ export function calibrateRecoveryPhotoBoards(
     [
       "supportPx",
       "minimumSupport",
+      "samplingConfidence",
       "lossPx",
       "tolerancePx",
       "minimumRatio",

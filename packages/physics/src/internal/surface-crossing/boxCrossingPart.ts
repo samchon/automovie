@@ -14,7 +14,13 @@ import type { ICrossingSlot } from "./ICrossingSlot";
  *
  * @reference J. Arvo, "Transforming axis-aligned bounding boxes", Graphics Gems, 1990
  */
-export function boxCrossingPart({ place, extent, box, error }: ICrossingSlot): boolean {
+export function boxCrossingPart(
+  slot: ICrossingSlot,
+  extent: Float64Array = slot.extent,
+  at: number = 0,
+  box: Float64Array = slot.box,
+): boolean {
+  const { place, error } = slot;
   let expanded: boolean = false;
   for (let axis: number = 0; axis < 3; ++axis) {
     // Match poseCrossingPart's sum order so monotonicity encloses every
@@ -25,8 +31,8 @@ export function boxCrossingPart({ place, extent, box, error }: ICrossingSlot): b
     let reach: number = Math.abs(origin);
     for (let from: number = 0; from < 3; ++from) {
       const share: number = place[3 * from + axis]!;
-      const one: number = share * extent[from]!;
-      const other: number = share * extent[from + 3]!;
+      const one: number = share * extent[at + from]!;
+      const other: number = share * extent[at + from + 3]!;
       low += Math.min(one, other);
       high += Math.max(one, other);
       reach += Math.max(Math.abs(one), Math.abs(other));

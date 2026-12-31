@@ -1,41 +1,82 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieEnvironmentCarrierFitting,
+  IAutoMovieEnvironmentOpeningFillModel,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
+import { ELEVATOR_CONSTANTS } from "../../internal/templates/AutoMovieArchetypeElevator/ELEVATOR_CONSTANTS";
+import { declareElevatorLift } from "../../internal/templates/AutoMovieArchetypeElevator/declareElevatorLift";
 import { declareElevatorPart } from "../../internal/templates/AutoMovieArchetypeElevator/declareElevatorPart";
 
-/** Elevator car and landing doors with interior and call contacts */
-export namespace AutoMovieArchetypeElevator {
-  /** A measure or symbolic expression passed to the compiler unchanged. */
-  export type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+const { ELEVATOR_BANDS, ELEVATOR_BUILD, ELEVATOR_COLORS, ELEVATOR_REFERENCE, ELEVATOR_UNITS } = ELEVATOR_CONSTANTS;
 
-  /** Authored inputs of one Elevator construction. */
-  export interface IInput {
-    readonly [key: string]: unknown;
-    readonly width?: Measure;
-    readonly depth?: Measure;
-    readonly returnDepth?: Measure;
-    readonly door?: Measure;
-    readonly height?: Measure;
-    readonly doorHeight?: Measure;
-    readonly callHeight?: Measure;
-    readonly frame?: Measure;
-    readonly leafGap?: Measure;
-    readonly stationWidth?: Measure;
-    readonly stationHeight?: Measure;
-    readonly stationDepth?: Measure;
-    readonly callButton?: Measure;
-    readonly callTravel?: Measure;
-    readonly buttonGap?: Measure;
-    readonly panelPlate?: Measure;
-    readonly panelMargin?: Measure;
-    readonly mass?: Measure;
-    readonly colors?: Readonly<Record<string, string>>;
+/** Declares a passenger elevator car with sliding doors, landing call station and optional floor panel. */
+export namespace AutoMovieArchetypeElevator {
+  export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
+  export type Dimension = keyof typeof ELEVATOR_UNITS;
+  export type Colored = keyof typeof ELEVATOR_COLORS;
+  export type Affordance =
+    | "entrance"
+    | "rearEntrance"
+    | "inside"
+    | "call"
+    | "door-left"
+    | "door-right"
+    | "rear-door-left"
+    | "rear-door-right";
+  export const BUILD = ELEVATOR_BUILD;
+  export const COLORS: Readonly<Record<Colored, string>> = ELEVATOR_COLORS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = ELEVATOR_UNITS;
+  export const REFERENCE = ELEVATOR_REFERENCE;
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = ELEVATOR_BANDS;
+
+  /** Riders' floor-button panel specification. */
+  export interface IPanel {
+    readonly floors: number;
+    readonly lowest: number;
+    readonly pitch: number;
+    readonly button: number;
+    readonly travel: number;
   }
 
-  /** Accepted authoring inputs. */
-  export type IPartParams = IInput;
+  /** Accepted authoring inputs for an elevator car part. */
+  export interface IPartParams extends Readonly<Partial<Record<Dimension, Measure>>> {
+    readonly wall?: Measure;
+    readonly leaf?: Measure;
+    readonly aside?: Measure;
+    readonly rear?: boolean;
+    readonly panel?: IPanel;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+  export type IInput = IPartParams;
 
-  /** Elevator car and landing doors with interior and call contacts */
-  export function part(input: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareElevatorPart(input);
+  /** One way out of the car of a lift. */
+  export interface ILiftEntrance {
+    readonly site: "entrance" | "rearEntrance";
+    readonly joints: readonly string[];
+    readonly doors: IAutoMovieEnvironmentOpeningFillModel;
+  }
+
+  /** The car, its landing doors and its call plate. */
+  export interface ILift {
+    readonly car: IAutoMoviePartAssembly;
+    readonly entrances: Readonly<{ front: ILiftEntrance } & Partial<Record<"rear", ILiftEntrance>>>;
+    readonly call: Omit<IAutoMovieEnvironmentCarrierFitting, "id">;
+  }
+
+  /** Declare a passenger elevator car and doors as a composable part. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareElevatorPart(params);
+  }
+
+  /** Declare the car, landing doors and call plate of one lift. */
+  export function lift(
+    params: Omit<IPartParams, "id" | "detail"> = {},
+    _seed?: number,
+  ): ILift {
+    return declareElevatorLift(params);
   }
 }

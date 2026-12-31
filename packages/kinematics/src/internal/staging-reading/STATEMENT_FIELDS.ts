@@ -220,7 +220,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
     closes: number(least0),
     cord: record({ at: scalar(least0) }),
     tolerance,
-    except: list(record({ from: moment, to: moment, end: edge, begin: edge })),
+    except: list(record({ from: moment, to: moment, end: edge, begin: edge, every: value })),
   },
   coupling: {
     ...node,
@@ -437,6 +437,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
       pass: { resists: number(least0) },
       stick: { breaks: number(above0) },
     }),
+    rank: number(),
   },
   replace: {
     ...node,

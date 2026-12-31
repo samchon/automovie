@@ -9,9 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import { drawCutNormal } from "../normal-drawing/drawCutNormal";
+import { BESIDE_PASSES } from "./BESIDE_PASSES";
 import type { IDrawOrigin } from "./IDrawOrigin";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
+import type { IReadingScope } from "./IReadingScope";
 import { admitManner } from "./admitManner";
 import { canonicalValue } from "./canonicalValue";
 import { findManners } from "./findManners";
@@ -72,7 +74,9 @@ export function drawNumber(
     ).join(".");
   const names: readonly string[] | null = per === "body"
     ? bodyNames(body)
-    : [...entry.address.path, ...entry.address.passes.map(String)];
+    : per === "pass"
+      ? passNames()
+      : [...entry.address.path, ...entry.address.passes.map(String)];
   if (names === null) return null;
   if (deviation === 0 || most === 0) return mean;
   const draw: number = AutoMovieGeometryRandom.createRandom(AutoMovieGeometryRandom.deriveSeed(String(seed), ...names, key)).float(
@@ -97,6 +101,20 @@ export function drawNumber(
     return own.every(
       (step: string | number, index: number): boolean => segments[index] === step,
     );
+  }
+
+  /** The pass of the innermost cycle around the occurrence, or the staging outside every cycle. */
+  function passNames(): readonly string[] {
+    let scope: IReadingScope | null = entry.scope;
+    while (scope !== null && scope.cycle === null) scope = scope.parent;
+    if (scope === null) return ["pass"];
+    const { address } = scope.cycle!.entry;
+    return [
+      "pass",
+      ...address.path,
+      ...address.passes.map(String),
+      String(scope.beside === undefined ? scope.pass : BESIDE_PASSES[scope.beside]),
+    ];
   }
 
   /** The one body to which the number belongs. */

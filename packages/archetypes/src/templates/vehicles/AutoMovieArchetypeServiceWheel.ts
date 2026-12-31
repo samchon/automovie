@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { declareServiceWheelPart } from "../../internal/templates/transport/part-templates/wheel-service/declareServiceWheelPart";
 import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
 /** Constructs a road wheel that comes off its hub. */
@@ -39,6 +40,6 @@ export namespace AutoMovieArchetypeServiceWheel {
    * and takes a fastener's clamp at its port `fastenerSeat`.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return AutoMovieArchetypeWheelService.partWheel(params);
+    return declareServiceWheelPart(params);
   }
 }

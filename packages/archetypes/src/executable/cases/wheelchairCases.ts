@@ -1,5 +1,6 @@
-import { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import { AutoMovieArchetypeWheelchair } from "../../templates/vehicles/AutoMovieArchetypeWheelchair";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 
 /**
  * The Ergo 3 sheet row at a 410 mm seat: 435 deep, 485 high at the edge, 595 mm
@@ -8,7 +9,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const wheelchairCases: Readonly<Record<string, IArchetypeCase>> = {
   "wheelchair-ergo3-410-7": {
     create: () =>
-      AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", model: "ergo3-410-7" }, 1),
+      asPartCase("case", AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", model: "ergo3-410-7" }), { seed: 1 }),
     promises: [
       {
         name: "the sitter sits on the seat's front edge, 435 mm ahead of the origin",
@@ -94,7 +95,7 @@ export const wheelchairCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "wheelchair-casters-turned": {
     create: () =>
-      AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", model: "sErgo115-400-7" }, 1),
+      asPartCase("case", AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", model: "sErgo115-400-7" }), { seed: 1 }),
     state: { leftCasterSwivel: 180, rightCasterSwivel: 90 },
     promises: [
       {
@@ -131,7 +132,7 @@ export const wheelchairCases: Readonly<Record<string, IArchetypeCase>> = {
   /** A child's chair on 20-inch wheels, every size its author's. */
   "wheelchair-of-a-childs-size": {
     create: () =>
-      AutoMovieArchetypeWheelchair.create({
+      AutoMovieArchetypeWheelchair.part({
         kind: "selfPropelled", model: "specimen",
         seatWidth: 0.3, seatDepth: 0.32, seatHeight: 0.42, seatTilt: 0,
         backHeight: 0.35, backAngle: 8, armHeight: 0.18, footDrop: 0.3,
@@ -160,7 +161,7 @@ export const wheelchairCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "wheelchair-handrim-larger-than-its-wheel": {
     create: () =>
-      AutoMovieArchetypeWheelchair.create({ kind: "selfPropelled", model: "ergo3-410-7", rimDiameter: 0.65 }, 1),
+      asPartCase("case", AutoMovieArchetypeWheelchair.part({ kind: "selfPropelled", model: "ergo3-410-7", rimDiameter: 0.65 }), { seed: 1 }),
     faults: true,
   },
 };

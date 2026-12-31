@@ -360,6 +360,49 @@ describe("createInspectionDiagnosticOverlay", (): void => {
     assert.deepEqual(InspectionScene.dots(scene), []);
   });
 
+  test.each([8, 16])("projects each of %i marks once over the pictures of one sample", (count: number): void => {
+    const { scene, overlay } = harness();
+    let reads: number = 0;
+    function sample(): IAutoMovieInspectionDiagnostics {
+      const whole: IAutoMovieInspectionDiagnostics = packet(
+        Array.from({ length: count }, (_, x): IWitness => ({ x })),
+      );
+      for (const finding of whole.findings) {
+        const point = finding.witness.point!;
+        Object.defineProperty(finding.witness, "point", {
+          get: () => {
+            ++reads;
+            return point;
+          },
+        });
+      }
+      return whole;
+    }
+    const draw = (diagnostics: IAutoMovieInspectionDiagnostics, filmTime?: number): number =>
+      overlay.render({
+        scene,
+        diagnostics,
+        filmTime,
+        width: 640,
+        height: 360,
+        stroke: 2,
+        render: (): void => {},
+      })[0]!.count;
+    const first: IAutoMovieInspectionDiagnostics = sample();
+    assert.equal(draw(first), count);
+    assert.equal(draw(first), count);
+    assert.equal(reads, count);
+    // Another sample, and the same one read at another time, are projected anew.
+    assert.equal(draw(sample()), count);
+    assert.equal(reads, 2 * count);
+    draw(first, 2);
+    assert.equal(reads, 3 * count);
+    overlay.dispose();
+    draw(first, 2);
+    assert.equal(reads, 4 * count);
+    overlay.dispose();
+  });
+
   test("detaches the overlay when the render throws and disposes idempotently", (): void => {
     const { scene, overlay } = harness();
     assert.throws(

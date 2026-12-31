@@ -1,8 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeCart } from "../../../templates/vehicles/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../../templates/vehicles/AutoMovieArchetypeCart";
+import { declareCartPart } from "../transport/part-templates/land/declareCartPart";
 
-/** A Limber built on the drawn carriage template. */
-export function declareLimberPart(params: Omit<AutoMovieArchetypeCart.IPartParams, "kind">): IAutoMoviePartAssembly {
-  return AutoMovieArchetypeCart.part({ ...params, kind: "limber" });
+export type ILimberPartInput = Omit<AutoMovieArchetypeCart.IUnlistedPartParams, "kind">;
+
+export function declareLimberPart(params: ILimberPartInput = {}): IAutoMoviePartAssembly {
+  return declareCartPart({ ...params, kind: "limber" });
 }

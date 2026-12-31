@@ -36,19 +36,15 @@ export function prepareSkinNormalChange(
   // Corners that stand under a face and are not listed themselves.
   const near: Uint8Array = new Uint8Array(slots.length);
   for (let t: number = 0; t < corners.length; t += 3) {
-    const [a, b, c]: readonly [number, number, number] = [
-      corners[t]!,
-      corners[t + 1]!,
-      corners[t + 2]!,
-    ];
-    const owned: number[] = [
-      slots[smooth[a]!]!,
-      slots[smooth[b]!]!,
-      slots[smooth[c]!]!,
-    ];
-    if (owned.every((slot): boolean => slot === -1)) continue;
+    const a: number = corners[t]!;
+    const b: number = corners[t + 1]!;
+    const c: number = corners[t + 2]!;
+    const i: number = slots[smooth[a]!]!;
+    const j: number = slots[smooth[b]!]!;
+    const k: number = slots[smooth[c]!]!;
+    if (i === -1 && j === -1 && k === -1) continue;
     faces.push(a, b, c);
-    owners.push(...owned);
+    owners.push(i, j, k);
     near[a] = 1;
     near[b] = 1;
     near[c] = 1;
@@ -103,11 +99,9 @@ export function prepareSkinNormalChange(
     const a: number = 3 * triangles[t]!;
     const b: number = 3 * triangles[t + 1]!;
     const c: number = 3 * triangles[t + 2]!;
-    const [x, y, z]: readonly [number, number, number] = [
-      points[a]!,
-      points[a + 1]!,
-      points[a + 2]!,
-    ];
+    const x: number = points[a]!;
+    const y: number = points[a + 1]!;
+    const z: number = points[a + 2]!;
     const bx: number = points[b]! - x;
     const by: number = points[b + 1]! - y;
     const bz: number = points[b + 2]! - z;

@@ -111,6 +111,13 @@ export function tautLine(stops: readonly ILineStop[]): ITautLine {
     }
   }
 
+  // A body's contact follows from the places on either side of it alone. Keep
+  // them, so a turn lays again only the bodies next to a contact that moved.
+  const lefts: (IAutoMovieVector3 | undefined)[] = new Array<IAutoMovieVector3 | undefined>(count);
+  const rights: (IAutoMovieVector3 | undefined)[] = new Array<IAutoMovieVector3 | undefined>(count);
+  const stays = (before: IAutoMovieVector3, now: IAutoMovieVector3): boolean =>
+    Object.is(before.x, now.x) && Object.is(before.y, now.y) && Object.is(before.z, now.z);
+
   let known: number = Infinity;
   for (let round: number = 0; ; ++round) {
     // Only sweep connected multi-body runs; isolated single bodies never move again.
@@ -124,12 +131,17 @@ export function tautLine(stops: readonly ILineStop[]): ITautLine {
       }
       let leftActive: IAutoMovieVector3 = run.leftPoint;
       for (let i: number = run.start; i <= run.end; ++i) {
-        const contact: ILineContact | null = touchRound(
-          stops[i] as ILineStop.IRound,
-          leftActive,
-          rightPoints[i]!,
-        );
-        touched[i] = contact;
+        const right: IAutoMovieVector3 = rightPoints[i]!;
+        if (
+          lefts[i] === undefined ||
+          !stays(lefts[i]!, leftActive) ||
+          !stays(rights[i]!, right)
+        ) {
+          touched[i] = touchRound(stops[i] as ILineStop.IRound, leftActive, right);
+          lefts[i] = leftActive;
+          rights[i] = right;
+        }
+        const contact: ILineContact | null = touched[i]!;
         if (contact) leftActive = contact.to;
       }
     }

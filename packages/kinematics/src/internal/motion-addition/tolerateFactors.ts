@@ -18,6 +18,7 @@ import { relativeMotion } from "../frame-moving/relativeMotion";
 import { numberFrames } from "../frame-reading/numberFrames";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
 import { lengthOf } from "../least-work/lengthOf";
+import { findPieces } from "../pose-joining/findPieces";
 import type { IAdditionWork } from "./IAdditionWork";
 import { UNTOLD } from "./UNTOLD";
 import { addLaws } from "./addLaws";
@@ -55,6 +56,7 @@ export function tolerateFactors(
   }));
   const trailing = new Set<number>();
   const { trackOf } = prepareTracks(pieces);
+  const framePieces = findPieces.reader(pieces);
   const bounds = new Map<number, number>();
   for (const follow of following) {
     const { addition } = follow;
@@ -124,7 +126,7 @@ export function tolerateFactors(
       restrict(addition, body, coordinate, size);
     }
     if (work.frames.length)
-      limit(addition, frameLimit(props, work, bound, Math.abs(greatest.get(addition)!.factor)));
+      limit(addition, frameLimit(props, work, bound, Math.abs(greatest.get(addition)!.factor), framePieces));
   }
 
   function restrict(addition: number, body: number, coordinate: number, size: number): void {
@@ -226,6 +228,7 @@ function frameLimit(
   work: IAdditionWork,
   bound: number,
   factor: number,
+  framePieces: ReturnType<typeof findPieces.reader>,
 ): number {
   if (!work.frames.length) return Infinity;
   const { staging, schedule, pieces, tolerance } = props;
@@ -247,7 +250,7 @@ function frameLimit(
     let angular: ArrayLike<number> | undefined;
     if (law.type === "decay" && law.start === "motion") {
       const result = frameMotion({
-        staging, schedule,
+        staging, schedule, framePieces,
         passes: FRAME_MOTION_PASSES,
       }, pieces, [frame, frames[at + 1]!], work.given as number, "left");
       if (!result.success) return 0;

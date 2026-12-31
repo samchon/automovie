@@ -99,6 +99,33 @@ export function fitMotion(props: {
     sampled.set(key, one);
     return one;
   };
+  // A projection can have no law on the incoming face at the first
+  // second and a regular law on the rest. Ask the two sides separately.
+  // An infinite rate requests subdivision without asserting continuity.
+  const recover = (kind: "place" | "attitude", rates: NonNullable<typeof bound>) => {
+    const children = new Map<number, Map<number, Float64Array | null>>();
+    const readRates = (from: number, to: number): Float64Array | null => {
+      const known = children.get(from)?.get(to);
+      return known === undefined ? rates(kind, from, to) : known;
+    };
+    const remember = (from: number, to: number, value: Float64Array | null): void => {
+      const row = children.get(from);
+      if (row) row.set(to, value);
+      else children.set(from, new Map([[to, value]]));
+    };
+    return (from: number, to: number): Float64Array | null => {
+      const whole = readRates(from, to);
+      if (whole !== null || to - from <= tolerance.time) return whole;
+      const middle = from + (to - from) / 2;
+      if (middle <= from || middle >= to) return null;
+      const left = readRates(from, middle);
+      const right = readRates(middle, to);
+      if (left === null && right === null) return null;
+      remember(from, middle, left);
+      remember(middle, to, right);
+      return Float64Array.of(Infinity, Infinity, Infinity, Infinity, Infinity);
+    };
+  };
   /** Where the place or the attitude was met at the compared seconds alone. */
   const open: IAutoMovieMotionInterval[] = [];
   const fit = (
@@ -115,7 +142,7 @@ export function fitMotion(props: {
       shortest: tolerance.time,
       ...compared(kind),
       ...(bound === undefined ? {} : {
-        bound: (start: number, end: number) => bound(kind, start, end),
+        bound: recover(kind, bound),
         open: (start: number, end: number) => open.push({ start, end }),
       }),
       name,
@@ -141,6 +168,7 @@ export function fitMotion(props: {
     else tell(
       stagingFinding({
         kind: "undecided",
+        // The curves stay usable. The finding says that nothing certifies them there.
         severity: "warning",
         segments: [],
         value: `${from} to ${to} s`,

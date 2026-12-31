@@ -11,8 +11,8 @@ import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchet
 import { AutoMovieArchetypeMeasure } from "../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypeTaper } from "../../primitives/shapes/AutoMovieArchetypeTaper";
 import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
-import { AutoMovieArchetypeFrame } from "../../templates/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeLeaves } from "../../templates/AutoMovieArchetypeLeaves";
+import { AutoMovieArchetypeFrame } from "../../templates/mechanisms/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeLeaves } from "../../templates/mechanisms/AutoMovieArchetypeLeaves";
 import { COMPACT_MIRROR_COLORS } from "../compact-mirror/COMPACT_MIRROR_COLORS";
 import { HAND_MIRROR_BUILD } from "../compact-mirror/HAND_MIRROR_BUILD";
 import { ownSizes } from "../object-parts/ownSizes";

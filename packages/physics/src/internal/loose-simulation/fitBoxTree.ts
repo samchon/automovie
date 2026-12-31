@@ -1,6 +1,8 @@
 import type { IBoxTree } from "./IBoxTree";
+import type { ILooseWorkspace } from "./ILooseWorkspace";
 import { buildBoxTree } from "./buildBoxTree";
 import { refitBoxTree } from "./refitBoxTree";
+import { repairBoxTree } from "./repairBoxTree";
 
 /**
  * Fit a kept tree to where its boxes are now, or build it if there is none yet.
@@ -11,8 +13,12 @@ import { refitBoxTree } from "./refitBoxTree";
 export function fitBoxTree(
   cache: { tree: IBoxTree | null },
   boxes: Float64Array,
+  storage?: ILooseWorkspace,
 ): IBoxTree {
-  if (cache.tree === null) cache.tree = buildBoxTree(boxes);
-  else refitBoxTree(cache.tree, boxes);
+  if (cache.tree === null) cache.tree = buildBoxTree(boxes, storage);
+  else {
+    refitBoxTree(cache.tree, boxes, undefined, storage?.work);
+    repairBoxTree(cache.tree, boxes, storage);
+  }
   return cache.tree;
 }

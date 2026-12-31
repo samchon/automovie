@@ -21,7 +21,6 @@ export namespace AutoMovieArchetypeMattress {
     readonly squeeze?: IAutoMovieModelYieldSqueeze;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
-  export interface IParams extends Record<string, unknown> { readonly detail?: "low" | "high"; readonly color?: string; }
   export const REFERENCE = { mass: 20, thickness: 0.2 } as const;
 
   /** Declare a mattress as a part whose ports and sites carry the names of {@link Affordance}. */

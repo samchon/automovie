@@ -19,7 +19,7 @@ export namespace AutoMovieCompilerRigReading {
     /** Where the rigs that were made are recorded. */
     readonly records: IAutoMovieCompilerRecords;
 
-    /** Admission shared with requests that later name links of this same rig. */
+    /** Admit the requested rig, including measured offsets when requested. */
     readonly admit?: (
       context: IAutoMovieCompilerQueryContext,
       rig: IAutoMovieRig,
@@ -89,6 +89,7 @@ export namespace AutoMovieCompilerRigReading {
    * are materialized lazily only when requested (`options.drawn !== false`).
    */
   export function install(props: IProps): IRead {
-    return installRigReading(props).rig;
+    const { admit, ...sources } = props;
+    return installRigReading(sources, admit).rig;
   }
 }

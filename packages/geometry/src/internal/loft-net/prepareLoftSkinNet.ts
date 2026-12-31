@@ -101,10 +101,22 @@ export function prepareLoftSkinNet(
     standBoxes[base + 4] = hy;
     standBoxes[base + 5] = hz;
   }
-  const reachOf = (one: number, other: number): number => loftNeighbourReach(
-    treeIndex.joinWidth(one, other),
-    Math.max(stands[one]!.part.solid.detail, stands[other]!.part.solid.detail),
-  );
+  // The width and the larger detail are symmetric and constant for this
+  // net. Only pairs reached by a vertex or a crossing need an entry.
+  const reaches: Map<number, number>[] = [];
+  function reachOf(one: number, other: number): number {
+    const first: number = Math.min(one, other);
+    const last: number = Math.max(one, other);
+    const row: Map<number, number> = (reaches[first] ??= new Map<number, number>());
+    const saved: number | undefined = row.get(last);
+    if (saved !== undefined) return saved;
+    const reach: number = loftNeighbourReach(
+      treeIndex.joinWidth(first, last),
+      Math.max(stands[first]!.part.solid.detail, stands[last]!.part.solid.detail),
+    );
+    row.set(last, reach);
+    return reach;
+  }
   // Bound a whole range before asking for the exact join. The reach is
   // monotone in both arguments. Add each stand's rise in the same order
   // as the exact check so even a rounded boundary point remains eligible.

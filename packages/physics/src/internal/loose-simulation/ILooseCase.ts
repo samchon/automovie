@@ -39,6 +39,9 @@ export interface ILooseCase extends IPreparedPoses {
   /** The request, without what cannot be read. */
   readonly props: AutoMoviePhysicsLooseSimulation.IProps;
 
+  /** Source laws before ties on mesh points were converted to holds. */
+  readonly sourceLaws?: AutoMoviePhysicsLooseSimulation.IProps["laws"];
+
   /** Everything that is made of points and moved here: the cords, then sheets and volumes, each in the order of the request. */
   readonly matters: readonly ILooseMatter[];
 

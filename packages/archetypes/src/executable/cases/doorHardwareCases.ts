@@ -1,54 +1,51 @@
 import { DOOR_BUILD } from "../../internal/building-openings/DOOR_BUILD";
-import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeDoor } from "../../templates/architecture/AutoMovieArchetypeDoor";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 
 /**
  * An authored deadbolt: an 80 mm rise above the lever, a 22 mm cylinder standing
  * 8 mm proud, a 45 mm thumbturn bar and a quarter turn. No product was measured
  * for these figures.
  */
-const DEADBOLT: AutoMovieArchetypeDoor.IDeadbolt = {
+const DEADBOLT = {
   rise: 0.08,
   cylinderDiameter: 0.022,
   cylinderProjection: 0.008,
   thumbturnLength: 0.045,
   turn: 90,
-};
+} satisfies AutoMovieArchetypeDoor.IDeadbolt;
 
 /** The same deadbolt above a plate door's 16 in push plate. */
-const PLATE_DEADBOLT: AutoMovieArchetypeDoor.IDeadbolt = {
+const PLATE_DEADBOLT = {
   ...DEADBOLT,
   rise: 0.32,
-};
+} satisfies AutoMovieArchetypeDoor.IDeadbolt;
 
 const lever = (
   change: Partial<AutoMovieArchetypeDoor.IDeadbolt> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeDoor.create(
+  asPartCase("case", AutoMovieArchetypeDoor.part(
     {
       kind: "hinged",
       hinge: "right",
       hardware: "lever",
       deadbolt: { ...DEADBOLT, ...change },
-    },
-    31,
-  );
+    }), { seed: 31 });
 
 const plate = (
   change: Partial<AutoMovieArchetypeDoor.IDeadbolt> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeDoor.create(
+  asPartCase("case", AutoMovieArchetypeDoor.part(
     {
       kind: "hinged",
       hinge: "right",
       hardware: "plate",
       backset: 0.09,
       deadbolt: { ...PLATE_DEADBOLT, ...change },
-    },
-    31,
-  );
+    }), { seed: 31 });
 
 /** The knock panel begins past the lock and the lever at the latch edge. */
 const knockPanelClears = (parts: readonly string[]): IArchetypePromise => ({
@@ -98,7 +95,7 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "door-hardware-latch-drawn": {
     create: () =>
-      AutoMovieArchetypeDoor.create(
+      asPartCase("case", AutoMovieArchetypeDoor.part(
         {
           kind: "hinged",
           hinge: "right",
@@ -106,9 +103,7 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
           grip: 0.055,
           projection: 0.065,
           latchTurn: 45,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     state: { latch: 45 },
     promises: [
       {
@@ -148,7 +143,7 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "door-stated-sizes": {
     create: () =>
-      AutoMovieArchetypeDoor.create({
+      asPartCase("case", AutoMovieArchetypeDoor.part({
         kind: "hinged",
         hinge: "left",
         hardware: "lever",
@@ -163,7 +158,7 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
         swing: 160,
         mass: 20,
         build: { jamb: 0.08, frame: 0.14 },
-      }, 31),
+      }), { seed: 31 }),
     state: { hinge: 160 },
     promises: [
       {
@@ -187,16 +182,14 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "door-stated-width-beside-a-nominal-one": {
     create: () =>
-      AutoMovieArchetypeDoor.create(
+      asPartCase("case", AutoMovieArchetypeDoor.part(
         {
           kind: "hinged",
           hinge: "left",
           hardware: "lever",
           nominalWidth: "3ft0in",
           width: 0.7,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     faults: true,
   },
   "door-hardware-lock-shut": {
@@ -302,7 +295,7 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
   // An authored knob; no product was measured for it.
   "door-hardware-knob": {
     create: () =>
-      AutoMovieArchetypeDoor.create(
+      asPartCase("case", AutoMovieArchetypeDoor.part(
         {
           kind: "hinged",
           hinge: "right",
@@ -310,25 +303,19 @@ export const doorHardwareCases: Readonly<Record<string, IArchetypeCase>> = {
           grip: 0.055,
           projection: 0.065,
           latchTurn: 45,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     promises: [knockPanelClears(["pull-stem", "pull-grip"])],
   },
   "door-hardware-sliding": {
     create: () =>
-      AutoMovieArchetypeDoor.create(
-        { hinge: "right", kind: "sliding" },
-        31,
-      ),
+      asPartCase("case", AutoMovieArchetypeDoor.part(
+        { hinge: "right", kind: "sliding" }), { seed: 31 }),
     promises: [knockPanelClears(["pull-bar"])],
   },
   "door-hardware-slid-into-its-pocket": {
     create: () =>
-      AutoMovieArchetypeDoor.create(
-        { hinge: "right", kind: "sliding", width: 0.9 },
-        31,
-      ),
+      asPartCase("case", AutoMovieArchetypeDoor.part(
+        { hinge: "right", kind: "sliding", width: 0.9 }), { seed: 31 }),
     state: { slide: 0.8 },
     promises: [
       {

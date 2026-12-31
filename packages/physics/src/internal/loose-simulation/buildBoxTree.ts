@@ -1,7 +1,7 @@
-import { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
-
 import type { IBoxTree } from "./IBoxTree";
+import type { ILooseWorkspace } from "./ILooseWorkspace";
 import { refitBoxTree } from "./refitBoxTree";
+import { splitBoxRange } from "./splitBoxRange";
 
 /**
  * Build a tree over boxes, each half with as many of them as the other along the side on which their
@@ -12,8 +12,10 @@ import { refitBoxTree } from "./refitBoxTree";
  *
  * @param boxes Least and greatest corner of each, six numbers.
  */
-export function buildBoxTree(boxes: Float64Array): IBoxTree {
+export function buildBoxTree(boxes: Float64Array, storage?: ILooseWorkspace): IBoxTree {
   const count: number = boxes.length / 6;
+  storage?.bytes(count * Int32Array.BYTES_PER_ELEMENT);
+  storage?.work.debit("operations", count);
   const order: Int32Array = Int32Array.from({ length: count }, (_, box) => box);
   const [nexts, firsts, counts, lasts]: [number[], number[], number[], number[]] = [
     [],
@@ -21,16 +23,10 @@ export function buildBoxTree(boxes: Float64Array): IBoxTree {
     [],
     [],
   ];
-  function middleOf(box: number, axis: number): number {
-    const low = boxes[6 * box + axis];
-    const high = boxes[6 * box + 3 + axis];
-    if (low > high || low === -Infinity || high === Infinity) return 0;
-    // Halve before addition when like signs could overflow.
-    return low < 0 && high > 0 ? (low + high) / 2 : low + (high - low) / 2;
-  }
   function split(from: number, to: number): void {
     const node: number = nexts.length;
     const leaf: boolean = to - from <= LEAF;
+    storage?.work.debit("operations", 1 + (to - from) * (leaf ? 1 : 4));
     nexts.push(node + 1);
     firsts.push(leaf ? from : -1);
     counts.push(leaf ? to - from : 0);
@@ -38,27 +34,13 @@ export function buildBoxTree(boxes: Float64Array): IBoxTree {
       order.subarray(from, to).reduce((last, box) => Math.max(last, box), -1),
     );
     if (leaf) return;
-    let [longest, widest]: [number, number] = [0, -1];
-    for (let axis: number = 0; axis < 3; ++axis) {
-      let [least, most]: [number, number] = [Infinity, -Infinity];
-      for (let place: number = from; place < to; ++place) {
-        const middle: number = middleOf(order[place], axis);
-        least = Math.min(least, middle);
-        most = Math.max(most, middle);
-      }
-      if (most - least > widest) [longest, widest] = [axis, most - least];
-    }
-    const half: number = Math.floor((from + to) / 2);
-    AutoMovieGeometrySpatialSearchOperations.partitionMeshOrdinals(order, half, from, to - 1, (
-      a,
-      b,
-    ) =>
-      middleOf(a, longest) - middleOf(b, longest) || a - b);
+    const half: number = splitBoxRange(order, boxes, from, to, storage);
     split(from, half);
     split(half, to);
     nexts[node] = nexts.length;
   }
   if (count > 0) split(0, count);
+  storage?.bytes(nexts.length * (6 * Float64Array.BYTES_PER_ELEMENT + 4 * Int32Array.BYTES_PER_ELEMENT));
   const tree: IBoxTree = {
     order,
     nodes: new Float64Array(6 * nexts.length),
@@ -67,7 +49,7 @@ export function buildBoxTree(boxes: Float64Array): IBoxTree {
     counts: Int32Array.from(counts),
     lasts: Int32Array.from(lasts),
   };
-  refitBoxTree(tree, boxes);
+  refitBoxTree(tree, boxes, undefined, storage?.work);
   return tree;
 }
 

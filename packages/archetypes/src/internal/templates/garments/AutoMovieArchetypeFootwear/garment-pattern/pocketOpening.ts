@@ -1,4 +1,4 @@
-import { IPocket } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import type { AutoMovieArchetypeGarmentPiece } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 

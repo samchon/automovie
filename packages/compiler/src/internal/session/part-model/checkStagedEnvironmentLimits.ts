@@ -26,6 +26,7 @@ export function checkStagedEnvironmentLimits(
   read: (id: string, scope?: readonly IAutoMovieCompilerOwner[]) => IAutoMovieEnvironmentDeclaration | undefined,
 ): readonly Issue[] {
   const issues: Issue[] = [];
+  let controls: ReturnType<typeof stagedControlModels>;
   for (const [i, { rig }] of staging.bodies.entries()) {
     if (rig.type !== "reference" || rig.target !== "environment") continue;
     const member = context.member("environment", rig.id, rig.scope);
@@ -41,7 +42,7 @@ export function checkStagedEnvironmentLimits(
     const queries = open();
     const placed = space ? queries.space(context, { space, replaced: [] }).value : null;
     const layoutModels = readLayoutControlModels(context, queries, limits, [
-      { path: [], layout }, ...(placed?.layouts ?? []),
+      { path: [], layout, scope: rig.scope }, ...(placed?.layouts ?? []),
     ]);
     const available = new Set(layoutModels.keys());
     for (const { path } of placed?.occurrences ?? []) available.add(JSON.stringify(path));
@@ -53,9 +54,10 @@ export function checkStagedEnvironmentLimits(
       const key = JSON.stringify(pathOf(replaces));
       if (available.has(key)) standsFor.set(key, id);
     }
+    controls ??= stagedControlModels(context, staging, open) ?? new Map();
     for (const error of evaluateSpaceControlLimits({
       limits, seconds: motion.interval.end, motion, placed, standsFor, layoutModels,
-      compiledByBody: stagedControlModels(context, staging, open) ?? new Map(),
+      compiledByBody: controls,
     })) {
       issues.push({ ...toRelativePartFinding(error), via: [{ segments: ["bodies", i, "rig"] }] });
     }

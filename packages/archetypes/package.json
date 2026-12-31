@@ -46,10 +46,6 @@
         "types": "./lib/index.d.ts",
         "default": "./lib/index.mjs"
       },
-      "./garment": {
-        "types": "./lib/models/garment/index.d.ts",
-        "default": "./lib/models/garment/index.mjs"
-      },
       "./package.json": "./package.json",
       "./AGENTS.md": "./AGENTS.md",
       "./.agents/skills/*.md": "./.agents/skills/*.md"

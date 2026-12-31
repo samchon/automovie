@@ -13,6 +13,7 @@ import { tellAt } from "../finding-placing/tellAt";
 import { frameBends } from "../frame-owners/frameBends";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IWorld } from "../leg-solving/IWorld";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import { followLoose } from "../loose-running/followLoose";
 import { leavesOnLoose } from "../loose-running/leavesOnLoose";
 import type { IBaseRead } from "./IBaseRead";
@@ -62,16 +63,18 @@ export function trackFrame(
   const { bends, knots, placeAt } = followed.value;
   const report = tellAt({ tell }, segments);
   const bounds: ReturnType<typeof boundFrames> = boundFrames(timed, pieces, [inner], null, followed.value);
+  const timeline = { ...timed, framePieces: bounds.framePieces };
   const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval: life,
     bends: [
       ...frameBends(staging, seconds, pieces, [inner], life, anchors, [...bends, ...knots()]),
       ...bounds.knots,
+      ...requestedInstants(timed.passes),
     ],
     bound: (kind, start, end) => bounds.bound(0, kind, start, end),
     read: (second, side) => {
       const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
-        timed,
+        timeline,
         pieces,
         [inner],
         second,

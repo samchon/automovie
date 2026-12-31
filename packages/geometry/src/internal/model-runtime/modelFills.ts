@@ -14,6 +14,7 @@ import { multiply } from "../rotation/quaternion";
 import { scale } from "../vectors/vector3";
 import type { IFillKnot } from "./IFillKnot";
 import type { ModelIssues } from "./ModelIssues";
+import { checkFillAmount } from "./checkFillAmount";
 import { fillKnots } from "./fillKnots";
 import { prepareFillRoom } from "./prepareFillRoom";
 
@@ -76,22 +77,18 @@ export function modelFills(
         repose ??= to.repose;
       }
       if (to.density !== undefined) {
-        // Density must be nonnegative and bounded.
-        if (to.density >= 0 && to.density < Infinity) {
+        if (checkFillAmount("density", to.density, id, index, issues)) {
           if (density !== undefined && to.density !== density)
             tell("density", "states conflicting densities across its channels.");
-        } else
-          tell("density", "weighs nothing here, because it needs a closed room and a density of at least 0.");
+        }
         if (mass !== undefined) tell("density", "cannot state both density and mass.");
         density ??= to.density;
       }
       if (to.mass !== undefined) {
-        // Mass must be nonnegative and bounded.
-        if (to.mass >= 0 && to.mass < Infinity) {
+        if (checkFillAmount("mass", to.mass, id, index, issues)) {
           if (mass !== undefined && to.mass !== mass)
             tell("mass", "states conflicting masses across its channels.");
-        } else
-          tell("mass", "weighs nothing here, because it needs a closed room and a mass of at least 0.");
+        }
         if (density !== undefined) tell("mass", "cannot state both density and mass.");
         mass ??= to.mass;
       }

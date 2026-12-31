@@ -26,3 +26,19 @@ test("craft tool kind controls sites and reports faulty sizes", () => {
   const faulty = readPartProducts(compiler, AutoMovieArchetypeCraftTool.part({ length: -0.2 }));
   assert.ok(faulty.errors.length > 0, "negative length reports a finding");
 });
+
+test("paintbrush includes ferrule and forwards supplied handle grip", () => {
+  const brush = AutoMovieArchetypeCraftTool.part({ kind: "paintbrush" });
+  assert.ok("ferrule" in brush.uses);
+  const custom = AutoMovieArchetypeCraftTool.part({
+    kind: "baton",
+    handle: {
+      type: "leaf",
+      element: { shape: { type: "box", width: 0.01, height: 0.1, depth: 0.01 }, material: "wood", weight: { type: "measured", kg: 0.02 } },
+      ports: { base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+      sites: { grip: { frame: { xyz: [0, 0.05, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } },
+    },
+  });
+  assert.equal(custom.sites?.grip?.use, "shaft");
+  assert.equal(custom.sites?.grip?.name, "grip");
+});

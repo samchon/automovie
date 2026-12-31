@@ -29,7 +29,7 @@ export function declareRowingMachinePart(
   if (input.legs === "specimen")
     return specimenPart<"seatHeight" | "massKg">(
       "rowingMachine", { seatHeight: "m", massKg: "kg" }, input,
-      (sizes) => build(input, sizes.seatHeight, sizes.massKg),
+      (size) => build(input, size("seatHeight"), size("massKg")),
     );
   const legsKey = input.legs ?? "standard";
   const legSpec = ROWING_MACHINE_LEGS[legsKey];

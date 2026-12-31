@@ -3,6 +3,7 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { PROOF_LIMITS } from "../curve-writing/PROOF_LIMITS";
 import { BOUND_ROUNDING } from "../staged-motion/BOUND_ROUNDING";
 import type { ICurveKnot } from "./ICurveKnot";
 import type { IFitProof } from "./IFitProof";
@@ -67,6 +68,7 @@ export function fitCurve(
   let near: readonly number[] | null = null;
   // Both ends of what was written without a proof.
   let open: { readonly start: number; readonly end: number } | null = null;
+  let openPieces: number = 0;
   const align = (
     knot: ICurveKnot,
     against: readonly number[] | null,
@@ -106,6 +108,8 @@ export function fitCurve(
     from: IReading,
     to: IReading,
     known: Float64Array,
+    prepared?: Float64Array | null,
+    depth: number = 0,
   ): IVerdict => {
     const span: number = to.knot.second - from.knot.second;
     const covers = (rates: Float64Array): boolean => {
@@ -115,9 +119,12 @@ export function fitCurve(
       );
       return Math.max(from.miss, to.miss) + between <= most && keepsSign(rates, from.knot, span);
     };
-    const own: Float64Array | null = covers(known) ? known : proof!.rates(from.knot.second, to.knot.second);
+    const inherited = covers(known);
+    const own = inherited ? known : prepared === undefined
+      ? proof!.rates(from.knot.second, to.knot.second)
+      : prepared;
     const rates: Float64Array = own ?? SHORTER;
-    if (covers(rates))
+    if (inherited || (own !== null && covers(own)))
       // Readings on opposite signs lie more than a half turn apart, which the piece does not follow.
       return kind === "attitude" && along(from.knot.value, to.knot.value) <= 0
         ? { type: "beyond" }
@@ -126,15 +133,25 @@ export function fitCurve(
     if (span <= CLOSEST * shortest || second <= from.knot.second || second >= to.knot.second)
       return { type: "open" };
     // The later half can begin where a bound exists. Where it does not either, no reading would help.
-    if (own === null && (span <= shortest || proof!.rates(second, to.knot.second) === null))
-      return { type: "open" };
+    let next: Float64Array | undefined;
+    if (own === null) {
+      if (span <= shortest) return { type: "open" };
+      const later = proof!.rates(second, to.knot.second);
+      if (later === null) return { type: "open" };
+      next = later;
+    }
     const found: ICurveKnot | string = look(second, "right", from.knot.value);
     if (typeof found === "string") return { type: "missing", reason: found };
     const middle: IReading = compare(piece, found);
     if (middle.miss > most) return { type: "beyond" };
-    const first: IVerdict = prove(piece, steepest, from, middle, rates);
+    if (depth >= PROOF_LIMITS.halvings || openPieces >= PROOF_LIMITS.unmet) {
+      ++openPieces;
+      return { type: "open" };
+    }
+    // A null bound applies to every interval with this same start.
+    const first: IVerdict = prove(piece, steepest, from, middle, rates, own === null ? null : undefined, depth + 1);
     if (first.type === "beyond" || first.type === "missing") return first;
-    const last: IVerdict = prove(piece, steepest, middle, to, rates);
+    const last: IVerdict = prove(piece, steepest, middle, to, rates, next, depth + 1);
     return last.type === "within" ? first : last;
   };
 
@@ -153,7 +170,10 @@ export function fitCurve(
         return null;
       }
       if (span > shortest) {
-        const right: ICurveKnot | string = look(from.second + span / 2, "right", from.value);
+        const at = from.second + span / 2;
+        if (at <= from.second || at >= to.second)
+          return `It changes too fast around ${from.second} s to be written within ${tolerance}.`;
+        const right: ICurveKnot | string = look(at, "right", from.value);
         if (typeof right === "string") return right;
         const left: ICurveKnot | string = look(right.second, "left", from.value);
         return typeof left === "string" ? left : (lay(from, left, null) ?? lay(right, to, null));
@@ -211,7 +231,7 @@ export function fitCurve(
       near = endKnot.value;
       return null;
     }
-    if (endKnot.second - from.second <= shortest)
+    if (endKnot.second - from.second <= shortest || middle.second <= from.second || middle.second >= endKnot.second)
       return `It changes too fast around ${from.second} s to be written within ${tolerance}.`;
     const midLeft: ICurveKnot | string = look(
       middle.second,

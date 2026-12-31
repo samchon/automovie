@@ -41,7 +41,7 @@ export function boundArc({ speed, pull, turning, twist, sway, shift, duration }:
 
   /** Seconds of the whole arc. */
   readonly duration: number;
-}, from: number, to: number): AutoMoviePhysicsInfluencePreparing.IPace {
+}, from: number, to: number): AutoMoviePhysicsInfluencePreparing.IPace & { readonly rateError: number } {
   const [wx, wy, wz]: Triple = turning;
   const [kx, ky, kz]: Triple = twist;
   const change: number = upperHypot3(kx, ky, kz);
@@ -54,6 +54,7 @@ export function boundArc({ speed, pull, turning, twist, sway, shift, duration }:
   );
   const astray: number = upperProduct(upperProduct(to, to), across) / 4;
   return {
+    rateError: astray,
     speed: upperSum(boundRate(speed, pull, from, to), upperProduct(1.5, eased)),
     turning: upperSum(spin, outer),
     acceleration: upperSum(

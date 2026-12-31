@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
 import { boundNumber } from "../motion-measuring/boundNumber";
 import { carryingTimes } from "../motion-measuring/carryingTimes";
 import type { IPairMeeting } from "./IPairMeeting";
@@ -14,13 +15,23 @@ import { groupBodies } from "./groupBodies";
 export function findStatedMeetings(
   context: IMeasureContext,
   meetings: readonly IPairMeeting[],
+  passages?: ReadonlyMap<number, readonly IStatedMeeting[]>,
+  prepared?: { readonly meeting: IPairMeeting; readonly source: IMeasureSource },
 ): readonly IStatedMeeting[] {
   return meetings
     .filter(({ law }) => law.type === "pass" || (law.type === "solid" && [law.rebound, law.friction, law.moves].some((
       one,
     ) => one !== undefined)))
-    .flatMap(({ a, b, interval }) => {
-      const measure = { reader: { type: "solids", a, b, inside: false }, bounds: { least: null, most: boundNumber(0) }, tolerance: null } as const;
+    .flatMap((meeting) => {
+      const { a, b, interval, statement } = meeting;
+      const known = passages?.get(statement);
+      if (known) return known;
+      const source = prepared?.meeting === meeting ? prepared.source : undefined;
+      const measure = {
+        reader: { type: "solids", a, b, inside: false, ...(source && { source }) },
+        bounds: { least: null, most: boundNumber(0) },
+        tolerance: null,
+      } as const;
       // Equal answers can join across a handoff. Only the bodies carried
       // during each part of a met answer are exempt from the load checks.
       const met = askMeasures(context, null, [measure], interval, "right")

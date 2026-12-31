@@ -1,32 +1,36 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { declareSeatbeltTonguePart } from "../../internal/templates/seatbeltTongue/declareSeatbeltTonguePart";
+import {
+  SEATBELT_TONGUE_COLORS,
+  SEATBELT_TONGUE_REFERENCE,
+  SEATBELT_TONGUE_UNITS,
+  declareSeatbeltTonguePart,
+  type SeatbeltTongueColored,
+  type SeatbeltTongueDimension,
+  type SeatbeltTonguePlateDimension,
+  type SeatbeltTongueStatedDimension,
+} from "../../internal/templates/seatbeltTongue/declareSeatbeltTonguePart";
 
 /** The metal tongue of a car's seat belt. */
 export namespace AutoMovieArchetypeSeatbeltTongue {
   export type Affordance = "grip" | "mouth" | "tip";
-  export type Dimension =
-    | "width" | "thickness" | "slotWidth" | "slotHeight" | "slotRib"
-    | "bladeWidth" | "bladeLength" | "gripHeight" | "gripThickness" | "mass";
-  export type Colored = "plate" | "grip";
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    plate: "#c9ccd1",
-    grip: "#22262b",
-  };
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    width: "m", thickness: "m", slotWidth: "m", slotHeight: "m", slotRib: "m",
-    bladeWidth: "m", bladeLength: "m", gripHeight: "m", gripThickness: "m", mass: "kg",
-  };
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    width: 0.06, thickness: 0.0025, slotWidth: 0.048, slotHeight: 0.006, slotRib: 0.004,
-    bladeWidth: 0.022, bladeLength: 0.02, gripHeight: 0.022, gripThickness: 0.012, mass: 0.05,
-  };
+  export type PlateDimension = SeatbeltTonguePlateDimension;
+  export type StatedDimension = SeatbeltTongueStatedDimension;
+  export type Dimension = SeatbeltTongueDimension;
+  export type Colored = SeatbeltTongueColored;
+
+  export const COLORS: Readonly<Record<Colored, string>> = SEATBELT_TONGUE_COLORS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = SEATBELT_TONGUE_UNITS;
+  export const REFERENCE: Readonly<Record<Dimension, number>> = SEATBELT_TONGUE_REFERENCE;
+
   export interface IPartParams
     extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareSeatbeltTonguePart(params, { colors: COLORS, reference: REFERENCE });
+
+  /** The seatbelt tongue as a part, joining a buckle by `tip` or a stowed rest by `mouth`. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSeatbeltTonguePart(params);
   }
 }

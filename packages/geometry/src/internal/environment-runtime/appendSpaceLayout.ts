@@ -41,6 +41,11 @@ export function appendSpaceLayout(
       state.instanceModels.push(row);
     }
   }
+  // Material ids are qualified, so those of one building never name another's.
+  if (child.buildingFinish) {
+    state.buildingFinish ??= new Map();
+    for (const id of child.buildingFinish.keys()) state.buildingFinish.set(id, true);
+  }
   const { mechanism } = state;
   for (const joint of child.mechanism.joints)
     mechanism.joints.push({ ...joint, thing: at(joint.thing) });

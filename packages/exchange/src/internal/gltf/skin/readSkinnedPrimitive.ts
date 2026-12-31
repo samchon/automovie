@@ -86,7 +86,11 @@ export function readSkinnedPrimitive(
   let farthest: number = 0;
   let sumFinding: IAutoMovieGltfInspection.IFinding | null = null;
   for (let vertex: number = 0; vertex < vertices; ++vertex) {
-    const met: Set<string> = new Set<string>();
+    let met: Set<string> | undefined;
+    const recordFault = (kind: string): void => {
+      met ??= new Set<string>();
+      fault(kind, vertex, met);
+    };
     let skipped: boolean = false;
     let sum: number = 0;
     let tolerance: number = 0;
@@ -99,31 +103,27 @@ export function readSkinnedPrimitive(
         const node: number = props.joints[place] ?? -1;
         if (weight < 0) {
           skipped = true;
-          fault(
+          recordFault(
             "a skin weight that is not positive, which was left out",
-            vertex,
-            met,
           );
           continue;
         }
         if (node === -1) {
           skipped = true;
-          fault(
+          recordFault(
             "a joint that the skin does not have, which was left out",
-            vertex,
-            met,
           );
           continue;
         }
         if (named.includes(place))
-          fault("one joint twice, so both weights add up", vertex, met);
+          recordFault("one joint twice, so both weights add up");
         named.push(place);
         moving.add(node);
         sum += weight;
         tolerance += step;
       }
     if (named.length === 0) {
-      if (!skipped) fault("no skin weight and stays", vertex, met);
+      if (!skipped) recordFault("no skin weight and stays");
       continue;
     }
     // A sum that misses because an influence was left out is told already.

@@ -39,9 +39,11 @@ export function composeSession(
   provide: typeof modelProviders,
 ): ISession {
   const { identity, modelFactories, generators: sources, environmentKinds: environments,
-    capacity, shared, observe, brands, jobs } = props;
+    capacity, shared, observe, keep, brands, jobs } = props;
   const generators = sources?.map(snapshotGenerator) ?? [];
-  const kinds = sessionKinds(generators);
+  let registered: ReturnType<typeof sessionKinds> | undefined;
+  const openKinds = (): ReturnType<typeof sessionKinds> =>
+    (registered ??= sessionKinds(generators));
   const environmentKinds = environments?.size ? new Map(environments) : undefined;
   const database: IDatabase = createDatabase({
     generators,
@@ -51,9 +53,10 @@ export function composeSession(
     ...(capacity !== undefined && { capacity }),
     ...(shared && { shared }),
     ...(observe && { observe }),
+    ...(keep && { keep }),
     ...(props.trial && { trial: props.trial }),
     ...(brands && { brands }),
-  }, kinds);
+  }, openKinds);
   const registry: IAutoMovieCompilerRegistry = database.scopeRegistry("");
   const identify = (
     items?: readonly unknown[],
@@ -135,7 +138,7 @@ export function composeSession(
     waters: {},
     database,
     identity,
-    kinds,
+    get kinds() { return openKinds(); },
     providers,
     ...(environmentKinds !== undefined && { environmentKinds }),
     scopeRegistry: database.scopeRegistry,

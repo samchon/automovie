@@ -8,7 +8,7 @@ import { TRANSIT_BUS } from "../../internal/road-vehicle-geometry/TRANSIT_BUS";
 import { TRANSIT_BUS_CAB } from "../../internal/road-vehicle-geometry/TRANSIT_BUS_CAB";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";

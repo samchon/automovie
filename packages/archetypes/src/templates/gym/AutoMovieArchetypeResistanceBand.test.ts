@@ -20,6 +20,7 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
         thickness: loop.thickness,
         opening: loop.opening,
         massKg: loop.mass,
+        pull: loop.pull,
       }),
       mini: AutoMovieArchetypeResistanceBand.part({
         kind: "loop",
@@ -39,6 +40,7 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
         handleDiameter: tube.handleDiameter,
         strap: tube.strap,
         massKg: tube.mass,
+        pull: 180,
       }),
     };
     const fixture = openPartFixture(parts);
@@ -49,6 +51,19 @@ describe("AutoMovieArchetypeResistanceBand", (): void => {
         assertNear(fixture.weigh(key).mass, params.mass, `${key} mass`);
         assert.equal(fixture.sites(key).filter((id) => id.endsWith("Loop")).length, params.opening === 0 ? 0 : 2);
       }
+
+      const loopDrawn = parts.loop.uses.drawn;
+      assert.ok(loopDrawn !== undefined && "type" in loopDrawn.part && loopDrawn.part.type === "assembly");
+      const loopCoord = loopDrawn.part.rig?.coordinates?.[0];
+      assert.equal(loopCoord?.coordinate.of, "stretch");
+      assert.ok(loopCoord?.stiffness !== undefined);
+
+      const miniDrawn = parts.mini.uses.drawn;
+      assert.ok(miniDrawn !== undefined && "type" in miniDrawn.part && miniDrawn.part.type === "assembly");
+      assert.equal(miniDrawn.part.rig?.coordinates, undefined);
+
+      const tubeCoords = parts.tube.rig?.coordinates ?? [];
+      assert.deepEqual(tubeCoords.map((entry) => entry.coordinate.of).sort(), ["leftStretch", "rightStretch"]);
 
       const restNear = fixture.port("loop", "near").at;
       const restFar = fixture.port("loop", "far").at;

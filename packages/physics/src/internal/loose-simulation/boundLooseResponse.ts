@@ -32,7 +32,7 @@ import { withLooseWorkspace } from "./withLooseWorkspace";
  * the entire energy. This costs sharpness but needs no impulse derivative.
  *
  * @param impulse Receive the bound on a pair's net impulse over any
- *   interval of reaction, where one body has no other reaction path.
+ *   interval of reaction where it separates a free group from the rest.
  * @returns The largest fraction of a position or rotation tolerance, or
  *   infinity when the work or the fitted motion cannot be bounded.
  */
@@ -50,16 +50,35 @@ export function boundLooseResponse(
   const frame = responseFrame(one, span.meets, second, end);
   if (!frame) return Infinity;
   const { velocity } = frame;
+  // Separate rebounds may share a prescribed support. Only another path
+  // through a responding body couples their compression and release.
+  let multiplicity: Map<number, number> | undefined;
+  function independent(first: number, second: number): boolean {
+    if (span.meets.length === 1) return true;
+    if (!multiplicity) {
+      multiplicity = new Map();
+      for (const { a, b } of span.meets) {
+        work?.debit("operations");
+        const i = one.solids[a]!.rigid;
+        const j = one.solids[b]!.rigid;
+        multiplicity.set(i, (multiplicity.get(i) ?? 0) + 1);
+        if (j >= 0) multiplicity.set(j, (multiplicity.get(j) ?? 0) + 1);
+      }
+    }
+    return multiplicity.get(first) === 1 && (second < 0 || multiplicity.get(second) === 1);
+  }
   for (const { rule, a, b } of span.meets) {
     work?.debit("operations");
-    if (rule.kind !== "meets" || rule.still !== null || rule.restitution < 0 || rule.restitution > 1 ||
+    if (rule.kind !== "meets" || (rule.still !== null && !(rule.still === 1 && one.solids[b].rigid < 0)) ||
+        rule.restitution < 0 || rule.restitution > 1 ||
         rule.friction < 0 || rule.sliding < 0 || rule.rolling < 0 || rule.layers.length) return Infinity;
     // A single normal avoids an indeterminate split of work over a patch.
     // The integral of the compression law is nonnegative and starts at
     // zero only if the preceding flight excluded contact under this law.
     const compliant = rule.give !== null || rule.sides?.some((side) => side.compliance !== 0);
     if (compliant || rule.restitution > 0) {
-      if (rule.friction || rule.rolling || span.meets.length !== 1 ||
+      if (rule.friction || rule.sliding || rule.rolling || !independent(one.solids[a].rigid, one.solids[b].rigid) ||
+          rule.sides?.some((side) => side.compliance < 0 || side.most < 0 || (side.damping ?? 0) < 0) ||
           (compliant && (!unloaded || rule.give === null || rule.give <= 0))) return Infinity;
       const left = one.solids[a].solid.kind, right = one.solids[b].solid.kind;
       if (!(left === "sphere" && (right === "sphere" || right === "box")) &&

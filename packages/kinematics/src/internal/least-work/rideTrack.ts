@@ -32,7 +32,7 @@ import { readPlace } from "./readPlace";
  * @param open Receives both ends of what was written without a proof.
  */
 export function rideTrack(
-  { kind, tolerance, time }: Pick<IBaseTrack, "kind" | "tolerance" | "time">,
+  { kind, tolerance, time, instants = [] }: Pick<IBaseTrack, "kind" | "tolerance" | "time" | "instants">,
   track: IAutoMovieStagedCurve,
   { place, attitude }: Pick<IAutoMovieResolvedPieces, "place" | "attitude">,
   life: IAutoMovieMotionInterval,
@@ -63,7 +63,7 @@ export function rideTrack(
       : carryVariation(kind, wayRates({ start, end }), curveVariation(own));
   };
   if (life.end > life.start)
-    return fitCurve(kind, read, cutSeconds([track, place, attitude], life, []), tolerance, time, false, { rates, open });
+    return fitCurve(kind, read, cutSeconds([track, place, attitude], life, instants), tolerance, time, false, { rates, open });
   const only: ICurveKnot | string = read(life.start, "right");
   return typeof only === "string" ? only : standCurve(kind, only.value, life);
 }

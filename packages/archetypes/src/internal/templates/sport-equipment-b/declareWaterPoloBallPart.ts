@@ -35,7 +35,6 @@ export function declareWaterPoloBallPart(input: {
   const topY = AutoMovieArchetypeMeasure.product([2, radius]);
   const center: readonly [Measure, Measure, Measure] = [0, radius, 0];
   return buildAssembly({
-    totalKg: massKg,
     parts: {
       ball: {
         shape: { type: "sphere", radius },
@@ -43,7 +42,7 @@ export function declareWaterPoloBallPart(input: {
         material: input.material ?? "rubber",
         color: input.color ?? "#edc93b",
         hollow: input.wall ?? true,
-        weight: { type: "allocated" },
+        weight: { type: "measured", kg: massKg },
         ...(input.drawing === undefined ? {} : { drawing: input.drawing }),
       },
     },

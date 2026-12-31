@@ -29,15 +29,39 @@ export function polynomialUnitRoots(input: readonly number[]): number[] {
   let degree: number = input.length - 1;
   while (degree >= 0 && input[degree] === 0) degree--;
   if (degree <= 0) return [];
-  let scale: number = 0;
-  for (let i: number = 0; i <= degree; i++)
-    scale = Math.max(scale, Math.abs(input[i]!));
+  const constant: number = input[0]!;
+  let scale: number = Math.max(0, Math.abs(constant));
+  let positive: boolean = constant > 0;
+  let negative: boolean = constant < 0;
+  for (let i: number = 1; i <= degree; i++) {
+    const term: number = input[i]!;
+    scale = Math.max(scale, Math.abs(term));
+    positive ||= term > 0;
+    negative ||= term < 0;
+  }
+  // Every power is strictly positive on (0, 1]. Decide this before
+  // normalization can round the smallest coefficient to zero.
+  if (!positive || !negative) return constant === 0 ? [0] : [];
   const coefficients: number[] = new Array<number>(degree + 1);
-  for (let i: number = 0; i <= degree; i++) coefficients[i] = input[i]! / scale;
-  // The right endpoint is always a cut. If its sign already forces exact
-  // isolation, no stationary points from the derivative will be consumed.
   const signError: number =
     (4 * degree + 2) * (degree + 1) * Number.EPSILON;
+  // For prefix sums s_i, p(t) = (1-t) sum_{i<n} s_i t^i + s_n t^n.
+  // On the unit interval a common strict sign excludes interior roots
+  // even for mixed coefficients. A prefix has at most the rounding of
+  // the whole normalized endpoint sum. Leave uncertain signs undecided.
+  let prefix = 0;
+  let direction = Math.sign(constant);
+  for (let i = 0; i <= degree; i++) {
+    const value = input[i]! / scale;
+    coefficients[i] = value;
+    if (direction !== 0) {
+      prefix += direction * value;
+      if (!(prefix > signError)) direction = 0;
+    }
+  }
+  if (direction !== 0) return [];
+  // The right endpoint is always a cut. If its sign already forces exact
+  // isolation, no stationary points from the derivative will be consumed.
   const end: number = horner(coefficients, degree, 1);
   if (Math.abs(end) <= signError) return exactRoots();
   const derivative: number[] = new Array<number>(degree);
@@ -57,7 +81,7 @@ export function polynomialUnitRoots(input: readonly number[]): number[] {
   // Allow for coefficient division and the two rounded operations per term
   // in Horner's rule. At zero the original constant gives the exact sign.
   const boundary: number[] = new Array<number>(cuts.length);
-  boundary[0] = Math.sign(input[0]!);
+  boundary[0] = Math.sign(constant);
   for (let i: number = 1; i < cuts.length - 1; ++i) {
     const cut: number = cuts[i]!;
     if (cut === 0) boundary[i] = boundary[0]!;

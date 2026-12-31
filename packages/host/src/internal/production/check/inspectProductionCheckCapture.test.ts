@@ -146,6 +146,9 @@ describe("inspectProductionCheckCapture", () => {
       states.push(await state(interval, record, root));
       await fs.rm(onePath);
       states.push(await state(interval, record, root));
+      // A folder under the name of a still is no still, and no failure to report.
+      await fs.mkdir(onePath);
+      states.push(await state(interval, record, root));
       assert.deepEqual(states, states.map((): string => "unobserved"));
     });
   });

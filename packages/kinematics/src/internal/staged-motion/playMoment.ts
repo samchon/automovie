@@ -40,6 +40,7 @@ export function playMoment(
   const active = playback.active?.[index] ?? playback;
   const outgoing = facing === "right";
   const terminal = second > active.firstTerminal || (second === active.firstTerminal && outgoing);
+  let applied = 0;
   const slot: number = scratch.depth++;
   try {
     scratch.values[slot] ??= still.slice();
@@ -63,11 +64,16 @@ export function playMoment(
     // Existence and ordinary rates keep the inward side at the motion end.
     // Only a curve with an explicit final value can change there.
     if (terminal)
-      for (const cut of active.terminals)
-        if (second > cut.second || (second === cut.second && outgoing)) {
-          values.set(cut.values, cut.slot);
-          rates?.fill(0, cut.slot, cut.slot + cut.values.length);
+      for (const cut of active.terminals) {
+        const at = cut.second;
+        if (second < at || (second === at && !outgoing)) {
+          if (playback.singleMoment) continue;
+          break;
         }
+        values.set(cut.values, cut.slot);
+        ++applied;
+        rates?.fill(0, cut.slot, cut.slot + cut.width);
+      }
 
     const bodies: Map<number, IPlacedBody> = new Map();
     for (let o: number = 0; o < section.order.length; ++o) {
@@ -153,12 +159,13 @@ export function playMoment(
     --scratch.depth;
     // A terminal can overwrite a constant. Restore it on this read so
     // earlier seeks need no reset, even when the active holders change.
-    if (terminal && !playback.singleMoment) {
+    if (applied && !playback.singleMoment) {
       const values = scratch.values[slot]!;
-      for (const cut of active.terminals)
-        if (second > cut.second || (second === cut.second && outgoing))
-          for (let i = 0; i < cut.values.length; ++i)
-            values[cut.slot + i] = still[cut.slot + i]!;
+      for (let index = 0; index < applied; ++index) {
+        const cut = active.terminals[index]!;
+        for (let i = 0; i < cut.width; ++i)
+          values[cut.slot + i] = still[cut.slot + i]!;
+      }
     }
   }
 }

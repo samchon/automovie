@@ -21,6 +21,7 @@ import type { IProblemNames } from "./IProblemNames";
 import type { IProblemView } from "./IProblemView";
 import { frameUnknowns } from "./frameUnknowns";
 import { imageStatement } from "./imageStatement";
+import { imageValue } from "./imageValue";
 import { poseBody } from "./poseBody";
 import { problemValue } from "./problemValue";
 import { statementInterval } from "./statementInterval";
@@ -232,7 +233,7 @@ export function writeStatementContent(
         content.text(place);
         content.values(
           staging.bodies[body]!.rig.coordinates[coordinate]!.unit,
-          factors[coordinate]! * pose.values[coordinate]!,
+          imageValue(factors[coordinate]!, pose.values[coordinate]!),
         );
       }
     }

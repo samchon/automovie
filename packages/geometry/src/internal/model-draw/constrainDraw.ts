@@ -1,5 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IModelRow } from "./IModelRow";
 import { sourceText } from "./sourceText";
@@ -16,6 +17,7 @@ export function constrainDraw(
   indexed?: readonly {
     readonly row: IModelRow;
     readonly pos: number;
+    readonly coefficient?: number;
     readonly state?: {
       prefixIndex: number;
       prefixLow: number;
@@ -42,7 +44,7 @@ export function constrainDraw(
     const coeffErrors = row.coeffErrors;
     let coefficient: number | undefined;
     if (slot && entries) {
-      coefficient = entries[slot.pos]?.[1];
+      coefficient = slot.coefficient ?? entries[slot.pos]?.[1];
     } else if (entries) {
       for (let i: number = 0; i < entries.length; ++i) {
         if (entries[i]![0] === name) {
@@ -98,6 +100,7 @@ export function constrainDraw(
     }
     const needsDirect: boolean =
       !usedPrefixSuffix ||
+      lowAbs === Infinity || highAbs === Infinity ||
       (lowAbs > 0 && Math.abs(low) < 0.25 * lowAbs) ||
       (highAbs > 0 && Math.abs(high) < 0.25 * highAbs);
     if (needsDirect) {
@@ -170,15 +173,16 @@ export function constrainDraw(
     const strictLow: boolean = coefficient > 0 ? lowerOpen : upperOpen;
     const strictHigh: boolean = coefficient > 0 ? upperOpen : lowerOpen;
 
+    const rowError = (x: number, prod: number, lower: boolean): number =>
+      (lower ? highErr + (row.minimumError ?? 0) : lowErr + (row.maximumError ?? 0)) +
+      (absCoeff * HALF_EPS + selfCoeffErr) * Math.abs(x) +
+      termCount * Number.EPSILON * ((lower ? highAbs : lowAbs) + Math.abs(prod));
     const checkRowMin = (x: number): boolean => {
       if (row.minimum === undefined) return true;
       const prod: number = coefficient * x;
       const total: number = high + prod;
       if (Math.abs(total) === Infinity) return total > row.minimum;
-      const err: number =
-        highErr + (row.minimumError ?? 0) +
-        (absCoeff * HALF_EPS + selfCoeffErr) * Math.abs(x) +
-        termCount * Number.EPSILON * (highAbs + Math.abs(prod));
+      const err: number = rowError(x, prod, true);
       return lowerOpen ? total > row.minimum + err : total >= row.minimum - err;
     };
     const checkRowMax = (x: number): boolean => {
@@ -186,10 +190,7 @@ export function constrainDraw(
       const prod: number = coefficient * x;
       const total: number = low + prod;
       if (Math.abs(total) === Infinity) return total < row.maximum;
-      const err: number =
-        lowErr + (row.maximumError ?? 0) +
-        (absCoeff * HALF_EPS + selfCoeffErr) * Math.abs(x) +
-        termCount * Number.EPSILON * (lowAbs + Math.abs(prod));
+      const err: number = rowError(x, prod, false);
       return upperOpen ? total < row.maximum - err : total <= row.maximum + err;
     };
     const satisfiesLow = (x: number): boolean =>
@@ -223,11 +224,43 @@ export function constrainDraw(
       }
       minimum = Math.max(minimum, lowBound);
       maximum = Math.min(maximum, highBound);
-      if (
-        minimum === maximum &&
-        ((strictLow && !satisfiesLow(minimum)) || (strictHigh && !satisfiesHigh(maximum)))
-      )
-        throw new RangeError(sourceText(row.reason));
+    }
+    if (minimum <= maximum && (strictLow || strictHigh)) {
+      // Map the excluded row boundary back into dimension units. Verify
+      // the actual rounded sum even when the quotient itself was exact.
+      const inward = (from: number, to: number, increasing: boolean): number => {
+        const accepts = increasing ? satisfiesLow : satisfiesHigh;
+        if (accepts(from)) return from;
+        if (!accepts(to)) throw new RangeError(sourceText(row.reason));
+        const lower: boolean = increasing === (coefficient > 0);
+        const shift: number = rowError(from, coefficient * from, lower) / absCoeff;
+        let outside: number = from;
+        let inside: number = to;
+        const guess: number = increasing ? from + shift : from - shift;
+        if (increasing ? guess < to : guess > to) {
+          const trial: number = adjacentFloat64(guess, increasing);
+          if (accepts(trial)) inside = trial;
+          else outside = trial;
+        }
+        // Cancellation can put the first admissible value many ulps
+        // from the quotient. Bisect to adjacent representable values.
+        while (true) {
+          const delta: number = inside - outside;
+          const middle: number = Math.abs(delta) === Infinity
+            ? inside / 2 + outside / 2 : outside + delta / 2;
+          if (middle === inside || middle === outside) return inside;
+          if (accepts(middle)) inside = middle;
+          else outside = middle;
+        }
+      };
+      if (strictLow) {
+        const next: number = inward(minimum, maximum, true);
+        minimum = band.whole ? Math.ceil(next) : next;
+      }
+      if (strictHigh && minimum <= maximum) {
+        const next: number = inward(maximum, minimum, false);
+        maximum = band.whole ? Math.floor(next) : next;
+      }
     }
     if (minimum > maximum) throw new RangeError(sourceText(row.reason));
   }

@@ -13,25 +13,25 @@ export namespace AutoMovieArchetypeCricketWicket {
 
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
     height: "m", width: "m", diameter: "m", buried: "m", groove: "m", grooveWidth: "m",
-    crown: "m", footRun: "m", topRun: "m", grooveFoot: "deg", grooveTop: "deg",
+    crown: "m", footRun: "m", topRun: "m", grooveFoot: "degrees", grooveTop: "degrees",
     barrelLength: "m", barrelDiameter: "m", longSpigot: "m", shortSpigot: "m",
     spigotDiameter: "m", mass: "kg",
   };
   export const SIZES: Readonly<Partial<Record<Dimension, number>>> = {
-    height: 0.71, width: 0.2286, barrelLength: 0.054,
+    height: 0.7112, width: 0.2286, barrelLength: 0.054, longSpigot: 0.035, shortSpigot: 0.0206,
   };
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
-    diameter: 0.038, groove: 0.02, barrelDiameter: 0.02, spigotDiameter: 0.006, mass: 1.5,
+    diameter: 0.0381, barrelDiameter: 0.018, spigotDiameter: 0.008, groove: 0.006, mass: 1.5,
   };
   export type Colored = "wood";
   export const COLORS: Readonly<Record<Colored, string>> = { wood: "#d2a679" };
 
-  export interface IPartParams {
-    readonly height?: IAutoMovieModelDeclaration.IExpression<string>;
-    readonly width?: IAutoMovieModelDeclaration.IExpression<string>;
-    readonly diameter?: IAutoMovieModelDeclaration.IExpression<string>;
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "footRun" | "topRun" | "grooveFoot" | "grooveTop" | "mass">, IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly massKg?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly bails?: boolean;
+    /** Joules a hit needs to knock the bails off; absent leaves them in place. */
+    readonly dislodge?: number;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 

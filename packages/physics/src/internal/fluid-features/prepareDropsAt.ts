@@ -16,29 +16,28 @@ import { prepareEmitterDepths } from "./prepareEmitterDepths";
  * Bind the drops of a domain to seconds of its clock, and tell a second at which they are not solved.
  *
  * Steps are solved when they are asked, so the domain is copied: a later edit of it would
- * otherwise reach only the steps that are not solved yet.
+ * otherwise reach only the steps that are not solved yet. A feature owns
+ * its snapshot and may supply just the steps it solves, including step zero
+ * alone for a static feature.
  */
 export function prepareDropsAt(
   declared: IAutoMovieFluidDomain,
+  shared?: (asked: number) => IAutoMovieFluidDrops | undefined,
 ): (
   elapsed: number,
 ) => IAutoMovieStagingResult<IAutoMovieFluidDrops, IAutoMovieFluidDrops> {
-  const domain: IAutoMovieFluidDomain = structuredClone(declared);
-  const { fixedStepDuration, maxSteps } = domain.solver;
-  const { reach, depthAt }: IEmitterDepths = prepareEmitterDepths(domain);
-  const sample: (state: IFluidMoment) => IAutoMovieFluidDrops = prepareFluidDrops(
-    domain,
-    (cell, birthTime) => depthAt(cell, fluidDomainStep(domain, birthTime)),
-  );
+  // A feature has already copied this domain and owns its replay.
+  const domain: IAutoMovieFluidDomain = shared ? declared : structuredClone(declared);
+  const { maxSteps } = domain.solver;
+  let sample = shared === undefined ? bindEmitters(domain) : undefined;
   return (elapsed) => {
     const asked: number = fluidDomainStep(domain, elapsed);
-    const step: number = reach(asked);
-    const drops: IAutoMovieFluidDrops = sample({
-      domain: domain.id,
-      step,
-      time: step * fixedStepDuration,
-      depth: [],
-    });
+    let drops = shared?.(asked);
+    if (drops === undefined) {
+      sample ??= bindEmitters(domain);
+      drops = sample(asked);
+    }
+    const { step } = drops;
     const early: boolean = elapsed < 0;
     const ends: boolean = step === maxSteps;
     return answerWith(
@@ -60,5 +59,19 @@ export function prepareDropsAt(
           )]
         : [],
     );
+  };
+}
+
+/** A drops-only request needs emitter depths but no display surface. */
+function bindEmitters(domain: IAutoMovieFluidDomain): (asked: number) => IAutoMovieFluidDrops {
+  const { fixedStepDuration } = domain.solver;
+  const { reach, depthAt }: IEmitterDepths = prepareEmitterDepths(domain);
+  const sample: (state: IFluidMoment) => IAutoMovieFluidDrops = prepareFluidDrops(
+    domain,
+    (cell, birthTime) => depthAt(cell, fluidDomainStep(domain, birthTime)),
+  );
+  return (asked) => {
+    const step = reach(asked);
+    return sample({ domain: domain.id, step, time: step * fixedStepDuration, depth: [] });
   };
 }

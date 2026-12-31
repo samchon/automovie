@@ -35,7 +35,7 @@ export function fontFindings(
   for (const [i, { id }] of fonts.entries()) {
     if (id.trim() || blanks.has(id)) continue;
     blanks.add(id);
-    refuse([i], "id", "A unique font id", id);
+    refuse([i, "id"], "id", "A unique font id", id);
   }
   AutoMovieGeometryTypography.validateFontSources(fonts, "", {
     push(_kind, path, expected, value): void {
@@ -43,10 +43,11 @@ export function fontFindings(
       refuse([Number(index), field!], field as IField, expected, value);
     },
   }, ledger);
+  if (ledger !== undefined) return found;
   const files: string[] = fonts
     .filter(({ kind }): boolean => kind === "asset")
     .map(({ id }): string => id);
-  if (ledger === undefined && files.length)
+  if (files.length)
     found.warnings.push({
       ...filmFinding("film.graphics", "presentation", ["fonts"], files, "The asset records of the production",
         "No asset ledger reaches this shot, so the licence, use and bytes of these font files cannot be checked, and a film draws their text with the font of the system.",

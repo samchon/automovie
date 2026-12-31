@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { boxPiece } from "../../internal/templates/props-equipment/legacy/object-parts/boxPiece";
-import { declareObjectPart } from "../../internal/templates/props-equipment/legacy/object-parts/declareObjectPart";
+import { boxPiece } from "../../internal/templates/key-ring/object-parts/boxPiece";
+import { declareObjectPart } from "../../internal/templates/key-ring/object-parts/declareObjectPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";

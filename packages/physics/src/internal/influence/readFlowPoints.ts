@@ -102,6 +102,33 @@ export function readFlowPoints(
     plainMajor = Math.max(largest, plainSpan - largest);
   }
 
+  /** How much of one part lies in the fluid, given how high it lies over the surface there. */
+  function fill(
+    entry: IMutableFlowPoint,
+    surface: Float64Array,
+    height: number,
+    span: number,
+    major: number,
+  ): void {
+    const y: number = entry.place[1];
+    let share: number = shareBelow(height, span, major, width);
+    if (bed !== undefined) {
+      const offset: number = y - bed;
+      if (offset < vertical) {
+        const below: number = shareBelow(offset, vertical, bedMajor, 0);
+        share = Math.max(0, share - below);
+        height = Math.max(height, -offset - vertical + span);
+      }
+    }
+    entry.share = share;
+    entry.height = height;
+    entry.span = span;
+    entry.surface = surface;
+  }
+
+  /** Parts whose place under the waves is still to be read, with a copy of the carrier for each. */
+  const waved: IMutableFlowPoint[] = [];
+  const surfaces: Float64Array[] = [];
   for (let corner: number = 0; corner < 8; ++corner) {
     const s0: number = (corner & 1) !== 0 ? 1 : -1;
     const s1: number = (corner & 2) !== 0 ? 1 : -1;
@@ -132,49 +159,43 @@ export function readFlowPoints(
       continue;
     }
 
-    let surface: Float64Array;
-    let height: number;
-    let span: number;
-    let major: number;
     if (wave === null) {
-      surface = carrier;
-      height = (x - cx) * pnx + (y - cy) * pny + (z - cz) * pnz;
-      span = plainSpan;
-      major = plainMajor;
+      fill(entry, carrier, (x - cx) * pnx + (y - cy) * pny + (z - cz) * pnz, plainSpan, plainMajor);
+      continue;
+    }
+    let surface: Float64Array;
+    if (scratch !== undefined) {
+      if (entry.waveBuffer === null) entry.waveBuffer = new Float64Array(FRAME);
+      surface = entry.waveBuffer;
+      surface.set(carrier);
     } else {
-      if (scratch !== undefined) {
-        if (entry.waveBuffer === null) entry.waveBuffer = new Float64Array(FRAME);
-        surface = entry.waveBuffer;
-        surface.set(carrier);
-      } else {
-        surface = carrier.slice();
-      }
-      wave(second, place, surface);
-      const nx: number = surface[4]!;
-      const ny: number = surface[7]!;
-      const nz: number = surface[10]!;
-      height = (x - surface[0]!) * nx + (y - surface[1]!) * ny + (z - surface[2]!) * nz;
-      const r0: number = Math.abs(a0x * nx + a0y * ny + a0z * nz);
-      const r1: number = Math.abs(a1x * nx + a1y * ny + a1z * nz);
-      const r2: number = Math.abs(a2x * nx + a2y * ny + a2z * nz);
-      span = r0 + r1 + r2;
-      const largest: number = Math.max(r0, r1, r2);
-      major = Math.max(largest, span - largest);
+      surface = carrier.slice();
     }
+    waved.push(entry);
+    surfaces.push(surface);
+  }
+  if (wave === null) return out;
 
-    let share: number = shareBelow(height, span, major, width);
-    if (bed !== undefined) {
-      const offset: number = y - bed;
-      if (offset < vertical) {
-        const below: number = shareBelow(offset, vertical, bedMajor, 0);
-        share = Math.max(0, share - below);
-        height = Math.max(height, -offset - vertical + span);
-      }
-    }
-    entry.share = share;
-    entry.height = height;
-    entry.span = span;
-    entry.surface = surface;
+  if (wave.all) wave.all(second, waved.map(({ place }) => place), surfaces);
+  else for (const [at, { place }] of waved.entries()) wave(second, place, surfaces[at]!);
+  for (const [at, entry] of waved.entries()) {
+    const surface: Float64Array = surfaces[at]!;
+    const [x, y, z] = entry.place;
+    const nx: number = surface[4]!;
+    const ny: number = surface[7]!;
+    const nz: number = surface[10]!;
+    const r0: number = Math.abs(a0x * nx + a0y * ny + a0z * nz);
+    const r1: number = Math.abs(a1x * nx + a1y * ny + a1z * nz);
+    const r2: number = Math.abs(a2x * nx + a2y * ny + a2z * nz);
+    const span: number = r0 + r1 + r2;
+    const largest: number = Math.max(r0, r1, r2);
+    fill(
+      entry,
+      surface,
+      (x - surface[0]!) * nx + (y - surface[1]!) * ny + (z - surface[2]!) * nz,
+      span,
+      Math.max(largest, span - largest),
+    );
   }
   return out;
 }

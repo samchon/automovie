@@ -15,6 +15,7 @@ import type {
   IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
   IAutoMovieSoundPropagationProfile,
+  IAutoMovieStagedEvent,
   IAutoMovieStagedSample,
   IAutoMovieStagedSampleBody,
   IAutoMovieWorkObserver,
@@ -83,10 +84,13 @@ export function productionSound(
     else played.set(event.entryId, [event]);
   }
   const touches: Set<IAutoMovieCompilerFilm.IEvent> = new Set();
+  // The same id may sound at different instants or in different plays.
+  // Keep both successful and refused claims with this exact occurrence.
+  const claims = new Map<IAutoMovieCompilerFilm.IEvent, IAutoMovieStagedEvent | string>();
   for (const [entryId, list] of played) {
     const play: IShotReader | undefined = production.plays.get(entryId);
     if (play)
-      for (const event of undeclaredTouches(play, list)) touches.add(event);
+      for (const event of undeclaredTouches(play, list, claims)) touches.add(event);
   }
   function sounds(event: IAutoMovieCompilerFilm.IEvent): boolean {
     return isDeclaredEvent(event) || touches.has(event);
@@ -365,6 +369,7 @@ export function productionSound(
       path,
       search,
       edgeCache,
+      claims.get(event),
     );
     for (const finding of result.warnings ?? [])
       warnings.push({ ...finding, location: { ...finding.location, filmTime: event.filmSecond } });

@@ -18,33 +18,43 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("Motorcycle declares its default sites and mass", () => {
+test("Motorcycle declares steering fork, spoked rolling wheels, pegs and mass", () => {
   const product = read(AutoMovieArchetypeMotorcycle.part());
-  assert.ok(product.sites?.some(({ id }) => id === "seat"), "published site");
+  for (const id of ["steering", "frontSpin", "rearSpin"]) {
+    assert.ok(product.controls?.[id], `control ${id}`);
+  }
+  for (const id of ["seat", "leftGrip", "rightGrip", "leftFootrest", "rightFootrest", "leftFlank", "rightFlank"]) {
+    assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
+  }
+  assert.ok(product.ports?.frontSpinMark, "frontSpinMark");
+  assert.ok(product.ports?.rearSpinMark, "rearSpinMark");
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
 
-test("Motorcycle responds to wheelbase", () => {
-  const base = read(AutoMovieArchetypeMotorcycle.part());
-  const changed = read(AutoMovieArchetypeMotorcycle.part({ wheelbase: 1.5 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
+test("Scooter defaults to floorboard and shield with scooterShield draw", () => {
+  const product = read(AutoMovieArchetypeMotorcycle.part({ kind: "scooter", model: "pcx125" }));
+  for (const id of ["floorboard", "leftFloorboard", "rightFloorboard"]) {
+    assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
+  }
 });
 
-test("Motorcycle binds symbolic wheelbase from its enclosing draw", () => {
-  const numeric = read(AutoMovieArchetypeMotorcycle.part({ wheelbase: 1.5 }));
+test("Motorcycle responds to wheelbase and binds symbolic wheelbase", () => {
+  const base = read(AutoMovieArchetypeMotorcycle.part({ kind: "motorcycle", model: "cb500Hornet" }));
+  const numeric = read(AutoMovieArchetypeMotorcycle.part({ kind: "motorcycle", wheelbase: 1.55 }));
   const symbolic = read(AutoMovieArchetypePart.use(
-    AutoMovieArchetypeMotorcycle.part({ wheelbase: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.5 } } },
+    AutoMovieArchetypeMotorcycle.part({ kind: "motorcycle", wheelbase: { dimension: "outer" } }),
+    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.55 } } },
   ));
+  const delta = Math.abs(base.bounds!.size.x - numeric.bounds!.size.x)
+    + Math.abs(base.bounds!.size.y - numeric.bounds!.size.y)
+    + Math.abs(base.bounds!.size.z - numeric.bounds!.size.z);
+  assert.ok(delta > 1e-6, "bounds change");
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
   }
 });
 
-test("Motorcycle forwards faulty wheelDiameter to the compiler", () => {
-  const product = readPartProducts(compiler, AutoMovieArchetypeMotorcycle.part({ wheelDiameter: -1 }));
-  assert.ok(product.errors.length > 0, "compiler finding");
+test("Motorcycle forwards faulty wheelDiameter and spoke count to the compiler", () => {
+  assert.ok(readPartProducts(compiler, AutoMovieArchetypeMotorcycle.part({ kind: "motorcycle", wheelDiameter: -1 })).errors.length > 0);
+  assert.ok(readPartProducts(compiler, AutoMovieArchetypeMotorcycle.part({ kind: "motorcycle", spokes: 2 })).errors.length > 0);
 });

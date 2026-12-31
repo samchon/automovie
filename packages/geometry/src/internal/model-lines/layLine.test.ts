@@ -625,6 +625,44 @@ test("tautLine sweeps a single drum once and scans chains of missed drums linear
   assert.ok(nclose(two.length, 4 + 2 * Math.sqrt(0.75) + 2 * 0.5 * (Math.PI / 6), 1e-10));
 });
 
+test("tautLine lays a drum again only when a place beside it has moved", (): void => {
+  const counted = (x: number, y: number): { readonly stop: ILineStop; readonly reads: () => number } => {
+    let reads: number = 0;
+    return {
+      stop: {
+        type: "round",
+        at: at(x, y),
+        get radius(): number {
+          ++reads;
+          return 0.5;
+        },
+        axis: AXIS,
+        side: at(0, 1),
+      },
+      reads: () => reads,
+    };
+  };
+  // Two drums far below the line, between two ends: nothing beside them ever moves.
+  const [alone, beside] = [counted(5, -3), counted(8, -3)];
+  tautLine([point(3, -0.5), alone.stop, beside.stop, point(10, -0.5)]);
+  const [first, second] = [counted(5, -3), counted(8, -3)];
+  const crossed = counted(-1, 0);
+  const line = tautLine([
+    point(-3, 0.5),
+    crossed.stop,
+    disc(1, 0, 0.5, at(0, -1)),
+    point(3, -0.5),
+    first.stop,
+    second.stop,
+    point(10, -0.5),
+  ]);
+  // The crossing drums take several turns, and the two missed ones are laid as often as alone.
+  assert.ok(crossed.reads() > alone.reads(), `${crossed.reads()} reads of a drum that moves`);
+  assert.equal(first.reads(), alone.reads());
+  assert.equal(second.reads(), beside.reads());
+  assert.ok(nclose(line.length, 4 + 2 * Math.sqrt(0.75) + 2 * 0.5 * (Math.PI / 6) + 7, 1e-10), `${line.length}`);
+});
+
 test("Certify a recurrence for uniformly spaced hanging line heights", (): void => {
   const directY = (
     start: IAutoMovieVector3,

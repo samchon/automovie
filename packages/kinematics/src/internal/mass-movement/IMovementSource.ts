@@ -1,12 +1,15 @@
 import type {
+  IAutoMovieResolvedFrameDerived,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
+  IAutoMovieStagingResult,
   IAutoMovieTolerance,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import type { findPieces } from "../pose-joining/findPieces";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IRelationSide } from "./IRelationSide";
 import type { listContactSpans } from "./listContactSpans";
@@ -25,6 +28,10 @@ export interface IMovementSource {
 
   /** The movements that are known. */
   readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+  /** Sided queries and held frames live only for the current movement reader. */
+  readonly lookup?: () => ReturnType<typeof findPieces.prepare>;
+  readonly heldFrames?: Map<IAutoMovieResolvedFrameDerived, IMovementSource.IHeld>;
 
   /** Number of the phase. */
   readonly phase: number;
@@ -45,8 +52,22 @@ export interface IMovementSource {
   readonly weigh?: AutoMovieKinematicsContactReading.IProps["weigh"];
 
   /** The relations that carry a body in the phase, for a reader that asks at many of its seconds. */
+  readonly carriersAt?: (phase: number) => readonly AutoMovieKinematicsFrameReading.IRelation[];
   readonly carriers?: () => readonly AutoMovieKinematicsFrameReading.IRelation[];
 
   /** Where each contact of the staging came to rest, for the same reader. */
   readonly resting?: (statement: number, findings: StagedFinding[]) => Float64Array | undefined;
+}
+
+export namespace IMovementSource {
+  /** A held pose and its diagnostics for the original movement of this reader. */
+  export interface IHeld {
+    readonly staging: IMovementSource["staging"];
+    readonly schedule: IMovementSource["schedule"];
+    readonly second: number;
+    readonly tolerance: number;
+    readonly producer: string;
+    readonly warnings: readonly StagedFinding[];
+    readonly result: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced>;
+  }
 }

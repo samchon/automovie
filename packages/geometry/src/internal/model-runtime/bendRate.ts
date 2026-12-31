@@ -1,9 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { bracketedRootSearch } from "../numeric-search/bracketedSearch/bracketedRootSearch";
 import { findIllinoisRoot } from "../numeric-search/findIllinoisRoot";
+import { SolverRefusal } from "../refusal/SolverRefusal";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -65,6 +67,9 @@ export function bendRate(
       ? held
       : held.hinge;
   const last: number = 360 / total;
+  // The rate can overflow for tiny weights or vanish for an overflowing sum.
+  if (last === Infinity || last === 0)
+    throw new SolverRefusal("nonfinite", "The rate of one full bend is outside binary64.");
 
   // Closed form for a single active interior hinge when one link or that hinge's bisector is held:
   // every moving vertex rotates rigidly about points[activeHinge] by angle theta (or theta/2),
@@ -159,6 +164,8 @@ export function bendRate(
   for (let i: number = 0; i <= count; ++i)
     restOffsets[i] = subtract(rawPoints[i]!, anchorPoint);
   const angles: Float64Array = new Float64Array(count);
+  // Preserve the multiplication and summation order of the published hinge angles.
+  const factors: readonly number[] = activeCount === 1 && held !== "both" ? weights : [...weights];
   const moved: IAutoMovieVector3[] = new Array(count + 1);
   moved[0] = { x: 0, y: 0, z: 0 };
 
@@ -168,7 +175,7 @@ export function bendRate(
   const farthest = (rate: number): number => {
     let angle: number = 0;
     for (let i: number = 0; i < count; ++i) {
-      angle += weights[i]! * rate;
+      angle += factors[i]! * rate;
       angles[i] = angle;
     }
 
@@ -251,19 +258,28 @@ export function bendRate(
           : primaryRate === lastRate
             ? lastMiss
             : farthest(primaryRate) - way;
-    if (Math.abs(primaryMiss) <= wayTol || hi <= lo) return primaryRate;
+    if (Math.abs(primaryMiss) <= wayTol) return primaryRate;
     // Steep slope: the total chain rotation is already enclosed within ANGLE_LIMIT,
     // so finish narrowing the remaining bracket until displacement meets wayTol.
-    return (
-      findIllinoisRoot(
-        (rate: number): number =>
-          rate === lo ? loMiss : rate === hi ? hiMiss : farthest(rate) - way,
-        lo,
-        hi,
-        wayTol,
-        SEARCHES,
-      ) ?? primaryRate
+    const refined: number | null = findIllinoisRoot(
+      (rate: number): number => {
+        if (rate === lo) return loMiss;
+        if (rate === hi) return hiMiss;
+        lastRate = rate;
+        lastMiss = farthest(rate) - way;
+        return lastMiss;
+      },
+      lo,
+      hi,
+      wayTol,
+      SEARCHES,
     );
+    if (refined !== null) {
+      const miss: number = refined === lo ? loMiss : refined === hi ? hiMiss
+        : refined === lastRate ? lastMiss : farthest(refined) - way;
+      if (Math.abs(miss) <= wayTol) return refined;
+    }
+    throw new SolverRefusal("exhausted", "The bend bracket did not resolve the requested sag.");
   };
 
   // For a single active hinge near the 180-degree diameter boundary, test the exact unique peak
@@ -293,77 +309,94 @@ export function bendRate(
   }
 
   const step: number = last / (held === "both" ? STEPS_BOTH : STEPS);
-  // Exact per-chain Lipschitz constant for farthest(rate) when one link or bisector is held:
-  // each link j turns at rate (cumWeight[j] - stillWeight), so fixed links contribute 0.
-  let speed: number = Infinity;
-  if (held !== "both") {
-    const cum: Float64Array = new Float64Array(count);
-    let acc: number = 0;
-    for (let i: number = 0; i < count; ++i) {
-      acc += weights[i]!;
-      cum[i] = acc;
-    }
-    const stillW: number = typeof held === "number"
-      ? cum[held]!
-      : 0.5 * (cum[anchor - 1]! + cum[anchor]!);
-    let leftLip: number = 0;
-    for (let i: number = 0; i < anchor; ++i)
-      leftLip += Math.abs(cum[i]! - stillW) * length(links[i]!);
-    let rightLip: number = 0;
-    for (let i: number = anchor; i < count; ++i)
-      rightLip += Math.abs(cum[i]! - stillW) * length(links[i]!);
-    speed = Math.max(leftLip, rightLip) * (Math.PI / 180) * (1 + 1e-12);
-    if (speed <= 0)
-      throw new RangeError("The part is too short to go that far aside");
-  }
-  // Held at both ends, a point also goes as the chain is turned back onto its chord. That turn is
-  // at most the way of the last point over its distance from the first one.
+  // For each link the first and second derivatives of its rotated
+  // displacement are bounded by length times angular speed and its square.
+  // Accumulate separately on either side of the held link or bisector.
+  const upper = (value: number): number =>
+    value >= Number.MAX_VALUE ? Infinity
+      : value === -Infinity ? -Number.MAX_VALUE : adjacentFloat64(value, true);
+  const radians: number = upper(Math.PI / 180);
   let whole: number = 0;
-  let bending: number = 0;
-  if (held === "both") {
-    let turn: number = 0;
-    for (let i: number = 0; i < count; ++i) {
-      const size: number = length(links[i]!);
-      whole += size;
-      bending += Math.abs(turn += weights[i]!) * size;
+  let speed: number = 0;
+  let acceleration: number = 0;
+  for (const side of [-1, 1]) {
+    let turn: number = typeof held === "object" ? Math.abs(factors[anchor]!) / 2 : 0;
+    let velocity: number = 0;
+    let change: number = 0;
+    for (let i: number = side < 0 ? anchor - 1 : anchor; i >= 0 && i < count; i += side) {
+      if (held === "both" || (side < 0 ? i < anchor - 1 || typeof held === "number" : i > anchor))
+        turn = upper(turn + Math.abs(factors[side < 0 ? i + 1 : i]!));
+      if (turn === 0 && held !== "both") continue;
+      const size: number = upper(length(links[i]!));
+      if (held === "both") whole = upper(whole + size);
+      const omega: number = upper(turn * radians);
+      const rate: number = upper(omega * size);
+      velocity = upper(velocity + rate);
+      change = upper(change + upper(rate * omega));
     }
-    bending *= (Math.PI / 180) * (1 + 1e-12);
+    speed = Math.max(speed, velocity);
+    acceleration = Math.max(acceleration, change);
   }
 
-  /** The most that the way changes between two rates, from the distance of the ends at both. */
-  const change = (from: number, to: number, before: number, after: number): number => {
-    if (held !== "both") return speed * (to - from);
-    const gone: number = bending * (to - from);
-    const least: number = (before + after - gone) / 2;
-    return least > 0 ? gone * (1 + whole / least) : Infinity;
+  // No vertex can travel farther than the larger endpoint displacement
+  // plus A h²/8. The maximum over vertices obeys the same upper bound.
+  // For two held ends, also bound the rotation back onto the chord.
+  const canReach = (
+    width: number, fa: number, fb: number, ea: number, eb: number,
+  ): boolean => {
+    if (fb >= 0) return true;
+    const gone: number = upper(speed * width);
+    let travel: number = gone;
+    let second: number = upper(upper(acceleration * width) * width);
+    if (held === "both") {
+      if (gone === Infinity) return true;
+      const nearest: number = Math.max(ea, eb) - gone;
+      if (nearest <= 0) return true;
+      const least: number = adjacentFloat64(nearest, false);
+      if (least <= 0) return true;
+      // |arg'| <= V/d and |arg''| <= A/d + (V/d)² for the projected chord.
+      const turn: number = upper(gone / least);
+      travel = upper(gone + upper(whole * turn));
+      second = upper(upper(second + upper(2 * upper(gone * turn))) +
+        upper(whole * upper(upper(second / least) + 2 * upper(turn * turn))));
+    }
+    return upper(upper(fa + fb) + travel) >= 0 &&
+      upper(upper(Math.max(fa, fb)) + upper(second / 8)) >= 0;
   };
-  const minSubSpan: number = Math.max(4 * Number.EPSILON * Math.max(1, last), Number.MIN_VALUE);
+
+  type Span = readonly [number, number, number, number, number, number];
+  const stack: Span[] = [];
   let [low, short, lowEnds]: [number, number, number] = [0, -way, ends];
   while (low < last) {
-    const high: number = Math.min(last, low + Math.max(step, -short / speed));
+    const stride: number = held === "both" ? step : Math.max(step, -short / speed);
+    const high: number = Math.min(last, low + stride);
+    if (high <= low)
+      throw new SolverRefusal("stalled", "No larger bend rate is representable.");
     const past: number = farthest(high) - way;
     const highEnds: number = ends;
-    if (past >= 0) return closeBendRoot(low, short, high, past);
-    // When the upper bound over [low, high] admits a peak >= way, refine in left-to-right
-    // order so narrow double-root peaks or tangencies are never skipped.
-    if (short + past + change(low, high, lowEnds, highEnds) >= 0) {
-      const stack: [number, number, number, number, number, number][] =
-        [[low, short, lowEnds, high, past, highEnds]];
-      while (stack.length > 0) {
-        const [a, fa, ea, b, fb, eb] = stack.pop()!;
-        const most: number = change(a, b, ea, eb);
-        if (fa + fb + most < 0) continue;
-        // Where the chain closes on itself, no turn puts its last point back on the line.
-        if (b - a <= (most === Infinity ? step * CLOSED_SHARE : minSubSpan)) continue;
-        const m: number = 0.5 * (a + b);
-        if (m <= a || m >= b) continue;
-        const fm: number = farthest(m) - way;
-        const em: number = ends;
-        if (fm >= 0) return closeBendRoot(a, fa, m, fm);
-        // Push right half first so left half is explored first (preserves exact first-root order).
-        if (fm + fb + change(m, b, em, eb) >= 0) stack.push([m, fm, em, b, fb, eb]);
-        if (fa + fm + change(a, m, ea, em) >= 0) stack.push([a, fa, ea, m, fm, em]);
+    stack.push([low, short, lowEnds, high, past, highEnds]);
+    while (stack.length > 0) {
+      const [a, fa, ea, b, fb, eb] = stack.pop()!;
+      const width: number = upper(b - a);
+      if (!canReach(width, fa, fb, ea, eb)) continue;
+      // A sign change establishes existence only. The first crossing can be
+      // anywhere in this interval until its total rotation fits the budget.
+      const regular: boolean = held !== "both" || Math.max(ea, eb) > upper(speed * width);
+      if (regular && fb >= 0 && upper(width * total) <= ANGLE_LIMIT) {
+        if (fb <= wayTol) return b;
+        return closeBendRoot(a, fa, b, fb);
       }
+      const m: number = a + (b - a) / 2;
+      if (m <= a || m >= b ||
+          (!regular && width <= step * CLOSED_SHARE))
+        throw new SolverRefusal("singular",
+          `Cannot decide whether the part is too short or reaches the sag between rates ${a} and ${b}.`);
+      const fm: number = farthest(m) - way;
+      const em: number = ends;
+      // A reached midpoint makes the right half irrelevant. Otherwise
+      // visit the left half first, retaining both endpoint evaluations.
+      if (fm < 0) stack.push([m, fm, em, b, fb, eb]);
+      stack.push([a, fa, ea, m, fm, em]);
     }
     [low, short, lowEnds] = [high, past, highEnds];
   }
@@ -392,7 +425,7 @@ const STEPS: number = 36;
 /** Least coarse steps when both ends are held (5 degrees total). */
 const STEPS_BOTH: number = 72;
 
-/** Share of a coarse step within which the ends of a chain that closes on itself count as one place. */
+/** Stop with an unresolved finding if the chord can still vanish at this fraction of a step. */
 const CLOSED_SHARE: number = 1 / 1_048_576;
 
 /** Relative margin around `2 * R_max` and `last` where closed-form boundary decisions fall back to exact verification. */

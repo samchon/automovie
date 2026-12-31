@@ -1,10 +1,10 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { FINGER_RING_BANDS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/FINGER_RING_BANDS";
-import { FINGER_RING_COLORS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/FINGER_RING_COLORS";
-import { FINGER_RING_UNITS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/FINGER_RING_UNITS";
+import { FINGER_RING_BANDS } from "../../internal/templates/finger-ring/wearable-geometry/FINGER_RING_BANDS";
+import { FINGER_RING_COLORS } from "../../internal/templates/finger-ring/wearable-geometry/FINGER_RING_COLORS";
+import { FINGER_RING_UNITS } from "../../internal/templates/finger-ring/wearable-geometry/FINGER_RING_UNITS";
 
-import { declareFingerRingPart } from "../../internal/templates/props-equipment/legacy/wearable-geometry/declareFingerRingPart";
+import { declareFingerRingPart } from "../../internal/templates/finger-ring/wearable-geometry/declareFingerRingPart";
 
 
 export namespace AutoMovieArchetypeFingerRing {

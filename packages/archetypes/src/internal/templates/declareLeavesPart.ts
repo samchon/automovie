@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartGuide } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import type { IAutoMovieArchetypeMounted } from "../../templates/IAutoMovieArchetypeMounted";
-import type { AutoMovieArchetypeLeaves } from "../../templates/AutoMovieArchetypeLeaves";
+import type { IAutoMovieArchetypeMounted } from "../../templates/mechanisms/IAutoMovieArchetypeMounted";
+import type { AutoMovieArchetypeLeaves } from "../../templates/mechanisms/AutoMovieArchetypeLeaves";
 import { mountParts } from "./mountParts";
 
 /** Hinged leaves with separate travel and a rest coordinate at each pivot. */

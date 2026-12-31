@@ -32,6 +32,33 @@ const JOINTS: readonly IJointTransform[] = [
   joint({ x: 0, y: 0, z: -HALF, w: -0.5 }, { x: 0, y: 5, z: 0 }),
 ];
 
+test("corrective offsets are asked for the read vertices and only a whole read keeps them for the pose", (): void => {
+  const mesh: IAutoMovieMesh = {
+    positions: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+    normals: null, uvs: null, indices: null,
+    skin: {
+      influences: 1, joints: ["joint"], boneIndices: [0, 0, 0], weights: [1, 1, 1],
+      correctives: { moved: [], folds: [] },
+    },
+  };
+  const asked: (readonly number[] | undefined)[] = [];
+  const identity: readonly IJointTransform[] = [joint({ x: 0, y: 0, z: 0, w: 1 }, { x: 0, y: 0, z: 0 })];
+  const read = prepareSkinBlend(mesh, [], () => (_posed, _transforms, requested) => {
+    asked.push(requested === undefined ? undefined : Array.from(requested));
+    return Float64Array.of(1, 1, 1, 2, 2, 2, 3, 3, 3);
+  }, () => identity)([]);
+  const out: Float64Array = new Float64Array(9);
+  read(Int32Array.of(2), undefined, out);
+  assert.deepEqual([...out.subarray(6)], [3, 3, 4]);
+  read(Int32Array.of(0), undefined, out);
+  read(undefined, undefined, out);
+  read(undefined, undefined, out);
+  read(Int32Array.of(1), undefined, out);
+  // The whole read's offsets serve every later read of the pose.
+  assert.deepEqual(asked, [[2], [0], undefined]);
+  assert.deepEqual([...out], [2, 1, 1, 2, 3, 2, 3, 3, 4]);
+});
+
 test("a vertex whose dual quaternions cancel follows its joint with the greatest weight, the first one on a tie", (): void => {
   const third: number = 1 / 3;
   const rows: readonly { joints: number[]; weights: number[]; leads: number }[] = [

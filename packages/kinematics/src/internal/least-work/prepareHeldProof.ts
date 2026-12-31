@@ -17,6 +17,7 @@ import type { IPlaceState } from "./IPlaceState";
 import type { ISampled } from "./ISampled";
 import type { ISampledRow } from "./ISampledRow";
 import { lengthOf } from "./lengthOf";
+import { movementIndex } from "./movementIndex";
 import { movingFrame } from "./movingFrame";
 import { standingFrame } from "./standingFrame";
 
@@ -76,14 +77,26 @@ export function prepareHeldProof(
   const begin: number = schedule.seconds[moment]!;
 
   let bounds: ReturnType<typeof boundFrames> | undefined;
+  let knots: readonly number[] = [];
+  let indexed: ReturnType<typeof movementIndex> | undefined;
+  const indexMovement = () => indexed ??= movementIndex(props);
   let stood: boolean | undefined;
   let ways: readonly ReturnType<typeof movingFrame>[] | undefined;
-  const pairAt = (second: number) => {
-    ways ??= [axes, target].map((frame) => movingFrame({ staging, schedule, pieces, tracks: tracks ?? [] }, frame));
+  const readPair = (second: number) => {
+    if (!ways) {
+      const ground = { staging, schedule, pieces, tracks: tracks ?? [], indexMovement };
+      ways = [axes, target].map((frame) => movingFrame(ground, frame));
+    }
     const [one, other] = ways.map((way): IPlaceState | string => way.read(second, "right"));
     return typeof one === "string" || typeof other === "string"
       ? null
       : [one!.at, other!.at] as const;
+  };
+  // Both the distance and the short turn need the same right-hand frames.
+  let last: { second: number; pair: ReturnType<typeof readPair> } | undefined;
+  const pairAt = (second: number) => {
+    if (!last || !Object.is(last.second, second)) last = { second, pair: readPair(second) };
+    return last.pair;
   };
   /** The short rotation vector at the start, with the same facing as relateHold. */
   const turnAt = (second: number): Float64Array | null => {
@@ -97,10 +110,23 @@ export function prepareHeldProof(
   };
   /** Bounds over a time. `null` where nothing bounds the frames there. */
   const boundOver = (kind: "place" | "attitude", { start, end }: IAutoMovieMotionInterval): Float64Array | null => {
-    bounds ??= boundFrames({ staging, schedule, ...(tracks && { tracks }) }, pieces, [above], bearing);
-    if (bounds.knots.some((knot) => start < knot && knot < end)) return OPEN;
+    if (!bounds) {
+      bounds = boundFrames({ staging, schedule, ...(tracks && { tracks }) }, pieces, [above], bearing);
+      // Each derived frame contributes its own list of cuts.
+      knots = [...bounds.knots].sort((a, b) => a - b);
+    }
+    let low = 0;
+    let high = knots.length;
+    while (low < high) {
+      const mid = low + Math.floor((high - low) / 2);
+      if (knots[mid]! <= start) low = mid + 1;
+      else high = mid;
+    }
+    if (low < knots.length && knots[low]! < end) return OPEN;
     // Axes that stand turn nothing, so the distance to them changes no rate.
-    stood ??= standingFrame(staging, bearing) !== null;
+    stood ??= standingFrame(staging, bearing, (body) =>
+      indexMovement().byBody.get(body)?.some(({ place, attitude }) => place !== null || attitude !== null) ?? false,
+    ) !== null;
     const known: Float64Array | null = bounds.bound(0, kind, start, end, stood ? 0 : undefined);
     if (known !== null || stood || kind === "attitude") return known;
     // Only two frames that both move need their distance.
@@ -146,6 +172,7 @@ export function prepareHeldProof(
       const greatest = overPart(kind);
       if (greatest === null) return false;
       if (!fits!(greatest, rotates ? overPart("attitude") : null)) {
+        if (from.second === part.start && to.second === part.end) return false;
         const gap = { start: from.second, end: to.second };
         const local = boundOver(kind, gap);
         if (local === null) return false;

@@ -7,6 +7,7 @@ import type {
   AutoMovieResolvedNumbers,
   IAutoMovieStagingCourseRoute,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
@@ -38,6 +39,7 @@ import { walkLines } from "./walkLines";
  * its forward axis would come down first.
  *
  * @param findings Gets what the way does not meet, and what was assumed for it.
+ * @param work Charged each walk over the pieces, and each spline through it.
  *
  * @reference [D. S. Meek and D. J. Walton, Clothoid Spline Transition Spirals, Math. Comp. 59(199):117–133 (1992)](https://doi.org/10.1090/S0025-5718-1992-1134736-8): planar straight, circular arc, and Euler/clothoid curvature-transition route geometry (plus Bloss cubic curvature easement `3t² - 2t³`).
  */
@@ -46,6 +48,7 @@ export function layRoute(
   start: AutoMovieKinematicsPathLaying.IEnd,
   tolerance: number,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): IWayShape {
   const legs: IRouteLeg[] = [];
   const pieces: AutoMovieResolvedNumbers<IAutoMovieStagingCourseRoute>["pieces"][number][] = [];
@@ -184,6 +187,7 @@ export function layRoute(
       bends,
       slopes,
       tolerance / 2,
+      work,
     );
 
     const end: number = spots.length - 1;
@@ -207,6 +211,7 @@ export function layRoute(
       },
       undefined,
       tolerance / 2,
+      work,
     );
     if (part.unresolved)
       return { place: part, passes: ends.map(() => 0), corners: [], farthest: 0, backward: () => false };
@@ -230,6 +235,7 @@ export function layRoute(
         [{ ...line, coefficients: leg.bend }],
         [{ ...line, coefficients: Float64Array.of(leg.slope, 0, 0, 0) }],
         Infinity,
+        work,
       ).at(-1);
       if (!next) return tooLarge();
       while (cursor < end &&

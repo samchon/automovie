@@ -8,8 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
-import { asPartUse } from "../../part-templates/asPartUse";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import type { IPartProducts } from "./IPartProducts";
 import { listPublicNames } from "./listPublicNames";
 import { listStatedLimits } from "./listStatedLimits";
@@ -55,10 +54,10 @@ export function readPartProducts(
   };
 
   const model: IAutoMovieModelDeclaration | null =
-    "type" in thing && thing.type === "model" ? thing : null;
-  const use: IAutoMoviePartUse | null = model === null
-    ? asPartUse(thing as IAutoMoviePart | IAutoMoviePartUse)
-    : null;
+    "part" in thing || thing.type !== "model" ? null : thing;
+  const use: IAutoMoviePartUse | null = "part" in thing
+    ? thing
+    : thing.type === "model" ? null : AutoMovieArchetypePart.use(thing);
   if (use !== null) {
     const root: IAutoMoviePartModel = AutoMovieArchetypePart.model(ID, use);
     take(compiler.parts.replace([root]));

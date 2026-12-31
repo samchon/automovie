@@ -5,10 +5,13 @@ import { upperHypot3 } from "../clearance/upperHypot3";
 import { upperProduct } from "../clearance/upperProduct";
 import { upperSum } from "../clearance/upperSum";
 import { STATE } from "../free-flight/STATE";
+import { placeMove } from "../free-flight/placeMove";
+import { writeBallBox } from "../free-flight/writeBallBox";
 import { readPoint } from "../influence/readPoint";
 import type { IBoxTree } from "./IBoxTree";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseGap } from "./ILooseGap";
+import type { ILooseMeet } from "./ILooseMeet";
 import type { ILoosePair } from "./ILoosePair";
 import type { ILooseSpan } from "./ILooseSpan";
 import type { ILooseState } from "./ILooseState";
@@ -195,6 +198,89 @@ export function listNearPairs(
   const near = Math.max(upperSum(travel, distance), options?.least ?? 0);
   if (pairs.length + meets.length === 0 || !links)
     return { pairs: [], meets: [], near, poses: null };
+
+  // Fast whole-cord AABB vs solid AABB exclusion when no rigids or meshes exist.
+  // Proves zero cord-solid overlaps in O(P + S) before posing/boxing every cord link.
+  if (
+    one.meshes === null &&
+    rigids.length === 0 &&
+    meets.length === 0 &&
+    solids.length > 0 &&
+    one.masses.length > 0
+  ) {
+    const linkEnd: number = solids.length + one.masses.length + one.lengths.length;
+    let maxCordReach: number = 0;
+    for (let link: number = solids.length; link < linkEnd; ++link) {
+      if (links.links[link]?.solids.length === 0) continue;
+      if (links.faults[link] !== null) {
+        maxCordReach = Infinity;
+        break;
+      }
+      const b: number = 4 * link;
+      const r: number = upperSum(
+        upperHypot3(links.balls[b]!, links.balls[b + 1]!, links.balls[b + 2]!),
+        links.balls[b + 3]!,
+      );
+      if (r > maxCordReach) maxCordReach = r;
+    }
+    if (maxCordReach < Infinity) {
+      let cMinX: number = Infinity, cMaxX: number = -Infinity;
+      let cMinY: number = Infinity, cMaxY: number = -Infinity;
+      let cMinZ: number = Infinity, cMaxZ: number = -Infinity;
+      const coordEnd: number = 3 * one.masses.length;
+      for (let k: number = 0; k < coordEnd; k += 3) {
+        const px: number = places[k]!;
+        const py: number = places[k + 1]!;
+        const pz: number = places[k + 2]!;
+        if (px < cMinX) cMinX = px;
+        if (px > cMaxX) cMaxX = px;
+        if (py < cMinY) cMinY = py;
+        if (py > cMaxY) cMaxY = py;
+        if (pz < cMinZ) cMinZ = pz;
+        if (pz > cMaxZ) cMaxZ = pz;
+      }
+      const halfMax: number = Number.MAX_VALUE * 0.5;
+      if (
+        cMinX > -halfMax && cMaxX < halfMax &&
+        cMinY > -halfMax && cMaxY < halfMax &&
+        cMinZ > -halfMax && cMaxZ < halfMax
+      ) {
+        const pad: number = upperProduct(near, 1 + WIDER);
+        const totalPad: number = upperSum(maxCordReach, pad);
+        const qMinX: number = lowerSum(cMinX, -totalPad);
+        const qMaxX: number = upperSum(cMaxX, totalPad);
+        const qMinY: number = lowerSum(cMinY, -totalPad);
+        const qMaxY: number = upperSum(cMaxY, totalPad);
+        const qMinZ: number = lowerSum(cMinZ, -totalPad);
+        const qMaxZ: number = upperSum(cMaxZ, totalPad);
+        const solidPose: Float64Array = new Float64Array(7);
+        const solidMid: Float64Array = new Float64Array(3);
+        const solidBox: Float64Array = new Float64Array(6);
+        let anySolidNear: boolean = false;
+        for (let s: number = 0; s < solids.length; ++s) {
+          if (links.links[s]?.solids.length === 0) continue;
+          if (links.faults[s] !== null) {
+            anySolidNear = true;
+            break;
+          }
+          placeMove(one.movers[one.carriers[s]!]!.move, second, solidPose, 0);
+          const radius: number = upperSum(links.balls[4 * s + 3]!, solids[s]!.clearance);
+          writeBallBox(solidPose, 0, links.balls, 4 * s, radius, solidMid, solidBox, 0);
+          if (
+            solidBox[0]! <= qMaxX && solidBox[3]! >= qMinX &&
+            solidBox[1]! <= qMaxY && solidBox[4]! >= qMinY &&
+            solidBox[2]! <= qMaxZ && solidBox[5]! >= qMinZ
+          ) {
+            anySolidNear = true;
+            break;
+          }
+        }
+        if (!anySolidNear)
+          return { pairs: [], meets: [], near, poses: null };
+      }
+    }
+  }
+
   const poses: Float64Array = placeLooseLinks(
     one,
     places,
@@ -204,6 +290,7 @@ export function listNearPairs(
   );
   let close: readonly ILoosePair[];
   let nearMeets: typeof meets;
+  let coverage: number = near;
   const releaseBoxes = one.work?.reserve(6 * (solids.length + one.masses.length + one.lengths.length) * Float64Array.BYTES_PER_ELEMENT);
   let releaseWide: (() => void) | undefined;
   try {
@@ -216,35 +303,93 @@ export function listNearPairs(
     );
     releaseWide = one.work?.reserve(boxes.byteLength);
     const wide: Float64Array = new Float64Array(boxes.length);
-    const pad = upperProduct(near, 1 + WIDER);
+    // The initial prediction only schedules candidates. Keep the measured
+    // lower gap to omitted nodes for the subsequent actual-motion check.
+    // That check and the retry always request the full common distance.
+    const local = fast > 0 && frames.length === solids.length &&
+      pairs.length + meets.length > 1 && !options?.least;
+    const omitted = local ? { source: boxes, gap: near } : undefined;
+    const floor = upperSum(distance, upperProduct(length, upperProduct(length, acceleration)));
+    function pointSpeed(point: number): number {
+      const i = 3 * point;
+      return upperHypot3(speeds[i]!, speeds[i + 1]!, speeds[i + 2]!);
+    }
+    function boxSpeed(index: number): number {
+      if (index < solids.length) {
+        const frame = frames[index]!;
+        const at = 4 * index;
+        const { balls } = links!;
+        const radius = balls[at + 3]!;
+        if (!(radius < Infinity)) return Infinity;
+        const arm = upperSum(radius, upperHypot3(balls[at]!, balls[at + 1]!, balls[at + 2]!));
+        return upperSum(upperHypot3(frame[12]!, frame[13]!, frame[14]!),
+          upperProduct(arm, upperHypot3(frame[15]!, frame[16]!, frame[17]!)));
+      }
+      const item = index - solids.length;
+      if (item < one.masses.length) return pointSpeed(item);
+      const piece = 2 * (item - one.masses.length);
+      return Math.max(pointSpeed(one.pieces[piece]!), pointSpeed(one.pieces[piece + 1]!));
+    }
+    if (local) one.work?.debit("operations", boxes.length / 6);
     for (let k: number = 0; k < boxes.length; k += 6) {
       if (boxes[k]! > boxes[k + 3]!) {
         wide.fill(Infinity, k, k + 3);
         wide.fill(-Infinity, k + 3, k + 6);
         continue;
       }
+      const radius = local ? Math.min(near, upperSum(floor, upperProduct(2 * length, boxSpeed(k / 6)))) : near;
+      const pad = upperProduct(radius >= 0 ? radius : near, 1 + WIDER);
       for (let axis = k; axis < k + 3; ++axis) {
         wide[axis] = lowerSum(boxes[axis]!, -pad);
         wide[axis + 3] = upperSum(boxes[axis + 3]!, pad);
       }
     }
-    const around: Float64Array = boxes.subarray(0, 6 * solids.length);
-    const tree: IBoxTree = fitBoxTree(solidTreeCache ?? { tree: null }, around);
-    const found: Map<number, ReadonlySet<number>> = new Map();
-    /** Whether a box is near that of a solid. All solids near one box are looked up once. */
-    function isNear(box: number, solid: number): boolean {
-      let own: ReadonlySet<number> | undefined = found.get(box);
-      if (own === undefined) {
-        own = new Set(findBoxes(tree, around, wide, box));
-        found.set(box, own);
+    const around: Float64Array = (local ? wide : boxes).subarray(0, 6 * solids.length);
+    const tree: IBoxTree = fitBoxTree(solidTreeCache ?? { tree: null }, around, one.storage);
+    function select<T extends ILoosePair | ILooseMeet>(list: readonly T[]): readonly T[] {
+      if (!list.length) return list;
+      const cache = one.trees
+        ? (one.trees.candidates ??= new WeakMap<readonly object[], ReadonlyMap<number, ReadonlyMap<number, number[]>>>())
+        : undefined;
+      let rows = cache?.get(list);
+      if (!rows) {
+        const built = new Map<number, Map<number, number[]>>();
+        one.work?.debit("operations", list.length);
+        for (const [index, pair] of list.entries()) {
+          const box = "item" in pair ? solids.length + pair.item : pair.a;
+          const solid = "solid" in pair ? pair.solid : pair.b;
+          let row = built.get(box);
+          if (!row) {
+            row = new Map();
+            built.set(box, row);
+          }
+          const at = row.get(solid);
+          if (at) at.push(index);
+          else row.set(solid, [index]);
+        }
+        rows = built;
+        cache?.set(list, rows);
       }
-      return own.has(solid);
+      const kept: number[] = [];
+      for (const [box, row] of rows) {
+        const found = findBoxes(tree, around, wide, box, 0, one.work, omitted);
+        if (found.length) one.work?.debit("operations", found.length);
+        for (const solid of found) {
+          const positions = row.get(solid);
+          if (positions) for (const index of positions) kept.push(index);
+        }
+      }
+      if (kept.length === list.length) return list;
+      // Different solids can be interleaved in declaration order.
+      kept.sort((a, b) => {
+        one.work?.debit("operations");
+        return a - b;
+      });
+      return kept.map((index) => list[index]!);
     }
-    one.work?.debit("operations", pairs.length + meets.length);
-    close = pairs.filter(({ item, solid }) =>
-      isNear(solids.length + item, solid),
-    );
-    nearMeets = meets.filter(({ a, b }) => isNear(a, b));
+    close = select(pairs);
+    nearMeets = select(meets);
+    if (omitted) coverage = omitted.gap;
   } finally {
     try {
       releaseWide?.();
@@ -260,7 +405,7 @@ export function listNearPairs(
     meets: searched
       ? followGaps(one, searched, nearMeets, poses, near)
       : readMeetGaps(one, nearMeets, poses, near),
-    near,
+    near: coverage,
     poses,
   };
 }
@@ -273,7 +418,7 @@ interface INears {
   /** Solids of rigid bodies with others. */
   readonly meets: readonly ILooseGap[];
 
-  /** Metres within which they were looked for. */
+  /** Lower distance to both broad and narrow rejections, including after a mesh correction. */
   readonly near: number;
 
   /** Where everything is that has a distance, or `null` where nothing was asked for. */

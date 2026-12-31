@@ -2,6 +2,10 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/props-equipment/legacy/handheld-accessories/declareInfantPart`. That helper and the exclusive helpers in `src/internal/templates/props-equipment/legacy/` compose only shared `@automovie/interface` declarations, public primitives and their own declaration helpers; no reach into `src/models` or an unrelated builder's private implementation remains. The authored parameter record and reference values pass unchanged into the helper, which names parts, declares fixed or moving connections, public ports, sites, controls, bands, yields, drawings and symbolic draw relations through `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`, `AutoMovieArchetypeDraw` and `AutoMovieArchetypeMeasure`. Geometry, placement, joint travel, mass, clearance and findings remain the compiler and geometry owners' work; the template performs no local solve or physical verdict. `src/templates/props/AutoMovieArchetypeInfant.test.ts` contains the migrated part cases covering the template's capabilities; execution and independent review remain unverified here.
+`AutoMovieArchetypeInfant.part` delegates directly to `declareInfantPart` in `src/internal/templates/infant/handheld-accessories/declareInfantPart.ts` with `params` and `REFERENCE`. All private helpers live exclusively under `src/internal/templates/infant/`, composing `@automovie/interface` and public `AutoMovieArchetypePart` and `AutoMovieArchetypeSketch`.
+
+`declareInfantPart` resolves `reference`, `BACK_DEFAULT`, `NECK_DEFAULT`, and `params` through `ownSizes` and merges `INFANT_COLORS`. Using symbolic `MEASURE` expressions (`body = length - head`, `bundleKg = totalKg - headMass`), it declares the `bundle` box (forwarding optional `params.squeeze` yield unchanged) and `head` sphere carried by hinge `neck` (`[0, neck]` about `-X`), dressed via `dressPieces`/`INFANT_DRESS`. Sites expose `seat`, `nape`, `back`, `mouth`, and `head`.
+
+The Model Compiler and geometry/physics engines evaluate box/sphere solids, neck hinge motion, optional squeeze yield, mass allocation, and site frames; no local solving, tolerances, hidden repairs, or stores run in this template.
 
 - satisfied: true

@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import { castRayHierarchy } from "../mesh-ray-query/castRayHierarchy";
 import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
 import { buildRayHierarchy } from "../spatial-search/buildRayHierarchy";
@@ -42,6 +43,24 @@ export function prepareTriangleLine(corners: Float64Array): ISurfaceLineBody {
           normal: normalOf(triangle),
         }),
       );
+    },
+    approach: (from, along, sunk) => {
+      const { x, y, z } = addScaled(from, along, -sunk);
+      const origin = [x, y, z];
+      const direction = [along.x, along.y, along.z];
+      // The shifted interval ends at twice the sinking depth. Start the
+      // second inclusive query at its successor so an outgoing hit on the
+      // boundary cannot hide the next meeting.
+      const end = 2 * sunk;
+      const near = cast.allHits(origin, direction, end);
+      if (end < Number.MAX_VALUE) {
+        const next = cast.nearestDetailed(origin, direction, Infinity, adjacentFloat64(end, true));
+        if (next !== null) near.push(next);
+      }
+      return near.map(({ distance, triangle }) => ({
+        distance: -sunk + distance,
+        normal: normalOf(triangle),
+      }));
     },
     first: (from, along) => {
       // Where two triangles are met at once the lower number counts, as in the whole list.

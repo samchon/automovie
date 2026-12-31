@@ -132,11 +132,18 @@ export function leadTargets(
   ): readonly AutoMovieKinematicsPoseSolve.IMassPlace[] => {
     const known: readonly AutoMovieKinematicsPoseSolve.IMassPlace[] = heard.get(second) ??
       [];
+    const extra: readonly AutoMovieKinematicsPoseSolve.IMassPlace[] = weighed.get(second) ??
+      [];
+    if (known.length === 0) return extra;
+    if (extra.length === 0) return known;
+    const seen: Set<number> = new Set();
+    for (let i: number = 0; i < known.length; ++i) {
+      const group = known[i]!.bodies;
+      for (let j: number = 0; j < group.length; ++j) seen.add(group[j]!);
+    }
     return [
       ...known,
-      ...(weighed.get(second) ?? []).filter(({ bodies }) => !known.some((one) => one.bodies.some((
-        body,
-      ) => bodies.includes(body)))),
+      ...extra.filter(({ bodies }) => !bodies.some((body) => seen.has(body))),
     ];
   };
   /** Bodies whose mass was moved before any pose, so that nothing of their first way is left. */
@@ -196,13 +203,12 @@ export function leadTargets(
         read,
       );
       const masses: ReturnType<typeof weightsAt> = weightsAt(target.second);
+      const caught = arrivals.get(target.second);
       const walking: ReadonlySet<number> | undefined = movedPieces === null
         ? undefined
-        : new Set(
-            [...moved].filter(
-              (body) => !arrivals.get(target.second)?.includes(body),
-            ),
-          );
+        : !caught?.length
+          ? moved
+          : new Set([...moved].filter((body) => !caught.includes(body)));
       const solve = (at: ITimed): ReturnType<typeof poseTarget> => tellWork(
         staging.staging.id,
         "pose",

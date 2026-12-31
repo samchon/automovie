@@ -3,7 +3,7 @@ import type { IAutoMovieStagedSampleBody } from "@automovie/interface";
 import type { ICameraLinks } from "./ICameraLinks";
 
 /**
- * Write the places of all links at one instant, with the balls of the camera at the origin.
+ * Write one instant into fresh zeroed storage, with the balls at the origin.
  *
  * A body that is absent stays at the origin too, so its pairs are not to be asked.
  */
@@ -12,8 +12,13 @@ export function placeCameraLinks(
   sample: readonly IAutoMovieStagedSampleBody[],
   out: Float64Array,
 ): void {
-  for (let link: number = 0; link < count; ++link)
-    out.set([0, 0, 0, 0, 0, 0, 1], 7 * link);
-  for (const [number, body] of sample.entries())
-    if (body.type === "present") out.set(body.frames, 7 * first[number]!);
+  let link: number = 0;
+  for (const [number, body] of sample.entries()) {
+    if (body.type !== "present") continue;
+    const start: number = first[number]!;
+    for (; link < start; ++link) out[7 * link + 6] = 1;
+    out.set(body.frames, 7 * start);
+    link = start + body.frames.length / 7;
+  }
+  for (; link < count; ++link) out[7 * link + 6] = 1;
 }

@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import * as equipment from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
 import { AutoMovieArchetypeAccessoryWearable } from "./AutoMovieArchetypeAccessoryWearable";
 
 test("lays a belt flat on y = 0 at its reference length and mass with a hinged pin", () => {
@@ -42,9 +40,6 @@ test("locates the wear origin below the buckle bar for a round or oval waist", (
     [{ breadth: 0.31, depth: 0.22 }, 0.22],
   ] as const) {
     const buckle = { bar: 1.25, round: 0.5 };
-    const belt = prepareArchetype(equipment.AutoMovieArchetypeAccessoryWearable.create({ ...AutoMovieArchetypeAccessoryWearable.REFERENCE, waist, buckle }));
-    const center = belt.site("wear");
-    assertTriple([center.x, center.y, center.z], [0.4775, -depth / 2, 0], "model wear");
     readObjects({ belt: AutoMovieArchetypeAccessoryWearable.part({ waist, buckle }) }, ({ site }) => {
       assertTriple(site("belt", "wear").at, [0.4775, -depth / 2, 0], "part wear");
       assertTriple(site("belt", "wear").out, [0, 0, 1], "waist axis");

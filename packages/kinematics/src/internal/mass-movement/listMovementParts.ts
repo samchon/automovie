@@ -7,6 +7,7 @@ import type {
 
 import type { IMovementPart } from "../least-work/IMovementPart";
 import { changesDuringFrom } from "./changesDuringFrom";
+import { listMovingPieces } from "./listMovingPieces";
 import { selectMovement } from "./selectMovement";
 
 /**
@@ -21,6 +22,7 @@ export function listMovementParts(
   more: readonly IAutoMovieStagedCurve[],
   interval: IAutoMovieMotionInterval,
   boundaries: readonly number[] = [],
+  byBody?: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
 ): readonly IMovementPart[] {
   const { parts, knots } = selectMovement(
     staging,
@@ -29,6 +31,7 @@ export function listMovementParts(
     more,
     interval,
     boundaries,
+    listMovingPieces(staging, pieces, bodies, byBody),
   );
   const starts = [...parts].sort((a, b) => a.interval.start - b.interval.start);
   const ends = [...parts].sort((a, b) => a.interval.end - b.interval.end);

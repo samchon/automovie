@@ -41,6 +41,7 @@ import { prepareLag } from "./prepareLag";
 import { prepareLagBound } from "./prepareLagBound";
 import { prepareLagMover } from "./prepareLagMover";
 import { prepareLoose } from "./prepareLoose";
+import { prepareRootReads } from "./prepareRootReads";
 import { prepareSpan } from "./prepareSpan";
 import { readMeshes } from "./readMeshes";
 import { sampleState } from "./sampleState";
@@ -155,7 +156,7 @@ function integrate(
   /** Seconds at which a rest shape begins or ends to change. */
   const shapes: readonly number[] = one.props.changes.flatMap((change) =>
     change.type === "shape" ? [change.during.start, change.during.end] : [],
-  );
+  ).sort((a, b) => a - b);
   for (const [number, end] of seconds.slice(1).entries()) {
     const start: number = seconds[number];
     const span: ILooseSpan = prepareSpan(one, start, end, state, rules, true);
@@ -214,17 +215,11 @@ function integrate(
           "Relax the distance tolerance or smooth the driving motion.",
         );
       };
-      const knots: readonly number[] = listPieceKnots(one, start, end);
-      const breaks: readonly number[] = shapes.some((second) => second > start && second < end)
-        ? [...knots, ...shapes]
-        : knots;
-      /** Bound a step, unless a knot lies in it that is too near to another one to end it. */
+      // A duration tolerance cannot merge a change of law. Split once,
+      // including rest-shape changes, before making any cubic comparison.
+      const ends: readonly number[] = [start, ...listPieceKnots(one, start, end, shapes), end];
       const bound: Parameters<typeof lagPiece>[8] = (begin, stop, thirds) =>
-        breaks.some((second) => second > begin && second < stop)
-          ? { held: Infinity, divides: false, part: () => Infinity, carry: () => Infinity }
-          : boundOf(begin, stop, thirds, span.base(begin), span.base(stop), pairs.length > 0);
-      // Split at underlying curve/law knots first so every closed-form cubic check stays within a single polynomial piece.
-      const ends: readonly number[] = thinKnots(one, knots, start, end);
+        boundOf(begin, stop, thirds, span.base(begin), span.base(stop), pairs.length > 0);
       if (pairs.length === 0) {
         for (let i: number = 0; i + 1 < ends.length; ++i) {
           frames.push(
@@ -240,7 +235,13 @@ function integrate(
           const metres: number = Math.max(held, part(from, courseOfLag(stop - begin, thirds), stop - begin));
           if (metres > one.distance) tellOpen(begin, stop, metres);
         };
-        for (let i: number = 0; i + 1 < ends.length; ++i)
+        for (let i: number = 0; i + 1 < ends.length; ++i) {
+          if (i > 0) {
+            // The preceding incoming position and contact side cannot
+            // stand in for the outgoing values at a jump.
+            hung = null;
+            sides = new Map();
+          }
           for (const [first, last] of listFrames(ends[i]!, ends[i + 1]!)) {
             const piece = lagPiece(one, span, lag, state, first, last, minStep, tell, bound, tellOpen, carry, hung, (from, begin, stop, thirds, swung) => {
               const beside = lagBeside(one, span, lag, pairs, from, begin, stop, thirds, sides, swung, prove);
@@ -249,9 +250,10 @@ function integrate(
             });
             frames.push(...piece.frames);
             ({ state } = piece.frames.at(-1)!);
-            // Neither a place nor a speed jumps within a span, so the next frame begins where this one ends.
+            // Neighboring frames within this piece share their boundary.
             ({ hung } = piece);
           }
+        }
       }
     }
     spans.push(frames);
@@ -269,9 +271,8 @@ function store(
   state: ILooseState,
 ): ReturnType<typeof followLoose> {
   const { report, props: { bodies, interval } } = one;
-  const still = one.carried.map((matter) =>
-    carryMatter(one, matter, state.rigids),
-  );
+  const rootOf = prepareRootReads(one, state.rigids, interval.end, "left");
+  const still = one.carried.map((matter) => carryMatter(one, matter, rootOf));
   const end = packMemory(one, state, interval.end);
   const stored = storeStates(one, spans, one, null).map((blocks, matter) => blocks.map((
     block,
@@ -368,20 +369,3 @@ function restOf({ distance }: ILooseCase): number {
   return Math.max(1e-9, distance * 1e-3);
 }
 
-/** Take the knots that end a piece of a span, with both of its ends. Of those that lie nearly together one counts. */
-function thinKnots(
-  { time }: ILooseCase,
-  knots: readonly number[],
-  start: number,
-  end: number,
-): readonly number[] {
-  const out: number[] = [start];
-  // Knot deduplication margin: 1e-3 of the caller's time tolerance, with a
-  // 1e-12 binary64 rounding floor.
-  const eps: number = Math.max(1e-12, time * 1e-3);
-  for (const t of knots) {
-    if (t > out[out.length - 1]! + eps && t < end - eps) out.push(t);
-  }
-  out.push(end);
-  return out;
-}

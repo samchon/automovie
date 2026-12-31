@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
-import { AutoMovieArchetypeChain } from "../../templates/AutoMovieArchetypeChain";
+import { AutoMovieArchetypeChain } from "../../templates/mechanisms/AutoMovieArchetypeChain";
 import { difference } from "../authored-measures/difference";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";

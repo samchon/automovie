@@ -41,6 +41,7 @@ import { createPartPlay } from "./createPartPlay";
 import { defaultPartSceneTolerance } from "./defaultPartSceneTolerance";
 import { evaluateSpaceControlLimits } from "./evaluateSpaceControlLimits";
 import { measurePartClearance } from "./measurePartClearance";
+import { partKey } from "./partKey";
 import { playedOpenings } from "./playedOpenings";
 import { prepareReplacementPaths } from "./prepareReplacementPaths";
 import { readLayoutControlModels } from "./readLayoutControlModels";
@@ -242,8 +243,7 @@ export function stagePartScene(
           continue;
         }
         const compileInput = {
-          id: model,
-          ...(scope === undefined ? {} : { scope }),
+          ...partKey(model, scope),
           ...(appliedScale !== 1
             ? { given: { values: {}, units: {}, scale: appliedScale } }
             : {}),

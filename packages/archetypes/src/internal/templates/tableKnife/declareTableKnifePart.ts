@@ -53,12 +53,17 @@ export function declareTableKnifePart(
     handleMount: { frame: identity, accepts: "base" },
     bladeMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([gripLength, AutoMovieArchetypeMeasure.product([0.5, blade])]), 0], []), accepts: "base" },
   };
-  const sites: Record<string, AutoMovieArchetypeContact.Site> = {
-    grip: AutoMovieArchetypeContact.grip({
-      frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.product([0.5, gripLength]), 0], [0, 0, -1], [0, 1, 0]),
-      length: gripLength,
-      radius,
-    }),
+  const suppliedHandle = params.handle !== undefined;
+  const rootSites: Record<string, AutoMovieArchetypeContact.Site> = {
+    ...(suppliedHandle
+      ? {}
+      : {
+          grip: AutoMovieArchetypeContact.grip({
+            frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.product([0.5, gripLength]), 0], [0, 0, -1], [0, 1, 0]),
+            length: gripLength,
+            radius,
+          }),
+        }),
     face: AutoMovieArchetypeContact.face({
       frame: AutoMovieArchetypeLocalFrame.facing(
         [0, AutoMovieArchetypeMeasure.sum([gripLength, AutoMovieArchetypeMeasure.product([0.5, blade])]), AutoMovieArchetypeMeasure.product([0.5, bladeWidth])],
@@ -72,11 +77,12 @@ export function declareTableKnifePart(
       frame: AutoMovieArchetypeLocalFrame.turns([0, length, 0], []),
     }),
   };
-  const root = AutoMovieArchetypePart.frame(ports, sites);
+  const root = AutoMovieArchetypePart.frame(ports, rootSites);
   const useOf = (part: IAutoMoviePart | IAutoMoviePartUse): IAutoMoviePartUse => {
-    if (!("part" in part)) return AutoMovieArchetypePart.use(part, { slot: { demand: { mount: "base" } } });
+    const demand = { mount: "base", sites: { grip: { surface: "point" as const } } };
+    if (!("part" in part)) return AutoMovieArchetypePart.use(part, { slot: { demand } });
     const { part: inner, ...rest } = part;
-    return AutoMovieArchetypePart.use(inner, { ...rest, slot: { demand: { mount: "base" } } });
+    return AutoMovieArchetypePart.use(inner, { ...rest, slot: { ...(rest.slot ?? {}), demand } });
   };
   return AutoMovieArchetypePart.assemble({
     base: "root",
@@ -91,7 +97,9 @@ export function declareTableKnifePart(
     },
     ports: { base: AutoMovieArchetypePart.ref("root", "base") },
     sites: {
-      grip: AutoMovieArchetypePart.ref("root", "grip"),
+      grip: suppliedHandle
+        ? AutoMovieArchetypePart.ref("handle", "grip")
+        : AutoMovieArchetypePart.ref("root", "grip"),
       face: AutoMovieArchetypePart.ref("root", "face"),
       tip: AutoMovieArchetypePart.ref("root", "tip"),
     },

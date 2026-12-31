@@ -1,5 +1,5 @@
-import { IPart, IBlock } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
-import { join } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import type { AutoMovieArchetypeGarmentPiece } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import { AutoMovieArchetypeGarmentDraft } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentDraft";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import type {

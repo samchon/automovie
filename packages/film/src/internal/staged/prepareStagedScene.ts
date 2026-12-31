@@ -27,6 +27,7 @@ import { restObstacles } from "../reader/restObstacles";
 import type { ICameraLinks } from "./ICameraLinks";
 import type { IStagedScene } from "./IStagedScene";
 import type { IStages } from "./IStages";
+import { carrySite } from "./carrySite";
 import { prepareCameraLinks } from "./prepareCameraLinks";
 import { prepareReplacementLookup } from "./prepareReplacementLookup";
 
@@ -45,7 +46,7 @@ import { prepareReplacementLookup } from "./prepareReplacementLookup";
  *   stands still in the environment. Null when nobody asks for a distance.
  */
 export function prepareStagedScene(
-  request: Pick<IAutoMovieCompilerRequest, "staging">,
+  request: Pick<IAutoMovieCompilerRequest, "staging" | "work">,
   stages: Pick<IStages, "motion" | "replacements" | "checkRevision">,
   { shot, staging }: { readonly shot: IBinding["shot"]; readonly staging: IBinding.IPlayed },
   inputs: Pick<ReturnType<typeof frameInputs>, "frames" | "regions"> &
@@ -221,7 +222,10 @@ export function prepareStagedScene(
       place: (key) => {
         const number: number | undefined = numbers.get(key);
         if (number === undefined) return null;
-        frames ??= follower.read({ second, ...(side ? { side } : {}) });
+        if (!frames) {
+          request.work?.()?.debit("operations");
+          frames = follower.read({ second, ...(side ? { side } : {}) });
+        }
         return frames[number]?.at.position ?? null;
       },
       ...(envLookup ? { environmentPoints: envLookup } : {}),
@@ -245,6 +249,7 @@ export function prepareStagedScene(
       ...(result.warnings && { warnings: result.warnings }),
     };
   }
+  const sites = new Map<number, WeakMap<object, ReturnType<typeof carrySite>>>();
   return conclude<IStagedScene | null>(
     {
       motion,
@@ -252,12 +257,25 @@ export function prepareStagedScene(
       tolerance,
       names,
       playerFor,
+      carriedSite(body, site) {
+        let frames = sites.get(body);
+        if (!frames) {
+          frames = new WeakMap();
+          sites.set(body, frames);
+        }
+        const known = frames.get(site);
+        if (known !== undefined) return known;
+        const frame = carrySite({ motion, names }, body, site);
+        frames.set(site, frame);
+        return frame;
+      },
       placed,
       ...(timedReplaces.size > 0 ? { timedReplaces } : {}),
       links,
       follow,
-      read: (second, side, rates): IAutoMovieStagedSample => {
-        const sample = player.read({
+      read: (second, side, rates, chosen): IAutoMovieStagedSample => {
+        request.work?.()?.debit("operations");
+        const sample = (chosen ? playerFor(chosen) : player).read({
           second,
           ...(side ? { side } : {}),
           ...(rates ? { rates } : {}),

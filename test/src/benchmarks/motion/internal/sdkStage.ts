@@ -4,6 +4,7 @@ import type {
   IAutoMovieHumanInput,
   IAutoMovieInstantReference,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartModel,
   IAutoMovieRigidTransform,
   IAutoMovieStaging,
   IAutoMovieStagingBody,
@@ -96,7 +97,7 @@ export declare namespace sdkStage {
   export interface IThing {
     /** Id of the body. That of the model when absent. */
     readonly id?: string;
-    readonly model: IAutoMovieModelDeclaration;
+    readonly model: IAutoMovieModelDeclaration | IAutoMoviePartModel;
 
     /** `null`, a statement places it from the first moment on. */
     readonly at: (ISpot & { readonly y: number }) | null;
@@ -143,7 +144,7 @@ function lying(
 ): IAutoMovieStagingBody {
   const body: IAutoMovieStagingBody = {
     id,
-    rig: { type: "reference", target: "model", id: model.id },
+    rig: { type: "reference", target: model.type, id: model.id },
     ...(fixed === undefined ? {} : { fixed }),
   };
   if (at === null) return body;

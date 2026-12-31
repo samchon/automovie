@@ -9,7 +9,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeShell } from "../../../../templates/AutoMovieArchetypeShell";
+import { AutoMovieArchetypeShell } from "../../../../templates/mechanisms/AutoMovieArchetypeShell";
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 import type { IMountedPart } from "../templates/IMountedPart";
 import { asPartUse } from "../part-templates/asPartUse";

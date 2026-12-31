@@ -54,7 +54,8 @@ export function turnsOfFlight(
       side,
     });
   let last: { readonly statement: number; readonly second: number; readonly turns: IAutoMovieStagingAimFrame.ITurns } | null = null;
-  for (const [statement, resolved] of staging.statements.entries()) {
+  for (let statement: number = 0; statement < staging.statements.length; ++statement) {
+    const resolved = staging.statements[statement]!;
     const goal = resolved.statement;
     if (
       goal.type !== "goal" ||
@@ -62,10 +63,10 @@ export function turnsOfFlight(
       goal.aim.turns === undefined
     )
       continue;
-    const second = seconds[resolved.from]!;
-    if (second <= start || second > end || (last !== null && last.second >= second)) continue;
     const own = resolved.frames[1];
     if (own?.type !== "fixed" || own.body !== body) continue;
+    const second = seconds[resolved.from]!;
+    if (second <= start || second > end || (last !== null && last.second >= second)) continue;
     last = { statement, second, turns: goal.aim.turns };
   }
   if (last === null) {

@@ -19,8 +19,8 @@ import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { sized } from "../part-templates/mechanism/sized";
 import { roundRod } from "../part-templates/roundRod";
-import { AutoMovieArchetypeChain } from "../../templates/AutoMovieArchetypeChain";
-import { AutoMovieArchetypeDrive } from "../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeChain } from "../../templates/mechanisms/AutoMovieArchetypeChain";
+import { AutoMovieArchetypeCoupling } from "../../primitives/physics/AutoMovieArchetypeCoupling";
 import { gripSite } from "./gripSite";
 
 type Measure = IStandingBodies.Measure;
@@ -360,7 +360,7 @@ function declareSignPart(params: AutoMovieArchetypeFloorHazardPatch.ISignPartPar
         },
         rig: {
           couplings: [
-            AutoMovieArchetypeDrive.follow({ id: "backFoldGear", leader: "frontFold", follower: "backFold" }),
+            AutoMovieArchetypeCoupling.follow({ id: "backFoldGear", leader: "frontFold", follower: "backFold" }),
           ],
         },
         totalKg: mass,

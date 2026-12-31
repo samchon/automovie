@@ -2,45 +2,27 @@ import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/inte
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
-import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBowlingPin } from "../../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
-import { declareStandingBodies } from "../../part-templates/declareStandingBodies";
-import { passedOn } from "../../part-templates/mechanism/passedOn";
-import { zeroOrMore } from "../../part-templates/zeroOrMore";
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBowlingPin } from "../../../templates/sport/equipment/AutoMovieArchetypeBowlingPin";
 import { assertObjectPart } from "../parts/assertObjectPart";
 import { assertHighDetailKeeps } from "./assertHighDetailKeeps";
 import { assertPartDetail } from "./assertPartDetail";
 import { assertPartDualDetail } from "./assertPartDualDetail";
 import { openPartFixture } from "./openPartFixture";
-import { requireArchetypeFixture } from "./requireArchetypeFixture";
 
 test("Share profile bevel and travel declarations without introducing local solves: compare a bound pin to a specimen", () => {
   const inch = 0.0254;
-  const specimen = AutoMovieArchetypeBowlingPin.create({
-    sizes: "specimen", mass: 1.55, height: 15 * inch, baseDiameter: 2.031 * inch,
-    bellyHeight: 5 * inch, bellyDiameter: 4.766 * inch,
-    neckHeight: 11 * inch, neckDiameter: 1.797 * inch, headDiameter: 2.546 * inch,
-  });
   const fixture = openPartFixture({
     pin: AutoMovieArchetypePart.use(AutoMovieArchetypeBowlingPin.part({ bellyHeight: { dimension: "centre" }, neckHeight: 11 * inch, massKg: 1.55 }), {
       draw: { family: "rack", units: { centre: "m" }, fixed: { centre: 5 * inch } },
     }),
   });
   try {
-    const sites = requireArchetypeFixture(
-      archetypeFamilyCompiler.model.product(specimen, { type: "affordances" }),
-    );
-    assert.equal(sites.find(({ id }) => id === "belly")!.frame.translation.y, 5 * inch);
     assert.equal(fixture.port("pin", "grip").at[1], 5 * inch);
-    const extent = requireArchetypeFixture(
-      archetypeFamilyCompiler.model.product(specimen, { type: "restExtent" }),
-    );
-    assert.ok(extent !== null);
-    for (const bounds of [extent, fixture.extent("pin")]) {
-      assert.ok(Math.abs(bounds.min.y) < 1e-9);
-      assert.ok(Math.abs(bounds.max.y - 15 * inch) < 1e-9);
-    }
+    const extent = fixture.extent("pin");
+    assert.ok(Math.abs(extent.min.y) < 1e-9);
+    assert.ok(Math.abs(extent.max.y - 15 * inch) < 1e-9);
   } finally {
     fixture.close();
   }
@@ -57,19 +39,15 @@ for (const count of [8, 16])
           baseDiameter: 2.031 * inch, bellyDiameter: 4.766 * inch,
           bellyHeight: 4.5 * inch, neckHeight: 10 * inch, neckDiameter: 1.797 * inch,
         };
-        const model = AutoMovieArchetypeBowlingPin.create({ sizes: "specimen", ...sizes, mass: 1.55 });
-        assert.deepEqual(model.parts.map(({ id }) => id),
-          ["foot", "lower-band", "neck", "upper-band", "head", "crown"]);
         const part = AutoMovieArchetypeBowlingPin.part(sizes);
-        for (const [key, row, y, diameter] of [
-          ["foot", 1, 0.75, 2.828], ["foot", 4, 4.5, 4.766],
-          ["lowerBand", 0, 9.375, 1.965], ["neck", 0, 10, 1.797],
-          ["upperBand", 0, 10.875, 1.87], ["head", 0, 11.75, 2.094],
-          ["head", 2, 13.5, 2.547], ["head", 3, 13.727, 2.546],
+        const body = part.uses.body!.part;
+        assert.ok(body.type === "leaf" && body.element.shape.type === "tube");
+        const stations = body.element.shape.stations;
+        assert.equal(stations.length, 4);
+        for (const [row, y, diameter] of [
+          [0, 0, 2.031], [1, 4.5, 4.766], [2, 10, 1.797], [3, 15, 2.546],
         ] as const) {
-          const leaf = part.uses[`pin/${key}`]!.part;
-          assert.ok(leaf.type === "leaf" && leaf.element.shape.type === "tube");
-          const station = leaf.element.shape.stations[row]!;
+          const station = stations[row]!;
           assert.ok(typeof station.y === "number" && typeof station.outer === "number");
           assert.ok(Math.abs(station.y - y * inch) < 1e-14);
           assert.ok(Math.abs(2 * station.outer - diameter * inch) < 1e-14);
@@ -127,40 +105,57 @@ test("rejects a taller drawing even when the physical extent is unchanged", () =
 /** A slab with a grip only while its lid is open and a hook only while it has a rail. */
 function bracket(lid: number, rail: number): IAutoMoviePartAssembly {
   const point = { type: "point" } as const;
-  return passedOn(
-    declareStandingBodies({
-      base: "body",
-      bodies: {
-        body: {
-          solids: {
-            slab: {
-              shape: { type: "box", width: 0.2, height: 0.1, depth: 0.2 },
-              material: "wood",
-              color: "#997733",
-              weight: { type: "measured", kg: 1 },
-            },
-          },
-          sites: {
-            top: { at: [0, 0.05, 0], surface: point },
-            grip: { at: [0.1, 0, 0], surface: point, when: { axis: "lid", option: "open" } },
-            hook: { at: [-0.1, 0, 0], surface: point, when: { axis: "rail", option: "fitted" } },
-          },
-        },
-      },
-    }),
-    {
-      bindings: { lidOpening: lid, railLength: rail },
-      draw: {
-        family: "bracket",
-        units: { lidOpening: "m", railLength: "m" },
-        unseeded: "midpoint",
-        choices: {
-          lid: zeroOrMore("lidOpening", "m", { zero: "shut", more: "open" }, "A test lid."),
-          rail: zeroOrMore("railLength", "m", { zero: "bare", more: "fitted" }, "A test rail."),
-        },
-      },
+  const body = AutoMovieArchetypePart.leaf({
+    element: {
+      shape: { type: "box", width: 0.2, height: 0.1, depth: 0.2 },
+      material: "wood",
+      color: "#997733",
+      weight: { type: "measured", kg: 1 },
     },
-  );
+    ports: {
+      base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      grip: { frame: { xyz: [0.1, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      hook: { frame: { xyz: [-0.1, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+    },
+    sites: {
+      top: { frame: { xyz: [0, 0.05, 0], xyzw: [0, 0, 0, 1] }, surface: point },
+      grip: { frame: { xyz: [0.1, 0, 0], xyzw: [0, 0, 0, 1] }, surface: point, when: { axis: "lid", option: "open" } },
+      hook: { frame: { xyz: [-0.1, 0, 0], xyzw: [0, 0, 0, 1] }, surface: point, when: { axis: "rail", option: "fitted" } },
+    },
+  });
+  const choice = (
+    dimension: "lidOpening" | "railLength",
+    options: { readonly zero: string; readonly more: string },
+    source: string,
+  ) => AutoMovieArchetypeDraw.choice({
+    options: {
+      [options.zero]: { limits: { [dimension]: { unit: "m", required: true, minimum: 0, maximum: 0, source } } },
+      [options.more]: { limits: { [dimension]: { unit: "m", required: true, minimum: 0, maximum: null, open: "minimum", source } } },
+    },
+  });
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: {
+      drawn: AutoMovieArchetypePart.use(body, {
+        bindings: { lidOpening: lid, railLength: rail },
+        draw: AutoMovieArchetypeDraw.draw({
+          family: "bracket",
+          units: { lidOpening: "m", railLength: "m" },
+          unseeded: "midpoint",
+          choices: {
+            lid: choice("lidOpening", { zero: "shut", more: "open" }, "A test lid."),
+            rail: choice("railLength", { zero: "bare", more: "fitted" }, "A test rail."),
+          },
+        }),
+      }),
+    },
+    joins: {},
+    ports: {
+      base: AutoMovieArchetypePart.ref("drawn", "base"),
+      grip: AutoMovieArchetypePart.ref("drawn", "grip"),
+      hook: AutoMovieArchetypePart.ref("drawn", "hook"),
+    },
+  });
 }
 
 test("rejects a missing port unless the test names it, beside a choice that leaves out another", () => {

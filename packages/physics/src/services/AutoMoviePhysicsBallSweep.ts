@@ -32,7 +32,8 @@ export namespace AutoMoviePhysicsBallSweep {
      * Whether the link is one convex solid: a box, sphere, capsule, cylinder or
      * hull. Two readings then bound the gap over the rest of a line. Never set
      * it for a mesh, a terrain or several solids, whose gap can fall faster
-     * than that bound. Omitting it changes only the number of readings.
+     * than that bound. With static bounds this also certifies a shallow
+     * approach to a support when the line allows contact at its end.
      */
     readonly convex?: boolean;
   }
@@ -91,7 +92,10 @@ export namespace AutoMoviePhysicsBallSweep {
 
     /**
      * When `true`, exclude a shallow contact at the destination after positive
-     * travel (signed distance in `(-2 * slack, 0)`). The origin always counts.
+     * travel (signed distance in `(-2 * slack, 0)`). This includes the
+     * connected overlap due to inflation alone where a static convex
+     * obstacle's bounds prove the ball stays outside until the end.
+     * The origin always counts.
      */
     readonly ignoreEndTouch?: boolean;
   }

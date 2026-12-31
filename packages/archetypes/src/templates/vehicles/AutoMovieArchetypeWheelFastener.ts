@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { declareServiceFastenerPart } from "../../internal/templates/transport/part-templates/wheel-service/declareServiceFastenerPart";
 import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
 /** Constructs the central fastener that clamps a wheel to its hub. */
@@ -35,6 +36,6 @@ export namespace AutoMovieArchetypeWheelFastener {
 
   /** The same fastener as a part, whose port `mount` joins the `fastenerMount` of a hub. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return AutoMovieArchetypeWheelService.partFastener(params);
+    return declareServiceFastenerPart(params);
   }
 }

@@ -1,17 +1,18 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
-import { declareHorseCartPart } from "../../internal/templates/horseCart/declareHorseCartPart";
-import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
-/** A HorseCart built on the drawn carriage template. */
+import { declareHorseCartPart, type IHorseCartPartInput } from "../../internal/templates/horseCart/declareHorseCartPart";
+import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
+
+/** A two-wheeled cart drawn by one horse, or another animal in a harness. */
 export namespace AutoMovieArchetypeHorseCart {
+  export type Model = keyof typeof AutoMovieArchetypeCart.MODELS.figures.cart;
   export type Dimension = AutoMovieArchetypeCart.Dimension;
   export type Affordance = AutoMovieArchetypeCart.Affordance;
-  export type Colored = AutoMovieArchetypeCart.Colored;
-  export type IPartParams = Omit<AutoMovieArchetypeCart.IPartParams, "kind">;
-  export const COLORS = AutoMovieArchetypeCart.COLORS;
-  export const UNITS = AutoMovieArchetypeCart.UNITS;
-  export const REFERENCE = AutoMovieArchetypeCart.REFERENCE;
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export type IPartParams = IHorseCartPartInput;
+
+  export const CHOICES = { model: ["multiUse", "dennettGig"] as const } as const;
+
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareHorseCartPart(params);
   }
 }

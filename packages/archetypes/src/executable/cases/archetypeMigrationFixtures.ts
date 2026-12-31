@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 import { AutoMovieArchetypePanel } from "../../models/architecture/building/AutoMovieArchetypePanel";
 import { AutoMovieArchetypeMixer } from "../../models/architecture/interior/AutoMovieArchetypeMixer";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
 import { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
 import { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
@@ -334,7 +334,7 @@ export const archetypeMigrationFixtures: readonly IArchetypeMigrationFixture[] =
     },
     {
       id: "part-leaf-new-export",
-      module: "models/core/AutoMovieArchetypePart.ts",
+      module: "primitives/assembly/AutoMovieArchetypePart.ts",
       exportName: "AutoMovieArchetypePart",
       method: "leaf",
       variant: "default",

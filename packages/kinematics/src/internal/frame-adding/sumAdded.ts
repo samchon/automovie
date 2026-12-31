@@ -22,26 +22,29 @@ export function sumAdded(
   second: number,
   side: AutoMovieCompilerSide,
 ): ISum | null {
-  const own: IAutoMovieResolvedPieces | undefined = pieces.find(
-    (one) => one.body === body,
-  );
+  let own: IAutoMovieResolvedPieces | undefined;
+  for (let i: number = 0; i < pieces.length; ++i) {
+    if (pieces[i]!.body === body) {
+      own = pieces[i]!;
+      break;
+    }
+  }
   if (own === undefined) return null;
   const seen: AutoMovieCompilerSide = sideWithin(own.interval, second, side);
   const values: Float64Array = new Float64Array(own.still.length);
   const rates: Float64Array = new Float64Array(own.still.length);
-  const [value, rate]: readonly [Float64Array, Float64Array] = [
-    new Float64Array(1),
-    new Float64Array(1),
-  ];
-  for (const { body: other, coordinate, curve } of parts) {
-    const [first, last]: readonly [number, number] = [
-      curve.times[0]!,
-      curveEnd(curve),
-    ];
+  const value: Float64Array = new Float64Array(1);
+  const rate: Float64Array = new Float64Array(1);
+  for (let i: number = 0; i < parts.length; ++i) {
+    const part = parts[i]!;
+    if (part.body !== body) continue;
+    const { coordinate, curve } = part;
+    const first: number = curve.times[0]!;
+    const last: number = curveEnd(curve);
     const counts: boolean = seen === "left"
       ? first < second && second <= last
       : first <= second && second < last;
-    if (other !== body || !counts) continue;
+    if (!counts) continue;
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(
       curve,
       second,

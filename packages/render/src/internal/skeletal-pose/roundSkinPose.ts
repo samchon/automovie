@@ -56,20 +56,28 @@ export function roundSkinPose(pose: ISkinPose, skin: ISkinPoseSkin): void {
     stored,
   });
   const share: number = AutoMovieGeometrySkinKeys.SIZE_SHARE;
-  const drawn: number =
-    padding <= share * reach.side
-      ? share * reach.side
-      : share * Math.max(reach.side, measureSkinBody(mesh));
+  const drawn: number = share * reach.side;
+  const picture: boolean =
+    settled &&
+    (!dual || stated || widest < 2 || leastTurn(pose.palette, used) > SIDE_ERROR);
+  const body: boolean =
+    reach.shortest > (Math.max(4, widest) + 1) * SKIN_CANCELLED_LENGTH;
   pose.padding = padding;
   pose.bodyError = padding * BINARY64_SHARE + stored / 16_777_216;
+  if (padding <= drawn) {
+    pose.certain = { picture, body };
+    return;
+  }
+  // An unweighted bone can move without changing the palette. Only a decision
+  // that depends on the rest of the body needs its live extent.
   pose.certain = {
-    picture:
-      settled &&
-      padding <= drawn &&
-      (!dual || stated || widest < 2 || leastTurn(pose.palette, used) > SIDE_ERROR),
-    body:
-      reach.shortest > (Math.max(4, widest) + 1) * SKIN_CANCELLED_LENGTH &&
-      padding * BINARY64_SHARE <= drawn,
+    get picture(): boolean {
+      return picture && padding <= share * measureSkinBody(mesh);
+    },
+    get body(): boolean {
+      const error: number = padding * BINARY64_SHARE;
+      return body && (error <= drawn || error <= share * measureSkinBody(mesh));
+    },
   };
 }
 

@@ -1,10 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { prepareConvexHull2D } from "../convex-hull/hullQueries/prepareConvexHull2D";
 import type { ILaidSheetPiece } from "./ILaidSheetPiece";
-import { clipToSheetSlab } from "./clipToSheetSlab";
-import { flatOf } from "./flatOf";
-import { metPoints } from "./metPoints";
+import { prepareTouchedPoints } from "./prepareTouchedPoints";
 
 /**
  * List the corners of the triangles of one piece that a convex shape touches.
@@ -20,16 +17,5 @@ export function touchedPoints(
   bent: boolean,
   rounding: number,
 ): ReadonlySet<number> {
-  const near: readonly IAutoMovieVector3[] = bent
-    ? clipToSheetSlab(form, shape, form.thickness)
-    : shape;
-  if (near.length === 0) return new Set();
-  const flat = (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    flatOf(form, point);
-  return metPoints(
-    points.map(flat),
-    triangles,
-    prepareConvexHull2D()(near.map(flat)),
-    rounding,
-  );
+  return prepareTouchedPoints(points, { form, triangles }, bent, false)(shape, rounding);
 }

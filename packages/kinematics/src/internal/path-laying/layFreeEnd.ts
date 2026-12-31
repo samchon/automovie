@@ -7,6 +7,7 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
@@ -34,6 +35,7 @@ import { turnByStep } from "./turnByStep";
  *
  * @param tolerance Greatest error of the attitude, degrees.
  * @param findings Gets a way on which nothing moves, and a tolerance that needs too many knots.
+ * @param work Observer of the turn, the only part whose work depends on what is asked.
  *
  * @reference [IHMC open robotics software](https://github.com/ihmcrobotics/ihmc-open-robotics-software): a swing through two waypoints by cubics. The method alone.
  * @reference [F. N. Fritsch and J. Butland, A method for constructing local monotone piecewise cubic interpolants](https://doi.org/10.1137/0905021): the harmonic mean of two slopes.
@@ -42,6 +44,7 @@ export function layFreeEnd(
   { from, to, seconds, leaves, arrives }: AutoMovieKinematicsPathLaying.IFree,
   tolerance: number,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<{ readonly place: IWayPart; readonly attitude: IAutoMovieStagedCurve }> {
   const list = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
   const cross = crossStates(HALF_EASED_STEP.bends);
@@ -157,6 +160,7 @@ export function layFreeEnd(
     HALF_EASED_STEP.bends,
     tolerance,
     findings,
+    work,
   );
   const complete = (place: IWayPart): ReturnType<typeof layFreeEnd> => ({
     success: true,

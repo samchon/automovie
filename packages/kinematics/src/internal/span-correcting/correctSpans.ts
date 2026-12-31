@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
+import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import { tellAt } from "../finding-placing/tellAt";
 import { holdLocks } from "../joint-keeping/holdLocks";
 import type { ICorrected } from "../leg-solving/ICorrected";
@@ -27,6 +28,7 @@ import type { ISpanWork } from "./ISpanWork";
 import { askBefore } from "./askBefore";
 import { coversSpan } from "./coversSpan";
 import { cutSpans } from "./cutSpans";
+import { leadsEveryLoad } from "./leadsEveryLoad";
 import { leastApart } from "./leastApart";
 import { lookUntil } from "./lookUntil";
 import { mendableSpans } from "./mendableSpans";
@@ -90,6 +92,22 @@ export function correctSpans(
   let movement: IMovement = start;
   let last: ILook | null = previous;
   let measured: ILook["distances"] | null = distances;
+  // Where masses lead whatever weighs, no miss of the balance opens a span. A look then reads it only
+  // where it decides something: a tie of all stronger ranks, or the movement that is returned.
+  const defer: boolean = leadsEveryLoad(timed, start.masses, until);
+  const balanceRank = AutoMovieKinematicsStagingReading.defaultRank({ of: "balance" });
+  /** Read the balance that a look has put off. It goes on from that look, so everything else in it stands. */
+  const complement = (
+    movement: IMovement,
+    look: ILook,
+  ): IAutoMovieStagingResult<ILook> => {
+    if (look.supported === undefined) return { success: true, value: look };
+    const full = checkMovement(timed, movement, step, look, [], until, look.distances);
+    if (!full.success) return full;
+    last = full.value;
+    measured = full.value.distances;
+    return full;
+  };
   // At a stretched contact a newly solved tangent may improve the
   // velocity at the knot but move the whole link outside its range
   // between knots. Keep the best complete attempt while the ordinary
@@ -109,12 +127,13 @@ export function correctSpans(
       [],
       until,
       measured,
+      defer,
     );
     if (!looked.success) return looked;
-    const look: ILook = looked.value;
+    let look: ILook = looked.value;
     last = look;
     measured = look.distances;
-    const { checked } = look;
+    let { checked } = look;
     const spans: readonly IAutoMovieResolvedSpan[] = mendableSpans(
       cutSpans(
         timed,
@@ -132,8 +151,11 @@ export function correctSpans(
       const { next }: IRetiming = asked.length === 0
         ? { next: null, rounds: [] }
         : stretch(asked);
-      if (next !== null)
-        return { success: true, value: { movement, works, look, grown, larger, rounds: [], next } };
+      if (next !== null) {
+        const full = complement(movement, look);
+        if (!full.success) return full;
+        return { success: true, value: { movement, works, look: full.value, grown, larger, rounds: [], next } };
+      }
     }
     const plan: ReturnType<typeof planSpans> = planSpans(
       works,
@@ -156,14 +178,32 @@ export function correctSpans(
       ({ unknowns }) => leastApart(timed.staging, unknowns),
       releases,
     );
+    const needsScore: boolean =
+      works.length > 0 &&
+      (best !== undefined ||
+        (plan.works !== null &&
+          works.some(({ span }) =>
+            span.statements.some((index) => timed.staging.statements[index]?.statement.type === "relation"),
+          )));
+    /** Whether a rank stronger than the balance already decides against this attempt. */
+    const losesBefore = (against: ReturnType<typeof scoreMovement>): boolean => {
+      const score = scoreMovement(timed.staging, checked, undefined, against);
+      return score.length > 0 && score.at(-1)!.rank < balanceRank && compareScores(score, against) > 0;
+    };
+    if (plan.works === null ||
+      (needsScore && !checked.untested.length && (best === undefined || !losesBefore(best.score)))) {
+      const full = complement(movement, look);
+      if (!full.success) return full;
+      look = full.value;
+      checked = look.checked;
+    }
     // A lost measurement is not evidence that the miss went away. Keep
     // the last fully measured candidate until another complete check can
     // replace it. Without one, return the actual untested result below.
     if (!checked.untested.length) {
       if (!checked.violations.length ||
         (best && !plan.works && onlyLater(checked, best.look.checked))) best = undefined;
-      else if (works.length && (best || (plan.works && works.some(({ span }) =>
-        span.statements.some((index) => timed.staging.statements[index]?.statement.type === "relation"))))) {
+      else if (needsScore) {
         const score = scoreMovement(timed.staging, checked, undefined, best?.score);
         if (!best || compareScores(score, best.score) <= 0)
           best = { movement, works, look, score };
@@ -173,7 +213,18 @@ export function correctSpans(
       complete = !best && plan.works ? { movement, works, look } : undefined;
     }
     const end = (): IAutoMovieStagingResult<ICorrected> => {
-      const selected = best ?? (checked.untested.length ? complete : undefined) ?? { movement, works, look };
+      let selected: Candidate | undefined = best;
+      if (selected === undefined) {
+        const full = complement(movement, look);
+        if (!full.success) return full;
+        selected = { movement, works, look: full.value };
+        // An earlier attempt replaces a lost reading only where its own balance was read too.
+        if (full.value.checked.untested.length && complete && complete.movement !== movement) {
+          const earlier = complement(complete.movement, complete.look);
+          if (!earlier.success) return earlier;
+          if (!earlier.value.checked.untested.length) selected = { ...complete, look: earlier.value };
+        }
+      }
       // ReportRound describes the attempts that actually ran. Its final
       // residual can differ from the retained movement's measured answers.
       // Findings from rejected joins, in contrast, belong to no answer.
@@ -328,8 +379,7 @@ export function correctSpans(
     });
     if (!played.success) return stop(played, next[0]!);
     works = next;
-    movement = played.value;
-  }
+    movement = played.value;  }
 
   /**
    * A stationary follower can make a poorer fit of its leader look better

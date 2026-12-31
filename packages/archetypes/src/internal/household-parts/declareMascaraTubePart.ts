@@ -1,12 +1,12 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
-import type { IAutoMovieArchetypeMounted } from "../../templates/IAutoMovieArchetypeMounted";
+import type { IAutoMovieArchetypeMounted } from "../../templates/mechanisms/IAutoMovieArchetypeMounted";
 
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
 import { AutoMovieArchetypeFilling } from "../../primitives/media/AutoMovieArchetypeFilling";
 import { AutoMovieArchetypeMeasure } from "../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
-import { AutoMovieArchetypeFrame } from "../../templates/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeFrame } from "../../templates/mechanisms/AutoMovieArchetypeFrame";
 import { MAKEUP_ITEM_COLORS } from "../makeup-item/MAKEUP_ITEM_COLORS";
 import { ownSizes } from "../object-parts/ownSizes";
 import { type M, matterOf, port, site, withSites } from "./partKit";

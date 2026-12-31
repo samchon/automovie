@@ -1,8 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { buildAssembly } from "./buildAssembly";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
@@ -10,7 +11,7 @@ type Part = Parameters<typeof buildAssembly>[0]["parts"][string];
 const mul = (value: Measure, share: number): Measure =>
   AutoMovieArchetypeMeasure.product([share, value]);
 
-/** Declare a pistol, revolver or flintlock with frame-specific parts and controls. */
+/** Declare a pistol, revolver or flintlock with frame-specific parts, loaded rounds and per-chamber sites. */
 export function declareHandgunPart(input: {
   readonly frame?: "fullSize" | "compact" | "revolver" | "flintlock";
   readonly loaded?: boolean;
@@ -40,6 +41,8 @@ export function declareHandgunPart(input: {
     stock: input.colors?.stock ?? "#6b4a2f",
     fittings: input.colors?.fittings ?? "#55595f",
     magazine: input.colors?.magazine ?? "#3f4246",
+    rounds: input.colors?.rounds ?? "#b08d57",
+    ball: input.colors?.ball ?? "#6f6f72",
   };
   const h85 = mul(height, 0.85);
   const h65 = mul(height, 0.65);
@@ -63,7 +66,7 @@ export function declareHandgunPart(input: {
       weight: { type: "allocated" },
     },
   };
-  const sites: Record<string, IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.ISurface, string>> = {
+  const sites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>> = {
     mouth: AutoMovieArchetypeContact.point({
       frame: AutoMovieArchetypeLocalFrame.facing([0, h85, AutoMovieArchetypeMeasure.difference(barrel, mul(height, 0.1))], [0, 0, 1], [0, 1, 0]),
     }),
@@ -94,6 +97,7 @@ export function declareHandgunPart(input: {
       frame: AutoMovieArchetypeLocalFrame.turns([0, height, -0.01], []),
     }),
   };
+  const partSites: Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>> = {};
   if (frame === "fullSize" || frame === "compact") {
     parts.slide = {
       shape: { type: "box", width: mul(width, 0.8), height: mul(height, 0.18), depth: mul(length, 0.9) },
@@ -125,16 +129,43 @@ export function declareHandgunPart(input: {
       material: "steel", color: colors.fittings, weight: { type: "allocated" },
       motion: { type: "slide", range: [0, 0.005], control: "magazineRelease" },
     };
+    if (input.loaded === true) {
+      parts.chamberRound = {
+        shape: { type: "tube", stations: [{ y: 0, outer: 0.0045 }, { y: 0.029, outer: 0.0045 }] },
+        frame: AutoMovieArchetypeLocalFrame.turns([0, h85, mul(length, 0.45)], [{ axis: "x", degrees: 90 }]),
+        material: "brass", color: colors.rounds, weight: { type: "drawing" },
+      };
+    }
     sites.magazine = AutoMovieArchetypeContact.point({
       frame: AutoMovieArchetypeLocalFrame.turns([0, mul(height, 0.05), 0.026], []),
     });
     sites.magazineDrop = sites.magazine;
   } else if (frame === "revolver") {
+    const cylinderRadius = 0.022;
+    const chamberPitch = 0.012;
+    const cylinderSites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>> = {};
+    for (let index = 1; index <= 6; index += 1) {
+      const angle = (index - 1) * 60;
+      const cx = AutoMovieArchetypeMeasure.product([chamberPitch, AutoMovieArchetypeMeasure.sin(angle)]);
+      const cz = AutoMovieArchetypeMeasure.product([chamberPitch, AutoMovieArchetypeMeasure.cos(angle)]);
+      cylinderSites[`chamber${index}`] = AutoMovieArchetypeContact.point({
+        frame: AutoMovieArchetypeLocalFrame.turns([cx, 0.0225, cz], []),
+      });
+      partSites[`chamber${index}`] = AutoMovieArchetypePart.ref("cylinder", `chamber${index}`);
+      if (input.loaded === true) {
+        parts[`round${index}`] = {
+          shape: { type: "tube", stations: [{ y: 0, outer: 0.0045 }, { y: 0.032, outer: 0.0045 }] },
+          frame: AutoMovieArchetypeLocalFrame.turns([cx, h78, 0.07], [{ axis: "x", degrees: 90 }]),
+          material: "brass", color: colors.rounds, weight: { type: "drawing" },
+        };
+      }
+    }
     parts.cylinder = {
-      shape: { type: "tube", stations: [{ y: 0, outer: 0.022 }, { y: 0.045, outer: 0.022 }] },
+      shape: { type: "tube", stations: [{ y: 0, outer: cylinderRadius }, { y: 0.045, outer: cylinderRadius }] },
       frame: AutoMovieArchetypeLocalFrame.turns([0, h78, 0.07], [{ axis: "x", degrees: 90 }]),
       material: "steel", color: colors.steel, weight: { type: "allocated" },
       motion: { type: "hinge", range: "endless", control: "cylinder" },
+      sites: cylinderSites,
     };
     parts.hammer = {
       shape: { type: "box", width: 0.01, height: 0.02, depth: 0.02 },
@@ -158,7 +189,6 @@ export function declareHandgunPart(input: {
     sites.chamber = sites.cylinder;
     sites.gate = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([-0.02, h78, 0.06], []) });
     sites.hammer = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, h78, -0.02], []) });
-    for (let index = 1; index <= 6; index += 1) sites[`chamber${index}`] = sites.cylinder;
   } else {
     parts.cock = {
       shape: { type: "box", width: 0.012, height: 0.03, depth: 0.02 },
@@ -178,6 +208,13 @@ export function declareHandgunPart(input: {
       material: "steel", color: colors.fittings, weight: { type: "allocated" },
       motion: { type: "slide", range: [0, triggerTravel], control: "trigger" },
     };
+    if (input.loaded === true) {
+      parts.ball = {
+        shape: { type: "sphere", radius: 0.008 },
+        at: [0, h85, AutoMovieArchetypeMeasure.difference(barrel, mul(height, 0.15))],
+        material: "lead", color: colors.ball, weight: { type: "drawing" },
+      };
+    }
     sites.cock = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([-0.03, h85, 0.16], []) });
     sites.frizzen = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([-0.03, h85, 0.18], []) });
     sites.pan = AutoMovieArchetypeContact.point({
@@ -190,6 +227,7 @@ export function declareHandgunPart(input: {
   return buildAssembly({
     parts,
     sites,
+    ...(Object.keys(partSites).length > 0 ? { partSites } : {}),
     totalKg: input.kg ?? defaults.mass,
   });
 }

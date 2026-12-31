@@ -19,8 +19,11 @@ export interface ISampleInspectionTrailsProps {
     origin: THREE.Vector3,
   ) => IInspectionTrailRead;
 
-  /** The second that the scene is placed at already, and its occurrence. */
-  placed?: { readonly seconds: number; readonly scope: number | null };
+  /**
+   * The second to place last, so that the scene stands at it afterwards. Its
+   * scene also decides which paths are followed.
+   */
+  last?: number;
 
   /** Moments of an earlier sampling of this scene, updated to this one. */
   kept?: IKeptTrailMoments;

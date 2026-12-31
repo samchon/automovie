@@ -4,6 +4,7 @@ import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVe
 import type { ILaidSheetPiece } from "./ILaidSheetPiece";
 import type { ILaidSheetSurface } from "./ILaidSheetSurface";
 import type { ISheetForm } from "./ISheetForm";
+import { prepareSheetCorners } from "./prepareSheetCorners";
 
 /**
  * Stitch thin flat sheet pieces standing edge-to-edge into one consistently oriented 3D
@@ -28,6 +29,7 @@ export function joinSheets(
     ...forms.map((form: ISheetForm): number => form.thickness),
   );
   const corners: IAutoMovieVector3[][] = [];
+  const firsts = prepareSheetCorners(near);
   const outlines: readonly (readonly number[])[] = forms.map(
     ({ origin, along, across, outline }: ISheetForm): readonly number[] => {
       const ring: readonly number[] = outline.map(
@@ -47,6 +49,8 @@ export function joinSheets(
   const points: IAutoMovieVector3[] = corners.map(
     AutoMovieGeometryVector3.mean,
   );
+  const welded = prepareSheetCorners(near);
+  points.forEach(welded.add);
   const initial: readonly ITriangle[] = outlines.flatMap(
     (outline: readonly number[], piece: number): readonly ITriangle[] =>
       fan(divide(outline), piece),
@@ -68,35 +72,42 @@ export function joinSheets(
   const triangles: ITriangle[] = [];
   flattenNodes(roots, triangles);
   const turned: readonly ITriangle[] | null = turn(triangles);
-  return turned === null
-    ? null
-    : {
-        points,
-        pieces: forms.map(
-          (form: ISheetForm, piece: number): ILaidSheetPiece => ({
-            form,
-            triangles: Uint32Array.from(
-              turned
-                .filter((one: ITriangle): boolean => one.piece === piece)
-                .flatMap((one: ITriangle): readonly number[] => one.corners),
-            ),
-          }),
-        ),
-      };
+  if (turned === null) return null;
+  // Partition in traversal order once. The ordinal within a piece decides
+  // which side supplies the weights of a point on a common edge.
+  const counts = new Uint32Array(forms.length);
+  for (const { piece } of turned) counts[piece]! += 3;
+  const pieces = forms.map(
+    (form: ISheetForm, piece: number): ILaidSheetPiece => ({
+      form,
+      triangles: new Uint32Array(counts[piece]!),
+    }),
+  );
+  counts.fill(0);
+  for (const { piece, corners } of turned) {
+    pieces[piece]!.triangles.set(corners, counts[piece]!);
+    counts[piece]! += 3;
+  }
+  return { points, pieces };
 
   /** Index of an existing welded corner within `near`, or a new corner index. */
   function meet(place: IAutoMovieVector3): number {
-    const known: number = corners.findIndex(
-      ([first]: readonly IAutoMovieVector3[]): boolean =>
-        AutoMovieGeometryVector3.distance(first!, place) <= near,
-    );
-    if (known === -1) return corners.push([place]) - 1;
+    let known = corners.length;
+    firsts.visit(place, place, (index) => {
+      if (index < known && AutoMovieGeometryVector3.distance(corners[index]![0]!, place) <= near)
+        known = index;
+    });
+    if (known === corners.length) {
+      firsts.add(place, known);
+      return corners.push([place]) - 1;
+    }
     corners[known]!.push(place);
     return known;
   }
 
   /** Insert corners from other pieces that lie within `near` of an outline edge. */
   function divide(outline: readonly number[]): readonly number[] {
+    const own = new Set(outline);
     return outline.flatMap(
       (from: number, index: number): readonly number[] => {
         const start: IAutoMovieVector3 = points[from]!;
@@ -105,34 +116,24 @@ export function joinSheets(
           start,
         );
         const square: number = AutoMovieGeometryVector3.dot(side, side);
-        const between: readonly (readonly [share: number, point: number])[] =
-          points.flatMap(
-            (
-              place: IAutoMovieVector3,
-              point: number,
-            ): readonly (readonly [number, number])[] => {
-              if (outline.includes(point) || square <= 0) return [];
-              const share: number =
-                AutoMovieGeometryVector3.dot(
-                  AutoMovieGeometryVector3.subtract(place, start),
-                  side,
-                ) / square;
-              return share > 0 &&
-                share < 1 &&
-                AutoMovieGeometryVector3.distance(
-                  place,
-                  AutoMovieGeometryVector3.addScaled(start, side, share),
-                ) <= near
-                ? [[share, point] as const]
-                : [];
-            },
-          );
-        return [
-          from,
-          ...[...between]
-            .sort(([a], [b]): number => a - b)
-            .map(([, point]): number => point),
-        ];
+        if (!(square > 0)) return [from];
+        const between: [share: number, point: number][] = [];
+        // Use the rounded endpoint of the same interpolation as the
+        // distance predicate. Each component is monotone on [0, 1].
+        const end = AutoMovieGeometryVector3.addScaled(start, side, 1);
+        welded.visit(start, end, (point) => {
+          if (own.has(point)) return;
+          const place = points[point]!;
+          const share = AutoMovieGeometryVector3.dot(
+            AutoMovieGeometryVector3.subtract(place, start), side,
+          ) / square;
+          if (share > 0 && share < 1 &&
+            AutoMovieGeometryVector3.distance(
+              place, AutoMovieGeometryVector3.addScaled(start, side, share),
+            ) <= near) between.push([share, point]);
+        });
+        between.sort(([a, i], [b, j]) => a - b || i - j);
+        return [from, ...between.map(([, point]) => point)];
       },
     );
   }
@@ -150,6 +151,7 @@ export function joinSheets(
           outline.map((point: number): IAutoMovieVector3 => points[point]!),
         ),
       ) - 1;
+    welded.add(points[middle]!, middle);
     return outline.map(
       (point: number, index: number): ITriangle => ({
         piece,

@@ -10,7 +10,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
-import { AutoMovieArchetypeDrive } from "../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeCoupling } from "../../primitives/physics/AutoMovieArchetypeCoupling";
 import { BLINDS_BUILD } from "./BLINDS_BUILD";
 import { WINDOW_COVERING_COLORS } from "./WINDOW_COVERING_COLORS";
 import { drawWindowCovering } from "./drawWindowCovering";
@@ -234,7 +234,7 @@ export function createVenetianBlindsArchetype(
           },
         ],
         couplings: [
-          AutoMovieArchetypeDrive.follow({ id: "slatGear", leader: "slatTilt", follower: "slat" }),
+          AutoMovieArchetypeCoupling.follow({ id: "slatGear", leader: "slatTilt", follower: "slat" }),
           {
             // A slat hangs still until the stack below reaches it.
             type: "pickup",
@@ -250,7 +250,7 @@ export function createVenetianBlindsArchetype(
     ],
     rig: {
       couplings: [
-        AutoMovieArchetypeDrive.follow({ id: "cordPullGear", leader: "lift", follower: "cordPull" }),
+        AutoMovieArchetypeCoupling.follow({ id: "cordPullGear", leader: "lift", follower: "cordPull" }),
         {
           type: "pickup",
           id: "barPickup",

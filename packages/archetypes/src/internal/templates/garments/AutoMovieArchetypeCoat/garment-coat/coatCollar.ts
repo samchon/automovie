@@ -1,4 +1,4 @@
-import { sew } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import type {
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentSite,
@@ -29,7 +29,10 @@ const SIDES = ["left", "right"] as const;
  * @reference [FreeSewing](https://github.com/freesewing/freesewing): a collar of cloth,
  *   undercollar and canvas
  */
-export function coatCollar(params: AutoMovieArchetypeCoat.IParams, lap?: number): IGarmentPart {
+export function coatCollar(
+  params: AutoMovieArchetypeCoat.IParams<IAutoMovieGarmentDeclaration.Formula>,
+  lap?: number,
+): IGarmentPart {
   const neck = coatNeck(params);
   if (neck.type === "stand")
     return AutoMovieArchetypeShirt.collar({
@@ -38,7 +41,7 @@ export function coatCollar(params: AutoMovieArchetypeCoat.IParams, lap?: number)
       ...(lap === undefined ? {} : { lap }),
     });
   const { width, standHeight } = neck.params.collar;
-  const notched: AutoMovieArchetypeCoat.ITailored | null =
+  const notched: AutoMovieArchetypeCoat.ITailored<IAutoMovieGarmentDeclaration.Formula> | null =
     neck.type === "notched" ? neck.params : null;
   const { figures, unknowns, solve, seams } = AutoMovieArchetypeShirt.fitCollar({
     body: params,

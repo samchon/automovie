@@ -13,3 +13,8 @@ test("deer chooses antlers by sex and honors an authored spread", () => {
     assert.ok(Math.abs(hind.weigh().mass - 39.5) <= 1e-6);
   });
 });
+
+test("deer accepts authored massKg alongside cohort and antlerForm", () => {
+  const custom = AutoMovieArchetypeDeer.part({ massKg: 40, cohort: "boso-adult-male" });
+  assert.ok(JSON.stringify(custom).includes("40"));
+});

@@ -13,7 +13,7 @@ import type { ITouchPlane } from "./ITouchPlane";
 import { cutConvex } from "./cutConvex";
 import { cutShape } from "./cutShape";
 import { findTouchPlane } from "./findTouchPlane";
-import { listSurfaceShapes } from "./listSurfaceShapes";
+import { type ISurfaceShapes, listSurfaceShapes } from "./listSurfaceShapes";
 import { shareShapes } from "./shareShapes";
 import { turnUpTo } from "./turnUpTo";
 
@@ -44,6 +44,7 @@ export function outlineContactArea(
   borne: ISitePlace,
   tolerance: number,
   prepare?: Parameters<typeof findTouchPlane>[3],
+  surfaces?: ISurfaceShapes,
 ): IArea | string {
   const lost: ISitePlace | undefined = [bearer, borne].find(
     ({ site, solid }) => site?.surface.type === "solid" && !solid,
@@ -58,7 +59,7 @@ export function outlineContactArea(
       ({ site }) => !site || site.surface.type === "point",
     );
     if (!point || bearer.solid || borne.solid)
-      return outlineTouch(bearer, borne, tolerance, prepare);
+      return outlineTouch(bearer, borne, tolerance, prepare, surfaces);
     const across: IAutoMovieVector3 | null = bearer.site
       ? AutoMovieGeometryRigidTransform.prepareDirection(bearer.at)(UP)
       : borne.site
@@ -87,13 +88,16 @@ export function outlineContactArea(
     );
   }
   const parts: readonly (readonly IAutoMovieVector3[])[] = surface.type === "patch"
-    ? cutConvex(surface.outline)
+    ? (surfaces?.parts ?? cutConvex)(surface.outline)
     : [];
   const shapes: readonly (readonly IAutoMovieVector3[])[] = listSurfaceShapes(
     other,
     flat.at,
-    parts.flat().map(AutoMovieGeometryRigidTransform.preparePoint(flat.at)),
+    other.solid?.shape.kind === "terrain"
+      ? parts.flat().map(AutoMovieGeometryRigidTransform.preparePoint(flat.at))
+      : [],
     tolerance,
+    surfaces,
   );
   const cut: readonly IAutoMovieVector3[] = parts.flatMap((part) =>
     shapes.flatMap((shape) => cutShape(shape, part)),
@@ -131,6 +135,7 @@ function outlineTouch(
   borne: ISitePlace,
   tolerance: number,
   prepare?: Parameters<typeof findTouchPlane>[3],
+  surfaces?: ISurfaceShapes,
 ): IArea | string {
   const touch: ITouchPlane | string = findTouchPlane(
     bearer,
@@ -148,7 +153,7 @@ function outlineTouch(
     up: IAutoMovieVector3,
     around: readonly IAutoMovieVector3[],
   ): readonly (readonly IAutoMovieVector3[])[] =>
-    listSurfaceShapes(side, { position, rotation: turnUpTo(up) }, around, tolerance)
+    listSurfaceShapes(side, { position, rotation: turnUpTo(up) }, around, tolerance, surfaces)
       .map((shape) => shape.filter(({ y }) => Math.abs(y) <= level).map((
         { x, z },
       ) => ({ x, y: 0, z }))).filter((

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelReader,
+  IAutoMoviePart,
   IAutoMoviePartModel,
 } from "@automovie/interface";
 import type { ArchetypeReading } from "../ArchetypeReading";
@@ -16,6 +17,7 @@ import { explainArchetypeFaults } from "./explainArchetypeFaults";
 import { listArchetypeFaults } from "./listArchetypeFaults";
 import { readArchetypeMeasure } from "./readArchetypeMeasure";
 import { readCaseState } from "./readCaseState";
+import { asPartCase } from "./asPartCase";
 
 /**
  * Compile one case, inspect the model and read its promises. A faulty case is
@@ -28,7 +30,7 @@ export function checkArchetypeCase(
   compiler: Pick<AutoMovieCompiler, "model"> = archetypeFamilyCompiler,
 ): string[] {
   const declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel =
-    one.create();
+    declaredCase(one.create());
   const built = compiler.model.compile(declaration);
   const publication =
     one.faults === undefined ? requireArchetypeFixture(built) : built.value;
@@ -170,6 +172,22 @@ function requestedTables(
         break;
     }
   }
+}
+
+function declaredCase(
+  built: IAutoMovieModelDeclaration | IAutoMoviePartModel | IAutoMoviePart,
+): IAutoMovieModelDeclaration | IAutoMoviePartModel {
+  if (
+    typeof built === "object" &&
+    built !== null &&
+    "type" in built &&
+    (built.type === "leaf" ||
+      built.type === "frame" ||
+      built.type === "import" ||
+      built.type === "assembly")
+  )
+    return asPartCase("case", built);
+  return built;
 }
 
 function keep(

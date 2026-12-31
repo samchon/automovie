@@ -1,4 +1,5 @@
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
+import { compareMeetings } from "../contact-resting/compareMeetings";
 import type { IPairLaw } from "./IPairLaw";
 import type { IPairRules } from "./IPairRules";
 import type { ISolidUnit } from "./ISolidUnit";
@@ -11,7 +12,7 @@ import { solidSlack } from "./solidSlack";
  * Tell what two units of solids have to keep, by the one table of the clearance.
  *
  * Two links with a common joint overlap by construction and are no pair, unless a relation of
- * their rig asks for them. Then the last meeting that names both counts, then what a touch lets
+ * their rig asks for them. Then the meeting that names both and counts over the others (`compareMeetings`), then what a touch lets
  * through, then the relation of their rig, and at last the clearance that all share. So what a
  * staging states of two parts outranks what their rig keeps in every pose, for a hand on a hip as
  * for a crane that sets a load down on its own bed. A touch leaves a rule that one lies inside the
@@ -84,18 +85,33 @@ export function pairLaw(
     yields,
   });
 
-  // Scan meetings in reverse so the last matching meeting wins without allocating an array.
+  // The one meeting that counts over all others that name the pair, without allocating an array.
+  let best: IPairRules["meetings"][number] | undefined;
+  let direct: boolean = false;
+  /** The side that the peers of its rank let give way, by the units of this pair, `undefined` where they differ. */
+  let agreed: IPairLaw["yields"] | undefined;
   for (let i: number = meetings.length - 1; i >= 0; --i) {
     const meeting = meetings[i]!;
-    const direct: boolean =
+    const forward: boolean =
       containsUnit(meeting.a, meeting.bodiesA, a) &&
       containsUnit(meeting.b, meeting.bodiesB, b);
     const turned: boolean =
-      !direct &&
+      !forward &&
       containsUnit(meeting.a, meeting.bodiesA, b) &&
       containsUnit(meeting.b, meeting.bodiesB, a);
-    if (!direct && !turned) continue;
-    const { law, statement } = meeting;
+    if (!forward && !turned) continue;
+    const yields: IPairLaw["yields"] = yieldsOf(meeting, forward);
+    const stronger: boolean = best === undefined || compareMeetings(meeting, best) > 0;
+    if (best === undefined || meeting.rank !== best.rank) {
+      if (stronger) agreed = yields;
+    } else if (agreed !== yields) agreed = undefined;
+    if (stronger) {
+      best = meeting;
+      direct = forward;
+    }
+  }
+  if (best !== undefined) {
+    const { law, statement } = best;
     if (law.type === "pass") return null;
     if (law.type !== "clear")
       return solid(
@@ -104,18 +120,13 @@ export function pairLaw(
         false,
       );
     const margin: number | undefined = law.margin ?? clearance?.margin;
-    const { yields = null } = law;
-    // The author names the sides of the statement, and this pair may stand the other way round.
+    // Peers of one rank that let unlike sides give way resolve nothing between them, so both give way.
     return margin === undefined
       ? "clearance"
       : clear(
           margin,
           statement,
-          yields === "both" || yields === null || direct
-            ? yields
-            : yields === "a"
-              ? "b"
-              : "a",
+          best.rank !== undefined && agreed === undefined ? "both" : yieldsOf(best, direct),
         );
   }
 
@@ -152,6 +163,16 @@ export function pairLaw(
     };
   if (a.body === b.body) return null;
   return clearance ? clear(clearance.margin, -1, null) : "clearance";
+}
+
+/**
+ * The side that a meeting lets give way, by the units of the asked pair. The author names the sides of the statement,
+ * and the pair may stand the other way round.
+ */
+function yieldsOf({ law }: IPairRules["meetings"][number], direct: boolean): IPairLaw["yields"] {
+  if (law.type !== "clear") return null;
+  const { yields = null } = law;
+  return yields === "both" || yields === null || direct ? yields : yields === "a" ? "b" : "a";
 }
 
 /** Whether what is too near at a second may be led around. The touch itself stays, and so does what lies behind a goal. */

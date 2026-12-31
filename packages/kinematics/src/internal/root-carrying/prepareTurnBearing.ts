@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ITimed } from "../leg-solving/ITimed";
+import type { IMassReader } from "../mass-leading/IMassReader";
 import { inertiaOf } from "../mass-leading/inertiaOf";
 import { inertiaOfMasses } from "../mass-leading/inertiaOfMasses";
 import type { massDuring } from "../mass-leading/massDuring";
@@ -48,7 +49,7 @@ export function prepareTurnBearing(
     const key = `${Object.is(edge, -0) ? "-0" : edge}/${side}/${bodies.join(",")}`;
     let spin: ISpin | null | undefined = known.get(key);
     if (spin === undefined) {
-      const there: ReturnType<ReturnType<typeof massOf>> = massOf(bodies)(
+      const there: ReturnType<IMassReader<IMassReader.ITurned>> = (massOf.turned ?? massOf)(bodies)(
         edge,
         side,
       );

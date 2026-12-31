@@ -6,6 +6,7 @@ import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import type { ITiming } from "../internal/ITiming.ts";
 import { digest } from "../internal/digest.ts";
 import { measure } from "../internal/measure.ts";
+import { readGarmentApi } from "../internal/readGarmentApi.ts";
 import { traceGarment } from "../internal/traceGarment.ts";
 import { withCompiler } from "../internal/withCompiler.ts";
 
@@ -61,10 +62,10 @@ export const garmentFit: IMotionWorkload<ISource> = {
   ): Promise<void> {
     const {
       AutoMovieArchetypeDressing: Dressing,
-      AutoMovieArchetypeGarment: Garment,
       AutoMovieArchetypeGarmentFabric: Fabric,
       AutoMovieArchetypeShirt: Shirt,
     } = archetypes;
+    const Garment = readGarmentApi(archetypes);
     const knit = Fabric.declare({ preset: "interlock", thickness: 0.001 });
     const fabric = { ...knit, density: Number(input.weight) * knit.density };
     const garment = Garment.draft(undefined, {

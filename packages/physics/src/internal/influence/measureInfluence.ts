@@ -1,7 +1,6 @@
 import { AutoMovieGeometryGravity, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
-  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
@@ -32,6 +31,7 @@ import { boundMoveRates } from "./boundMoveRates";
 import { findImmersion } from "./findImmersion";
 import { findPassing } from "./findPassing";
 import { fitForces } from "./fitForces";
+import { isFixedCurve } from "./isFixedCurve";
 import { listFrameSeconds } from "./listFrameSeconds";
 import { missOfRates } from "./missOfRates";
 import { orderInterval } from "./orderInterval";
@@ -184,11 +184,44 @@ function measureAtPrecision(
   for (const { body, source, reads, others, law } of influences) {
     const { body: number, links } = bodies[body];
     const { inside, parts, entry } = law;
+    const own = laws[source]!;
+    const first: number = Math.max(start, law.during.start);
+    const known: number | undefined = partings.get(source);
+    // An interval without a length still has its forces, held for a second.
+    const until: number = end > start ? end : start + 1;
+    const last: number = known ?? Math.min(until, law.during.end);
     const limit: number = tolerance * massOf(body) * AutoMovieGeometryGravity.STANDARD;
+    // A fixed direction applied at the link origin has no moving lever.
+    // Neither the link path nor a tolerance-dependent fit enters its value.
+    if (last > first && (own.type === "field" || own.type === "force") &&
+      own.size === null && own.in.type === "moves" && isFixedCurve(own.in.move.attitude) &&
+      (own.type === "field"
+        ? own.central === 0 && law.links.every((link) => {
+            const { x, y, z } = links[link]!.centre;
+            return x === 0 && y === 0 && z === 0;
+          })
+        : own.at.type === "link" && own.at.at.position.x === 0 &&
+          own.at.at.position.y === 0 && own.at.at.position.z === 0)) {
+      readMoveFrame(own.in.move, first, root, 0);
+      const coefficients = new Float64Array(24 * law.links.length);
+      const masses = own.type === "field" ? weigh(body) : undefined;
+      for (const [index, link] of law.links.entries()) {
+        const force = own.type === "field" ? own.even : own.force;
+        if (force) {
+          const value = turnVector(root, force, masses?.[link] ?? 1);
+          for (let axis = 0; axis < 3; ++axis) coefficients[24 * index + 4 * axis] = value[axis]!;
+        }
+        if (own.type === "force" && own.moment) {
+          const value = turnVector(root, own.moment, 1);
+          for (let axis = 0; axis < 3; ++axis) coefficients[24 * index + 12 + 4 * axis] = value[axis]!;
+        }
+      }
+      publish({ times: [first, last], coefficients: [coefficients], marks: [], miss: null, open: null });
+      continue;
+    }
     reaches[body] ??= bodyReach(links);
     const extent: number = reaches[body];
     const lever: number = readLever(number, extent, laws[source]);
-    const own: AutoMoviePhysicsInfluencePreparing.ILaw = laws[source];
     // A body without any extent is turned by a stated moment alone, whose own size counts then.
     const turn: number = lever > 0
       ? limit * lever
@@ -234,11 +267,6 @@ function measureAtPrecision(
         ++sample.epoch;
         return readSigns(second, place(second, reads), sign);
       });
-    const first: number = Math.max(start, law.during.start);
-    const known: number | undefined = partings.get(source);
-    // An interval without a length still has its forces, held for a second.
-    const until: number = end > start ? end : start + 1;
-    const last: number = known ?? Math.min(until, law.during.end);
     const moved: readonly number[] = reads.flatMap((one) =>
       [roots[one], ...bodies[one].links.map(({ moves }) => moves)].flatMap(
         (curve) => listFrameSeconds(curve, first, last),
@@ -429,22 +457,22 @@ function measureAtPrecision(
       told.push(createFinding(PRODUCER, "undecided", [law.statement, number, fit.open], "a force that is proved to stay within the tolerance", `Behind second ${fit.open} it is not proved that the curves for statement ${law.statement} on body ${number} stay within the tolerance.${detail} The fit there meets it by an estimate alone.`, "Give everything that the statement reads a movement that is known, smooth what jumps there, or allow a greater error.", "warning"));
     }
 
-    const curves: readonly IAutoMovieStagedCurve[] = writeForceCurves(
-      fit,
-      2 * law.links.length,
-      { start, end: until },
-    );
-    for (const [index, link] of law.links.entries()) {
-      applied.push({
-        statement: law.statement,
-        body: number,
-        link,
-        force: curves[2 * index],
-        moment: curves[2 * index + 1],
-      });
-      const doubt: number = law.doubts[index];
-      if (doubt > 0)
-        assumed.push({ statement: law.statement, body: number, link, error: doubt });
+    publish(fit);
+
+    function publish(result: IForceFit): void {
+      const curves = writeForceCurves(result, 2 * law.links.length, { start, end: until });
+      for (const [index, link] of law.links.entries()) {
+        applied.push({
+          statement: law.statement,
+          body: number,
+          link,
+          force: curves[2 * index]!,
+          moment: curves[2 * index + 1]!,
+        });
+        const doubt: number = law.doubts[index]!;
+        if (doubt > 0)
+          assumed.push({ statement: law.statement, body: number, link, error: doubt });
+      }
     }
   }
 

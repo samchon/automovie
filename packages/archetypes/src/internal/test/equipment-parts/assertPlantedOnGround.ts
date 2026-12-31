@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
-import { partPort } from "../../part-templates/partPort";
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { assertTriple } from "../archetypes/assertTriple";
 import { openPartFixture } from "../archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../archetypes/requireArchetypeFixture";
@@ -26,7 +26,10 @@ export function assertPlantedOnGround(part: IAutoMoviePartAssembly): void {
         material: "concrete",
         weight: { type: "density", kgPerM3: 2200 },
       },
-      ports: { base: partPort([0, 0.05, 0], "base"), spot: partPort([1.5, 0.05, 2], "support") },
+      ports: {
+        base: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0, 0.05, 0], [0, 0, 0, 1]), "base"),
+        spot: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([1.5, 0.05, 2], [0, 0, 0, 1]), "support"),
+      },
     }),
     thing: part,
   });

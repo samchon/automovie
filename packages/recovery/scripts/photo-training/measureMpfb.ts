@@ -5,7 +5,8 @@ import { centralProfileWidth } from "../../src/internal/photo-runtime/photo-fit/
 /**
  * Measure orthographic silhouette runs as fractions of standing height.
  *
- * Supply aligned XYZ metres with Z up and a body-only triangle or quad mesh.
+ * Supply aligned XYZ metres with Z up and a body-only triangle or quad mesh
+ * whose physical extent is representable on each axis.
  * Quads use the diagonal joining corners 0 and 2. Levels increase from soles
  * to crown, excluding both.
  * All front widths precede all side depths. A missing run invalidates the sample.
@@ -19,7 +20,13 @@ export function measureMpfb(
 ): number[] {
   let floor: number = Infinity;
   let crown: number = -Infinity;
+  let left: number = Infinity, right: number = -Infinity;
+  let back: number = Infinity, front: number = -Infinity;
   for (let i: number = 0; i < vertices.length; i += 3) {
+    left = Math.min(left, vertices[i]!);
+    right = Math.max(right, vertices[i]!);
+    back = Math.min(back, vertices[i + 1]!);
+    front = Math.max(front, vertices[i + 1]!);
     floor = Math.min(floor, vertices[i + 2]!);
     crown = Math.max(crown, vertices[i + 2]!);
   }
@@ -27,6 +34,10 @@ export function measureMpfb(
   // Detects arithmetic overflow in mesh stature span.
   if (height <= 0 || height === Infinity)
     throw new Error("Expected positive finite MPFB stature");
+  // A weighted section crossing can be finite even when the physical span
+  // of its source mesh overflows in one of the two orthographic views.
+  if (right - left === Infinity || front - back === Infinity)
+    throw new RangeError("Unrepresentable MPFB mesh extent for section crossing");
   const cuts: number[] = [];
   let previous: number = floor;
   for (const level of levels) {

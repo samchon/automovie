@@ -2,9 +2,19 @@ import type {
   IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
+  IAutoMoviePartAxis,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartOutput,
+  IAutoMoviePartPort,
+  IAutoMoviePartRef,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTransitBus } from "../../../../../templates/vehicles/AutoMovieArchetypeTransitBus";
+import { AutoMovieArchetypeDraw } from "../../../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypeLocalFrame } from "../../../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypePart } from "../../../../../primitives/assembly/AutoMovieArchetypePart";
+import { MATERIAL_DENSITIES } from "../../authored-measures/MATERIAL_DENSITIES";
 import { TRANSIT_BUS } from "../../road-vehicle-geometry/TRANSIT_BUS";
 import { planTransitBus } from "../../road-vehicle-geometry/planTransitBus";
 import { steerWheel } from "../../road-vehicle-geometry/steerWheel";
@@ -12,6 +22,8 @@ import { steeringRange } from "../../road-vehicle-geometry/steeringRange";
 import { TRANSIT_BUS_AISLE_BAND } from "../../road-vehicle-geometry/TRANSIT_BUS_AISLE_BAND";
 import { TRANSIT_BUS_CAB } from "../../road-vehicle-geometry/TRANSIT_BUS_CAB";
 import { TRANSIT_BUS_COLORS } from "../../road-vehicle-geometry/TRANSIT_BUS_COLORS";
+import { asPartUse } from "../asPartUse";
+import { placedPort } from "../placedPort";
 import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";
@@ -19,13 +31,13 @@ import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartFixture } from "../mechanism/IPartFixture";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
+import { MATERIAL_FINISH } from "../mechanism/MATERIAL_FINISH";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { barSolid } from "../mechanism/barSolid";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
-import { declareDrawnPart } from "../mechanism/declareDrawnPart";
-import { declareMechanismPart } from "../mechanism/declareMechanismPart";
+import { defaultPartDrawing } from "../mechanism/defaultPartDrawing";
 import { facing } from "../mechanism/facing";
 import { following } from "../mechanism/following";
 import { gripContact } from "../mechanism/gripContact";
@@ -33,6 +45,7 @@ import { middling } from "../mechanism/middling";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
 import { passageContact } from "../mechanism/passageContact";
+import { passedOn } from "../mechanism/passedOn";
 import { plus } from "../mechanism/plus";
 import { seatContact } from "../mechanism/seatContact";
 import { tilted } from "../mechanism/tilted";
@@ -57,27 +70,30 @@ export function declareTransitBusPart(
   const cab: AutoMovieArchetypeTransitBus.ICab = { ...TRANSIT_BUS_CAB, ...params.cab };
   const paint = { ...TRANSIT_BUS_COLORS, ...params.colors };
   const { aisleWidth, standingFittings, fareReader, drawings } = params;
-  return declareDrawnPart<AutoMovieArchetypeTransitBus.Dimension | "insideWidth">(
+  // Note: uses.drawn is retained because IAutoMoviePartAssembly has no assembly-level `bindings` field.
+  return passedOn(
+    busPart(build, cab, paint, { dimension: "aisleWidth" }, standingFittings, fareReader === true, drawings),
     {
-      family: "transitBus",
-      units: { aisleWidth: "m", insideWidth: "m" },
-      limits: {
-        aisleWidth: {
-          unit: "m",
-          minimum: 0,
-          maximum: "insideWidth",
-          open: "both",
-          required: true,
-          source: "Clear aisle between the opposing passenger seats.",
+      draw: AutoMovieArchetypeDraw.draw({
+        family: "transitBus",
+        units: { aisleWidth: "m", insideWidth: "m" },
+        limits: {
+          aisleWidth: {
+            unit: "m",
+            minimum: 0,
+            maximum: "insideWidth",
+            open: "both",
+            required: true,
+            source: "Clear aisle between the opposing passenger seats.",
+          },
         },
+        unseeded: "midpoint",
+      }),
+      bindings: {
+        insideWidth: minus(build.width, times(2, build.wall)),
+        aisleWidth: aisleWidth ?? middling(TRANSIT_BUS_AISLE_BAND),
       },
     },
-    {
-      insideWidth: minus(build.width, times(2, build.wall)),
-      aisleWidth: aisleWidth ?? middling(TRANSIT_BUS_AISLE_BAND),
-    },
-    ({ aisleWidth: aisle }) =>
-      busPart(build, cab, paint, aisle, standingFittings, fareReader === true, drawings),
   );
 }
 
@@ -207,16 +223,35 @@ function busPart(
     // The post's offset depends on the cell span. Bind its frame inside the course.
     const install = (id: string, intervals: { only: number[] } | { except: number[] }): void => {
       const drawing = drawings?.["body-" + id] ?? drawings?.["body-" + name];
+      const solid = { ...panel, ...(drawing && { drawing }) };
+      const leaf = AutoMovieArchetypePart.leaf({
+        element: {
+          shape: solid.shape, material: solid.material, ...MATERIAL_FINISH[solid.material],
+          ...(solid.baseColor === undefined ? {} : { baseColor: solid.baseColor }),
+          ...(solid.color === undefined ? {} : { color: solid.color }),
+          ...(solid.opacity === undefined ? {} : { opacity: solid.opacity }),
+          ...(solid.roughness === undefined ? {} : { roughness: solid.roughness }),
+          ...(solid.emissive === undefined ? {} : { emissive: solid.emissive }),
+          weight: solid.weight ?? { type: "density", kgPerM3: MATERIAL_DENSITIES[solid.material] },
+        },
+        ports: { origin: placedPort({ at: [0, 0, 0], accepts: "base" }) },
+        drawing: drawing ?? defaultPartDrawing(solid),
+      });
+      const panelPart = AutoMovieArchetypePart.assemble({
+        base: "body",
+        uses: {
+          body: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+            base: placedPort({ at: [0, 0, 0], accepts: "base" }),
+            "solid-panel": placedPort({ at: solid.at, turn: solid.out === undefined ? solid.turn : { out: solid.out } }),
+          })),
+          "body-panel": AutoMovieArchetypePart.use(leaf),
+        },
+        joins: { "body-panel": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "solid-panel"), AutoMovieArchetypePart.ref("body-panel", "origin")) },
+        ports: { base: AutoMovieArchetypePart.ref("body", "base") },
+      });
       fixtures["body-" + id] = {
         by: { at: [0, 0, 0] },
-        part: repeatedRow(
-          "section",
-          declareMechanismPart({
-            members: { body: { solids: { panel: { ...panel, ...(drawing && { drawing }) } } } },
-          }),
-          course(intervals),
-          [],
-        ),
+        part: repeatedRow("section", panelPart, course(intervals), []),
       };
     };
     const overrides: number[] = [];
@@ -655,31 +690,162 @@ function busPart(
     );
   }
 
-  const bus = declareMechanismPart({
-    members: { body: { solids, sites }, ...members },
-    fixtures,
-    channels: lit.channels,
-    lights: lit.lights,
-    outputs: lit.outputs,
-    couplings,
-    ...(fittings === undefined && {
-      opposed: ["wheel", "frontLeftWheel", "frontRightWheel"],
-      pairs: [
-        ["frontLeftSpin", "frontRightSpin"],
-        ["rearLeftSpin", "rearRightSpin"],
-        ["frontLeftWheel", "frontRightWheel"],
-        ["indicatorLeft", "indicatorRight"],
-      ],
-    }),
-    groups,
-    totalKg: build.mass,
-    ...(drawings === undefined ? {} : { drawings }),
+  const allMembers: Record<string, IPartMember> = { body: { solids, sites }, ...members };
+  const uses: Record<string, IAutoMoviePartUse> = {};
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+  const pubPorts: Record<string, IAutoMoviePartRef> = {};
+  const pubSites: Record<string, IAutoMoviePartRef> = {};
+  const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
+  const bands: Record<string, NonNullable<IAutoMoviePartAssembly["bands"]>[string]> = {};
+  const frames: Record<string, Record<string, IAutoMoviePartPort>> = {};
+  const contacts: Record<string, Record<string, NonNullable<IAutoMoviePartLeaf["sites"]>[string]>> = {};
+
+  for (const name of Object.keys(allMembers)) {
+    frames[name] = {};
+    contacts[name] = {};
+  }
+  frames.body!.base = placedPort({ at: [0, 0, 0], accepts: "base" });
+  pubPorts.base = AutoMovieArchetypePart.ref("body", "base");
+
+  for (const [name, member] of Object.entries(allMembers)) {
+    if (name !== "body") {
+      const carrier = member.on ?? "body";
+      const by = member.joint ?? member.mount ?? { at: [0, 0, 0] as const };
+      const source = AutoMovieArchetypePart.ref(carrier, `${name}Mount`);
+      const target = AutoMovieArchetypePart.ref(name, "root");
+      frames[carrier]![source.name] = placedPort(by);
+      frames[name]!.root = member.joint === undefined
+        ? placedPort({ at: [0, 0, 0], accepts: "base" })
+        : placedPort({ at: member.joint.at, turn: member.joint.turn, accepts: "base" });
+      if (!("type" in by)) {
+        joins[name] = AutoMovieArchetypePart.fixed(source, target);
+      } else {
+        const joint: IAutoMoviePartAxis = {
+          type: by.type, from: source, to: target, range: by.range,
+          ...(by.home === undefined ? {} : { home: by.home }),
+          ...(by.drive === undefined ? {} : { drive: by.drive }),
+        };
+        joins[name] = joint;
+        controls[name] = { joint: name };
+      }
+    }
+    for (const [key, solid] of Object.entries(member.solids ?? {})) {
+      const id = `${name}-${key}`;
+      const drawing = solid.yields !== undefined ? undefined : (drawings?.[id] ?? solid.drawing ?? defaultPartDrawing(solid));
+      const local: Record<string, IAutoMoviePartLeaf.IPort> = { origin: placedPort({ at: solid.origin ?? [0, 0, 0], accepts: "base" }), ...solid.ports };
+      const localSites: Record<string, NonNullable<IAutoMoviePartLeaf["sites"]>[string]> = {};
+      for (const [site, { at, turn, ...surface }] of Object.entries(solid.sites ?? {})) {
+        const mount = placedPort({ at, turn });
+        local[site] = mount;
+        localSites[site] = { ...surface, frame: mount.frame };
+        const ref = AutoMovieArchetypePart.ref(id, site);
+        pubPorts[site] = ref;
+        pubSites[site] = ref;
+      }
+      const leaf = AutoMovieArchetypePart.leaf({
+        element: {
+          shape: solid.shape, material: solid.material, ...MATERIAL_FINISH[solid.material],
+          ...(solid.baseColor === undefined ? {} : { baseColor: solid.baseColor }),
+          ...(solid.color === undefined ? {} : { color: solid.color }),
+          ...(solid.opacity === undefined ? {} : { opacity: solid.opacity }),
+          ...(solid.roughness === undefined ? {} : { roughness: solid.roughness }),
+          ...(solid.emissive === undefined ? {} : { emissive: solid.emissive }),
+          weight: solid.weight ?? { type: "density", kgPerM3: MATERIAL_DENSITIES[solid.material] },
+        },
+        ports: local,
+        ...(solid.sites === undefined ? {} : { sites: localSites }),
+        ...(drawing === undefined ? {} : { drawing }),
+        ...(solid.yields === undefined ? {} : { yields: solid.yields }),
+      });
+      const place = `solid-${key}`;
+      if (solid.copies !== undefined) {
+        uses[id] = AutoMovieArchetypePart.repeat(AutoMovieArchetypePart.use(leaf), Object.keys(solid.copies).map((copy) => ({ key: copy })));
+        for (const [copy, at] of Object.entries(solid.copies)) {
+          frames[name]![`${place}-${copy}`] = placedPort({ at, turn: solid.out === undefined ? solid.turn : { out: solid.out } });
+          joins[`${id}-${copy}`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(name, `${place}-${copy}`), AutoMovieArchetypePart.ref(id, "origin", copy));
+        }
+      } else {
+        frames[name]![place] = placedPort({ at: solid.at, turn: solid.out === undefined ? solid.turn : { out: solid.out } });
+        uses[id] = AutoMovieArchetypePart.use(leaf);
+        joins[id] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(name, place), AutoMovieArchetypePart.ref(id, "origin"));
+      }
+    }
+    for (const [key, { at, turn, ...surface }] of Object.entries(member.sites ?? {})) {
+      const mount = placedPort({ at, turn });
+      contacts[name]![key] = { ...surface, frame: mount.frame };
+      frames[name]![key] = mount;
+      pubPorts[key] = AutoMovieArchetypePart.ref(name, key);
+      pubSites[key] = AutoMovieArchetypePart.ref(name, key);
+    }
+    for (const [key, place] of Object.entries(member.ports ?? {})) {
+      frames[name]![key] = placedPort(place);
+      pubPorts[key] = AutoMovieArchetypePart.ref(name, key);
+    }
+    for (const [key, { at, turn, radius, width, material }] of Object.entries(member.treads ?? {})) {
+      frames[name]![key] = placedPort({ at, turn });
+      bands[key] = { at: AutoMovieArchetypePart.ref(name, key), axis: { joint: name }, coaxialGap: 0, coaxialAngle: 0, radius, interval: [0, width], material };
+    }
+  }
+  for (const [name, fixture] of Object.entries(fixtures)) {
+    uses[name] = asPartUse(fixture.part);
+    const carrier = fixture.on ?? "body";
+    const source = AutoMovieArchetypePart.ref(carrier, `${name}Mount`);
+    frames[carrier]![source.name] = placedPort(fixture.by);
+    joins[name] = AutoMovieArchetypePart.fixed(source, AutoMovieArchetypePart.ref(name, fixture.port ?? "base"));
+  }
+  const lights: Record<string, NonNullable<IAutoMoviePartAssembly["lights"]>[string]> = {};
+  for (const [name, { on = "body", light, ...place }] of Object.entries(lit.lights)) {
+    const anchor = `light-${name}`;
+    frames[on]![anchor] = placedPort(place);
+    lights[name] = { ...light, at: AutoMovieArchetypePart.ref(on, anchor) };
+  }
+  const outputs: IAutoMoviePartOutput[] = lit.outputs.map((entry) => {
+    const base = { channel: entry.channel, factor: entry.factor ?? 1, ...(entry.rest === undefined ? {} : { rest: entry.rest }) };
+    if (entry.type === "look") {
+      return { ...base, to: { type: "look" as const, part: `${entry.on ?? "body"}-${entry.solid}`, property: entry.property } };
+    }
+    return { ...base, to: { type: "light" as const, light: entry.light, property: entry.property } };
   });
-  return {
-    ...bus,
+  for (const name of Object.keys(allMembers)) {
+    uses[name] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(frames[name]!, contacts[name]!));
+  }
+  for (const { id } of lit.channels) controls[id] = { channel: id };
+
+  return AutoMovieArchetypePart.assemble({
+    base: "body",
+    groups,
+    ...(drawings === undefined ? {} : {
+      childDrawings: Object.fromEntries(Object.entries(drawings).flatMap(([key, drawing]) =>
+        drawing === undefined || Object.hasOwn(uses, key) ? [] : [[key, drawing] as const])),
+    }),
+    uses,
+    joins,
+    ports: pubPorts,
+    sites: pubSites,
+    controls,
+    bands,
+    lights,
+    outputs,
     rig: {
-      ...bus.rig,
+      channels: lit.channels,
+      couplings,
       restPairs: [{ from: "leftSteeringGrip", to: "rightSteeringGrip" }],
+      ...(fittings === undefined ? {
+        symmetries: [
+          AutoMovieArchetypeLocalFrame.mirrorSides({
+            id: "sides",
+            across: "x",
+            pairs: [
+              ["frontLeftSpin", "frontRightSpin"],
+              ["rearLeftSpin", "rearRightSpin"],
+              ["frontLeftWheel", "frontRightWheel"],
+              ["indicatorLeft", "indicatorRight"],
+            ],
+            opposed: ["wheel", "frontLeftWheel", "frontRightWheel"],
+          }),
+        ],
+      } : {}),
     },
-  };
+    totalKg: build.mass,
+  });
 }

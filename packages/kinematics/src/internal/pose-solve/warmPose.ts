@@ -23,10 +23,12 @@ import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IPoseProblem } from "./IPoseProblem";
 import { SMALL } from "./SMALL";
+import { findBlocked } from "./findBlocked";
 import { hingeTurn } from "./hingeTurn";
 import { holdTarget } from "./holdTarget";
 import { movePose } from "./movePose";
 import { softminReach } from "./softminReach";
+import { swivelAway } from "./swivelAway";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -42,6 +44,10 @@ const RAD_PER_DEG: number = Math.PI / 180;
  *
  * A link that stays in the world is a target like a stated one. An addition states the place of a root that it moves, so
  * the chains fold below that place. The other frame of a closed loop moves along, so its chains are no targets.
+ *
+ * A fold that leaves a limb inside a solid which it is kept apart from is turned around the line of its ends, where its
+ * first joint turns every way, being a ball or three perpendicular hinges, and that clears it. Where it cannot turn so,
+ * or the turn does not clear it, the chain bends to its other side where the range of the bend allows that.
  *
  * @reference [ajian-motion](https://github.com/Ajian-Motion/ajian-motion): smooth reach-ceiling clamping.
  */
@@ -328,7 +334,70 @@ export function warmPose(
     }
   }
   if (!changed && !ikChanged) return null;
-  return ikChanged ? movePose(problem, currentPose, ikStep) : currentPose;
+  return ikChanged ? swivelClear(movePose(problem, currentPose, ikStep)) : currentPose;
+
+  /**
+   * A fold that keeps the swing of the chain can put it into a solid that a statement keeps it apart
+   * from. With both ends held the bend runs on a circle, so the chain is turned around that line to the
+   * far side of the solid. A chain whose first joint cannot turn so has two places of that circle left,
+   * on the two sides of the line, and tries the other one. A seed is kept only where the limb then stands
+   * less deep and its end stays as near its place. Otherwise, also where a distance cannot be read, the
+   * search starts from the plain fold and corrects all of it.
+   */
+  function swivelClear(folded: IAutoMovieResolvedPose): IAutoMovieResolvedPose {
+    const solids = problem.props.solids;
+    if (solids === null) return folded;
+    let kept: IAutoMovieResolvedPose = folded;
+    let step: Float64Array = ikStep;
+    let scene: IMeasuringScene = sweepScene(ground, folded, []);
+    for (const [bodyPlace, targets] of targetsByBody) {
+      const own: IPoseProblem.IBody = bodies[bodyPlace]!;
+      const bodyPose = currentPose.bodies.find((one) => one.body === own.body);
+      if (!bodyPose) continue;
+      for (const target of targets) {
+        const { links, bend, frame, world, tolerance } = target;
+        if (links.length < 2) continue;
+        const hinge: number = bend >= 0 ? bend : links[1]!;
+        const upper: number = own.rig.links[hinge]!.parent;
+        if (upper <= 0) continue;
+        const blocked = findBlocked(solids, scene, own.body, upper);
+        if (blocked === null || blocked.from === null) continue;
+        const before: Float64Array = scene.placing.links[own.body]!.frames;
+        const angle: number | null = swivelAway(
+          frameOfLink(before, upper).position,
+          frameOfLink(before, hinge).position,
+          world,
+          blocked.from,
+        );
+        const off = (frames: Float64Array): number => {
+          const { position, rotation } = frameOfLink(frames, frame.link);
+          return AutoMovieGeometryVector3.distance(
+            AutoMovieGeometryVector3.add(position, AutoMovieGeometryQuaternion.rotateVector(rotation, frame.transform.position)),
+            world,
+          );
+        };
+        // The turn about the line comes first, because it keeps the side of the bend.
+        const seeds: (readonly [swivel: number, mirrored: boolean])[] = angle === null
+          ? [[0, true]]
+          : [[angle, false], [0, true]];
+        for (const [swivel, mirrored] of seeds) {
+          const turned: Float64Array = step.slice();
+          if (!solveTwoLinkChain(own, freedoms, target, afterRootScene.placing.links[own.body]!.frames, bodyPose.values, turned, swivel, mirrored))
+            continue;
+          const candidate: IAutoMovieResolvedPose = movePose(problem, currentPose, turned);
+          const after: IMeasuringScene = sweepScene(ground, candidate, []);
+          const still = findBlocked(solids, after, own.body, upper);
+          if (still === null || still.depth >= blocked.depth) continue;
+          if (off(after.placing.links[own.body]!.frames) > off(before) + tolerance) continue;
+          kept = candidate;
+          step = turned;
+          scene = after;
+          break;
+        }
+      }
+    }
+    return kept;
+  }
 }
 
 const PARALLEL_DOT: number = 0.99;
@@ -376,6 +445,10 @@ function solveTwoLinkChain(
   frames: Float64Array,
   values: Float64Array,
   outStep: Float64Array,
+  /** Radians by which the folded chain turns about the line to its place, where its first joint turns every way. */
+  swivel: number = 0,
+  /** Whether the joint bends to the other side than the plain fold. */
+  mirrored: boolean = false,
 ): boolean {
   const { rig, columns } = own;
   if (links.length < 2) return false;
@@ -394,9 +467,10 @@ function solveTwoLinkChain(
     upperJoint.motion.type === "ball" &&
     upperInfo.parent >= 0;
   // A point alone leaves the bend plane free. Keep its declared direction
-  // instead of choosing an axial twist from the shortest rotation to the point.
+  // instead of choosing an axial twist from the shortest rotation to the point,
+  // unless a turn about the line to the point is asked to clear a solid.
   const axesUpper: IOrthoAxes | null =
-    attitude !== null && !isBallUpper && upperInfo.parent >= 0
+    (attitude !== null || swivel !== 0) && !isBallUpper && upperInfo.parent >= 0
       ? orthoAxesOf(rig, upperLink, columns, 3)
       : null;
   const isSphericalUpper: boolean = isBallUpper || axesUpper !== null;
@@ -645,6 +719,13 @@ function solveTwoLinkChain(
     );
     appliedHingeRad = (desired - current) / DEG_PER_RAD;
   }
+  if (mirrored) {
+    // The other side lies as far beyond the straight angle. A stated posture keeps its side.
+    const straight: number = hingeTurn(upperVec, lowerVec, hingeAxisWorld, l1, l2, maxReach, -Math.PI, Math.PI, 0);
+    const other: number = 2 * straight - appliedHingeRad;
+    if (posed || Math.abs(other - appliedHingeRad) <= 1e-5 || other < least || other > most) return false;
+    appliedHingeRad = other;
+  }
   outStep[hingeUnknown] = appliedHingeRad;
 
   let movedRoot: boolean = false;
@@ -786,7 +867,7 @@ function solveTwoLinkChain(
         const localRot: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
           AutoMovieGeometryQuaternion.multiply(
             AutoMovieGeometryQuaternion.inverse(baseRot),
-            AutoMovieGeometryQuaternion.multiply(deltaWorld, upperWorld.rotation),
+            AutoMovieGeometryQuaternion.multiply(swivelled(deltaWorld), upperWorld.rotation),
           ),
         );
         const solvedDeg: readonly number[] = turnsNear(
@@ -909,7 +990,7 @@ function solveTwoLinkChain(
           AutoMovieGeometryQuaternion.normalize(
             AutoMovieGeometryQuaternion.multiply(
               AutoMovieGeometryQuaternion.inverse(baseRot),
-              AutoMovieGeometryQuaternion.multiply(deltaWorld, upperWorld.rotation),
+              AutoMovieGeometryQuaternion.multiply(swivelled(deltaWorld), upperWorld.rotation),
             ),
           ),
         );
@@ -957,6 +1038,15 @@ function solveTwoLinkChain(
   }
   // 1e-5 rad minimum hinge step threshold.
   return Math.abs(appliedHingeRad) > 1e-5 || movedRoot;
+
+  /** The turn that lines the chain up, followed by the swivel about that line. */
+  function swivelled(aligned: IAutoMovieQuaternion): IAutoMovieQuaternion {
+    if (swivel === 0 || rawDist === 0) return aligned;
+    return AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.fromAxisAngleVector(AutoMovieGeometryVector3.scale(toTarget, swivel / rawDist)),
+      aligned,
+    );
+  }
 }
 
 interface IOrthoAxes {

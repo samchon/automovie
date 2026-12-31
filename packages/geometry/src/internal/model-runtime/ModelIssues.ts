@@ -6,6 +6,7 @@ import type {
 
 import { familyFinding } from "../family/familyFinding";
 import { FormFailure } from "../model-form/FormFailure";
+import { SolverRefusal } from "../refusal/SolverRefusal";
 import { LeftOut } from "./LeftOut";
 
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
@@ -113,6 +114,16 @@ export class ModelIssues extends Error {
     if (error instanceof FormFailure) {
       for (const item of error.errors)
         this.errors.push({ ...item, via: [{ segments }, ...(item.via ?? [])] });
+      return;
+    }
+    if (error instanceof SolverRefusal) {
+      this.tell(
+        producer,
+        error.termination === "nonfinite" || error.termination === "invalidInput" ? "range" : "undecided",
+        segments,
+        error.message,
+        error.termination,
+      );
       return;
     }
     if (!(error instanceof RangeError)) throw error;

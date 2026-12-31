@@ -1,10 +1,10 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelLine, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { DIVE_MASK_COLORS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/DIVE_MASK_COLORS";
-import { DIVE_MASK_REFERENCE } from "../../internal/templates/props-equipment/legacy/wearable-geometry/DIVE_MASK_REFERENCE";
-import { DIVE_MASK_UNITS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/DIVE_MASK_UNITS";
+import { DIVE_MASK_COLORS } from "../../internal/templates/dive-mask/wearable-geometry/DIVE_MASK_COLORS";
+import { DIVE_MASK_REFERENCE } from "../../internal/templates/dive-mask/wearable-geometry/DIVE_MASK_REFERENCE";
+import { DIVE_MASK_UNITS } from "../../internal/templates/dive-mask/wearable-geometry/DIVE_MASK_UNITS";
 
-import { declareDiveMaskPart } from "../../internal/templates/props-equipment/legacy/wearable-geometry/declareDiveMaskPart";
+import { declareDiveMaskPart } from "../../internal/templates/dive-mask/wearable-geometry/declareDiveMaskPart";
 
 
 export namespace AutoMovieArchetypeDiveMask {

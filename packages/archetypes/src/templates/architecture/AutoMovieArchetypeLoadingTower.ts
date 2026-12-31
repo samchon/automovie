@@ -1,37 +1,26 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { LOADING_TOWER_CONSTANTS } from "../../internal/templates/AutoMovieArchetypeLoadingTower/LOADING_TOWER_CONSTANTS";
+const { LOADING_TOWER_COLORS, LOADING_TOWER_REFERENCE, LOADING_TOWER_UNITS } = LOADING_TOWER_CONSTANTS;
 import { declareLoadingTowerPart } from "../../internal/templates/AutoMovieArchetypeLoadingTower/declareLoadingTowerPart";
 
-/** Wheeled loading tower with platform, boarding and gangway */
+/** Declares a wheeled timber loading tower with boarding slab, platform, gangway and rolling wheels. */
 export namespace AutoMovieArchetypeLoadingTower {
-  /** A measure or symbolic expression passed to the compiler unchanged. */
-  export type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+  export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
+  export type Dimension = keyof typeof LOADING_TOWER_UNITS;
+  export type Colored = keyof typeof LOADING_TOWER_COLORS;
+  export type Affordance = "boarding" | "platform" | "gangway" | "door";
+  export const COLORS: Readonly<Record<Colored, string>> = LOADING_TOWER_COLORS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = LOADING_TOWER_UNITS;
+  export const REFERENCE = LOADING_TOWER_REFERENCE;
 
-  /** Authored inputs of one LoadingTower construction. */
-  export interface IInput {
-    readonly [key: string]: unknown;
-    readonly width?: Measure;
-    readonly depth?: Measure;
-    readonly platformHeight?: Measure;
-    readonly gangwayDepth?: Measure;
-    readonly boardingHeight?: Measure;
-    readonly boardingDepth?: Measure;
-    readonly thickness?: Measure;
-    readonly doorWidth?: Measure;
-    readonly doorHeight?: Measure;
-    readonly parapetHeight?: Measure;
-    readonly wheelRadius?: Measure;
-    readonly wheelWidth?: Measure;
-    readonly mass?: Measure;
-    readonly drawings?: Readonly<Record<string, unknown>>;
-    readonly colors?: Readonly<Record<string, string>>;
+  export interface IPartParams extends Readonly<Partial<Record<Dimension, Measure>>> {
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+  export type IInput = IPartParams;
 
-  /** Accepted authoring inputs. */
-  export type IPartParams = IInput;
-
-  /** Wheeled loading tower with platform, boarding and gangway */
-  export function part(input: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareLoadingTowerPart(input);
+  /** Declare a wheeled timber loading tower as a composable part. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLoadingTowerPart(params);
   }
 }

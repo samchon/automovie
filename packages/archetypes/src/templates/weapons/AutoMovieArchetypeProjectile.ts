@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareProjectilePart } from "../../../internal/templates/weapons/declareProjectilePart";
+import { declareProjectilePart } from "../../internal/templates/weapons/declareProjectilePart";
 
 /** A ball, shot, grenade, stone, arrow, bolt or cartridge. */
 export namespace AutoMovieArchetypeProjectile {

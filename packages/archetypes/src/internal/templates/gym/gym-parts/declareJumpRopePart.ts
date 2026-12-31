@@ -1,10 +1,13 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { AutoMovieArchetypeDraw } from "../../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 
 import type { AutoMovieArchetypeJumpRope } from "../../../../templates/gym/AutoMovieArchetypeJumpRope";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
-import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -34,13 +37,32 @@ export function declareJumpRopePart(
     stock: authoredLimit<"stock" | "handleLength">("m", "The cable has a length."),
     handleLength: authoredLimit<"stock" | "handleLength">("m", "A handle has a length."),
   };
-  if (!swing)
-    return declareDrawnPart<"stock" | "handleLength">({
-      family: "jumpRope", units: { stock: "m", handleLength: "m" }, limits,
-    }, { stock, handleLength }, (sizes) => build(input, sizes.stock, sizes.handleLength));
+  const built = build(input, { dimension: "stock" }, { dimension: "handleLength" });
+  if (!swing) {
+    const bindings: Record<string, IAutoMovieModelDeclaration.IExpression<string>> = {
+      ...(stock === undefined ? {} : { stock }),
+      ...(handleLength === undefined ? {} : { handleLength }),
+    };
+    const draw = AutoMovieArchetypeDraw.draw<"stock" | "handleLength">({
+      family: "jumpRope", units: { stock: "m", handleLength: "m" }, limits, unseeded: "midpoint",
+    });
+    return AutoMovieArchetypePart.assemble({
+      base: "drawn",
+      uses: { drawn: AutoMovieArchetypePart.use(built, { draw, bindings }) },
+      joins: {},
+      ...forwarded("drawn", built),
+    });
+  }
   const half = { dimension: "halfSpan" } as const;
-  return declareDrawnPart<"stock" | "handleLength" | "separation" | "halfSpan" | "reach" | "length">({
+  const bindings: Record<string, IAutoMovieModelDeclaration.IExpression<string>> = {
+    ...(stock === undefined ? {} : { stock }),
+    ...(handleLength === undefined ? {} : { handleLength }),
+    ...(swing.separation === undefined ? {} : { separation: swing.separation }),
+    ...(swing.reach === undefined ? {} : { reach: swing.reach }),
+  };
+  const draw = AutoMovieArchetypeDraw.draw<"stock" | "handleLength" | "separation" | "halfSpan" | "reach" | "length">({
     family: "jumpRope",
+    unseeded: "midpoint",
     units: { stock: "m", handleLength: "m", separation: "m", halfSpan: "m", reach: "m", length: "m" },
     limits: {
       ...limits,
@@ -62,7 +84,13 @@ export function declareJumpRopePart(
       },
     },
     constraints: [{ terms: { length: 1, stock: -1 }, maximum: 0, reason: "The loop is cut from the available cable." }],
-  }, { stock, handleLength, ...swing }, (sizes) => build(input, sizes.stock, sizes.handleLength));
+  });
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: { drawn: AutoMovieArchetypePart.use(built, { draw, bindings }) },
+    joins: {},
+    ...forwarded("drawn", built),
+  });
 }
 
 function build(

@@ -9,6 +9,8 @@ import { firstSlope } from "./firstSlope";
  * whose integral over `[u0, u1]` is the exact closed form
  * `(u1 - u0) * (c1 + c2 * (u0 + u1) + c3 * (u0^2 + u0 * u1 + u1^2))`.
  * A curved track (`track.along`) integrates `sqrt(squaredSlopeAt)` by 4-point Gauss-Legendre.
+ * Where a piece keeps one line (`track.turns`), the sum is split at its turns. The speed is
+ * a quadratic on each side, which four nodes integrate exactly.
  */
 export function wayLength(
   track: ITimingTrack,
@@ -30,6 +32,28 @@ export function wayLength(
       return 0 + (to - from) * (c1 + c2 * (u0 + u1) + c3 * (u0 * u0 + u0 * u1 + u1 * u1));
     }
   }
+  const turns: readonly number[] | undefined = track.turns?.[piece];
+  if (turns === undefined || turns.length === 0) return integrate(track, piece, from, to);
+  // Between two turns the speed is one polynomial, which the sum integrates exactly.
+  const knot: number = track.knots[piece]!;
+  let begin: number = from;
+  let length: number = 0;
+  for (const turn of turns) {
+    const at: number = knot + turn;
+    if (at <= begin || at >= to) continue;
+    length += integrate(track, piece, begin, at);
+    begin = at;
+  }
+  return length + integrate(track, piece, begin, to);
+}
+
+/** The slope summed by four Gauss-Legendre nodes. */
+function integrate(
+  track: ITimingTrack,
+  piece: number,
+  from: number,
+  to: number,
+): number {
   const half: number = (to - from) / 2;
   let sum: number = 0;
   for (const [node, weight] of GAUSS_LEGENDRE_4)

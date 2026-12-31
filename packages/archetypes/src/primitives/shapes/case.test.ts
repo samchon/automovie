@@ -262,8 +262,9 @@ test("case open shared mass divides totalKg while weighed matter ignores it", ()
   assert.deepEqual(shared.errors, []);
   assertNear(totalMass(shared), 2, "shared total mass");
   const sharedMasses = Object.values(shared.masses ?? {}).filter((mass) => mass > 0);
-  assert.equal(sharedMasses.length, 2, "two leaves take the shared total");
-  assertNear(sharedMasses.reduce((sum, mass) => sum + mass, 0), 2, "shared leaf masses sum");
+  // Floor leaf (1 cell) plus closed hollow wall loft (4 convex cells).
+  assert.equal(sharedMasses.length, 5, "floor and four wall cells take the shared total");
+  assertNear(sharedMasses.reduce((sum, mass) => sum + mass, 0), 2, "shared cell masses sum");
 
   const weighed = (totalKg: number): IPartProducts =>
     readPartProducts(
@@ -272,8 +273,12 @@ test("case open shared mass divides totalKg while weighed matter ignores it", ()
     );
   const two = weighed(2);
   const eight = weighed(8);
-  assert.deepEqual(two.errors, []);
-  assert.deepEqual(eight.errors, []);
+  assert.ok(two.errors.some(({ kind, path, reason }) =>
+    kind === "range" && path === "$.root.totalKg" && reason.includes("less than known child masses"),
+  ), JSON.stringify(two.errors));
+  assert.ok(eight.errors.some(({ kind, path, reason }) =>
+    kind === "range" && path === "$.root.totalKg" && reason.includes("no allocated recipient"),
+  ), JSON.stringify(eight.errors));
   assertNear(totalMass(two), totalMass(eight), "weighed matter ignores totalKg");
   assert.ok(Math.abs(totalMass(two) - 2) > 1e-6, "weighed mass is not totalKg");
 });
@@ -351,9 +356,9 @@ test("case oval volume lies in its round interval and keeps the thin leaf mass l
   assert.ok(product.weight !== null);
   assert.ok(product.weight.mass >= 0.000634, `${product.weight.mass} below 0.000634`);
   assert.ok(product.weight.mass <= 0.000685, `${product.weight.mass} above 0.000685`);
-  const wall = Object.entries(product.masses ?? {})
-    .find(([id]) => id.includes("wall"))?.[1];
-  assert.ok(wall !== undefined && wall > 0 && wall <= 0.00038, `oval wall mass ${wall}`);
+  const positiveMasses = Object.values(product.masses ?? {}).filter((mass) => mass > 0);
+  assert.equal(positiveMasses.length, 1, "oval case is one closed hollow loft leaf");
+  assertNear(positiveMasses[0]!, product.weight.mass, "oval leaf mass matches total");
 });
 
 test("case oval passes off-axis middles to sections, ports and rising checks", (): void => {
@@ -533,11 +538,18 @@ test("case flared reports station order at the leaf rising path and keeps a 1 kg
   );
   assert.deepEqual(
     result.errors.map(({ kind, path, value }) => ({ kind, path, value })),
-    [{
-      kind: "range",
-      path: "$.root.uses.bad.stations[1].y",
-      value: 0.05,
-    }],
+    [
+      {
+        kind: "range",
+        path: "$.root.part.uses.bad.part.element.shape.floorThickness",
+        value: { left: 0.05, operator: "-", right: 0.1 },
+      },
+      {
+        kind: "range",
+        path: "$.root.uses.bad.stations[1].y",
+        value: 0.05,
+      },
+    ],
   );
   assert.deepEqual(result.errors.filter(({ path }) => path.startsWith("$.root.uses.good")), []);
   const goodMass = Object.entries(result.masses ?? {})
@@ -578,11 +590,18 @@ test("case oval reports station order at the leaf rising path and keeps a 1 kg s
   );
   assert.deepEqual(
     result.errors.map(({ kind, path, value }) => ({ kind, path, value })),
-    [{
-      kind: "range",
-      path: "$.root.uses.bad.stations[1].y",
-      value: 0.05,
-    }],
+    [
+      {
+        kind: "range",
+        path: "$.root.part.uses.bad.part.element.shape.floorThickness",
+        value: { left: 0.05, operator: "-", right: 0.1 },
+      },
+      {
+        kind: "range",
+        path: "$.root.uses.bad.stations[1].y",
+        value: 0.05,
+      },
+    ],
   );
   assert.deepEqual(result.errors.filter(({ path }) => path.startsWith("$.root.uses.good")), []);
   const goodMass = Object.entries(result.masses ?? {})

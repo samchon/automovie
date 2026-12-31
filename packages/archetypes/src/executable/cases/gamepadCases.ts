@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeGamepad } from "../../models/props/instrument/AutoMovieArchetypeGamepad";
+import { AutoMovieArchetypeGamepad } from "../../templates/props/AutoMovieArchetypeGamepad";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
@@ -36,9 +36,10 @@ const OWN = {
 } as const satisfies Record<AutoMovieArchetypeGamepad.Dimension, number>;
 
 const gamepad = (changes: Changes = {}) =>
-  AutoMovieArchetypeGamepad.create({
+  AutoMovieArchetypeGamepad.part({
     ...G,
     ...changes,
+    kg: changes.mass ?? G.mass,
   });
 
 const fault = (changes: Changes, reason: string): IArchetypeCase => ({
@@ -172,8 +173,9 @@ export const gamepadCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gamepad-own-build": {
     create: () =>
-      AutoMovieArchetypeGamepad.create({
+      AutoMovieArchetypeGamepad.part({
         ...G,
+        kg: G.mass,
         build: { key: 0.2, armGap: 0.03, cap: 0.5, buttonSpread: 1 },
       }),
     promises: [

@@ -59,7 +59,7 @@ export function timeFlight(
         ? ({ arrival, nearest, sway }, span) => arrival !== null &&
           boundPass(span, given.body, target, begins + arrival, props.tolerance.time, given.near, nearest?.distance) &&
           (nearest?.through === undefined || span.to !== nearest.searched[nearest.searched.length - 1]!.end ||
-            boundRetreat({ ...given, sway }, target, span, nearest.through, nearest.distance))
+            boundRetreat({ ...given, sway }, target, span, nearest.through, nearest.distance, begins + arrival))
         : undefined).time!;
     return answerWith({ least, most, prefers }, report.findings);
   }

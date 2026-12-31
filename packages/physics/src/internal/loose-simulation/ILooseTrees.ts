@@ -1,11 +1,14 @@
 import type { IClearanceReader } from "../clearance/IClearanceReader";
 import type { IBoxTree } from "./IBoxTree";
+import type { ILooseCase } from "./ILooseCase";
 import type { ILooseChains } from "./ILooseChains";
+import type { ILooseCross } from "./ILooseCross";
 import type { ILooseGap } from "./ILooseGap";
 import type { ILooseLayout } from "./ILooseLayout";
 import type { ILooseMeshOrder } from "./ILooseMeshOrder";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILooseShapes } from "./ILooseShapes";
+import type { ILooseWall } from "./ILooseWall";
 import type { ILooseWeave } from "./ILooseWeave";
 import type { IPiercedCache } from "./IPiercedCache";
 import type { ISunkenCache } from "./ISunkenCache";
@@ -17,6 +20,25 @@ import type { ISunkenCache } from "./ISunkenCache";
  * is only fitted to the boxes there.
  */
 export interface ILooseTrees {
+  /** For one immutable list, its original positions by query box and solid. */
+  candidates?: WeakMap<readonly object[], ReadonlyMap<number, ReadonlyMap<number, number[]>>>;
+
+  /** Material rules survive changes in pins until a contact starts or ends. */
+  meshRules?: {
+    readonly contacts: ILooseCase["props"]["contacts"];
+    readonly matters: ILooseCase["matters"];
+    readonly solids: ILooseCase["solids"];
+    readonly links: ILooseCase["links"];
+    readonly radii: ILooseCase["radii"];
+    readonly start: number;
+    readonly end: number;
+    readonly walls: Map<number, ILooseWall>;
+    readonly crosses: Map<number, ILooseCross>;
+    readonly passes: Map<number, ILooseCross>;
+    readonly targets: readonly (readonly number[])[];
+    readonly maxRadius: number;
+  };
+
   /** Tree over all solids. */
   readonly solidTreeCache: { tree: IBoxTree | null };
 

@@ -1,77 +1,205 @@
-import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartAxis,
+  IAutoMoviePartFixed,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartPort,
+  IAutoMoviePartRef,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import type { AutoMovieArchetypeMattress } from "../../../templates/furniture/AutoMovieArchetypeMattress";
-import type { M } from "./M";
-import { assemble } from "./assemble";
-import { block } from "./block";
-import { facing } from "./facing";
-import { minus } from "./minus";
-import { pad } from "./pad";
-import { share } from "./share";
-import { times } from "./times";
 
-interface Params {
-  readonly size?: "single" | "double";
-  readonly width?: M;
-  readonly length?: M;
-  readonly thickness?: M;
-  readonly footLift?: M;
-  readonly mass?: number;
-  readonly squeeze?: IAutoMoviePartLeaf["yields"];
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
+type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+type Point = readonly [Measure, Measure, Measure];
+type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
+
+const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]);
 const FLAP = 0.4;
+const INSET = { side: 0.25, end: 0.05 } as const;
+const HAND = 0.1;
 
-export function declareMattressPart(params: AutoMovieArchetypeMattress.IPartParams = {}): IAutoMoviePartAssembly {
-  const p = params as Params;
-  const width: M = p.width ?? (p.size === "double" ? 1.35 : 0.9);
-  const length: M = p.length ?? 1.9;
-  const thickness: M = p.thickness ?? 0.2;
-  const x = times(0.5, width);
-  const z = times(0.5, length);
-  const crease = times(0.5 - FLAP, length);
-  const baseWeight = share(1 - FLAP);
-  const footWeight = share(FLAP);
-  const bodySolids = {
-    mattress: { ...block("polyurethaneFoam", [times(-1, x), 0, times(-1, z)], [x, thickness, crease], { weight: baseWeight, color: "#d9cfae" }), ...(p.squeeze === undefined ? {} : { yields: p.squeeze }) },
+/** Declare a loose mattress on the floor, whose foot section turns up where a lift is stated. */
+export function declareMattressPart(
+  params: AutoMovieArchetypeMattress.IPartParams = {},
+): IAutoMoviePartAssembly {
+  const { size = "single", footLift, squeeze, mass = 20, drawings, ...stated } = params;
+  const width: Measure = stated.width ?? (size === "double" ? 1.35 : 0.9);
+  const length: Measure = stated.length ?? 1.9;
+  const thickness: Measure = stated.thickness ?? 0.2;
+  const x: Measure = AutoMovieArchetypeMeasure.product([0.5, width]);
+  const z: Measure = AutoMovieArchetypeMeasure.product([0.5, length]);
+  const crease: Measure = AutoMovieArchetypeMeasure.product([0.5 - FLAP, length]);
+  const foam = AutoMovieArchetypeMatter.weighed("polyurethaneFoam");
+
+  const uses: Record<string, IAutoMoviePartUse> = {};
+  const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
+  const bodyPorts: Record<string, IAutoMoviePartPort> = {
+    base: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base"),
   };
-  const baseSites = {
-    top: pad([width, length], [0, thickness, 0], facing("+y"), {}, "top"),
-    leftSide: pad([length, times(0.5, width)], [times(0.5, width), thickness, 0], facing("+y", "-z"), {}, "seat"),
-    rightSide: pad([length, times(0.5, width)], [times(-0.5, width), thickness, 0], facing("+y", "+z"), {}, "seat"),
+  const bodySites: Record<string, Site> = {};
+  const ports: Record<string, IAutoMoviePartRef> = { base: AutoMovieArchetypePart.ref("body", "base") };
+  const sites: Record<string, IAutoMoviePartRef> = {};
+  const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
+
+  const addSection = (
+    member: string,
+    memberPorts: Record<string, IAutoMoviePartPort>,
+    from: Measure,
+    to: Measure,
+    share: number,
+  ): void => {
+    const id = `${member}-mattress`;
+    const drawing = drawings?.[id];
+    uses[id] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+      element: {
+        ...foam,
+        shape: {
+          type: "box",
+          width,
+          height: thickness,
+          depth: AutoMovieArchetypeMeasure.difference(to, from),
+        },
+        weight: { type: "allocated", share },
+      },
+      ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
+      ...(squeeze === undefined ? {} : { yields: squeeze }),
+      ...(drawing === undefined ? {} : { drawing }),
+    }));
+    const at: Point = [
+      0,
+      AutoMovieArchetypeMeasure.product([0.5, thickness]),
+      AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([from, to])]),
+    ];
+    memberPorts["solid-mattress"] = AutoMovieArchetypeLocalFrame.port(
+      AutoMovieArchetypeLocalFrame.quaternion(at, [0, 0, 0, 1]),
+      "support",
+    );
+    joins[id] = AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref(member, "solid-mattress"),
+      AutoMovieArchetypePart.ref(id, "origin"),
+    );
   };
-  if (p.footLift === undefined) {
-    return assemble({
-      members: { body: { solids: bodySolids, sites: baseSites } },
-      pairs: [["leftSide", "rightSide"]],
-      totalKg: p.mass ?? 20,
-      ...(p.drawings === undefined ? {} : { drawings: p.drawings }),
+
+  const publish = (
+    member: string,
+    memberPorts: Record<string, IAutoMoviePartPort>,
+    memberSites: Record<string, Site>,
+    key: string,
+    site: Site,
+  ): void => {
+    memberPorts[key] = AutoMovieArchetypeLocalFrame.port(site.frame, "support");
+    memberSites[key] = site;
+    const ref = AutoMovieArchetypePart.ref(member, key);
+    ports[key] = ref;
+    sites[key] = ref;
+  };
+
+  publish("body", bodyPorts, bodySites, "top", AutoMovieArchetypeContact.top({
+    frame: AutoMovieArchetypeLocalFrame.facing([0, thickness, 0], [0, 1, 0], [1, 0, 0]),
+    width,
+    depth: length,
+  }));
+  publish("body", bodyPorts, bodySites, "leftSide", AutoMovieArchetypeContact.seat({
+    frame: AutoMovieArchetypeLocalFrame.facing([x, thickness, 0], [0, 1, 0], [0, 0, -1]),
+    width: length,
+    depth: x,
+  }));
+  publish("body", bodyPorts, bodySites, "rightSide", AutoMovieArchetypeContact.seat({
+    frame: AutoMovieArchetypeLocalFrame.facing(
+      [AutoMovieArchetypeMeasure.product([-1, x]), thickness, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ),
+    width: length,
+    depth: x,
+  }));
+
+  if (footLift === undefined) {
+    addSection("body", bodyPorts, AutoMovieArchetypeMeasure.product([-1, z]), z, 1);
+    uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts, bodySites));
+    return AutoMovieArchetypePart.assemble({
+      base: "body",
+      uses,
+      joins,
+      ports,
+      sites,
+      totalKg: mass,
+      rig: {
+        symmetries: [AutoMovieArchetypeLocalFrame.mirrorSides({
+          id: "mirror",
+          across: "x",
+          pairs: [["leftSide", "rightSide"]],
+        })],
+      },
     });
   }
-  const flap = times(FLAP, length);
-  const rise = p.footLift;
-  const rise2 = AutoMovieArchetypeMeasure.product([rise, rise]);
-  const flap2 = AutoMovieArchetypeMeasure.product([flap, flap]);
-  const run: M = AutoMovieArchetypeMeasure.sqrt(AutoMovieArchetypeMeasure.difference(flap2, rise2));
-  const limit: M = AutoMovieArchetypeMeasure.atan(AutoMovieArchetypeMeasure.ratio(rise, run));
-  const hand = (side: 1 | -1) =>
-    pad([0.1, 0.1], [times(side, minus(x, 0.25)), 0, minus(z, 0.05)], facing("-y", "-z"));
-  return assemble({
-    members: {
-      body: { solids: bodySolids, sites: baseSites },
-      foot: {
-        joint: { type: "hinge", at: [0, thickness, crease], turn: facing("-x", "+z"), range: [0, limit] },
-        solids: {
-          mattress: { ...block("polyurethaneFoam", [times(-1, x), 0, crease], [x, thickness, z], { weight: footWeight, color: "#d9cfae" }), ...(p.squeeze === undefined ? {} : { yields: p.squeeze }) },
-        },
-        sites: { frontLeftGrip: hand(1), frontRightGrip: hand(-1) },
-      },
+
+  addSection("body", bodyPorts, AutoMovieArchetypeMeasure.product([-1, z]), crease, 1 - FLAP);
+  const footPorts: Record<string, IAutoMoviePartPort> = {
+    root: AutoMovieArchetypeLocalFrame.port(
+      AutoMovieArchetypeLocalFrame.facing([0, thickness, crease], [-1, 0, 0], [0, 0, 1]),
+      "base",
+    ),
+  };
+  const footSites: Record<string, Site> = {};
+  addSection("footLift", footPorts, crease, z, FLAP);
+  const hand = (side: 1 | -1): Site =>
+    AutoMovieArchetypeContact.pad({
+      frame: AutoMovieArchetypeLocalFrame.facing(
+        [
+          AutoMovieArchetypeMeasure.product([side, AutoMovieArchetypeMeasure.difference(x, INSET.side)]),
+          0,
+          AutoMovieArchetypeMeasure.difference(z, INSET.end),
+        ],
+        [0, -1, 0],
+        [0, 0, -1],
+      ),
+      width: HAND,
+      depth: HAND,
+    });
+  publish("footLift", footPorts, footSites, "frontLeftGrip", hand(1));
+  publish("footLift", footPorts, footSites, "frontRightGrip", hand(-1));
+  bodyPorts.footMount = AutoMovieArchetypeLocalFrame.port(
+    AutoMovieArchetypeLocalFrame.facing([0, thickness, crease], [-1, 0, 0], [0, 0, 1]),
+    "support",
+  );
+  const flap: Measure = AutoMovieArchetypeMeasure.product([FLAP, length]);
+  const run: Measure = AutoMovieArchetypeMeasure.sqrt(
+    AutoMovieArchetypeMeasure.difference(
+      AutoMovieArchetypeMeasure.product([flap, flap]),
+      AutoMovieArchetypeMeasure.product([footLift, footLift]),
+    ),
+  );
+  const limit: Measure = AutoMovieArchetypeMeasure.atan(AutoMovieArchetypeMeasure.ratio(footLift, run));
+  joins.footLift = AutoMovieArchetypePart.hinge(
+    AutoMovieArchetypePart.ref("body", "footMount"),
+    AutoMovieArchetypePart.ref("footLift", "root"),
+    [0, limit],
+  );
+  controls.footLift = { joint: "footLift" };
+  uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts, bodySites));
+  uses.footLift = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(footPorts, footSites));
+  return AutoMovieArchetypePart.assemble({
+    base: "body",
+    uses,
+    joins,
+    ports,
+    sites,
+    controls,
+    totalKg: mass,
+    rig: {
+      symmetries: [AutoMovieArchetypeLocalFrame.mirrorSides({
+        id: "mirror",
+        across: "x",
+        pairs: [["leftSide", "rightSide"], ["frontLeftGrip", "frontRightGrip"]],
+      })],
     },
-    pairs: [["leftSide", "rightSide"], ["frontLeftGrip", "frontRightGrip"]],
-    totalKg: p.mass ?? 20,
-    ...(p.drawings === undefined ? {} : { drawings: p.drawings }),
   });
 }
-
-

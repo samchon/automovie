@@ -1,6 +1,6 @@
 import type { IAutoMoviePart } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import type { IArchetypeCase } from "../IArchetypeCase";
 
 /** Publish both surfaces of the same specimen with identical inspection promises and pose. */

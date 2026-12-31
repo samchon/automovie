@@ -482,7 +482,8 @@ interface IPending extends ISpan {
 /**
  * Split the time between two knots where a sign changes, without runaway depth.
  *
- * All values of a second come from one reading, and a second is read once.
+ * Keep each isolated crossing until its bracket is reached. Initial
+ * samples share a row. Later refinements ask only for the affected sign.
  *
  * @param isExact Whether each change is found as closely as a jump, so that a bound in front of it covers all but that.
  */
@@ -495,13 +496,11 @@ function splitBySigns(
 ): readonly ISpan[] {
   const last: number = AutoMovieGeometryMath.adjacentFloat64(end, false);
   if (signs === null) return [{ start, end, last }];
-  const rows: Map<number, readonly number[]> = new Map();
-  const rowAt = (second: number): readonly number[] => {
-    const known: readonly number[] = rows.get(second) ?? signs(second);
-    rows.set(second, known);
-    return known;
-  };
+  const initial = signs(start);
+  const rows = new Map<number, readonly number[]>([[start, initial]]);
   const spans: ISpan[] = [];
+  const next = new Map<number, readonly [before: number, after: number]>();
+  const count = initial.length;
   const marks: number[] = [start, start, start, start, last];
   let cursor: number = start;
   for (let splits: number = 0; splits < MAX_SIGN_SPLITS; ++splits) {
@@ -514,8 +513,18 @@ function splitBySigns(
     marks[1] = cursor + length / 4;
     marks[2] = cursor + length / 2;
     marks[3] = cursor + (3 * length) / 4;
+    // Only the shared marks warrant a complete row. A turning point
+    // proposed by one sign can lie anywhere between them.
+    if (splits === 0 && count > 0)
+      for (const at of marks) if (!rows.has(at)) rows.set(at, signs(at));
     let split: readonly [before: number, after: number] | null = null;
-    for (const sign of rowAt(cursor).keys()) {
+    for (let sign = 0; sign < count; ++sign) {
+      const saved = next.get(sign);
+      if (saved && saved[0] >= cursor && saved[1] > cursor && saved[1] - saved[0] <= smoothWidth) {
+        if (split === null || saved[1] < split[1]) split = saved;
+        continue;
+      }
+      next.delete(sign);
       const signMemo: Map<number, number> = new Map();
       const refine = (second: number): number => {
         const memo: number | undefined = signMemo.get(second);
@@ -538,14 +547,8 @@ function splitBySigns(
         return val;
       };
       const found: readonly [before: number, after: number] | null = cross(
-        (second) => {
-          const val: number = rowAt(second)[sign]!;
-          signMemo.set(second, val);
-          return val;
-        },
-        marks,
-        split?.[1] ?? end,
         refine,
+        marks,
         smoothWidth,
         forceJump,
       );
@@ -553,10 +556,11 @@ function splitBySigns(
         found !== null &&
         found[0] >= cursor &&
         found[1] > cursor &&
-        found[1] < end &&
-        (split === null || found[1] < split[1])
-      )
-        split = found;
+        found[1] < end
+      ) {
+        next.set(sign, found);
+        if (split === null || found[1] < split[1]) split = found;
+      }
     }
     if (split === null) break;
     spans.push({ start: cursor, end: split[1], last: split[0] });
@@ -568,23 +572,20 @@ function splitBySigns(
   return spans;
 }
 
-/** Where a value first passes 0 behind the first mark, up to the mark behind `until`. */
+/** Where a value first passes zero after the first mark. */
 function cross(
-  value: (second: number) => number,
-  marks: readonly number[],
-  until: number,
   refine: (second: number) => number,
+  marks: readonly number[],
   smoothWidth: number,
   forceJump: (before: number, after: number) => number,
 ): readonly [before: number, after: number] | null {
-  let from: Reading = [marks[0]!, value(marks[0]!)];
+  let from: Reading = [marks[0]!, refine(marks[0]!)];
   const above: boolean = from[1] > 0;
   for (const mark of marks.slice(1)) {
-    if (from[0] >= until) return null;
-    const to: Reading = [mark, value(mark)];
+    const to: Reading = [mark, refine(mark)];
     const turn: Reading | null = to[1] > 0 !== above
       ? to
-      : findTurn(value, from, to);
+      : findTurn(refine, from, to);
     if (turn !== null) {
       let [before, after]: readonly [number, number] = findCrossing(
         refine,

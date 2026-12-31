@@ -8,9 +8,9 @@ import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArche
 import { AutoMovieArchetypeContact } from "../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCord } from "../../primitives/media/AutoMovieArchetypeCord";
 import { AutoMovieArchetypeSheet } from "../../primitives/media/AutoMovieArchetypeSheet";
-import { AutoMovieArchetypeCourse } from "../../templates/AutoMovieArchetypeCourse";
-import { AutoMovieArchetypeFrame } from "../../templates/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeSlides } from "../../templates/AutoMovieArchetypeSlides";
+import { AutoMovieArchetypeCourse } from "../../templates/mechanisms/AutoMovieArchetypeCourse";
+import { AutoMovieArchetypeFrame } from "../../templates/mechanisms/AutoMovieArchetypeFrame";
+import { AutoMovieArchetypeSlides } from "../../templates/mechanisms/AutoMovieArchetypeSlides";
 import type { AutoMovieArchetypeParachuteCanopy } from "../../models/props/equipment/AutoMovieArchetypeParachuteCanopy";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;

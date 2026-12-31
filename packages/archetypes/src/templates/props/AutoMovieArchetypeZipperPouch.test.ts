@@ -66,3 +66,16 @@ test("parts a pouch's lips one pair after the other behind its tab", () => {
     }
   });
 });
+
+test("accepts fixed size record with top-level overrides taking precedence", () => {
+  const fromFixed = AutoMovieArchetypeZipperPouch.part({
+    fixed: { width: 0.3, depth: 0.12, height: 0.2, mass: 0.14 },
+  });
+  assertObjectPart(fromFixed, { kg: 0.14, size: [0.3, 0.2, 0.12], tolerance: 1e-3 });
+  const overridden = AutoMovieArchetypeZipperPouch.part({
+    fixed: { width: 0.3, depth: 0.12, height: 0.2, mass: 0.14 },
+    width: 0.34,
+    kg: 0.18,
+  });
+  assertObjectPart(overridden, { kg: 0.18, size: [0.34, 0.2, 0.12], tolerance: 1e-3 });
+});

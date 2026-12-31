@@ -137,8 +137,10 @@ export namespace AutoMovieKinematicsMeetingTime {
    * For a standing target the monotone distance law is inverted between departures
    * and readiness events. Otherwise the target and cover are read at each step, and a straight line between
    * two readings gives the second. So the author names a moving target and no second, and
-   * gets the earliest one. A later target place changes the answer by itself. The answer is
-   * sampled, not proved: a meeting that begins and ends between two readings is passed over.
+   * gets the earliest one. A later target place changes the answer by itself. Without `enclose`
+   * the answer is sampled, not proved: a meeting that begins and ends between two readings is
+   * passed over. With it, a span that the bound does not exclude is halved, earlier half first,
+   * until two seconds are one or the halving readings are used up.
    *
    * For a target that cannot be reached within the interval the answer is the second at which
    * the least distance is left, beside a finding `missed` with that distance. Who goes without

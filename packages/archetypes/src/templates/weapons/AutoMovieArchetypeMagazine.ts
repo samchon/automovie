@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareMagazinePart } from "../../../internal/templates/weapons/declareMagazinePart";
+import { declareMagazinePart } from "../../internal/templates/weapons/declareMagazinePart";
 
 /** A detachable box magazine for a pistol or rifle. */
 export namespace AutoMovieArchetypeMagazine {
@@ -58,7 +58,10 @@ export namespace AutoMovieArchetypeMagazine {
     readonly tipDiameter?: PartMeasure;
     readonly kg?: PartMeasure;
     readonly rounds?: number;
-    readonly build?: Readonly<Partial<IBuild>>;
+    readonly build?: Readonly<Partial<IBuild>> & Readonly<Partial<Record<
+      "wall" | "basePlate" | "lip" | "lipLength" | "follower" | "followerDrop",
+      PartMeasure
+    >>>;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 

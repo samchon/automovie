@@ -2,6 +2,8 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieArchetypeCableCar.part` delegates once to `src/internal/templates/cableCar/declareCableCarPart.ts#declareCableCarPart`, which composes only shared `@automovie/interface` values, public `src/primitives/` builders and, where the form is a variant, the public `src/templates/vehicles/` base template. Sizes, symbolic bindings, colors, drawings, slot fillings and faulty numbers pass to the emitted declaration unchanged; only symbolic `AutoMovieArchetypeMeasure` expressions and declared joints, sites, bands and controls are authored, while the compiler and engine owners evaluate geometry, placement, mass, motion, clearance and findings. `src/templates/vehicles/AutoMovieArchetypeCableCar.part.test.ts` exercises the default declaration, a size change, a symbolic binding through an enclosing draw and a faulty value. Execution, independent review and CI proof remain separate and are not claimed here.
+`AutoMovieArchetypeCableCar.part` delegates once (no parameter initializer) to `src/internal/templates/cableCar/declareCableCarPart.ts#declareCableCarPart`, composing only `@automovie/interface` types and public primitives `AutoMovieArchetypePart`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypeContact`, `AutoMovieArchetypeCoupling` and `AutoMovieArchetypeMatter`. Zero imports from `models/`, `internal/part-templates/` or other builders.
+
+It restores grip, hanger bar and swinging `hanger` hinge (`[-swing, swing]`), roof/deck/four corner posts/walls/panes/opposing benches, coupled `frontDoor`/`rearDoor` sliding leaves (`rearDoorFollows`), `inside`/`frontSeat`/`rearSeat` sites, `frontDoorMark`/`rearDoorMark` ports, `mirrorSides` across `z`, `BUILD`, `COLORS`, `UNITS`, `REFERENCE` and `totalKg`. All geometry, mass, coupling and findings evaluation belongs to the compiler and engines.
 
 - satisfied: true

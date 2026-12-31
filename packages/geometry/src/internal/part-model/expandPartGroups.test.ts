@@ -150,6 +150,44 @@ test("each kind of contribution gives the declaration that writes its members ou
   }
 });
 
+test("counted groups add fits and checks and extend the assembly's own by index", (): void => {
+  const read = AutoMovieGeometryModel.createPartGroupReader();
+  const told: IAutoMovieCompilerFinding[] = [];
+  const expanded = read({
+    type: "assembly", base: "beam", uses: { beam: { part: leaf({}) } }, joins: {},
+    fits: [{ parts: ["beam", "key1"], depth: 0.1 }],
+    relations: [
+      { type: "apart", things: [], from: [] },
+      { type: "on", things: ["beam"], of: "beam" },
+    ],
+    groups: [{
+      index: "i", first: 1, count: { name: "keys", value: 2, least: 1, reason: "Whole keys." },
+      each: {
+        fits: [{ parts: ["beam", "key{i}"], depth: 0.2 }],
+        relations: [{ type: "apart", things: ["key{i}"], from: ["beam"] }],
+        relationThings: { 0: ["key{i}"], 1: ["key{i}"], 2: ["key{i}"] },
+        relationFrom: { 0: ["key{i}"], 1: ["key{i}"] },
+      },
+    }],
+  }, (finding) => told.push(finding));
+  assert.deepEqual(expanded.fits, [
+    { parts: ["beam", "key1"], depth: 0.1 },
+    { parts: ["beam", "key1"], depth: 0.2 },
+    { parts: ["beam", "key2"], depth: 0.2 },
+  ]);
+  assert.deepEqual(expanded.relations, [
+    { type: "apart", things: ["key1", "key2"], from: ["key1", "key2"] },
+    { type: "on", things: ["beam", "key1", "key2"], of: "beam" },
+    { type: "apart", things: ["key1"], from: ["beam"] },
+    { type: "apart", things: ["key2"], from: ["beam"] },
+  ]);
+  // The third index is a group's own relation, and the second takes no `from`.
+  assert.deepEqual(
+    told.map(({ kind, value }) => [kind, value]),
+    [["reference", "2"], ["reference", "1"]],
+  );
+});
+
 /** An assembly with one port for each member and a wrong count, and how often its members are counted. */
 function counted(value: number) {
   let reads: number = 0;

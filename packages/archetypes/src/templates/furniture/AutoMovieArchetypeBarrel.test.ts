@@ -34,3 +34,49 @@ test("adds what stands in a barrel to its tare and lowers its centre", (): void 
 
 test("refuses contents of a barrel without a depth", (): void =>
   refusePart(AutoMovieArchetypeBarrel.part({ contents: { mass: 5, depth: 0 } }), /heights must increase/));
+
+test("publishes steel drum model choice directly on assembly draw without a drawn wrapper", (): void => {
+  const drum = AutoMovieArchetypeBarrel.part({ model: "DWG20443" });
+  assert.notEqual(drum.base, "drawn");
+  assert.ok(!("drawn" in drum.uses));
+  assert.equal(drum.draw?.family, "steelDrum");
+  assert.equal(drum.draw?.choices?.model?.value, "DWG20443");
+});
+
+test("exposes dynamic filling channel, colours, specimen sizing, and cavity constraints", (): void => {
+  const filled = AutoMovieArchetypeBarrel.part({
+    kind: "keg",
+    color: "#334455",
+    contents: { mass: 20, depth: 0.2, color: "#cc8833", filling: true },
+  });
+  assert.ok("contents" in filled.uses);
+  assert.ok("filling" in (filled.controls ?? {}));
+  assert.equal(filled.draw?.limits?.load?.minimum, 0);
+  readPart(filled, (keg) => {
+    assert.ok(Math.abs(keg.weigh().mass - 12) <= 1e-6);
+  });
+  const wallLeaf = filled.uses["body-wall"]!.part;
+  assert.ok(wallLeaf.type === "leaf" && wallLeaf.element.color === "#334455");
+
+  const specimen = AutoMovieArchetypeBarrel.part({
+    kind: "steelDrum",
+    sizes: "specimen",
+    diameter: 0.5,
+    height: 0.8,
+    wall: 0.002,
+    mass: 15,
+  });
+  assert.equal(specimen.draw?.choices?.model, undefined);
+  readPart(specimen, (drum) => {
+    assert.ok(Math.abs(drum.weigh().mass - 15) <= 1e-6);
+  });
+
+  refusePart(
+    AutoMovieArchetypeBarrel.part({ kind: "keg", height: 0.3, wall: 0.01, contents: { mass: 5, depth: 0.29 } }),
+    /The contents stand between the two heads/,
+  );
+  refusePart(
+    AutoMovieArchetypeBarrel.part({ kind: "keg", contents: { mass: -1 } }),
+    /Weighed contents/,
+  );
+});

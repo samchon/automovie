@@ -1,12 +1,13 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartDeclaredFrame,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
-  IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
@@ -15,116 +16,182 @@ import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieA
 type E = IAutoMovieModelDeclaration.IExpression<string>;
 type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
 type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
-type Join = IAutoMoviePartAssembly["joins"][string];
 
-type Dimension =
-  | "width" | "thickness" | "slotWidth" | "slotHeight" | "slotRib"
+export type SeatbeltTongueColored = "plate" | "grip";
+export type SeatbeltTonguePlateDimension = "slotRib" | "windowWidth" | "windowHeight" | "windowRib";
+export type SeatbeltTongueStatedDimension =
+  | "width" | "thickness" | "slotWidth" | "slotHeight"
   | "bladeWidth" | "bladeLength" | "gripHeight" | "gripThickness" | "mass";
-type Colored = "plate" | "grip";
+export type SeatbeltTongueDimension = SeatbeltTongueStatedDimension | SeatbeltTonguePlateDimension;
 
-interface IData {
-  readonly colors: Readonly<Record<Colored, string>>;
-  readonly reference: Readonly<Record<Dimension, number>>;
-}
-interface IInput extends Readonly<Partial<Record<Dimension, E>>> {
-  readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+export const SEATBELT_TONGUE_COLORS: Readonly<Record<SeatbeltTongueColored, string>> = {
+  plate: "#c9ccd1",
+  grip: "#22262b",
+};
+
+export const SEATBELT_TONGUE_UNITS: Readonly<Record<SeatbeltTongueDimension, AutoMovieModelUnit>> = {
+  width: "m",
+  thickness: "m",
+  slotWidth: "m",
+  slotHeight: "m",
+  slotRib: "m",
+  bladeWidth: "m",
+  bladeLength: "m",
+  windowWidth: "m",
+  windowHeight: "m",
+  windowRib: "m",
+  gripHeight: "m",
+  gripThickness: "m",
+  mass: "kg",
+};
+
+export const SEATBELT_TONGUE_REFERENCE: Readonly<Record<SeatbeltTongueDimension, number>> = {
+  width: 0.06,
+  thickness: 0.0025,
+  slotWidth: 0.048,
+  slotHeight: 0.006,
+  slotRib: 0.004,
+  bladeWidth: 0.022,
+  bladeLength: 0.02,
+  windowWidth: 0.012,
+  windowHeight: 0.008,
+  windowRib: 0.005,
+  gripHeight: 0.022,
+  gripThickness: 0.012,
+  mass: 0.05,
+};
+
+export interface ISeatbeltTonguePartInput
+  extends Readonly<Partial<Record<SeatbeltTongueDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+  readonly colors?: Readonly<Partial<Record<SeatbeltTongueColored, string>>>;
   readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
 }
 
-const half = (value: E): E => AutoMovieArchetypeMeasure.product([0.5, value]);
-const minus = (from: E, away: E): E => AutoMovieArchetypeMeasure.difference(from, away);
-const plus = (a: E, b: E): E => AutoMovieArchetypeMeasure.sum([a, b]);
-function place(
-  xyz: readonly [E, E, E],
-  turns: readonly { readonly axis: "x" | "y" | "z"; readonly degrees: number }[] = [],
-): Frame {
-  return { type: "turns", xyz, turns };
-}
-function port(frame: Frame, accepts: IAutoMoviePartPort["accepts"] = "both"): IAutoMoviePartPort {
-  return { frame, accepts };
-}
-function matter(kind: AutoMovieArchetypeMatter.Kind, color: string): AutoMovieArchetypeMatter.Matter {
-  return { ...AutoMovieArchetypeMatter.shared(kind), color };
-}
+const sum = (...terms: readonly E[]): E =>
+  terms.length === 0 ? 0 : terms.length === 1 ? terms[0]! : AutoMovieArchetypeMeasure.sum([terms[0]!, terms[1]!, ...terms.slice(2)]);
+const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+const prod = (...factors: readonly E[]): E =>
+  factors.length === 0 ? 1 : factors.length === 1 ? factors[0]! : AutoMovieArchetypeMeasure.product([factors[0]!, factors[1]!, ...factors.slice(2)]);
+const half = (v: E): E => prod(0.5, v);
+const neg = (v: E): E => prod(-1, v);
 
-/** The metal tongue of a seat belt with a slot, blade and moulded grip. */
-export function declareSeatbeltTonguePart(params: IInput, data: IData): IAutoMoviePartAssembly {
-  const colors: Readonly<Record<Colored, string>> = { ...data.colors, ...params.colors };
-  const size = (name: Dimension): E => params[name] ?? data.reference[name];
-  const width = size("width");
-  const thickness = size("thickness");
-  const slotWidth = size("slotWidth");
-  const slotHeight = size("slotHeight");
-  const bladeWidth = size("bladeWidth");
-  const bladeLength = size("bladeLength");
-  const gripHeight = size("gripHeight");
-  const gripThickness = size("gripThickness");
-  const railWidth: E = half(minus(width, slotWidth));
-  const railX: E = plus(half(slotWidth), half(railWidth));
-  const bridgeY: E = plus(slotHeight, half(gripHeight));
+const idFrame = (xyz: readonly [E, E, E] = [0, 0, 0]): Frame => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+const port = (frame: Frame, accepts: IAutoMoviePartPort["accepts"] = "both"): IAutoMoviePartPort =>
+  AutoMovieArchetypeLocalFrame.port(frame, accepts);
 
-  const mounts: Record<string, IAutoMoviePartPort> = {
-    base: port(place([0, 0, 0]), "both"),
-    bladeMount: port(place([0, AutoMovieArchetypeMeasure.product([-1, half(bladeLength)]), 0]), "support"),
-    leftRailMount: port(place([AutoMovieArchetypeMeasure.product([-1, railX]), half(slotHeight), 0]), "support"),
-    rightRailMount: port(place([railX, half(slotHeight), 0]), "support"),
-    gripMount: port(place([0, bridgeY, 0]), "support"),
-    tipPort: port(place([0, 0, 0]), "both"),
-    mouthPort: port(place([0, half(slotHeight), 0]), "both"),
-    gripPort: port(place([0, bridgeY, 0]), "both"),
-  };
-  const sites: Record<string, Site> = {
-    grip: AutoMovieArchetypeContact.grip({
-      frame: place([0, bridgeY, 0]),
-      length: width,
-      radius: half(gripThickness),
-    }),
-    mouth: AutoMovieArchetypeContact.opening({
-      frame: place([0, half(slotHeight), 0]),
-      width: slotWidth,
-      height: slotHeight,
-    }),
-    tip: AutoMovieArchetypeContact.tip({ frame: place([0, 0, 0]) }),
-  };
-  const uses: Record<string, IAutoMoviePartUse> = {
-    body: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(mounts, sites)),
-  };
-  const joins: Record<string, Join> = {};
-  const leaf = (shape: "box", w: E, h: E, d: E, color: string, kind: AutoMovieArchetypeMatter.Kind, drawing?: IAutoMoviePartLeaf["drawing"]): IAutoMoviePartLeaf =>
-    AutoMovieArchetypePart.leaf({
-      element: {
-        ...matter(kind, color),
-        shape: { type: shape, width: w, height: h, depth: d },
+/**
+ * Declare a steel seatbelt tongue plate in the X-Y plane with its blade down from the origin,
+ * a webbing slot above, a catch window in the blade and a moulded grip around the plate.
+ */
+export function declareSeatbeltTonguePart(params: ISeatbeltTonguePartInput = {}): IAutoMoviePartAssembly {
+  const { colors: colorOverrides, drawings, ...stated } = params;
+  const colors: Readonly<Record<SeatbeltTongueColored, string>> = { ...SEATBELT_TONGUE_COLORS, ...colorOverrides };
+  const s = (name: SeatbeltTongueDimension): E => stated[name] ?? SEATBELT_TONGUE_REFERENCE[name];
+
+  const width = s("width");
+  const thickness = s("thickness");
+  const slotWidth = s("slotWidth");
+  const slotHeight = s("slotHeight");
+  const slotRib = s("slotRib");
+  const bladeWidth = s("bladeWidth");
+  const bladeLength = s("bladeLength");
+  const windowWidth = s("windowWidth");
+  const windowHeight = s("windowHeight");
+  const windowRib = s("windowRib");
+  const gripHeight = s("gripHeight");
+  const gripThickness = s("gripThickness");
+  const mass = s("mass");
+
+  const slot = sum(gripHeight, slotRib);
+  const top = sum(slot, slotHeight, slotRib);
+  const window = diff(windowRib, bladeLength);
+  const head = half(width);
+  const blade = half(bladeWidth);
+  const corner = (x: E, y: E) => ({ x, y });
+  const opening = (across: E, low: E, high: E) => [
+    corner(prod(-0.5, across), low),
+    corner(half(across), low),
+    corner(half(across), high),
+    corner(prod(-0.5, across), high),
+  ];
+
+  const mouth: readonly [E, E, E] = [0, sum(slot, half(slotHeight)), 0];
+  const away = AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 1, 0], [0, 0, 1]);
+  const mouthFrame = AutoMovieArchetypeLocalFrame.facing(mouth, [0, 0, 1], [0, 1, 0]);
+  const gripFrame = AutoMovieArchetypeLocalFrame.facing([0, half(gripHeight), 0], [0, 0, 1], [0, 1, 0]);
+
+  const plateLeaf = AutoMovieArchetypePart.leaf({
+    element: {
+      ...AutoMovieArchetypeMatter.shared("steel"),
+      color: colors.plate,
+      weight: { type: "allocated", share: 5 },
+      shape: {
+        type: "extrusion",
+        outer: [
+          corner(neg(blade), neg(bladeLength)),
+          corner(blade, neg(bladeLength)),
+          corner(blade, 0),
+          corner(head, 0),
+          corner(head, top),
+          corner(neg(head), top),
+          corner(neg(head), 0),
+          corner(neg(blade), 0),
+        ],
+        holes: [
+          opening(slotWidth, slot, sum(slot, slotHeight)),
+          opening(windowWidth, window, sum(window, windowHeight)),
+        ],
+        depth: thickness,
       },
-      ports: { base: port(place([0, 0, 0])) },
-      ...(drawing === undefined ? {} : { drawing }),
-    });
-  const attach = (name: string, mount: string, part: IAutoMoviePartLeaf): void => {
-    uses[name] = AutoMovieArchetypePart.use(part);
-    joins[name] = AutoMovieArchetypePart.fixed(
-      AutoMovieArchetypePart.ref("body", mount),
-      AutoMovieArchetypePart.ref(name, "base"),
-    );
+    },
+    ports: { base: port(idFrame()) },
+    ...(drawings?.["body-plate"] === undefined ? {} : { drawing: drawings["body-plate"] }),
+  });
+
+  const gripLeaf = AutoMovieArchetypePart.leaf({
+    element: {
+      ...AutoMovieArchetypeMatter.shared("abs"),
+      color: colors.grip,
+      weight: { type: "allocated", share: 2 },
+      shape: { type: "box", width, height: gripHeight, depth: gripThickness },
+    },
+    ports: { base: port(idFrame()) },
+    ...(drawings?.["body-grip"] === undefined ? {} : { drawing: drawings["body-grip"] }),
+  });
+
+  const bodyPorts: Record<string, IAutoMoviePartPort> = {
+    base: port(idFrame(), "both"),
+    tip: port(away, "both"),
+    mouth: port(mouthFrame, "both"),
+    gripMount: port(idFrame([0, half(gripHeight), 0]), "support"),
   };
-  attach("blade", "bladeMount", leaf("box", bladeWidth, bladeLength, thickness, colors.plate, "steel", params.drawings?.["body-plate"]));
-  attach("leftRail", "leftRailMount", leaf("box", railWidth, slotHeight, thickness, colors.plate, "steel"));
-  attach("rightRail", "rightRailMount", leaf("box", railWidth, slotHeight, thickness, colors.plate, "steel"));
-  attach("grip", "gripMount", leaf("box", width, gripHeight, gripThickness, colors.grip, "plastic", params.drawings?.["body-grip"]));
+  const bodySites: Record<string, Site> = {
+    tip: AutoMovieArchetypeContact.point({ frame: away }),
+    mouth: AutoMovieArchetypeContact.point({ frame: mouthFrame }),
+    grip: AutoMovieArchetypeContact.ledge({ frame: gripFrame, length: gripHeight, thickness: gripThickness }),
+  };
+
   return AutoMovieArchetypePart.assemble({
     base: "body",
-    uses,
-    joins,
+    uses: {
+      body: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts, bodySites)),
+      plate: AutoMovieArchetypePart.use(plateLeaf),
+      grip: AutoMovieArchetypePart.use(gripLeaf),
+    },
+    joins: {
+      plate: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "base"), AutoMovieArchetypePart.ref("plate", "base")),
+      grip: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "gripMount"), AutoMovieArchetypePart.ref("grip", "base")),
+    },
     ports: {
       base: AutoMovieArchetypePart.ref("body", "base"),
-      tip: AutoMovieArchetypePart.ref("body", "tipPort"),
-      mouth: AutoMovieArchetypePart.ref("body", "mouthPort"),
-      grip: AutoMovieArchetypePart.ref("body", "gripPort"),
+      tip: AutoMovieArchetypePart.ref("body", "tip"),
+      mouth: AutoMovieArchetypePart.ref("body", "mouth"),
     },
     sites: {
-      grip: AutoMovieArchetypePart.ref("body", "grip"),
-      mouth: AutoMovieArchetypePart.ref("body", "mouth"),
       tip: AutoMovieArchetypePart.ref("body", "tip"),
+      mouth: AutoMovieArchetypePart.ref("body", "mouth"),
+      grip: AutoMovieArchetypePart.ref("body", "grip"),
     },
-    totalKg: size("mass"),
+    totalKg: mass,
   });
 }

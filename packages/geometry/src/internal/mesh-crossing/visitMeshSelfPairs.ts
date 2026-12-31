@@ -17,7 +17,8 @@ import type { IRayHierarchy } from "../spatial-search/IRayHierarchy";
  * and two distinct nodes descend while their boxes meet, splitting each one
  * that is internal. A leaf paired with itself visits its own triangles pair by
  * pair, which Bullet's single-object leaves never hold. A visit that returns
- * true ends the walk.
+ * true ends the walk. With a mask from a complete previous census, visit
+ * only pairs incident on at least one changed triangle.
  * https://github.com/bulletphysics/bullet3/blob/d3afe76132fc76b0f9b2359cbaef47a3766e7fbb/src/BulletCollision/BroadphaseCollision/btDbvt.h#L822-L880
  * (zlib)
  *
@@ -34,10 +35,31 @@ export function visitMeshSelfPairs(
   visit: (triangle: number, other: number) => unknown,
   normals: Float64Array,
   outNormalBounds?: Float64Array,
+  changed?: Uint8Array,
+  outChangedNodes?: Uint8Array,
 ): void {
   const { leftChild, rightChild, first, span, order } = tree;
   const nodeCount: number = leftChild.length;
   if (nodeCount === 0) return;
+  const active = changed === undefined ? undefined :
+    outChangedNodes && outChangedNodes.length >= nodeCount ? outChangedNodes : new Uint8Array(nodeCount);
+  if (changed && active) {
+    for (let node = nodeCount - 1; node >= 0; --node) {
+      const left = leftChild[node]!;
+      if (left >= 0) {
+        active[node] = active[left]! | active[rightChild[node]!]!;
+        continue;
+      }
+      active[node] = 0;
+      const end = first[node]! + span[node]!;
+      for (let i = first[node]!; i < end; ++i)
+        if (changed[order[i]!]) {
+          active[node] = 1;
+          break;
+        }
+    }
+    if (!active[0]) return;
+  }
   const useNormalBounds: boolean = margin > gap;
   const bounds: Float64Array = !useNormalBounds
     ? new Float64Array(0)
@@ -184,6 +206,7 @@ export function visitMeshSelfPairs(
   while (top !== 0) {
     const b: number = stack[--top]!;
     const a: number = stack[--top]!;
+    if (active && !active[a] && !active[b]) continue;
     const aLeft: number = leftChild[a]!;
     const bLeft: number = leftChild[b]!;
     const aLeaf: boolean = aLeft < 0;
@@ -193,7 +216,8 @@ export function visitMeshSelfPairs(
         const end: number = first[a]! + span[a]!;
         for (let i: number = first[a]!; i < end; ++i)
           for (let j: number = i + 1; j < end; ++j)
-            if (visit(order[i]!, order[j]!) === true) return;
+            if ((!changed || changed[order[i]!] || changed[order[j]!]) &&
+              visit(order[i]!, order[j]!) === true) return;
       } else {
         if (top + 6 > stackCap) {
           stackCap <<= 1;
@@ -217,7 +241,8 @@ export function visitMeshSelfPairs(
       const bEnd: number = first[b]! + span[b]!;
       for (let i: number = first[a]!; i < aEnd; ++i)
         for (let j: number = first[b]!; j < bEnd; ++j)
-          if (visit(order[i]!, order[j]!) === true) return;
+          if ((!changed || changed[order[i]!] || changed[order[j]!]) &&
+            visit(order[i]!, order[j]!) === true) return;
     } else {
       if (top + 8 > stackCap) {
         stackCap <<= 1;

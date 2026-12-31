@@ -5,6 +5,8 @@ import type { IJobOffer } from "./IJobOffer";
 /** Work that is running or waits for its turn, and which requests may join it. */
 export interface IPendingJob {
   readonly work: ReturnType<AutoMovieCompiler["runJob"]>;
+  /** A bounded caller can stop only work under the same allowance. */
+  readonly checkpoint?: IAutoMovieCompilerJobRequest.ITrial["checkpoint"];
   readonly limit: number;
   readonly replace: boolean;
   readonly verify: IAutoMovieCompilerJobRequest["verify"];

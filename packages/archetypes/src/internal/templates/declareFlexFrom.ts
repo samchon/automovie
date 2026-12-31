@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeFlex } from "../../templates/AutoMovieArchetypeFlex";
+import type { AutoMovieArchetypeFlex } from "../../templates/mechanisms/AutoMovieArchetypeFlex";
 
 type ExportRefs = Record<string, IAutoMoviePartAssembly.IRef | IAutoMoviePartAssembly.ICourseRef>;
 type ExportBands = Record<
@@ -89,6 +89,8 @@ export function declareFlexFrom(input: AutoMovieArchetypeFlex.IFromInput): IAuto
     ...(Object.keys(controls).length ? { controls } : {}),
     ...(Object.keys(bands).length ? { bands } : {}),
     ...(rig === undefined ? {} : { rig }),
+    ...(input.publish?.draw === undefined ? {} : { draw: input.publish.draw }),
+    ...(input.publish?.ground === undefined ? {} : { ground: input.publish.ground }),
     ...(input.publish?.totalKg === undefined ? {} : { totalKg: input.publish.totalKg }),
   });
 }

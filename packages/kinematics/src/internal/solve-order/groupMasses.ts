@@ -89,21 +89,40 @@ export function groupMasses(
     },
   );
   divided.forEach(alone);
-  for (let changed: boolean = true; changed;) {
+  const pending: number[] = [];
+  for (let body: number = 0; body < staging.bodies.length; ++body)
+    if (!known[body] && groupOf[body]! < 0) pending.push(body);
+  for (let changed: boolean = true; changed && pending.length > 0;) {
     changed = false;
-    staging.bodies.forEach((_, body: number): void => {
-      if (known[body] || groupOf[body]! >= 0) return;
-      const bearers: ReadonlySet<number> = new Set<number>(bonds[body]!
-        .filter((bond): boolean => bond.leads === false && isStill(bond) === false)
-        .flatMap(({ others }) => others.filter((other: number): boolean => staging.bodies[other]!.fixed === false).map((
-          other: number,
-        ): number => groupOf[other]!)));
-      const [group] = bearers;
-      if (bearers.size !== 1 || group! < 0) return;
-      groups.get(group!)!.push(body);
-      groupOf[body] = group!;
-      changed = true;
-    });
+    let keep: number = 0;
+    for (let i: number = 0; i < pending.length; ++i) {
+      const body: number = pending[i]!;
+      let sole: number = -2;
+      let valid: boolean = true;
+      const bodyBonds = bonds[body]!;
+      for (let b: number = 0; b < bodyBonds.length && valid; ++b) {
+        const bond = bodyBonds[b]!;
+        if (bond.leads || isStill(bond)) continue;
+        for (let o: number = 0; o < bond.others.length; ++o) {
+          const other: number = bond.others[o]!;
+          if (staging.bodies[other]!.fixed) continue;
+          const group: number = groupOf[other]!;
+          if (sole === -2) sole = group;
+          else if (sole !== group) {
+            valid = false;
+            break;
+          }
+        }
+      }
+      if (valid && sole >= 0) {
+        groups.get(sole)!.push(body);
+        groupOf[body] = sole;
+        changed = true;
+      } else {
+        pending[keep++] = body;
+      }
+    }
+    pending.length = keep;
   }
   staging.bodies.forEach((_, body: number): void => {
     if (

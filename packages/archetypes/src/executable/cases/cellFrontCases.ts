@@ -1,8 +1,9 @@
 import { MOUNTED_FIXTURE_INPUTS } from "./internal/MOUNTED_FIXTURE_INPUTS";
-import { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeCellFront } from "../../templates/architecture/AutoMovieArchetypeCellFront";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 const { FOOT, INCH } = AutoMovieArchetypeUnits;
 
@@ -50,35 +51,29 @@ function bars(last: number): readonly IArchetypePromise[] {
 export const cellFrontCases: Readonly<Record<string, IArchetypeCase>> = {
   "cell-front-door": {
     create: () =>
-      AutoMovieArchetypeCellFront.create(
+      asPartCase("case", AutoMovieArchetypeCellFront.part(
         {
           width: 28 * INCH,
           ...MOUNTED_FIXTURE_INPUTS.cellFront,
-        },
-        3,
-      ),
+        }), { seed: 3 }),
     promises: bars(7),
   },
   "cell-front-wide": {
     create: () =>
-      AutoMovieArchetypeCellFront.create(
+      asPartCase("case", AutoMovieArchetypeCellFront.part(
         {
           width: 8 * FOOT,
           ...MOUNTED_FIXTURE_INPUTS.cellFront,
-        },
-        3,
-      ),
+        }), { seed: 3 }),
     promises: bars(24),
   },
   "cell-front-reference": {
     create: () =>
-      AutoMovieArchetypeCellFront.create(
+      asPartCase("case", AutoMovieArchetypeCellFront.part(
         {
           ...AutoMovieArchetypeCellFront.REFERENCE,
           ...MOUNTED_FIXTURE_INPUTS.cellFront,
-        },
-        3,
-      ),
+        }), { seed: 3 }),
     promises: [
       {
         name: "the grille's bars stand 8 ft tall",
@@ -161,7 +156,7 @@ export const cellFrontCases: Readonly<Record<string, IArchetypeCase>> = {
 function specimen(
   change: Partial<Record<AutoMovieArchetypeCellFront.Dimension, number>> = {},
 ) {
-  return AutoMovieArchetypeCellFront.create({
+  return AutoMovieArchetypeCellFront.part({
     source: "specimen",
     width: 1.3,
     height: 2.2,

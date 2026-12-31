@@ -1,6 +1,6 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMoviePart } from "@automovie/interface";
 
-import { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import { AutoMovieArchetypePackingTools } from "../../templates/props/tool/AutoMovieArchetypePackingTools";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -57,15 +57,15 @@ const SMALL: Changes = {
 };
 
 
-const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypePackingTools.create({
+const cutter = (changes: Changes = {}): IAutoMoviePart =>
+  AutoMovieArchetypePackingTools.part({
     kind: "boxCutter",
     ...boxCutter,
     ...changes,
   });
 
-const dispenser = (changes: Changes = {}): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypePackingTools.create({
+const dispenser = (changes: Changes = {}): IAutoMoviePart =>
+  AutoMovieArchetypePackingTools.part({
     kind: "packingTapeDispenser",
     ...packingTapeDispenser,
     ...changes,

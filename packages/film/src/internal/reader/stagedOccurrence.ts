@@ -58,16 +58,18 @@ type Occurrence = ISoundOccurrenceSample & Pick<IAutoMovieShotEventContract, "ki
  * sound of its own, `slideOccurrence`.
  *
  * @param search How the nearest solid is found. The occurrences of a film share one.
+ * @param claim The touch or refusal already found while selecting undeclared sounds.
  * @returns The sample with the film second at which it sounds. Null for an
  *   undeclared touch that is silent: one without a speed, one of a body that comes
  *   into being with it, and one at a place without matter, which a warning names.
  */
 export function stagedOccurrence(
-  { binding, stage, staged, contacts, camera, posedStageAt, stageAt, ridingAt }: IShotReader,
+  { binding, stage, staged, contacts, camera, posedStageAt, stageAt, ridingAt, eventDeclarations }: IShotReader,
   event: IAutoMovieCompilerFilm.IEvent, path: string,
   search: AutoMovieKinematicsStagedSampling.SolidSearch =
     AutoMovieKinematicsStagedSampling.prepareNearestSolid,
   edgeCache?: Map<IAutoMovieRigSolid, ContactEdges | null>,
+  claim?: IAutoMovieStagedEvent | string,
 ): IAutoMovieResult<Occurrence | null, IAutoMovieConstraintError> {
   let errors: IAutoMovieConstraintError[] | undefined;
   let warnings: IAutoMovieConstraintError[] | undefined;
@@ -110,7 +112,9 @@ export function stagedOccurrence(
             (body): string => motion.bodies[body]!.id,
           ),
         }
-      : binding.shot.events?.find((item): boolean => item.id === event.id);
+      : eventDeclarations
+        ? eventDeclarations.get(event.id)
+        : binding.shot.events?.find((item): boolean => item.id === event.id);
   if (!declaration)
     return fail("The shot has no declaration for the occurrence.");
   const { kind, subjects, sound } = declaration;
@@ -128,7 +132,7 @@ export function stagedOccurrence(
   const touched: Map<string, ITouched> = new Map();
   let impactSpeed: number = 0;
   if (kind === "contact") {
-    const touch: IAutoMovieStagedEvent | string = own ??
+    const touch: IAutoMovieStagedEvent | string = own ?? claim ??
       claimedTouch({ binding, staged }, event, declaration);
     if (typeof touch === "string") return fail(touch);
     filmSecond = touch.second;

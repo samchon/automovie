@@ -10,11 +10,13 @@ import type {
 } from "@automovie/interface";
 
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
 import { compose, identity, of } from "../rigid-transforms/transform";
 import { rotateVector } from "../rotation/quaternion";
 import type { ISeparationWorkspace } from "../shape-separation/ISeparationWorkspace";
 import { createSeparationWorkspace } from "../shape-separation/createSeparationWorkspace";
+import { placeSeparationPart } from "../shape-separation/placeSeparationPart";
 import { prepareSeparationHull } from "../shape-separation/prepareSeparationHull";
 import { separateCores } from "../shape-separation/separateCores";
 import { add } from "../vectors/vector3";
@@ -131,11 +133,59 @@ export function modelCavity(
         p: IAutoMovieVector3,
       ) => add(p, offset))], radius) };
     });
-    const work: ISeparationWorkspace = createSeparationWorkspace(
-      [...paths, ...obstacles].map(({ core }) => core),
-    );
-    if (paths.some((a) => obstacles.some((b) =>
-      separateCores(a.core, a.place, 0, b.core, b.place, 0, touchDistance(a, b), work, null))))
+    const obsCount: number = obstacles.length;
+    const obsCentres: Float64Array = new Float64Array(3 * obsCount);
+    const obsReach: Float64Array = new Float64Array(obsCount);
+    const obsErr: Float64Array = new Float64Array(obsCount);
+    for (let j: number = 0; j < obsCount; ++j) {
+      const { core, place: obsPlace }: IPlacedCore = obstacles[j]!;
+      placeSeparationPart(obsPlace, 0, core.centre, obsCentres, 3 * j);
+      const reach: number = core.reach;
+      obsReach[j] = reach;
+      const size: number =
+        Math.abs(obsPlace[0]!) +
+        Math.abs(obsPlace[1]!) +
+        Math.abs(obsPlace[2]!) +
+        Math.abs(core.centre[0]!) +
+        Math.abs(core.centre[1]!) +
+        Math.abs(core.centre[2]!) +
+        reach;
+      obsErr[j] = 64 * (Number.EPSILON * size + Number.MIN_VALUE);
+    }
+    let work: ISeparationWorkspace | undefined;
+    let blocked: boolean = false;
+    for (let i: number = 0; i < paths.length && !blocked; ++i) {
+      const a: IPlacedCore = paths[i]!;
+      const acx: number = a.core.centre[0]!;
+      const acy: number = a.core.centre[1]!;
+      const acz: number = a.core.centre[2]!;
+      const ar: number = a.core.reach;
+      const ae: number =
+        64 *
+        (Number.EPSILON *
+          (Math.abs(acx) + Math.abs(acy) + Math.abs(acz) + ar) +
+          Number.MIN_VALUE);
+      for (let j: number = 0; j < obsCount; ++j) {
+        const b: IPlacedCore = obstacles[j]!;
+        const limit: number = touchDistance(a, b);
+        const dist: number = hypotBinary64(
+          acx - obsCentres[3 * j]!,
+          acy - obsCentres[3 * j + 1]!,
+          acz - obsCentres[3 * j + 2]!,
+        );
+        if (dist - ar - obsReach[j]! - ae - obsErr[j]! > limit) continue;
+        work ??= createSeparationWorkspace(
+          [...paths, ...obstacles].map(({ core }) => core),
+        );
+        if (
+          separateCores(a.core, a.place, 0, b.core, b.place, 0, limit, work, null)
+        ) {
+          blocked = true;
+          break;
+        }
+      }
+    }
+    if (blocked)
       issues.tell("model.cavity", "contact", [id, "gate"],
         `Cannot clear ${joint.id} while transferring ${load.id}.`, joint.id);
   }

@@ -6,9 +6,9 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { CRUTCH_BANDS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/CRUTCH_BANDS";
-import { CRUTCH_COLORS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/CRUTCH_COLORS";
-import { declareCrutchPart } from "../../internal/templates/props-equipment/legacy/aid-parts/declareCrutchPart";
+import { CRUTCH_BANDS } from "../../internal/templates/crutch/handheld-accessories/CRUTCH_BANDS";
+import { CRUTCH_COLORS } from "../../internal/templates/crutch/handheld-accessories/CRUTCH_COLORS";
+import { declareCrutchPart } from "../../internal/templates/crutch/aid-parts/declareCrutchPart";
 
 /** Declares a forearm crutch with an open cuff. */
 export namespace AutoMovieArchetypeCrutch {

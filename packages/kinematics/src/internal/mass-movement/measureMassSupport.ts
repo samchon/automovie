@@ -100,14 +100,15 @@ export function measureMassSupport(
     ? question.contacts
     : listRayContacts(question.contacts);
   const pressed: IBearingQuestion = { ...question, contacts: bearers };
+  let unresolved: string | undefined;
   const region: ILoadRegion | undefined = flat ??
     (bearers.some(isLimitedContact)
-      ? measureBoundedSupport(pressed, tolerance, witnesses, prepareSearch)
+      ? measureBoundedSupport(pressed, tolerance, witnesses, prepareSearch, (reason) => { unresolved = reason; })
       : !witnesses && round
         ? round(pressed)
         : measureSupportRegion(pressed, tolerance, witnesses));
   if (!region)
-    return refuseMass(SERVICE, "undecided", null, "The borders of what contacts with limits can bear", `The search could not certify the support of ${contacts.length} contacts under the declared limits.`, "Check the contact normals, friction and force limits at this instant.");
+    return refuseMass(SERVICE, "undecided", null, "The borders of what contacts with limits can bear", unresolved ?? `The search could not certify the support of ${contacts.length} contacts under the declared limits.`, "Check the contact normals, friction and force limits at this instant.");
   if (!region.bears) {
     const level: IAutoMovieVector3 = { x: force.x, y: 0, z: force.z };
     const aside: number = AutoMovieGeometryVector3.length(level);

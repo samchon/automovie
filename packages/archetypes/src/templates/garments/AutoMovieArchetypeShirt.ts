@@ -1,4 +1,4 @@
-import { IPart, IBlock } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import type { AutoMovieArchetypeGarmentPiece } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMovieGarmentFabric, IAutoMovieGarmentLimit, IAutoMovieGarmentSite, IAutoMovieGarmentSolid } from "@automovie/interface";
 import { BRIAN_BLOCK } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/BRIAN_BLOCK";
 import { JAEGER_POCKET } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/JAEGER_POCKET";
@@ -83,21 +83,25 @@ export namespace AutoMovieArchetypeShirt {
    * Arcs from centre front or centre back to the side, one per body
    * quadrant. Give a section name instead to size the cut on a wearer.
    */
-  export interface IQuarters {
-    readonly frontLeft: number;
-    readonly frontRight: number;
-    readonly backLeft: number;
-    readonly backRight: number;
+  export interface IQuarters<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > {
+    readonly frontLeft: Measure;
+    readonly frontRight: Measure;
+    readonly backLeft: Measure;
+    readonly backRight: Measure;
   }
 
   /** A measured body section between the armhole base and the hem. */
-  export interface ILevel {
+  export interface ILevel<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > {
     /** Distance below the armhole base. */
-    readonly drop: number;
+    readonly drop: Measure;
     /** Skin arcs at this level. */
-    readonly arcs: string | IQuarters;
+    readonly arcs: string | IQuarters<Measure>;
     /** Signed addition to each arc. */
-    readonly ease: IQuarters;
+    readonly ease: IQuarters<Measure>;
   }
 
   /** Cut-line offsets from the stitch line. */
@@ -111,24 +115,28 @@ export namespace AutoMovieArchetypeShirt {
   }
 
   /** Shoulder measure of one side alone, for a sleeveless garment. */
-  export interface IShoulder {
+  export interface IShoulder<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > {
     /** Centre line to shoulder tip. */
-    readonly shoulder: number;
+    readonly shoulder: Measure;
   }
 
   /** Measurements on one side of a sleeved garment. */
-  export interface ISide extends IShoulder {
+  export interface ISide<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > extends IShoulder<Measure> {
     /** Measured upper arm circumference. */
     readonly arm: number;
     /**
      * Additional circumference at the biceps. Fitting the cap to its armhole
      * moves the finished girth a little off the arm with this ease.
      */
-    readonly ease: number;
+    readonly ease: Measure;
     /** Shoulder tip to cuff end along the outer seam. */
-    readonly length: number;
+    readonly length: Measure;
     /** Finished cuff circumference. */
-    readonly cuff: number;
+    readonly cuff: Measure;
     /** Circumference of the largest circular section that must clear the cuff. */
     readonly passage: number;
     /** Fixed-frame passage through the measured cuff aperture in the stated closure state. */
@@ -137,19 +145,19 @@ export namespace AutoMovieArchetypeShirt {
      * Degrees the arm hangs below level in the pose the shirt is put on in. Zero
      * is a level arm.
      */
-    readonly lowered: number;
+    readonly lowered: Measure;
     /**
      * Degrees the arm reaches before the body in that pose. The sleeve starts flat
      * before and behind that line, so a bent arm is met best by the line to the
      * middle of its forearm. Zero is an arm out to the side.
      */
-    readonly forward: number;
+    readonly forward: Measure;
     /**
      * Straight distance from the shoulder's tip to where the cuff ends in that pose,
      * shorter than `length` on a bent arm. The sleeve starts drawn up by the rest.
      * Absent: the arm is straight and the cuff ends at `length`.
      */
-    readonly reach?: number;
+    readonly reach?: Measure;
     /**
      * Length of the sleeve's end that is turned up over it, from the cuff's rim
      * to the fold. Absent: the sleeve hangs at its full length.
@@ -271,9 +279,11 @@ export namespace AutoMovieArchetypeShirt {
   }
 
   /** Positive cut dimensions of an open-front sleeved shirt. Without a right side it mirrors the left. */
-  export interface IParams {
-    readonly left: ISide;
-    readonly right?: ISide;
+  export interface IParams<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > {
+    readonly left: ISide<Measure>;
+    readonly right?: ISide<Measure>;
     /**
      * Additional opening requirements after any sleeve cuffs, such as
      * `left.armhole` and `right.armhole` on a vest. Use names on this block.
@@ -300,19 +310,19 @@ export namespace AutoMovieArchetypeShirt {
      */
     readonly plies?: Partial<IPlies>;
     /** Skin arcs at the chest, level with the armhole base. */
-    readonly chest: string | IQuarters;
+    readonly chest: string | IQuarters<Measure>;
     /** Signed addition to each chest arc. */
-    readonly chestEase: IQuarters;
+    readonly chestEase: IQuarters<Measure>;
     /** Skin arcs at the level of the hem. */
-    readonly hip: string | IQuarters;
+    readonly hip: string | IQuarters<Measure>;
     /** Signed addition to each hem arc. */
-    readonly hipEase: IQuarters;
+    readonly hipEase: IQuarters<Measure>;
     /**
      * Sections between the chest and the hem in increasing drop, such as the
      * waist and the widest place of a belly. The side seam curves in or out through each of
      * them, and the hem is no narrower than the lowest.
      */
-    readonly levels: readonly ILevel[];
+    readonly levels: readonly ILevel<Measure>[];
     readonly allowance: IAllowance;
     /**
      * Mass per square metre of the fabric.
@@ -337,24 +347,29 @@ export namespace AutoMovieArchetypeShirt {
      */
     readonly hemFabric?: IAutoMovieGarmentFabric;
     /** Hem to shoulder tip. */
-    readonly torso: number;
+    readonly torso: Measure;
+    /**
+     * Vertical distance from the dressing support origin down to the midpoint between
+     * the shoulder tips. Shifts piece placements without altering flat charts or sockets.
+     */
+    readonly anchorDrop?: Measure;
     /**
      * Vertical distance from shoulder tip to armpit. With the shoulder and the
      * chest it also shapes the armhole's hollow.
      */
-    readonly depth: number;
+    readonly depth: Measure;
     /**
      * Degrees below 90 by which the shoulder seam of each face falls from the neck to its tip on the flat cloth, such as
      * `shoulderSlopeFront` and `shoulderSlopeBack` of a person's measures.
      */
     readonly slope: { readonly front: number; readonly back: number };
-    readonly halfNeck: number;
+    readonly halfNeck: Measure;
     /**
      * Neck depth at centre front, below the sides of the neck. Or the length of the whole
      * neckline between both centre fronts, such as the neck's girth with a collar's ease,
      * and the front is cut as deep as that takes.
      */
-    readonly frontDrop: number | { readonly neckline: number };
+    readonly frontDrop: Measure | { readonly neckline: Measure };
     /** Neck depth at centre back, below the sides of the neck. */
     readonly backDrop: number;
     /** Width of each facing from centre to the front panel. */
@@ -362,7 +377,7 @@ export namespace AutoMovieArchetypeShirt {
     /** Cuff band depth, included in sleeve length. */
     readonly band: number;
     /** Button heights above the hem, increasing, strictly inside the facing. */
-    readonly stations: readonly number[];
+    readonly stations: readonly Measure[];
     /**
      * Each button, in the frame of a ledge: `+X` along the edge, `+Y` away from the cloth and
      * `+Z` out of it. Absent: an estimated plastic disc 11 mm wide, on a coat 20 mm.
@@ -390,10 +405,12 @@ export namespace AutoMovieArchetypeShirt {
    * Closed-front sleeved shirt (such as a short- or long-sleeved T-shirt): both fronts are
    * sewn together down the centre, with no front buttons or cuff buttons.
    */
-  export interface IClosed extends Omit<IParams, "closed" | "stations"> {
+  export interface IClosed<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > extends Omit<IParams<Measure>, "closed" | "stations"> {
     readonly closed: true;
     /** Ignored on a closed front. */
-    readonly stations?: readonly number[];
+    readonly stations?: readonly Measure[];
   }
 
   /**
@@ -401,9 +418,10 @@ export namespace AutoMovieArchetypeShirt {
    * leaving open armholes. Set `closed: true` for a pullover vest, or omit/false with
    * `stations` for a buttoned vest.
    */
-  export interface ISleeveless
-    extends Omit<
-      IParams,
+  export interface ISleeveless<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > extends Omit<
+      IParams<Measure>,
       | "left"
       | "right"
       | "closed"
@@ -416,22 +434,24 @@ export namespace AutoMovieArchetypeShirt {
     readonly sleeveless: true;
     /** Sew both fronts together down the centre front. Absent or false: open front with buttons at `stations`. */
     readonly closed?: boolean;
-    readonly left: IShoulder;
-    readonly right?: IShoulder;
+    readonly left: IShoulder<Measure>;
+    readonly right?: IShoulder<Measure>;
     readonly allowance: Omit<IAllowance, "cuff"> & { readonly cuff?: number };
     /** Default depth of a hem band if `hemFabric` is stated without `hemBand`. */
     readonly band?: number;
     readonly cuffFabric?: undefined;
     /** Button heights above the hem on an open front; omitted on a closed vest. */
-    readonly stations?: readonly number[];
+    readonly stations?: readonly Measure[];
   }
 
   /** Any shirt, closed T-shirt, or sleeveless vest. */
-  export type IDraft = IParams | IClosed | ISleeveless;
+  export type IDraft<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > = IParams<Measure> | IClosed<Measure> | ISleeveless<Measure>;
 
   /** The draft fields a collar reads. */
   export type ICollarBody = Pick<
-    IDraft,
+    IDraft<IAutoMovieGarmentDeclaration.Formula>,
     "left" | "right" | "torso" | "halfNeck" | "allowance" | "segments" | "plies" | "button"
   >;
 
@@ -445,7 +465,10 @@ export namespace AutoMovieArchetypeShirt {
 
   /** A collar fitted to a neckline with lapels in both fronts. */
   export interface IFitCollarOptions {
-    readonly body: Pick<IParams, "left" | "right" | "torso" | "halfNeck">;
+    readonly body: Pick<
+      IParams<IAutoMovieGarmentDeclaration.Formula>,
+      "left" | "right" | "torso" | "halfNeck"
+    >;
     /** The second word of the front pieces' names. */
     readonly front: string;
     /** The back piece. */
@@ -500,7 +523,7 @@ export namespace AutoMovieArchetypeShirt {
    * A replacement style supplies the same trim as in draft. The block options own the waist.
    */
   export function block(
-    params: IDraft,
+    params: IDraft<IAutoMovieGarmentDeclaration.Formula>,
     options?: IBlockOptions,
     style?: Omit<IStyle, "attachedWaist">,
   ): AutoMovieArchetypeGarmentPiece.IBlock {
@@ -537,7 +560,7 @@ export namespace AutoMovieArchetypeShirt {
    */
   export function draft(
     location: IAutoMovieCompilerLocation | undefined,
-    params: IDraft,
+    params: IDraft<IAutoMovieGarmentDeclaration.Formula>,
     style?: IStyle,
   ): IAutoMovieGarmentDeclaration {
     return declareShirt(location, params, style);

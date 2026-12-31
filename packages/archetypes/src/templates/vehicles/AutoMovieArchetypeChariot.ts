@@ -1,17 +1,18 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
-import { declareChariotPart } from "../../internal/templates/chariot/declareChariotPart";
-import { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
-/** A Chariot built on the drawn carriage template. */
+import { declareChariotPart, type IChariotPartInput } from "../../internal/templates/chariot/declareChariotPart";
+import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
+
+/** A pair's chariot, after the six from the tomb of Tutankhamun. */
 export namespace AutoMovieArchetypeChariot {
+  export type Model = keyof typeof AutoMovieArchetypeCart.MODELS.figures.chariot;
   export type Dimension = AutoMovieArchetypeCart.Dimension;
   export type Affordance = AutoMovieArchetypeCart.Affordance;
-  export type Colored = AutoMovieArchetypeCart.Colored;
-  export type IPartParams = Omit<AutoMovieArchetypeCart.IPartParams, "kind">;
-  export const COLORS = AutoMovieArchetypeCart.COLORS;
-  export const UNITS = AutoMovieArchetypeCart.UNITS;
-  export const REFERENCE = AutoMovieArchetypeCart.REFERENCE;
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export type IPartParams = IChariotPartInput;
+
+  export const CHOICES = { model: ["carter120", "carter121", "carter122", "carter161", "carter332", "carter333"] as const } as const;
+
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareChariotPart(params);
   }
 }

@@ -149,6 +149,24 @@ test("a part with a seam at both ends loses both of its caps, whichever seam is 
   }
 });
 
+test("a part that takes the mesh of its seam draws no loft of its own", () => {
+  const wall: IAutoMoviePartLeaf = leaf(R, R);
+  const draws = (order: readonly number[]): number => {
+    let count: number = 0;
+    const drawn = AutoMovieGeometryModel.realizePartAppearance(assemble([wall, wall, wall], G1, order), {
+      drawingOf: (form) => {
+        ++count;
+        return AutoMovieGeometryModel.drawForm(form);
+      },
+    });
+    assert.ok(drawn.success, JSON.stringify(drawn));
+    return count;
+  };
+  // Equal parts share one drawing without seams, and two seams reach all three parts.
+  assert.equal(draws([]), 1);
+  assert.equal(draws([0, 1]), 0);
+});
+
 test("caps that are kept stay on both sides of the joint", () => {
   const drawn = stack([leaf(R, R, undefined, {}, { cap: "keep" }), leaf(R, R, undefined, { cap: "keep" })], G0, [0]);
   assert.ok(drawn.success, JSON.stringify(drawn));

@@ -22,6 +22,7 @@ export { layPieces } from "../internal/sheet-mesh/layPieces";
 export { laySheetSurface } from "../internal/sheet-mesh/laySheetSurface";
 export { measureSheetArea } from "../internal/sheet-mesh/measureSheetArea";
 export { metPoints } from "../internal/sheet-mesh/metPoints";
+export { prepareCarryingPoints } from "../internal/sheet-mesh/prepareCarryingPoints";
 export { sheetForm } from "../internal/sheet-mesh/sheetForm";
 export { sheetMesh } from "../internal/sheet-mesh/sheetMesh";
 export { thinnestFace } from "../internal/sheet-mesh/thinnestFace";

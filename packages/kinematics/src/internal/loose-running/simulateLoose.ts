@@ -542,34 +542,42 @@ function bordersOf(
 ): readonly number[] {
   const { staging, schedule: { seconds } } = timed;
   const moves: (part: IPart) => boolean = movesIn(staging, members);
-  return [
-    ...members.flatMap(({ from, to }) => [seconds[from]!, seconds[to]!]),
-    ...staging.statements.flatMap(({ statement, frames }, number) => {
-      const isHold: boolean = statement.type === "relation" && statement.meet === "frames";
-      const isWay: boolean = statement.type === "influence" && statement.law.type === "tie" && statement.law.stretch === null;
-      if (!isHold && !isWay) return [];
-      const ends = isWay ? frames : frames.slice(0, 2);
-      const during: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
-      if (
-        during.start > during.end || !ends.some((frame) => movesFrame(staging, frame, moves))
-      )
-        return [];
-      const keeps: boolean = isHold && Object.values(holdOf(staging, number)).some((
-        direction,
-      ) => direction?.type === "kept" || direction?.type === "rested");
-      const partsAtEnd: boolean =
-        isHold &&
-        statement.type === "relation" &&
-        statement.end?.speed !== undefined &&
-        statement.end.speed > 0;
-      return [
-        ...(keeps ? [during.start] : []),
-        ...(partsAtEnd ? [during.end] : []),
-        ...ends.flatMap(massesOfFrame).flatMap((named) =>
-          groupsOfMass(timed, named, during).slice(1).map((group) => group.during.start)),
-      ];
-    }),
-  ];
+  const result: number[] = [];
+  for (const { from, to } of members)
+    result.push(seconds[from]!, seconds[to]!);
+  for (let number: number = 0; number < staging.statements.length; ++number) {
+    const { statement, frames } = staging.statements[number]!;
+    const isHold: boolean =
+      statement.type === "relation" && statement.meet === "frames";
+    const isWay: boolean =
+      statement.type === "influence" &&
+      statement.law.type === "tie" &&
+      statement.law.stretch === null;
+    if (!isHold && !isWay) continue;
+    const ends = isWay ? frames : frames.slice(0, 2);
+    const during: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
+    if (
+      during.start > during.end || !ends.some((frame) => movesFrame(staging, frame, moves))
+    )
+      continue;
+    const keeps: boolean = isHold && Object.values(holdOf(staging, number)).some((
+      direction,
+    ) => direction?.type === "kept" || direction?.type === "rested");
+    const partsAtEnd: boolean =
+      isHold &&
+      statement.type === "relation" &&
+      statement.end?.speed !== undefined &&
+      statement.end.speed > 0;
+    if (keeps) result.push(during.start);
+    if (partsAtEnd) result.push(during.end);
+    for (const frame of ends)
+      for (const named of massesOfFrame(frame)) {
+        const groups = groupsOfMass(timed, named, during);
+        for (let i: number = 1; i < groups.length; ++i)
+          result.push(groups[i]!.during.start);
+      }
+  }
+  return result;
 }
 
 /**

@@ -4,7 +4,7 @@ import type { IAutoMoviePartLeaf } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeFit, AutoMovieArchetypePart } from "../index";
+import { AutoMovieArchetypeFit, AutoMovieArchetypePart } from "./index";
 import { readPartProducts } from "../internal/test/part-changes/readPartProducts";
 
 type Shape = IAutoMoviePartLeaf["element"]["shape"];

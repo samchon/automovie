@@ -24,8 +24,11 @@ import { undecidedMeeting } from "./undecidedMeeting";
  * somebody leaves or could first arrive, since what is covered may jump there. Within the first
  * sampled bracket `[before, second]` where the residual turns non-positive, bracketed Illinois
  * regula falsi refines both concave and convex crossings to within `tolerance / 4` while
- * guaranteeing a feasible reading (`residual <= 0`). A crossing that opens and closes strictly
- * between two uncertified samples can still be missed unless `enclose` certifies the span.
+ * guaranteeing a feasible reading (`residual <= 0`). Where `enclose` bounds the gap, a span that it
+ * does not exclude is halved with the earlier half first, so a crossing that opens and closes
+ * between two steps is found. A half that stays open within the time tolerance, such as a touch,
+ * and a span left when the halving readings are used up leave a miss undecided. Without `enclose`
+ * a crossing between two readings can still be missed.
  *
  * Where there is no meeting, the reading with the least distance left stands beside the finding.
  * If an interior refinement probe fails after a feasible endpoint is already bracketed, the best
@@ -97,8 +100,12 @@ export function findMeeting(
     const endSlack = to === interval.end && tolerance > 0 ? tolerance / 4 : 0;
     return bound > maxMeetingCover(goers, to, endSlack);
   };
+  // A reading that the halving of a span has already taken at the next second.
+  let pending: ReturnType<typeof target> | undefined;
+  let probes: number = 0;
   for (;;) {
-    const read: ReturnType<typeof target> = standing ?? readTarget(second);
+    const read: ReturnType<typeof target> = pending ?? standing ?? readTarget(second);
+    pending = undefined;
     if (props.standing && second > interval.start) standing = read;
     if (!read.success)
       return answer(null, read.errors);
@@ -291,9 +298,48 @@ export function findMeeting(
       nextReady,
     );
     // The entire window was already tried above. Reaching this line means it was not excluded.
-    if (!props.standing && nextSecond > second && (nextSecond === nextCut || !excludes(second, nextSecond)))
-      uncertified = true;
+    let found: number | undefined;
+    if (!props.standing && nextSecond > second && (nextSecond === nextCut || !excludes(second, nextSecond))) {
+      // Without an enclosure nothing speaks of the seconds between two readings.
+      if (props.enclose === undefined) uncertified = true;
+      else {
+        // Halve the span and take the earlier half first. A second in reach ends every
+        // later half. A half stays open only as narrow as two times are one, or when
+        // the readings for halving are used up.
+        const limit: number = tolerance > 0
+          ? tolerance / 4
+          : 4 * Number.EPSILON * Math.max(Math.abs(second), Math.abs(nextSecond));
+        const open: (readonly [number, number])[] = [[second, nextSecond]];
+        while (open.length > 0) {
+          const [from, to] = open.pop()!;
+          // The whole span was tried before the halving began.
+          if ((from !== second || to !== nextSecond) && excludes(from, to)) continue;
+          const middle: number = from + (to - from) / 2;
+          if (to - from <= limit || middle <= from || middle >= to || probes >= ISOLATION_READS) {
+            uncertified = true;
+            continue;
+          }
+          ++probes;
+          const probed: ReturnType<typeof target> = readTarget(middle);
+          if (!probed.success) return answer(nearest, probed.errors);
+          const reach: number = AutoMovieGeometryMath.hypot(
+            probed.value.at.x - origin.x,
+            probed.value.at.y - origin.y,
+            probed.value.at.z - origin.z,
+          ) - joinCovers(goers, middle, probed.value.recedes);
+          if (reach <= 0) {
+            found = middle;
+            pending = probed;
+            open.length = 0;
+            open.push([from, middle]);
+          } else open.push([middle, to], [from, middle]);
+        }
+      }
+    }
     before = { second, left };
-    second = nextSecond;
+    second = found ?? nextSecond;
   }
 }
+
+/** Readings of the target that the halving of unexcluded spans may take in one search. */
+const ISOLATION_READS: number = 64;

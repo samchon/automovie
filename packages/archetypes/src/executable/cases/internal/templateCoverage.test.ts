@@ -12,7 +12,7 @@ import { test } from "vitest";
 
 import {
   AutoMovieArchetypeChain,
-  AutoMovieArchetypeDrive,
+  AutoMovieArchetypeCoupling,
   AutoMovieArchetypeFrame,
   AutoMovieArchetypeKeyField,
   AutoMovieArchetypeLeaves,
@@ -241,7 +241,7 @@ function clock(second: boolean): ISpecimen {
       calendar: { part: calendar, socket: "seat", demand: mount,
         publish: { controls: { month: "month" }, ports: { mark: "mark" } } },
     },
-    publish: { rig: { couplings: [AutoMovieArchetypeDrive.gear({ id: "mesh", leader: "day", follower: "month" }, 12, 36)] } },
+    publish: { rig: { couplings: [AutoMovieArchetypeCoupling.gear({ id: "mesh", leader: "day", follower: "month" }, 12, 36)] } },
   });
   return { part, check(reader) {
     const pose = sound(reader.pose({ day: 270 }));
@@ -316,7 +316,7 @@ function bed(second: boolean): ISpecimen {
     brace: { at: ref("spine", "stay"), part: solid(box(0.02, 0.02, 0.3), 0.2),
       demand: mount, joint: hinge },
   });
-  const link = AutoMovieArchetypeDrive.follow({ id: "fold", leader: "head", follower: "foot" }, -1);
+  const link = AutoMovieArchetypeCoupling.follow({ id: "fold", leader: "head", follower: "foot" }, -1);
   return { part: AutoMovieArchetypePart.assemble({ ...part, rig: { couplings: [link] } }), check(reader) {
     const open = sound(reader.pose({ head: -90, brace: 20 }));
     near(open.values.foot!, 90);
@@ -462,7 +462,7 @@ function mantis(second: boolean): ISpecimen {
     },
   });
   const couplings = Object.entries(plan.limbs).map(([key, { joint }]) =>
-    AutoMovieArchetypeDrive.follow({ id: key, leader: joint, follower: "fold-" + key }, -2));
+    AutoMovieArchetypeCoupling.follow({ id: key, leader: joint, follower: "fold-" + key }, -2));
   const part = AutoMovieArchetypePart.assemble({ ...plan.part, rig: { couplings } });
   return { part, check(reader) {
     const pose = sound(reader.pose(Object.fromEntries(
@@ -529,7 +529,7 @@ function vending(second: boolean): ISpecimen {
     publish: {
       controls: { feed: ref("cabinet", "stock") },
       ports: { base: ref("cabinet", "base"), first: ref("cabinet", "first"), next: ref("cabinet", "next") },
-      rig: { couplings: [AutoMovieArchetypeDrive.brake({ id: "jam", leader: "feed", follower: "gate" }, { least: 0, most: 0.05 })] },
+      rig: { couplings: [AutoMovieArchetypeCoupling.brake({ id: "jam", leader: "feed", follower: "gate" }, { least: 0, most: 0.05 })] },
     },
   });
   return { part, check(reader) {

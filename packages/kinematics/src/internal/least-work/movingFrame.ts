@@ -64,7 +64,8 @@ export function movingFrame(
   if (typeof kept === "string")
     return { read: (): string => kept, knots: [], rates: (): null => null };
 
-  const firstOf = firstLaid(pieces);
+  let first: ReturnType<typeof firstLaid> | undefined;
+  const firstOf = (body: number): number => (first ??= firstLaid(pieces))(body);
   const index = movementIndex(ground);
   const indexed = { ...ground, indexMovement: () => index };
   const late: readonly IDelayedPlace[] = innerFrames(frame, "delayed").map(
@@ -175,8 +176,8 @@ export function movingFrame(
         { start, end },
       ),
     knots: [
-      ...pieces
-        .filter(({ body }: IAutoMovieResolvedPieces): boolean => bodies.has(body) || asked.has(body))
+      ...Array.from(new Set([...bodies, ...asked.keys()]))
+        .flatMap((body) => index.byBody.get(body) ?? [])
         .flatMap((
           { body, place, attitude, coordinates, parted = [] }: IAutoMovieResolvedPieces,
         ): number[] => {
@@ -248,6 +249,9 @@ interface IGround {
 
   /** Curves of every body that the frame reads. */
   readonly pieces: readonly IAutoMovieResolvedPieces[];
+
+  /** Shared only while the list of laid pieces stays the same. */
+  readonly indexMovement?: () => ReturnType<typeof movementIndex>;
 
   /** Where the frames of the movements without some statements are. */
   readonly tracks: readonly AutoMovieKinematicsFrameReading.ITrack[];

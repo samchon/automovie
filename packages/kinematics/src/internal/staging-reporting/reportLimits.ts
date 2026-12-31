@@ -7,8 +7,10 @@ import type {
 
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { cutSeconds } from "../least-work/cutSeconds";
+import { meterSource } from "../motion-measuring/meterSource";
 import type { IAskedLimit } from "./IAskedLimit";
 import type { IReportBasis } from "./IReportBasis";
+import type { ISourceQuestion } from "./ISourceQuestion";
 import { answerSources } from "./answerSources";
 import { ballLimits } from "./ballLimits";
 import { carrierLimits } from "./carrierLimits";
@@ -43,11 +45,14 @@ export function reportLimits(
   basis: IReportBasis,
   { untested, violations }: Required<Pick<AutoMovieKinematicsStagingReporting.IProps, "untested" | "violations">>,
   effort: boolean,
+  passages?: Parameters<typeof findStatedMeetings>[2],
 ): readonly IAutoMovieStagingReportLimit[] {
   const { context } = basis;
-  const { motion, staging } = context;
+  const { motion, staging, work } = context;
   const { time } = staging.staging.tolerance;
-  const meetings = findStatedMeetings(context, findMeetings(context));
+  const metered = (asked: readonly ISourceQuestion[]): readonly ISourceQuestion[] =>
+    work ? asked.map((one) => ({ ...one, source: meterSource(one.source, work) })) : asked;
+  const meetings = findStatedMeetings(context, findMeetings(context), passages);
   const intervals: IAutoMovieMotionInterval[][] = [];
   for (const { bodies, interval } of meetings)
     for (const body of bodies) (intervals[body] ??= []).push(interval);
@@ -94,7 +99,7 @@ export function reportLimits(
       : times
         .flatMap((one) => withoutTimes(one, without))
         .flatMap((one) => cutSeconds([], one, cuts).flatMap((end, index, all) => index === 0 ? [] : [{ start: all[index - 1]!, end }]))
-        .flatMap((interval) => answerSources(direction, ask(interval), any, interval, "right", time, true))
+        .flatMap((interval) => answerSources(direction, metered(ask(interval)), any, interval, "right", time, true))
         .filter(({ outcome }) => outcome.type !== "met")
         .map((answer): IAutoMovieStagingReportLimit => ({ limit: { type: "limit", body: body.id, part, field, limit }, answer })));
     const rows = byBody.get(body.id);

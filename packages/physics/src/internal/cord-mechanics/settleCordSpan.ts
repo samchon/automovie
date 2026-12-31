@@ -5,6 +5,7 @@ import {
 import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsCordMechanics } from "../../services/AutoMoviePhysicsCordMechanics";
@@ -25,14 +26,18 @@ import { solveSpanPull } from "./solveSpanPull";
  * `|change of a piece|² T / (2 r)`, summed over the pieces with the pull `T` and the length
  * `r`. With `C = Σ r / T`, the inequality of Cauchy from both holds leaves each point
  * within `√(C E / 2)`.
+ *
+ * @param work Charged the pieces and loads before they are read, and each pass of the search.
  */
 export function settleCordSpan(
   props: AutoMoviePhysicsCordMechanics.ISpanProps,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<
   AutoMoviePhysicsCordMechanics.ISettledSpan,
   AutoMoviePhysicsCordMechanics.ISettledSpan | null
 > {
   const { from, to, lengths, density, stretch, bend, gravity, loads } = props;
+  work?.debit("operations", lengths.length + loads.length);
   const errors: IFinding[] = [];
   const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
   const apart: number = AutoMovieGeometryVector3.length(way);
@@ -163,7 +168,7 @@ export function settleCordSpan(
   for (let piece: number = 1; piece < sums.length; ++piece)
     sums[piece] = sums[piece - 1]! + masses[piece]! / mass;
   const found: ReturnType<typeof solveSpanPull> = solveSpanPull(
-    shares, sums, soft, across / whole, rise / whole,
+    shares, sums, soft, across / whole, rise / whole, work,
   );
   if (found.type === "folded")
     return {

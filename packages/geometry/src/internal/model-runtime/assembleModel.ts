@@ -755,22 +755,38 @@ export function assembleModel(
       // The line is drawn with its tails. Only its rest volume contributes to
       // the assembly mass. No rigid collision is implied.
       const form = lineForm(spec, resolved);
-      let height = 0;
-      for (const [i, point] of points.entries())
-        if (i > 0) height += vector3.distance(points[i - 1]!, point);
+      // The material asks nothing of a shape. The length of the way is summed only
+      // for a reader of the shape's height, such as a finish drawn over the line.
+      const stated: Omit<IAutoMovieModelElement, "shape"> = { id, ...appearance };
+      let summed: number | undefined;
+      const way = (): number => {
+        if (summed === undefined) {
+          summed = 0;
+          for (const [i, point] of points.entries())
+            if (i > 0) summed += vector3.distance(points[i - 1]!, point);
+        }
+        return summed;
+      };
       const element: IAutoMovieModelElement = {
-        id,
-        ...appearance,
+        ...stated,
         shape: section
           ? {
               type: "box",
               width: section.width,
-              height,
+              get height(): number {
+                return way();
+              },
               depth: section.thickness,
             }
-          : { type: "cylinder", height, radius: radius! },
+          : {
+              type: "cylinder",
+              get height(): number {
+                return way();
+              },
+              radius: radius!,
+            },
       };
-      const material = modelMaterial(element, materials, assets, issues, path);
+      const material = modelMaterial(stated, materials, assets, issues, path);
       const part: IAutoMovieModelPart = {
         id,
         name: id,

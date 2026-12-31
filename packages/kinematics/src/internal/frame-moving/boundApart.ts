@@ -68,14 +68,15 @@ export function boundApart(
   const [first, second] = rates;
   const bound = (kind: "place" | "turn", drift: "moves" | "turns"): number => {
     const misses = [start[kind], end[kind]] as const;
+    if (span === 0) return Math.max(...misses);
     const a = first[kind], b = second[kind];
     const rest: number = Math.min(chordRest(a[2]! + b[2]!, span), speedRest(a[1]! + b[1]!, span));
     const near: number = Math.max(...misses) + rest;
-    if (!Number.isFinite(start[drift]) || !Number.isFinite(end[drift])) return near;
+    if (start[drift] === Infinity || end[drift] === Infinity) return near;
     const hermite = boundGap(misses, [start[drift], end[drift]], a[4]! + b[4]!, span);
-    const best = Number.isFinite(hermite) ? Math.min(near, hermite) : near;
+    const best = Math.min(near, hermite);
     const jerk = a[3]! + b[3]!;
-    if (!Number.isFinite(jerk) || best <= Math.max(...misses)) return best;
+    if (jerk === Infinity || best <= Math.max(...misses)) return best;
     const speed = Math.max(start[drift], end[drift]) + chordRest(jerk, span);
     return Math.min(best, Math.max(...misses) + speedRest(speed, span));
   };

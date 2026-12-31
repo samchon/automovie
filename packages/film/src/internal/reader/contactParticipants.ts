@@ -31,13 +31,24 @@ export function contactParticipants(
         ? subjects
         : [],
   );
-  for (const subject of new Set([...declared, ...touching])) {
-    const placement: IAutoMovieEnvironment.IPlacement | undefined =
-      placed.get(subject) ??
-        stage?.placements.find((item): boolean => item.id === subject);
+  const subjects = new Set([...declared, ...touching]);
+  if (!subjects.size) return participants;
+  const models = new Map<string, IBinding["models"][number]["selection"]>();
+  for (const item of binding.models)
+    if (subjects.has(item.id) && !models.has(item.id)) models.set(item.id, item.selection);
+  let placements: Map<string, IAutoMovieEnvironment.IPlacement> | undefined;
+  function placementOf(id: string): IAutoMovieEnvironment.IPlacement | undefined {
+    if (!placements) {
+      placements = new Map();
+      for (const item of stage?.placements ?? [])
+        if (subjects.has(item.id) && !placements.has(item.id)) placements.set(item.id, item);
+    }
+    return placements.get(id);
+  }
+  for (const subject of subjects) {
     const selected: IAutoMovieModelPublication | IBinding["models"][number]["selection"] | undefined =
-      binding.models.find((item): boolean => item.id === subject)?.selection ??
-        placement?.model ??
+      models.get(subject) ??
+        (placed.get(subject) ?? placementOf(subject))?.model ??
         undefined;
     if (!selected) continue;
     const material: IAutoMovieModelProducts["acoustic"] | null = model.product(

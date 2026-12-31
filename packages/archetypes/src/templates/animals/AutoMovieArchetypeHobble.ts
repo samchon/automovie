@@ -1,7 +1,16 @@
-import type { IAutoMovieCompilerLocation, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartDeclaredFrame,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartMount,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 import { HOBBLE_BUILD } from "../../internal/templates/equid/tack/HOBBLE_BUILD";
 import { HOBBLE_COLORS } from "../../internal/templates/equid/tack/HOBBLE_COLORS";
 import type { PartMeasure } from "../../internal/templates/equid/animal-parts/PartMeasure";
+import { attachHobble } from "../../internal/templates/equid/animal-parts/attachHobble";
 import { declareHobblePart } from "../../internal/templates/equid/animal-parts/declareHobblePart";
 
 /** A fore hobble fitted to one equid's cannons. */
@@ -71,8 +80,26 @@ export namespace AutoMovieArchetypeHobble {
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
+  /** Options for mounting a hobble onto a separately declared carrier with clearance settling. */
+  export interface IAttachOptions extends IPartParams {
+    readonly site?: string;
+    readonly frame?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
+    readonly clearParts?: readonly string[];
+    readonly toward?: readonly [number, number, number];
+    readonly gap?: number;
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
   /** Declare a pure composable fore-hobble assembly with left/right cannon cuffs and strap. */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareHobblePart(params);
+  }
+
+  /** Mount a fore hobble onto a wearer's limb site through `AutoMovieArchetypePart.attach`. */
+  export function attach(
+    wearer: IAutoMoviePartMount["wearer"],
+    options?: IAttachOptions,
+  ): IAutoMoviePartUse {
+    return attachHobble(wearer, options);
   }
 }

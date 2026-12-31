@@ -1,11 +1,14 @@
 ﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { AutoMovieArchetypeBar } from "../../../primitives/shapes/AutoMovieArchetypeBar";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
+import { SPORT_DRAWINGS } from "./sportDrawings";
+import { SPORT_FRAMES } from "./sportFrames";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 
@@ -40,17 +43,16 @@ export function declareHammerThrowPart(input: {
   const topY = AutoMovieArchetypeMeasure.sum([length, grip]);
   const halfWidth = AutoMovieArchetypeMeasure.product([0.5, handleWidth]);
   const negHalfWidth = AutoMovieArchetypeMeasure.product([-0.5, handleWidth]);
-  const steel = (color: string) => ({
-    material: "steel",
-    color,
-    weight: { type: "density" as const, kgPerM3: 7850 },
-  });
+  const steelWeight = AutoMovieArchetypeMatter.weighed("steel").weight;
+  const steel = (color: string) => ({ material: "steel", color, weight: steelWeight });
   const head = AutoMovieArchetypeTurned.ball({
-    matter: input.material === undefined
-      ? { material: "iron", color: colors.head, weight: { type: "allocated" } }
-      : { material: input.material, color: colors.head, weight: { type: "allocated" } },
+    matter: {
+      material: input.material ?? "iron",
+      color: colors.head,
+      weight: { type: "allocated" },
+    },
     radius,
-    ...(input.drawing === undefined ? {} : { drawing: input.drawing }),
+    drawing: input.drawing ?? SPORT_DRAWINGS.hammerThrowHead,
   });
   const wire = AutoMovieArchetypeBar.between({
     matter: steel(colors.wire),
@@ -61,13 +63,13 @@ export function declareHammerThrowPart(input: {
   const leftBrace = AutoMovieArchetypeBar.between({
     matter: steel(colors.handle),
     from: [0, loopY, 0],
-    to: [negHalfWidth, topY, 0],
+    to: [halfWidth, topY, 0],
     radius: AutoMovieArchetypeMeasure.product([0.5, braceDiameter]),
   });
   const rightBrace = AutoMovieArchetypeBar.between({
     matter: steel(colors.handle),
     from: [0, loopY, 0],
-    to: [halfWidth, topY, 0],
+    to: [negHalfWidth, topY, 0],
     radius: AutoMovieArchetypeMeasure.product([0.5, braceDiameter]),
   });
   const handle = AutoMovieArchetypeBar.between({
@@ -75,22 +77,27 @@ export function declareHammerThrowPart(input: {
     from: [negHalfWidth, topY, 0],
     to: [halfWidth, topY, 0],
     radius: grip,
+    drawing: SPORT_DRAWINGS.hammerThrowHandle,
   });
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
-  const gripSite = AutoMovieArchetypeContact.grip({ frame: identity, length: handleWidth, radius: grip });
+  const gripSite = AutoMovieArchetypeContact.grip({
+    frame: AutoMovieArchetypeLocalFrame.turns([0, topY, 0], []),
+    length: handleWidth,
+    radius: grip,
+  });
   const headPoint = AutoMovieArchetypeContact.point({
-    frame: AutoMovieArchetypeLocalFrame.facing([0, radius, 0], [0, -1, 0], [1, 0, 0]),
+    frame: AutoMovieArchetypeLocalFrame.quaternion([0, radius, 0], SPORT_FRAMES.Y_TO_NEG_Y),
   });
   const tip = AutoMovieArchetypeContact.point({
-    frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, -1, 0], [1, 0, 0]),
+    frame: AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], SPORT_FRAMES.Y_TO_NEG_Y),
   });
   const frame = AutoMovieArchetypePart.frame(
     {
-      base: { frame: identity, accepts: "both" },
-      mount: { frame: identity, accepts: "base" },
-      grip: { frame: gripSite.frame, accepts: "support" },
-      head: { frame: headPoint.frame, accepts: "support" },
-      tip: { frame: tip.frame, accepts: "support" },
+      base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
+      mount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+      grip: AutoMovieArchetypeLocalFrame.port(gripSite.frame, "support"),
+      head: AutoMovieArchetypeLocalFrame.port(headPoint.frame, "support"),
+      tip: AutoMovieArchetypeLocalFrame.port(tip.frame, "support"),
     },
     { grip: gripSite, head: headPoint, tip },
   );

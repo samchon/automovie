@@ -12,7 +12,6 @@ import { fitTurning } from "../curve-writing/fitTurning";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import { bendsOf } from "../frame-owners/bendsOf";
 import type { IStop } from "../joint-keeping/IStop";
-import { holdLocks } from "../joint-keeping/holdLocks";
 import { stopsOfLocks } from "../joint-keeping/stopsOfLocks";
 import type { ITimed } from "../leg-solving/ITimed";
 import { EMPTY_OUTSIDE } from "../outside-influence/EMPTY_OUTSIDE";
@@ -26,6 +25,7 @@ import { forceOfBurden } from "./forceOfBurden";
 import { joinsBetween } from "./joinsBetween";
 import { leadsOfContacts } from "./leadsOfContacts";
 import { massOver } from "./massOver";
+import { prepareMassInputs } from "./prepareMassInputs";
 import { prepareMassReaders } from "./prepareMassReaders";
 import { reachMass } from "./reachMass";
 import { riseMass } from "./riseMass";
@@ -56,6 +56,7 @@ export function weighPhase(
     pieces,
   ),
   isHeld: boolean = false,
+  inputs: ReturnType<typeof prepareMassInputs> = prepareMassInputs(timed, pieces),
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IPhase> {
   const { staging } = timed;
   const { gravity, tolerance } = staging.staging;
@@ -71,7 +72,7 @@ export function weighPhase(
     led: number | null = null,
   ): readonly number[] => secondsWithin(
     interval,
-    bendsOf(staging, pieces, ones, led, interval),
+    bendsOf(staging, inputs.byBody(), ones, led, interval),
   );
 
   const first: IAutoMovieStagingResult<IMassState> = read(
@@ -151,7 +152,7 @@ export function weighPhase(
   ];
   applied.push(...forcesDuring(outside, all, interval));
   const rolling = group.isLed && timed.rolling.layers.length > 0 && !isHeld
-    ? rollingPass(timed, pieces, own, massOf(bodies), applied)
+    ? rollingPass(timed, pieces, own, massOf, applied)
     : null;
   // Rolling transfers the point of contact. The frame of the supporting
   // surface is not a fixed joint that the rolling centre has to reach.
@@ -162,14 +163,15 @@ export function weighPhase(
     own,
     up,
     massOf,
+    inputs,
   );
   if (!reaches.success) return reaches;
   const rise: ReturnType<typeof riseMass> | null = group.isLed
-    ? riseMass(timed, pieces, group, own, massOf)
+    ? riseMass(timed, pieces, group, own, massOf, inputs)
     : null;
   if (rise && !rise.success) return rise;
   const leads: ReturnType<typeof leadsOfContacts> = group.isLed
-    ? leadsOfContacts(timed, pieces, group, own, massOf)
+    ? leadsOfContacts(timed, pieces, group, own, massOf, inputs)
     : { success: true, value: [] };
   if (!leads.success) return leads;
   const joins: ReturnType<typeof joinsBetween> =
@@ -184,9 +186,7 @@ export function weighPhase(
       : stopsOfLocks(
           timed,
           pieces,
-          holdLocks(timed, pieces).filter(
-            (one) => one.interval.start === interval.start && bodies.includes(one.body),
-          ),
+          inputs.locksAt(interval.start).filter((one) => bodies.includes(one.body)),
         );
   if (!stops.success) return stops;
   const pushes: readonly AutoMovieKinematicsMassMovement.IPush[] = [

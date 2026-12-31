@@ -45,7 +45,7 @@ export function readRolling({
       heads,
       tumbles,
       driven: spin >= 0 && !has(spin),
-      steers: has(steer) && trail <= staging.staging.tolerance.distance,
+      steers: has(steer) && trail <= roller.tolerance.distance,
     },
   };
 }

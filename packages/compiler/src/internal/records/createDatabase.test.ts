@@ -841,6 +841,25 @@ test("a kind that the session has never heard of states what it is made of", ():
   assert.deepEqual(pathsOf(root("orchard", { plan: { wagons: [cart, cart] } })), []);
 });
 
+test("the kinds of a session are built by the first declaration that needs them, and once", (): void => {
+  let built: number = 0;
+  const db: IDatabase = createDatabase({}, () => {
+    ++built;
+    return new Map<string, IDeclarationKind>([["fruit", {}]]);
+  });
+  try {
+    assert.equal(built, 0);
+    const fruit = (id: string): IAutoMovieDeclaration => ({ type: "fruit", id }) as object as IAutoMovieDeclaration;
+    assert.ok(db.submit("", [fruit("one")]).success);
+    assert.equal(built, 1);
+    assert.ok(db.submit("", [fruit("two")]).success);
+    assert.ok(db.snapshot("") !== undefined);
+    assert.equal(built, 1);
+  } finally {
+    db.close();
+  }
+});
+
 test("a field of an entry has no owners, whatever its name is in a kind", (): void => {
   const db: IDatabase = createDatabase();
   const entry: object = { type: "play", id: "one", layers: [{ id: "cup", subject: box() }] };

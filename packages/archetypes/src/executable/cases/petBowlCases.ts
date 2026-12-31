@@ -1,8 +1,9 @@
-import { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import { AutoMovieArchetypePetBowl } from "../../templates/props/AutoMovieArchetypePetBowl";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { spanPromise } from "./internal/spanPromise";
 import { faultyCases } from "./internal/faultyCases";
+import { asPartCase } from "./internal/asPartCase";
 const BOWL = AutoMovieArchetypePetBowl.REFERENCE.bowl;
 const SCOOP = AutoMovieArchetypePetBowl.REFERENCE.foodScoop;
 const BAG = AutoMovieArchetypePetBowl.REFERENCE.foodBag;
@@ -10,7 +11,7 @@ const BAG = AutoMovieArchetypePetBowl.REFERENCE.foodBag;
 /** What an animal and its keeper need of the bowl, the scoop and the bag. */
 export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
   "pet-bowl-bowl-resting": {
-    create: () => AutoMovieArchetypePetBowl.create({ kind: "bowl", ...BOWL }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePetBowl.part({ kind: "bowl", ...BOWL }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "baseDiameter", ["floor"]),
@@ -101,7 +102,7 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pet-bowl-scoop-resting": {
-    create: () => AutoMovieArchetypePetBowl.create({ kind: "foodScoop", ...SCOOP }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePetBowl.part({ kind: "foodScoop", ...SCOOP }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "cupDiameter", ["floor", "wall"]),
@@ -163,15 +164,15 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pet-bowl-rim-wider-than-base": {
-    create: () => AutoMovieArchetypePetBowl.create({ kind: "bowl", ...BOWL, baseDiameter: 0.18 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePetBowl.part({ kind: "bowl", ...BOWL, baseDiameter: 0.18 }), { seed: 1 }),
     promises: [RESTING_PROMISE],
   },
   "pet-bowl-floor-wider-than-rim": {
-    create: () => AutoMovieArchetypePetBowl.create({ kind: "bowl", ...BOWL, floorDiameter: 0.2 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePetBowl.part({ kind: "bowl", ...BOWL, floorDiameter: 0.2 }), { seed: 1 }),
     promises: [RESTING_PROMISE],
   },
   "pet-bowl-food-bag": {
-    create: () => AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...BAG }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePetBowl.part({ kind: "foodBag", ...BAG }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "bagWidth"),
@@ -219,19 +220,19 @@ export const petBowlCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "pet-bowl-food-bag-overfilled": {
-    create: () => AutoMovieArchetypePetBowl.create({ kind: "foodBag", ...BAG, fill: 0.3 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePetBowl.part({ kind: "foodBag", ...BAG, fill: 0.3 }), { seed: 1 }),
     faults: "The food lies below the open top.",
   },
   "pet-bowl-scoop-shallower-than-wall": {
-    create: () => AutoMovieArchetypePetBowl.create({ kind: "foodScoop", ...SCOOP, cupDepth: 0.003 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePetBowl.part({ kind: "foodScoop", ...SCOOP, cupDepth: 0.003 }), { seed: 1 }),
     faults: "The wall rises above the cup's solid floor.",
   },
   "pet-bowl-scoop-narrows-to-its-rim": {
-    create: () => AutoMovieArchetypePetBowl.create({ kind: "foodScoop", ...SCOOP, cupBaseDiameter: 0.105 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePetBowl.part({ kind: "foodScoop", ...SCOOP, cupBaseDiameter: 0.105 }), { seed: 1 }),
     faults: "The cup wall widens from its floor to its open rim.",
   },
   ...faultyCases((change: Partial<typeof BOWL>) =>
-    AutoMovieArchetypePetBowl.create({ kind: "bowl", ...BOWL, ...change }, 1), {
+    asPartCase("case", AutoMovieArchetypePetBowl.part({ kind: "bowl", ...BOWL, ...change }), { seed: 1 }), {
     "pet-bowl-foot-ring-without-a-middle": [
       { footHeight: 0.13, height: 0.2 },
       "The rubber foot ring is open in its middle.",

@@ -269,8 +269,7 @@ export namespace AutoMovieArchetypeBench {
   /**
    * Declare a weight bench as one part that stands on the floor at `base`, its length along `Z`.
    *
-   * The sites and the two hinges are those of the bench that {@link create} makes; `seat`
-   * begins at the middle of its front edge, and `edge` looks out toward `+X`. The supports that
+   * `seat` begins at the middle of its front edge, and `edge` looks out toward `+X`. The supports that
    * telescope under the pads are not declared, and the pads do not give.
    *
    * @param params The sizes; a flat bench of {@link REFERENCE} when absent.

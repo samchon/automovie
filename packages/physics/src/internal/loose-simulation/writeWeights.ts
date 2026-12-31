@@ -38,11 +38,13 @@ export function writeWeights(
 ): void {
   const { props: { gravity }, cords, owners, masses, strung, pieces, lengths, laws } = one;
   const { points, forces } = system;
-  const pulls: readonly (readonly [frame: Float64Array, law: number])[] = laws.flatMap((
-    pull,
-    number,
-  ) =>
-    (pull.law.type === "field" && second > pull.law.during.start && second <= pull.law.during.end ? [[readLawFrame(one, pull, places, states, second, "left"), number] as const] : []));
+  const pulls: readonly (readonly [frame: Float64Array, law: number])[] = laws.length === 0
+    ? []
+    : laws.flatMap((
+      pull,
+      number,
+    ) =>
+      (pull.law.type === "field" && second > pull.law.during.start && second <= pull.law.during.end ? [[readLawFrame(one, pull, places, states, second, "left"), number] as const] : []));
   const pushes: Float64Array | null = pushPoints(
     one,
     "force",
@@ -50,9 +52,14 @@ export function writeWeights(
     states,
     second,
   );
-  for (let k: number = 0; k < 3 * strung; ++k)
-    forces[k]! += (pushes?.[k] ?? 0) + (kicks?.[k] ?? 0) / rate;
-  const falls: Float64Array = new Float64Array(3 * masses.length);
+  if (pushes !== null || kicks !== null) {
+    const limit: number = 3 * strung;
+    for (let k: number = 0; k < limit; ++k)
+      forces[k]! += (pushes?.[k] ?? 0) + (kicks?.[k] ?? 0) / rate;
+  }
+  const falls: Float64Array | null = wetted.length > 0
+    ? new Float64Array(3 * masses.length)
+    : null;
   const invStep: number = 1 / (length * rate);
   // The small steps drive sheets and volumes by themselves.
   for (let point: number = 0; point < strung; ++point) {
@@ -78,9 +85,11 @@ export function writeWeights(
       }
     }
     const at: number = 3 * point;
-    falls[at] = fx;
-    falls[at + 1] = fy;
-    falls[at + 2] = fz;
+    if (falls !== null) {
+      falls[at] = fx;
+      falls[at + 1] = fy;
+      falls[at + 2] = fz;
+    }
     const inert: number = mass * invStep;
     forces[at]! +=
       mass * fx - inert * (places[at]! -
@@ -102,9 +111,14 @@ export function writeWeights(
       2]! -
       length * drive[at +
       2]!);
-    for (let axis: number = 0; axis < 3 && points[point]! >= 0; ++axis)
-      addDiagonal(system, points[point]!, axis, inert);
+    const node: number = points[point]!;
+    if (node >= 0) {
+      addDiagonal(system, node, 0, inert);
+      addDiagonal(system, node, 1, inert);
+      addDiagonal(system, node, 2, inert);
+    }
   }
+  if (wetted.length === 0) return;
   for (const { law: number, piece, share, stream } of wetted) {
     const { law } = laws[number];
     if (law.type !== "fluid") continue;
@@ -146,7 +160,7 @@ export function writeWeights(
       addForce(
         forces,
         point,
-        falls.subarray(3 * point, 3 * point + 3),
+        falls!.subarray(3 * point, 3 * point + 3),
         -carried / 2,
       );
       addForce(forces, point, side, -drag / 2);

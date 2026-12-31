@@ -1,0 +1,9 @@
+# src/templates/architecture/AutoMovieArchetypeStairs.ts#AutoMovieArchetypeStairs.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeStairs.part` delegates once to `src/internal/templates/stairs/declareStairsPart.ts#declareStairsPart`. The public module and its helper import only `@automovie/interface`, public primitives (`AutoMovieArchetypeDraw`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeContact`, `AutoMovieArchetypeFinish`, `AutoMovieArchetypeUnits`) and `AutoMovieArchetypeStairs` itself, without cycles or other builders' internals.
+
+The helper defines one step block assembly and one nosing site assembly and repeats each once along a `+Z` line course via `course` (`ordinal: "stepNumber"`, `first: 1`, `least: 0`, counts `blocks` and `statedSteps`), forwarding numbered `step` ports and sites with `each: "copy"`. It adds the landing box, `landing` pad site and optional handrail struts and `leftHandrail`/`rightHandrail` grip sites (omitting handrail bands, solids, sites and mirror symmetry when `rail === "none"`). All heights, runs, slant, pitch, rail vertical offset and mass shares are symbolic `AutoMovieArchetypeMeasure` expressions. `draw` passes authored inputs unchanged with `units`, `bands`, `limits` (including `steps` via `limitCount(2, ..., 0xffff_ffff)`), and `laws` (`slant`, `pitch`, `railVerticalDiameter`, default `landing`). The compiler and Geometry resolve course instances, expressions, draw rules, solids, sites, mass shares and findings. No geometry, mass, placement, fit or clearance is evaluated, rounded or repaired locally, and no local random draws or stores exist. Static tables live in `src/internal/templates/stairs/STAIRS_CONSTANTS.ts` (single exported object, imported with `import type` for the public namespace so no runtime import cycle exists).
+
+- satisfied: true

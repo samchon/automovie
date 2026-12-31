@@ -46,6 +46,8 @@ import * as evaluatePartOpeningPassageModule from "../internal/part-model/evalua
 import * as prepareOpeningBlockersModule from "../internal/part-model/prepareOpeningBlockers";
 import * as preparePartOpeningPassageModule from "../internal/part-model/preparePartOpeningPassage";
 import { preparePartReader } from "../internal/part-model/preparePartReader";
+import * as prepareSlotExtentModule from "../internal/part-model/prepareSlotExtent";
+import * as slotSpansModule from "../internal/part-model/slotSpans";
 import * as prepareRigFormEvaluatorModule from "../internal/part-model/prepareRigFormEvaluator";
 import * as realizePartAppearanceModule from "../internal/part-model/realizePartAppearance";
 import * as resolvePartSpaceModule from "../internal/part-model/resolvePartSpace";
@@ -329,6 +331,18 @@ export namespace AutoMovieGeometryModel {
     extraBlockers?: readonly IAutoMoviePhysicalShape[],
   ): ReturnType<typeof evaluatePartOpeningPassageModule.evaluatePartOpeningPassage> {
     return evaluatePartOpeningPassageModule.evaluatePartOpeningPassage(opening, state, extraBlockers);
+  }
+
+  /** Prepare one space's measurements of immutable fillings in receiving slot axes. */
+  export function prepareSlotExtent(): ReturnType<typeof prepareSlotExtentModule.prepareSlotExtent> {
+    return prepareSlotExtentModule.prepareSlotExtent();
+  }
+
+  /** Read the three sizes in metres from a slot measurement. */
+  export function slotSpans(
+    extent: IAutoMovieModelProducts.IExtent,
+  ): ReturnType<typeof slotSpansModule.slotSpans> {
+    return slotSpansModule.slotSpans(extent);
   }
 
   /**

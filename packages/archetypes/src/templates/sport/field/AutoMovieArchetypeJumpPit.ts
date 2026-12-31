@@ -1,4 +1,10 @@
-import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMovieRigMaterial,
+} from "@automovie/interface";
 
 import { declareJumpPitPart } from "../../../internal/templates/sport-field/declareJumpPitPart";
 
@@ -9,15 +15,15 @@ export namespace AutoMovieArchetypeJumpPit {
   export type Dimension =
     | "boardLength" | "boardWidth" | "boardDepth" | "gap" | "reach" | "width"
     | "sandDepth" | "mass";
-  export const REFERENCE = {
-    longJump: { boardLength: 1.22, boardWidth: 0.2, boardDepth: 0.05, gap: 1, reach: 10, width: 1.5, sandDepth: 0.3 },
-    tripleJump: { boardLength: 1.22, boardWidth: 0.2, boardDepth: 0.05, gap: 1, reach: 22, width: 1.5, sandDepth: 0.3 },
-  } as const;
+  export const REFERENCE: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, number>>>>> = {
+    longJump: { boardLength: 1.22, boardWidth: 0.2, boardDepth: 0.05, gap: 1, reach: 10, width: 1.5, sandDepth: 0.3, mass: 10 },
+    tripleJump: { boardLength: 1.22, boardWidth: 0.2, boardDepth: 0.05, gap: 1, reach: 22, width: 1.5, sandDepth: 0.3, mass: 10 },
+  };
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
     boardLength: "m", boardWidth: "m", boardDepth: "m", gap: "m", reach: "m",
     width: "m", sandDepth: "m", mass: "kg",
   };
-  export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, import("@automovie/interface").IAutoMovieModelBand>>>>> = {
+  export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>> = {
     longJump: {}, tripleJump: {},
   };
   export const CHOICES = { kind: ["longJump", "tripleJump"] as const } as const;
@@ -31,6 +37,7 @@ export namespace AutoMovieArchetypeJumpPit {
     readonly reach?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly width?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly sandDepth?: IAutoMovieModelDeclaration.IExpression<string>;
+    readonly pressed?: IAutoMovieRigMaterial.IPressed;
     readonly colors?: Readonly<Partial<Record<"board" | "sand", string>>>;
   }
 

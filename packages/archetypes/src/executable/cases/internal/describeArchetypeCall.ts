@@ -235,8 +235,8 @@ function builderOf(
   if (result?.type === "CallExpression") {
     const target = findSourceName(load, result["callee"] as ISourceNode, place);
     if (
-      target?.module.path.startsWith("src/models/") &&
-      !target.module.path.startsWith("src/models/core/") &&
+      (target?.module.path.startsWith("src/templates/") ||
+        target?.module.path.startsWith("src/primitives/")) &&
       target.node.type === "FunctionDeclaration"
     )
       return builderOf(load, target, seen);

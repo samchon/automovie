@@ -8,6 +8,7 @@ import type {
   IAutoMovieProductionSoundPlan,
   IAutoMovieRenderedProductionSound,
   IAutoMovieResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { ILoudnessMeterState } from "../loudness-metering/ILoudnessMeterState";
@@ -46,6 +47,25 @@ export function masterMixedSound(
   rawPlan: IAutoMovieProductionSoundPlan,
   mix: Float32Array,
   loudness: IAutoMovieRenderedProductionSound["loudness"],
+  work?: IAutoMovieWorkObserver,
+): IAutoMovieResult<IAutoMovieRenderedProductionSound, IAutoMovieConstraintError> {
+  if (!work) return master(rawPlan, mix, loudness);
+  const releases: (() => void)[] = [];
+  try {
+    return master(rawPlan, mix, loudness, work, (bytes) => {
+      releases.push(work.reserve(bytes));
+    });
+  } finally {
+    for (let i = releases.length - 1; i >= 0; --i) releases[i]!();
+  }
+}
+
+function master(
+  rawPlan: IAutoMovieProductionSoundPlan,
+  mix: Float32Array,
+  loudness: IAutoMovieRenderedProductionSound["loudness"],
+  work?: IAutoMovieWorkObserver,
+  reserve?: (bytes: number) => void,
 ): IAutoMovieResult<IAutoMovieRenderedProductionSound, IAutoMovieConstraintError> {
   // The mix has told what of the plan it left out.
   const plan: IAutoMovieProductionSoundPlan = settleSoundPlan(rawPlan, []);
@@ -56,15 +76,21 @@ export function masterMixedSound(
     speakers,
     sampleRate,
     false,
+    reserve,
   );
+  work?.debit("operations", mix.length);
+  work?.debit("traversed", mix.byteLength);
   pushLoudnessSamples(heard, mix);
   const mixLufs: number | null = integratedLoudnessOf(heard);
+  if (mixLufs === null) work?.debit("traversed", 2 * mix.byteLength);
   let pcm: Float32Array = mixLufs === null
     ? mix.slice()
     : new Float32Array(mix.length);
   let gainDb: number = 0;
   let limiterGainDb: number = 0;
-  let measured: Parameters<typeof analyzeProductionSound>[3];
+  const peaks: ITruePeaks = prepareTruePeaks(mix, channels, work, reserve);
+  let peak: number = peaks.largest;
+  let integratedLufs: number | null = mixLufs;
   if (mixLufs !== null) {
     const target: number = loudness.intent.integratedLufs;
     const lookAheadSeconds: number =
@@ -76,11 +102,12 @@ export function masterMixedSound(
     const frames: number = mix.length / channels;
     const lookAhead: number = Math.round(lookAheadSeconds * sampleRate);
     const ceiling: number = powBinary64(10, loudness.ceilingDbtp / 20);
-    const peaks: ITruePeaks = prepareTruePeaks(mix, channels);
     let scratch: ILimitTruePeakProps["scratch"];
     /** At most the samples of the closest master and of the one in work. */
     const buffers: Float32Array[] = [pcm];
     function scale(factor: number, samples: Float32Array): void {
+      work?.debit("operations", mix.length);
+      work?.debit("traversed", 2 * mix.byteLength);
       for (let index: number = 0; index < mix.length; ++index)
         samples[index] = mix[index]! * factor;
     }
@@ -93,6 +120,7 @@ export function masterMixedSound(
         70,
       toleranceLu: loudness.intent.toleranceLu,
       master: (gain, closest): IMaster => {
+        work?.debit("attempts");
         const factor: number = powBinary64(10, gain / 20);
         if (factor * peaks.largest * LIMITER_BYPASS_MARGIN <= ceiling) {
           // Nothing but the gain changes, so the energies of the mix tell its loudness.
@@ -102,14 +130,21 @@ export function masterMixedSound(
             gain, factor, lufs, limiterGain: 0, peak: factor * peaks.largest, samples: null,
           };
         }
-        scratch ??= {
-          required: new Float32Array(frames),
-          held: new Float32Array(1 + lookAhead),
-        };
+        if (!scratch) {
+          reserve?.((frames + 1 + lookAhead) * Float32Array.BYTES_PER_ELEMENT);
+          reserve?.((lookAhead + 2) * Int32Array.BYTES_PER_ELEMENT);
+          scratch = {
+            required: new Float32Array(frames),
+            held: new Float32Array(1 + lookAhead),
+            deque: new Int32Array(lookAhead + 2),
+          };
+        }
         // The closest master keeps its samples, so it need not be made again.
         let samples: Float32Array | undefined = buffers.find((buffer): boolean =>
           buffer !== closest?.samples);
         if (samples === undefined) {
+          // Exactly one of the two equally sized buffers leaves as the master.
+          reserve?.(mix.byteLength);
           samples = new Float32Array(mix.length);
           buffers.push(samples);
         }
@@ -123,11 +158,12 @@ export function masterMixedSound(
           releaseSeconds,
           mix: { peaks, gain: factor },
           scratch,
-        });
+        }, work);
         const lufs: number | null = measureIntegratedLoudness(
           samples,
           sampleRate,
           speakers,
+          work,
         );
         return {
           miss: target - (lufs ?? -Infinity),
@@ -139,19 +175,21 @@ export function masterMixedSound(
     else scale(chosen.factor, pcm);
     gainDb = chosen.gain;
     limiterGainDb = chosen.limiterGain;
-    measured = {
-      integratedLufs: chosen.lufs,
-      truePeakDbtp: peakDecibels(
-        completeTruePeakMeasurement(pcm, chosen.peak, channels),
-      ),
-    };
+    integratedLufs = chosen.lufs;
+    peak = chosen.peak;
   }
 
   const analysis: IAutoMovieProductionSoundAnalysis = analyzeProductionSound(
     plan,
     pcm,
     prepareSoundSampleClock(plan),
-    measured,
+    {
+      integratedLufs,
+      truePeakDbtp: peakDecibels(
+        completeTruePeakMeasurement(pcm, peak, channels, work),
+      ),
+    },
+    work,
   );
   const value: IAutoMovieRenderedProductionSound = {
     pcm,

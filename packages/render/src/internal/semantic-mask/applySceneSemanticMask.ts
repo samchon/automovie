@@ -21,6 +21,7 @@ import { isMesh } from "../three-kinds/isMesh";
 import type { IInstanceColorSnapshot } from "./IInstanceColorSnapshot";
 import { maskRoots } from "./maskRoots";
 import { nearestSemanticMaskRoot } from "./nearestSemanticMaskRoot";
+import { readMaskIndex } from "./readMaskIndex";
 import { unresolvedOf } from "./unresolvedOf";
 
 interface ICachedMaskColors {
@@ -58,17 +59,7 @@ export function applySceneSemanticMask(
     maskRoots(props);
   const unresolved: string[] = unresolvedOf(mask, roots);
   // The members of each set by slot, under the id of the entry that owns them.
-  const members: Map<string, Map<number, IAutoMovieSemanticMaskEntry>> = new Map<
-    string,
-    Map<number, IAutoMovieSemanticMaskEntry>
-  >();
-  for (const entry of mask.entries) {
-    if (entry.slot === null || entry.owner === null) continue;
-    const slots: Map<number, IAutoMovieSemanticMaskEntry> = members.get(entry.owner) ??
-      new Map();
-    slots.set(entry.slot.index, entry);
-    members.set(entry.owner, slots);
-  }
+  const { members } = readMaskIndex(mask);
 
   // Fog, image lighting/background and visible helpers can overwrite a palette identity. Suspend their borrowed fields during installation and restore their actual original state for both direct and outer-pass callers.
   const fog: THREE.Scene["fog"] = scene.fog;
@@ -138,7 +129,8 @@ export function applySceneSemanticMask(
         return;
       }
       ++painted;
-      const owned: Map<number, IAutoMovieSemanticMaskEntry> | undefined = members.get(entry.id);
+      const owned: ReadonlyMap<number, IAutoMovieSemanticMaskEntry> | undefined =
+        members.get(entry.id);
       if (owned === undefined || !isInstancedMesh(mesh)) {
         mesh.material = materialOf(mesh, entry.color);
         return;

@@ -1,9 +1,10 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { MOUNTED_FIXTURE_INPUTS } from "./internal/MOUNTED_FIXTURE_INPUTS";
-import { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeSwitch } from "../../templates/architecture/AutoMovieArchetypeSwitch";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** ADA 308.2.1: an unobstructed forward reach stays between 15 and 48 in up. */
 const REACH = { low: 15 * AutoMovieArchetypeUnits.INCH, high: 48 * AutoMovieArchetypeUnits.INCH } as const;
@@ -58,25 +59,21 @@ function mounted(kind: AutoMovieArchetypeSwitch.Kind): IArchetypePromise[] {
 const rocker = (
   change: Partial<Record<AutoMovieArchetypeSwitch.AuthoredDimension, number>> = {},
 ) =>
-  AutoMovieArchetypeSwitch.create(
+  asPartCase("case", AutoMovieArchetypeSwitch.part(
     {
       ...MOUNTED_FIXTURE_INPUTS.switch.rocker,
       ...change,
-    },
-    4,
-  );
+    }), { seed: 4 });
 
 /** A call button with some of its measures changed. */
 const button = (
   change: Partial<Record<AutoMovieArchetypeSwitch.AuthoredDimension, number>> = {},
 ) =>
-  AutoMovieArchetypeSwitch.create(
+  asPartCase("case", AutoMovieArchetypeSwitch.part(
     {
       ...MOUNTED_FIXTURE_INPUTS.switch.button,
       ...change,
-    },
-    4,
-  );
+    }), { seed: 4 });
 
 const TILT: number = (MOUNTED_FIXTURE_INPUTS.switch.rocker.tilt * Math.PI) / 180;
 
@@ -84,22 +81,18 @@ const TILT: number = (MOUNTED_FIXTURE_INPUTS.switch.rocker.tilt * Math.PI) / 180
 export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
   "switch-rocker-on-wall": {
     create: () =>
-      AutoMovieArchetypeSwitch.create(
+      asPartCase("case", AutoMovieArchetypeSwitch.part(
         {
           ...MOUNTED_FIXTURE_INPUTS.switch.rocker,
-        },
-        4,
-      ),
+        }), { seed: 4 }),
     promises: mounted("rocker"),
   },
   "switch-button-on-wall": {
     create: () =>
-      AutoMovieArchetypeSwitch.create(
+      asPartCase("case", AutoMovieArchetypeSwitch.part(
         {
           ...MOUNTED_FIXTURE_INPUTS.switch.button,
-        },
-        4,
-      ),
+        }), { seed: 4 }),
     promises: [
       ...mounted("button"),
       {
@@ -215,25 +208,21 @@ export const switchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "switch-button-beyond-travel": {
     create: () =>
-      AutoMovieArchetypeSwitch.create(
+      asPartCase("case", AutoMovieArchetypeSwitch.part(
         {
           ...MOUNTED_FIXTURE_INPUTS.switch.button,
           travel: 0.003,
-        },
-        4,
-      ),
+        }), { seed: 4 }),
     state: { press: 0.004 },
     faults: "Coordinate outside travel on press",
   },
   "switch-rocker-out-of-reach": {
     create: () =>
-      AutoMovieArchetypeSwitch.create(
+      asPartCase("case", AutoMovieArchetypeSwitch.part(
         {
           ...MOUNTED_FIXTURE_INPUTS.switch.rocker,
           height: 2,
-        },
-        4,
-      ),
+        }), { seed: 4 }),
     promises: [
       {
         name: "the control stands at the stated height, over any reach range",

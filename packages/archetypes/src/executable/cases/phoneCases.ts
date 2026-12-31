@@ -1,12 +1,13 @@
 import { PHONE_BUILD } from "../../internal/handheld-electronics/PHONE_BUILD";
-import { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
+import { AutoMovieArchetypePhone } from "../../templates/props/AutoMovieArchetypePhone";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The call, pocket-draw and selfie contacts of a smartphone. */
 export const phoneCases: Readonly<Record<string, IArchetypeCase>> = {
   "phone-call-sites": {
-    create: () => AutoMovieArchetypePhone.create({ model: "iphone16" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePhone.part({ model: "iphone16" }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       {
@@ -61,7 +62,7 @@ export const phoneCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "phone-button-pressed": {
-    create: () => AutoMovieArchetypePhone.create({ model: "iphone16" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePhone.part({ model: "iphone16" }), { seed: 1 }),
     state: (model) => ({
       sideButton: model.affordances.find(({ id }) => id === "sideButton")!.travel!,
     }),
@@ -84,7 +85,7 @@ export const phoneCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "phone-button-past-its-stop": {
-    create: () => AutoMovieArchetypePhone.create({ model: "iphone16" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePhone.part({ model: "iphone16" }), { seed: 1 }),
     state: (model) => ({
       sideButton: model.affordances.find(({ id }) => id === "sideButton")!.travel! * 2,
     }),

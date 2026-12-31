@@ -4,9 +4,12 @@ import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
 import { LONG_LIST } from "./LONG_LIST";
 import { SMALL_PART } from "./SMALL_PART";
+import { equalBinaries } from "./equalBinaries";
 import { freezePlain } from "./freezePlain";
 import { includeKept } from "./includeKept";
 import { inheritsSlots } from "./inheritsSlots";
+import { bufferByteLength } from "./inputs/bufferByteLength";
+import { readView } from "./inputs/readView";
 import { isMutable } from "./isMutable";
 import { ownBinary } from "./ownBinary";
 import { setOwnProperty } from "./setOwnProperty";
@@ -63,6 +66,7 @@ export function measureValue(
   const active: Set<object> = new Set();
   /** What was walked, as the session keeps it. */
   const walked: Map<object, unknown> = new Map();
+  let backings: Map<ArrayBuffer, ArrayBuffer> | undefined;
   let bytes: number = 0;
   /** How many parts were met whose bytes do not count for the part that names them. */
   let elsewhere: number = 0;
@@ -130,10 +134,8 @@ export function measureValue(
       }
     }
     // A list with a charge of its own holds nothing else that is charged, and was walked when it got it.
-    const charged = Array.isArray(item) && (!detach || Object.isFrozen(item))
-      ? store.charges.get(item)
-      : undefined;
-    if (charged) {
+    const charged = Array.isArray(item) ? store.charges.get(item) : undefined;
+    if (charged && (!detach || Object.isFrozen(item))) {
       ++elsewhere;
       owners.set(item, charged.bytes);
       settle(item);
@@ -148,7 +150,7 @@ export function measureValue(
     }
     const measured: number | undefined = snapshot ? store.verifiedPlain.get(item) : undefined;
     // Its bytes are the same wherever it stands. A copy or the first freezing still has to go through it.
-    if (measured && !detach && !spine) {
+    if (measured && !detach && (!spine || store.immutable.has(item))) {
       ++large;
       if (measured > LONG_LIST && Array.isArray(item)) {
         ++elsewhere;
@@ -168,7 +170,7 @@ export function measureValue(
     const changing: number = mutable;
     const inner: number = large;
     const within: boolean = verified;
-    verified ||= measured !== undefined;
+    verified ||= measured !== undefined || (snapshot && !detach && store.partDigests.has(item));
     const own: unknown = Array.isArray(item)
       ? visitList(item)
       : item instanceof Map
@@ -191,6 +193,7 @@ export function measureValue(
       const noted: number = flat ? size : 0;
       if ((flat || !verified || settled) && measured !== noted)
         store.verifiedPlain.set(own as object, noted);
+      if (flat && spine && mutable === changing) store.immutable.add(own as object);
       ++large;
     }
     // A corner that two faces hold stays one in a copy, however small it is.
@@ -211,17 +214,48 @@ export function measureValue(
   }
 
   function visitBinary(item: ArrayBuffer | ArrayBufferView): unknown {
+    // A named child of a retained plain value is already a session snapshot.
+    // A different view of the same buffer is not the same child.
     const whole: boolean =
-      !copyMutable &&
+      (!copyMutable || (!detach && store.partDigests.has(item))) &&
       (!ArrayBuffer.isView(item) ||
         (item.buffer instanceof ArrayBuffer &&
           item.byteLength === item.buffer.byteLength));
-    const own: unknown = whole ? item : ownBinary(item, store);
+    const own: unknown = whole ? item : !detach && spine && ArrayBuffer.isView(item)
+      ? snapshotView(item)
+      : ownBinary(item, store);
     const buffer: ArrayBufferLike = ArrayBuffer.isView(own)
       ? own.buffer
       : own as ArrayBuffer;
     owners.set(buffer, buffer.byteLength);
     return own;
+  }
+
+  // Two complete views produced together may use one private backing.
+  // A preceding float copy can have normalized NaN bits, and a getter
+  // between the views can have written to the source. Check the bytes
+  // before reusing them and never normalize a sibling's storage in place.
+  function snapshotView(item: ArrayBufferView): unknown {
+    const { buffer, byteLength, byteOffset, brand } = readView(item);
+    if (!(buffer instanceof ArrayBuffer) || byteOffset !== 0 || !byteLength ||
+        bufferByteLength(buffer, "ordinary") !== byteLength)
+      return ownBinary(item, store);
+    const previous = backings?.get(buffer);
+    if (previous) {
+      const kind = AutoMovieGeometryPlainContentOperations.PLAIN_BUFFERS.get(brand);
+      if (kind && !kind.settle && equalBinaries(new Uint8Array(previous), new Uint8Array(buffer), trial?.debit)) {
+        const view = kind.create(previous);
+        if (ArrayBuffer.isView(view) && Object.getPrototypeOf(view) === Object.getPrototypeOf(item)) {
+          Object.preventExtensions(view);
+          (store.ownedViews ??= new WeakSet()).add(view);
+          return view;
+        }
+      }
+    }
+    const copy = ownBinary(item, store);
+    if (ArrayBuffer.isView(copy) && copy.buffer instanceof ArrayBuffer)
+      (backings ??= new Map()).set(buffer, copy.buffer);
+    return copy;
   }
 
   function visitList(item: readonly unknown[]): readonly unknown[] {
@@ -302,13 +336,14 @@ export function measureValue(
   function visitMap(
     item: ReadonlyMap<unknown, unknown>,
   ): ReadonlyMap<unknown, unknown> {
-    if (item.size === 0) return copyMutable ? new Map() : item;
+    const copy = copyMutable && (detach || !store.partDigests.has(item));
+    if (item.size === 0) return copy ? new Map() : item;
     const keys: unknown[] = [...item.keys()];
-    const sorted: unknown[] = copyMutable
+    const sorted: unknown[] = copy
       ? keys.sort(AutoMovieGeometryPlainContentOperations.comparePlainKeys)
       : keys.slice().sort(AutoMovieGeometryPlainContentOperations.comparePlainKeys);
     const own: Map<unknown, unknown> = new Map();
-    let same: boolean = !copyMutable;
+    let same: boolean = !copy;
     for (let i: number = 0; i < sorted.length; ++i) {
       trial?.debit("operations", 2);
       trial?.debit("traversed", 16);
@@ -334,23 +369,19 @@ export function measureValue(
       : undefined;
     const checkDescriptors: boolean = snapshot && own === undefined && !verified;
     // Names alone, because a pair for each field of each corner of a mesh costs more than its visit.
-    const names = Object.keys(item);
-    if (checkDescriptors && Reflect.ownKeys(item).length !== names.length)
-      own = prototype === null ? Object.create(null) : {};
+    const names = checkDescriptors ? Reflect.ownKeys(item) : Object.keys(item);
     for (let index: number = 0; index < names.length; ++index) {
       trial?.debit("operations");
       trial?.debit("traversed", 8);
       const name = names[index]!;
-      const descriptor =
-        checkDescriptors && own === undefined
-          ? Object.getOwnPropertyDescriptor(item, name)
-          : undefined;
-      const part: unknown = (item as Readonly<Record<string, unknown>>)[name];
-      const next: unknown = typeof part === "number"
-        ? count(part)
-        : visit(part);
+      const descriptor = checkDescriptors && typeof name === "string"
+        ? Object.getOwnPropertyDescriptor(item, name)
+        : undefined;
+      const visible = typeof name === "string" && (!checkDescriptors || descriptor?.enumerable === true);
+      const part: unknown = visible ? (item as Readonly<Record<string, unknown>>)[name] : undefined;
+      const next: unknown = !visible ? undefined : typeof part === "number" ? count(part) : visit(part);
       if (own === undefined) {
-        if (Object.is(next, part) && (!descriptor || "value" in descriptor)) continue;
+        if (visible && Object.is(next, part) && (!descriptor || "value" in descriptor)) continue;
         // Only earlier data fields are safe to read again. Spreading
         // the input here would invoke the remaining getters twice.
         trial?.debit("operations", index);
@@ -358,13 +389,14 @@ export function measureValue(
         const copy: Record<string, unknown> =
           prototype === null ? (Object.create(null) as Record<string, unknown>) : {};
         for (let j: number = 0; j < index; ++j) {
-          const prior: string = names[j]!;
+          const prior = names[j]!;
+          if (typeof prior !== "string") continue;
           const priorValue: unknown = (item as Readonly<Record<string, unknown>>)[prior];
           setOwnProperty(copy, prior, priorValue);
         }
         own = copy;
       }
-      setOwnProperty(own, name, next);
+      if (visible) setOwnProperty(own, name, next);
     }
     return own ?? item;
   }
@@ -374,6 +406,7 @@ export function measureValue(
   if (options?.findings === undefined) return result;
   // A diagnostic naming something already normalized adds only a reference.
   // Its own allocations must never enter the value lent to a parent.
+  backings = undefined;
   owners = new Map();
   bytes = 0;
   const findings = visit(options.findings);

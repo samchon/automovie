@@ -32,7 +32,7 @@ export function weighedBodies(
     if (known === undefined) {
       known = phase === source.phase && source.carriers
         ? source.carriers()
-        : listCarriers({ ...source, phase });
+        : source.carriersAt?.(phase) ?? listCarriers({ ...source, phase });
       carriers.set(phase, known);
     }
     return known;

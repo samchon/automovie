@@ -54,11 +54,31 @@ export function holdImplicitOrientation(
   for (let t: number = 0; t < triangles.length; t += 3)
     if ((offsets[triangles[t]!]! | offsets[triangles[t + 1]!]! | offsets[triangles[t + 2]!]!) !== 0)
       faces.push(t);
+  // Deduplicate undirected pushed edges once so interior edges are not weighed
+  // or held twice across strain rounds (G1).
+  const vertexStride: number = offsets.length;
+  const seenEdges: Set<number> = new Set();
+  const edgePairs: number[] = [];
+  for (const t of faces) {
+    for (let e: number = 0; e < 3; ++e) {
+      const i: number = triangles[t + e]!;
+      const j: number = triangles[t + ((e + 1) % 3)]!;
+      if ((offsets[i]! | offsets[j]!) === 0) continue;
+      const lo: number = i < j ? i : j;
+      const hi: number = i < j ? j : i;
+      const key: number = lo * vertexStride + hi;
+      if (seenEdges.has(key)) continue;
+      seenEdges.add(key);
+      edgePairs.push(lo, hi);
+    }
+  }
   let longest: number = 0;
   for (let o: number = 3; o < shifts.length; o += 3)
     longest = Math.max(longest, Math.sqrt(squareAt(o)));
   /** Five numbers per hold: its scale, its middle and its reach. */
   const holds: number[] = [];
+  // Order pushed vertices by rest X once for exact 1D sweep culling in `fade`.
+  const pushedByX: number[] = Array.from(pushed).sort((a, b) => rest[3 * a]! - rest[3 * b]!);
 
   for (let round: number = 0; round < STRAIN_ROUNDS; ++round) {
     holdNeighbours(round === 0 ? FIRST : LATER);
@@ -77,25 +97,23 @@ export function holdImplicitOrientation(
   /** Collect the neighbours that are pushed apart by too much of their distance. */
   function holdNeighbours(share: number): void {
     holds.length = 0;
-    for (const t of faces)
-      for (let e: number = 0; e < 3; ++e) {
-        const i: number = triangles[t + e]!;
-        const j: number = triangles[t + ((e + 1) % 3)]!;
-        const r: number = offsets[i]!;
-        const s: number = offsets[j]!;
-        if ((r | s) === 0) continue;
-        const x: number = (rest[3 * i]! + rest[3 * j]!) / 2;
-        const y: number = (rest[3 * i + 1]! + rest[3 * j + 1]!) / 2;
-        const z: number = (rest[3 * i + 2]! + rest[3 * j + 2]!) / 2;
-        const reach: number = away(i, x, y, z);
-        const most: number = 2 * share * reach;
-        const apart: number = hypotBinary64(
-          shifts[r]! - shifts[s]!,
-          shifts[r + 1]! - shifts[s + 1]!,
-          shifts[r + 2]! - shifts[s + 2]!,
-        );
-        if (apart > most && most > 0) holds.push(most / apart, x, y, z, reach);
-      }
+    for (let e: number = 0; e < edgePairs.length; e += 2) {
+      const i: number = edgePairs[e]!;
+      const j: number = edgePairs[e + 1]!;
+      const r: number = offsets[i]!;
+      const s: number = offsets[j]!;
+      const x: number = (rest[3 * i]! + rest[3 * j]!) / 2;
+      const y: number = (rest[3 * i + 1]! + rest[3 * j + 1]!) / 2;
+      const z: number = (rest[3 * i + 2]! + rest[3 * j + 2]!) / 2;
+      const reach: number = away(i, x, y, z);
+      const most: number = 2 * share * reach;
+      const apart: number = hypotBinary64(
+        shifts[r]! - shifts[s]!,
+        shifts[r + 1]! - shifts[s + 1]!,
+        shifts[r + 2]! - shifts[s + 2]!,
+      );
+      if (apart > most && most > 0) holds.push(most / apart, x, y, z, reach);
+    }
   }
 
   /**
@@ -278,24 +296,73 @@ export function holdImplicitOrientation(
     return b < 0 ? (2 * c) / (root - b) : -(b + root) / (2 * a);
   }
 
-  /** Scale every push by the holds about it. */
+  /** Scale every push by the holds about it using an exact X-sweep and coordinate cull. */
   function fade(): void {
-    for (const v of pushed) {
-      const o: number = offsets[v]!;
+    const holdCount: number = holds.length / 5;
+    if (holdCount === 0) return;
+    const invFade: number = longest > 0 ? longest / FADE : 0;
+    const fadeSlope: number = FADE / longest;
+    const lows: Float64Array = new Float64Array(holdCount);
+    const highs: Float64Array = new Float64Array(holdCount);
+    const order: number[] = new Array<number>(holdCount);
+    for (let idx: number = 0; idx < holdCount; ++idx) {
+      const h: number = 5 * idx;
+      const held: number = holds[h]!;
+      const hx: number = holds[h + 1]!;
+      const hy: number = holds[h + 2]!;
+      const hz: number = holds[h + 3]!;
+      const reach: number = holds[h + 4]!;
+      const rawRadius: number = longest > 0 ? reach + (1 - held) * invFade : reach;
+      const radius: number = rawRadius === Infinity
+        ? Infinity
+        : rawRadius * (1 + 8 * Number.EPSILON) +
+          8 * Number.EPSILON * (Math.abs(hx) + Math.abs(hy) + Math.abs(hz) + 1);
+      lows[idx] = hx - radius;
+      highs[idx] = hx + radius;
+      order[idx] = idx;
+    }
+    order.sort((a, b) => lows[a]! - lows[b]!);
+    const active: number[] = [];
+    let nextHold: number = 0;
+    for (let p: number = 0; p < pushedByX.length; ++p) {
+      const v: number = pushedByX[p]!;
+      const vx: number = rest[3 * v]!;
+      const vy: number = rest[3 * v + 1]!;
+      const vz: number = rest[3 * v + 2]!;
+      while (nextHold < holdCount && lows[order[nextHold]!]! <= vx)
+        active.push(order[nextHold++]!);
+      let write: number = 0;
       let scale: number = 1;
-      for (let h: number = 0; h < holds.length; h += 5) {
+      for (let i: number = 0; i < active.length; ++i) {
+        const idx: number = active[i]!;
+        if (highs[idx]! < vx) continue;
+        active[write++] = idx;
+        const h: number = 5 * idx;
         const held: number = holds[h]!;
         if (held >= scale) continue;
-        const distance: number = away(v, holds[h + 1]!, holds[h + 2]!, holds[h + 3]!) -
-          holds[h +
-          4]!;
-        scale =
-          Math.min(scale, distance > 0 ? held + (FADE / longest) * distance : held);
+        const hx: number = holds[h + 1]!;
+        const hy: number = holds[h + 2]!;
+        const hz: number = holds[h + 3]!;
+        const reach: number = holds[h + 4]!;
+        const rawLimit: number = longest > 0 ? reach + (scale - held) * invFade : reach;
+        const limit: number = rawLimit === Infinity
+          ? Infinity
+          : rawLimit * (1 + 8 * Number.EPSILON) +
+            8 * Number.EPSILON * (Math.abs(vx) + Math.abs(vy) + Math.abs(vz) + Math.abs(hx) + Math.abs(hy) + Math.abs(hz) + 1);
+        const dx: number = vx - hx;
+        if (Math.abs(dx) > limit) continue;
+        const dy: number = vy - hy;
+        if (Math.abs(dy) > limit) continue;
+        const dz: number = vz - hz;
+        if (Math.abs(dz) > limit) continue;
+        const distance: number = hypotBinary64(dx, dy, dz) - reach;
+        scale = Math.min(scale, distance > 0 ? held + fadeSlope * distance : held);
       }
-      for (let k: number = 0; k < 3; ++k)
-        shifts[o +
-        k] = scale * shifts[o +
-        k]!;
+      active.length = write;
+      const o: number = offsets[v]!;
+      shifts[o] = scale * shifts[o]!;
+      shifts[o + 1] = scale * shifts[o + 1]!;
+      shifts[o + 2] = scale * shifts[o + 2]!;
     }
   }
 

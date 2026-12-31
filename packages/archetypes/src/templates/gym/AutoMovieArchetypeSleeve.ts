@@ -132,7 +132,7 @@ export namespace AutoMovieArchetypeSleeve {
     /** The shaft without its sleeves. */
     readonly shaftKg: Measure;
 
-    /** The sleeve toward `+X`, such as that of {@link create}. */
+    /** The sleeve toward `+X`, such as that of {@link part}. */
     readonly leftSleeve: IAutoMoviePart | IAutoMoviePartUse;
 
     /** The sleeve toward `-X`. */
@@ -163,7 +163,7 @@ export namespace AutoMovieArchetypeSleeve {
    * `mount` is where the next loose plate goes on, against the collar or the last plate, and
    * turns with `spin`. `end` is the far end of the bar, which does not turn.
    */
-  export function create(params: ISleeveParams): IAutoMoviePartAssembly {
+  export function part(params: ISleeveParams): IAutoMoviePartAssembly {
     return declareSleevePart(params);
   }
 

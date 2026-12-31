@@ -77,7 +77,10 @@ export function boundFrame(
   const stands: IAutoMovieRigidTransform | null | undefined =
     frame.type === "derived" && frame.rule.type === "held"
       ? ground.heldAt(frame)
-      : standingFrame(staging, frame);
+      : standingFrame(staging, frame, (body) => {
+          const own = ground.placement(body, part.start);
+          return !!own?.place && !!own.attitude;
+        });
   if (stands) return standRates(AutoMovieGeometryVector3.length(stands.position));
   if (frame.type === "loose") return boundTrack(ground, frame, part);
   // An offset with a drawn deviation is resolved by the side of a relation below.

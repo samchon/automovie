@@ -1,28 +1,47 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
+import { BOLLARD_CONSTANTS } from "../../internal/templates/AutoMovieArchetypeBollard/BOLLARD_CONSTANTS";
+const { BOLLARD_BANDS, BOLLARD_COLORS, BOLLARD_MODELS, BOLLARD_UNITS } = BOLLARD_CONSTANTS;
 import { declareBollardPart } from "../../internal/templates/AutoMovieArchetypeBollard/declareBollardPart";
 
-/** Ground-standing steel bollard with shaft grip and top surface */
+/** Declares a steel bollard on the ground. */
 export namespace AutoMovieArchetypeBollard {
-  /** A measure or symbolic expression passed to the compiler unchanged. */
-  export type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+  export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
+  export type Affordance = "post" | "top";
+  export type Dimension = "diameter" | "height" | "mass";
+  export type Colored = "shaft";
+  export type Source = "published" | "specimen";
 
-  /** Authored inputs of one Bollard construction. */
-  export interface IInput {
-    readonly [key: string]: unknown;
-    readonly diameter?: Measure;
-    readonly height?: Measure;
-    readonly mass?: Measure;
-    readonly model?: string;
-    readonly source?: string;
-    readonly colors?: Readonly<Record<string, string>>;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = BOLLARD_UNITS;
+
+  export const COLORS: Readonly<Record<Colored, string>> = BOLLARD_COLORS;
+
+  /** Reliance Foundry R-1007 steel pipe bollards. */
+  export const MODELS = BOLLARD_MODELS;
+
+  export type Model = keyof typeof MODELS;
+
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> = BOLLARD_BANDS;
+
+  export const CHOICES = {
+    model: ["R-1007-04", "R-1007-06", "R-1007-08", "R-1007-10"] as const,
+  } as const;
+
+  export interface IPartParams extends Readonly<Partial<Record<Dimension, Measure>>> {
+    readonly model?: Model;
+    readonly source?: Source;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
-  /** Accepted authoring inputs. */
-  export type IPartParams = IInput;
+  export type IInput = IPartParams;
 
-  /** Ground-standing steel bollard with shaft grip and top surface */
-  export function part(input: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareBollardPart(input);
+  /** Declare a steel bollard as a reusable part exposing `post` and `top` sites. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBollardPart(params);
   }
 }

@@ -18,6 +18,7 @@ import { carryDrift } from "./carryDrift";
 import { holdsLimits } from "./holdsLimits";
 import { joinRelease } from "./joinRelease";
 import { pointAllowance } from "./pointAllowance";
+import { releaseCount } from "./releaseCount";
 
 /**
  * Bound how far a walk in steps is away from the one that its laws give.
@@ -36,12 +37,12 @@ import { pointAllowance } from "./pointAllowance";
  */
 export function boundWalk(
   given: IFlightCase,
-  flown: Pick<IFlown, "ways" | "marks" | "first" | "missed"> & Partial<Pick<IFlown, "touches" | "stopped" | "incoming">>,
+  flown: Pick<IFlown, "ways" | "marks" | "first" | "missed" | "until"> & Partial<Pick<IFlown, "touches" | "stopped" | "incoming">>,
 ): number {
   if (flown.stopped && flown.first >= 0 && flown.incoming)
-    return boundStop(given, flown.ways, flown.marks, flown.incoming, flown.stopped);
-  const prefix: IFlightSpan[] | undefined = given.ball && given.equal && given.outside &&
-    given.outside.limits.length > 0 && given.outside.limits.length <= 2 &&
+    return boundStop(given, flown.ways, flown.marks, flown.incoming, flown.stopped, flown.until);
+  const prefix: IFlightSpan[] | undefined = (given.ball || !given.meets.length) && given.equal && given.outside &&
+    given.outside.limits.length > 0 && releaseCount(given.outside.limits.length) > 0 &&
     flown.marks[flown.first]?.outside === given.outside && flown.marks[flown.marks.length - 1]?.outside !== given.outside
     ? [] : undefined;
   const direct = compareWalk(given, flown, prefix);
@@ -116,7 +117,7 @@ function compareWalk(
       supported = crossed.supported;
       // The outgoing velocity can break the tie even if the load falls
       // below its limit again before the last second of the flight.
-      if (together && parts[0]!.mark.support < 0) {
+      if (together && !parted && parts[0]!.mark.support < 0) {
         const outgoing = parts.find(({ way }) => way.end >= since);
         if (outgoing) parted = together.released(outgoing.way, since, gap);
       }
@@ -139,7 +140,15 @@ function compareWalk(
     // The surface bounds check attached limits until a release could change the reaction.
     if (ties?.length && (ride >= 0 || ((support >= 0 || passed.length > 0) && release))) return Infinity;
     let attached: boolean = true;
+    // The final free run has no later contact window that could replace
+    // its last arcs. Keep a transient overload there even if the load
+    // falls back below the threshold before the end of the walk.
+    const witness = together && !parted && last === ways.length ? together : undefined;
     const check = (span: IFlightSpan): void => {
+      if (witness) {
+        if (!parted && span.to < end) parted = witness.released(span.way, span.to, span.apart);
+        return;
+      }
       if (!together && at === first) prefix?.push(span);
       if (release) {
         spans.push(span);
@@ -158,7 +167,7 @@ function compareWalk(
         : passed.length > 0
           ? boundPassing(given, left, since, gap)
           : carryDrift({ ...given, outside, sway }, run, since, gap,
-            ties?.length ? check : undefined);
+            ties?.length || witness ? check : undefined);
     if (!attached || !after || !admits(after.most)) return Infinity;
     ({ gap } = after);
     [ahead, at] = [parts, last];

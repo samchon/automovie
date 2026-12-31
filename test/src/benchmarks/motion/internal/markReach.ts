@@ -43,7 +43,7 @@ export function markReach() {
       before("const { until, faded } = change;", 'kind: "fade", second, body, freedom, until: change.until');
     files.add(file);
     return code.finish() +
-      `\nimport { channel as reachChannel } from "node:diagnostics_channel";\nconst reachProbe = reachChannel("${REACH_CHANNEL}");\n`;
+      `\nimport * as reachChannel from "node:diagnostics_channel";\nconst reachProbe = reachChannel.channel("${REACH_CHANNEL}");\n`;
   }
   return {
     instrument,

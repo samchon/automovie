@@ -14,6 +14,7 @@ import { inverse } from "../rotation/quaternion/inverse";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { evaluatePartExpression } from "./evaluatePartExpression";
+import { slotSpans } from "./slotSpans";
 
 /**
  * Validate a child assembly subtree against a declared `IAutoMoviePartSlot`
@@ -196,11 +197,7 @@ export function checkAssemblySlot<
         if (oriented.length > 0) {
           const extent = restExtent(oriented);
           if (extent !== null) {
-            const spans: Readonly<Record<"x" | "y" | "z", number>> = {
-              x: extent.max.x - extent.min.x,
-              y: extent.max.y - extent.min.y,
-              z: extent.max.z - extent.min.z,
-            };
+            const spans: ReturnType<typeof slotSpans> = slotSpans(extent);
             // The spans lose digits with the distance of the parts from the slot, not with their size.
             const rounding: number = weldDistance(
               Math.max(

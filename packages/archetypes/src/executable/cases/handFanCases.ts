@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
+import { AutoMovieArchetypeHandFan } from "../../templates/props/AutoMovieArchetypeHandFan";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -50,10 +50,11 @@ const covered = (fan: typeof REFERENCE.folding) => {
   }));
 };
 const folding = (changes: Folding = {}) =>
-  AutoMovieArchetypeHandFan.create({
+  AutoMovieArchetypeHandFan.part({
     kind: "folding",
     ...REFERENCE.folding,
     ...changes,
+    kg: changes.mass ?? REFERENCE.folding.mass,
   });
 
 /** What the folding and paddle fans promise. */
@@ -113,9 +114,10 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "handFan-paddle-own-sizes": {
     create: () =>
-      AutoMovieArchetypeHandFan.create({
+      AutoMovieArchetypeHandFan.part({
         kind: "paddle",
         ...OWN.paddle,
+        kg: OWN.paddle.mass,
       }),
     promises: [
       RESTING_PROMISE,
@@ -130,9 +132,10 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "handFan-paddle": {
     create: () =>
-      AutoMovieArchetypeHandFan.create({
+      AutoMovieArchetypeHandFan.part({
         kind: "paddle",
         ...REFERENCE.paddle,
+        kg: REFERENCE.paddle.mass,
       }),
     promises: [
       RESTING_PROMISE,
@@ -143,9 +146,10 @@ export const handFanCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "handFan-paddle-custom-build": {
     create: () =>
-      AutoMovieArchetypeHandFan.create({
+      AutoMovieArchetypeHandFan.part({
         kind: "paddle",
         ...REFERENCE.paddle,
+        kg: REFERENCE.paddle.mass,
         build: { spine: { length: 0.5, width: 0.6, depth: 1.5 } },
       }),
     promises: [

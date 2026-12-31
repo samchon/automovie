@@ -126,6 +126,8 @@ export function prepareImageProxy(
       atlas.height,
       THREE.RGBAFormat,
     );
+    if (atlas.colorSpace === THREE.SRGBColorSpace)
+      atlasTexture.colorSpace = THREE.SRGBColorSpace;
     atlasTexture.needsUpdate = true;
     proxyMaterial.map = atlasTexture;
     proxyMaterial.needsUpdate = true;

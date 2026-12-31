@@ -23,24 +23,26 @@ export function partModelRig(
   compiled: IAutoMovieGeometryPartCompiled,
   extra?: { readonly fills?: IAutoMovieModelProducts["fills"] },
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
-  const joints: readonly IAutoMovieModelProducts.IJoint[] = compiled.joints.every(
-    ({ id }) => (compiled.jointHomes[id] ?? 0) === 0,
-  ) ? compiled.joints : compiled.joints.map(
-    (joint): IAutoMovieModelProducts.IJoint => {
-      const home: number = compiled.jointHomes[joint.id] ?? 0;
-      if (home === 0) return joint;
-      return {
-        ...joint,
-        axes: joint.axes.map((axis) => ({
-          ...axis,
-          range:
-            axis.range === null
-              ? null
-              : ([axis.range[0] - home, axis.range[1] - home] as const),
-        })),
-      };
-    },
-  );
+  // A home shifts only finite ranges. Share the other joints and axes,
+  // even if a late joint is the first to need a different interval.
+  let shifted: IAutoMovieModelProducts.IJoint[] | undefined;
+  for (let i = 0; i < compiled.joints.length; ++i) {
+    const joint = compiled.joints[i]!;
+    const home: number = Object.hasOwn(compiled.jointHomes, joint.id)
+      ? compiled.jointHomes[joint.id] ?? 0 : 0;
+    if (home === 0) continue;
+    let axes: IAutoMovieModelProducts.IAxis[] | undefined;
+    for (let j = 0; j < joint.axes.length; ++j) {
+      const axis = joint.axes[j]!;
+      if (axis.range === null) continue;
+      axes ??= joint.axes.slice();
+      axes[j] = { ...axis, range: [axis.range[0] - home, axis.range[1] - home] };
+    }
+    if (axes) {
+      shifted ??= compiled.joints.slice();
+      shifted[i] = { ...joint, axes };
+    }
+  }
   let fills: IAutoMovieModelProducts["fills"];
   const fillErrors: IRigFinding[] = [];
   const fillWarnings: IRigFinding[] = [];
@@ -60,7 +62,7 @@ export function partModelRig(
   }
   const made = modelRig({
     id: compiled.id,
-    joints,
+    joints: shifted ?? compiled.joints,
     solids: compiled.solids,
     affordances: compiled.model.affordances,
     contacts: compiled.contacts,
@@ -98,7 +100,8 @@ export function partModelRig(
     else controls[name] = control;
   }
   const value = controls === undefined ? made.value : { ...made.value, controls };
-  if (fillErrors.length === 0 && fillWarnings.length === 0) return { ...made, value };
+  if (fillErrors.length === 0 && fillWarnings.length === 0)
+    return controls === undefined ? made : { ...made, value };
   return rigAnswer(
     value,
     [...fillErrors, ...(made.success ? [] : made.errors)],

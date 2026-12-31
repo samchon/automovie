@@ -21,3 +21,12 @@ test("Barred cell front with bars, braces and grip contacts preserves symbolic m
   const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypeCellFront.part(), { mirror: "x" });
   assert.equal(mirrored.mirror, "x");
 });
+
+test("CellFront uses half bar diameter as grip radius", () => {
+  const assembly = AutoMovieArchetypeCellFront.part({ diameter: 0.03 });
+  const body = assembly.uses.body?.part;
+  assert.ok(body && body.type === "leaf");
+  const bar1 = body.sites?.bar1?.surface;
+  assert.ok(bar1 && bar1.type === "span");
+  assert.deepEqual(bar1.radius, { operator: "*", left: 0.5, right: 0.03 });
+});

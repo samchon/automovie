@@ -34,7 +34,13 @@ export interface IFlightWay {
    * Bound how fast the centre of mass goes and the body turns between two seconds without a knot of the movement
    * between them. Absent, only the seconds that are read are known.
    */
-  readonly pace?: (from: number, to: number) => AutoMoviePhysicsInfluencePreparing.IPace;
+  readonly pace?: (from: number, to: number) => AutoMoviePhysicsInfluencePreparing.IPace & {
+    /** Difference between stated angular speed and the derivative of the rotation, radians per second. */
+    readonly rateError?: number;
+  };
+
+  /** The centre is cubic between knots, even if its acceleration changes. */
+  readonly cubicCentre?: boolean;
 
   /**
    * Optional certified world-space AABB (`[minX, minY, minZ, maxX, maxY, maxZ]`) of a sphere of

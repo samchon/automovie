@@ -2,7 +2,7 @@ import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/inte
 
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
-import { AutoMovieArchetypeRunner } from "../../templates/AutoMovieArchetypeRunner";
+import { AutoMovieArchetypeRunner } from "../../templates/mechanisms/AutoMovieArchetypeRunner";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";

@@ -1,0 +1,309 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartAxis,
+  IAutoMoviePartFixed,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartPort,
+} from "@automovie/interface";
+
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypeFormMorph } from "../../../primitives/media/AutoMovieArchetypeFormMorph";
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import type { AutoMovieArchetypePackingTools } from "../../../templates/props/tool/AutoMovieArchetypePackingTools";
+
+type M = IAutoMovieModelDeclaration.IExpression<string>;
+
+/** A retractable box cutter or packing-tape dispenser with coupled unwinding roll thinning. */
+export function declarePackingToolPart(
+  params: AutoMovieArchetypePackingTools.IPartParams,
+  reference: typeof AutoMovieArchetypePackingTools.REFERENCE,
+  colorsInput: typeof AutoMovieArchetypePackingTools.COLORS,
+  units: typeof AutoMovieArchetypePackingTools.UNITS,
+): IAutoMoviePartAssembly {
+  const raw = params as Readonly<Record<string, unknown>>;
+  const kind = (raw.kind as AutoMovieArchetypePackingTools.Kind | undefined) ?? "boxCutter";
+  const row = reference[kind] as Readonly<Record<string, number>>;
+  const colors = {
+    ...(colorsInput[kind] as Readonly<Record<string, string>>),
+    ...((raw.colors as Readonly<Record<string, string>> | undefined) ?? {}),
+  };
+  const get = (key: string): M => (raw[key] as M | undefined) ?? row[key] ?? 0;
+  const same =
+    Object.keys(row).every((key) => key === "mass" || raw[key] === undefined) &&
+    raw.build === undefined &&
+    raw.colors === undefined &&
+    raw.teeth === undefined &&
+    raw.handle === undefined;
+  const kg = (raw.kg as number | undefined) ?? (same ? row.mass : undefined);
+  const allocated = kg !== undefined;
+  const matter = (name: string, color: string, density: number) => ({
+    material: name,
+    color,
+    weight: allocated ? { type: "allocated" as const } : { type: "density" as const, kgPerM3: density },
+  });
+  const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
+  const alongZ = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "x", degrees: 90 }]);
+  const ports: Record<string, IAutoMoviePartPort> = { base: { frame: identity, accepts: "both" } };
+  const sites: Record<string, AutoMovieArchetypeContact.Site> = {};
+  const uses: Record<string, ReturnType<typeof AutoMovieArchetypePart.use>> = {};
+  const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
+  const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
+  const channels: AutoMovieArchetypeCoupling.IChannel[] = [];
+  const couplings: NonNullable<NonNullable<IAutoMoviePartAssembly["rig"]>["couplings"]>[number][] = [];
+
+  const boxFixed = (name: string, w: M, h: M, d: M, at: readonly [M, M, M], m: ReturnType<typeof matter>): void => {
+    ports[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns(at, []), accepts: "base" };
+    const leaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
+      element: { ...m, shape: { type: "box", width: w, height: h, depth: d } },
+      ports: { base: { frame: identity, accepts: "both" } },
+    });
+    uses[name] = AutoMovieArchetypePart.use(leaf);
+    joins[name] = AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("root", `${name}Mount`),
+      AutoMovieArchetypePart.ref(name, "base"),
+    );
+  };
+
+  if (kind === "boxCutter") {
+    const bodyLength = get("bodyLength");
+    const bodyWidth = get("bodyWidth");
+    const bodyThickness = get("bodyThickness");
+    const sliderTravel = get("sliderTravel");
+    const sliderLength = get("sliderLength");
+    const sliderWidth = get("sliderWidth");
+    const sliderRise = get("sliderRise");
+    const bladeLength = get("bladeLength");
+    const bladeWidth = get("bladeWidth");
+    const bladeThickness = get("bladeThickness");
+    boxFixed(
+      "body",
+      bodyWidth,
+      bodyThickness,
+      bodyLength,
+      [0, AutoMovieArchetypeMeasure.product([0.5, bodyThickness]), AutoMovieArchetypeMeasure.product([0.5, bodyLength])],
+      matter("plastic", colors.body, 1050),
+    );
+    const bladeLeaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
+      element: {
+        ...matter("steel", colors.blade, 7850),
+        shape: { type: "box", width: bladeWidth, height: bladeThickness, depth: bladeLength },
+      },
+      ports: { base: { frame: alongZ, accepts: "both" } },
+    });
+    const sliderLeaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
+      element: {
+        ...matter("plastic", colors.slider, 1050),
+        shape: { type: "box", width: sliderWidth, height: sliderRise, depth: sliderLength },
+      },
+      ports: { base: { frame: alongZ, accepts: "both" } },
+    });
+    ports.bladeMount = {
+      frame: AutoMovieArchetypeLocalFrame.turns(
+        [0, AutoMovieArchetypeMeasure.sum([bodyThickness, AutoMovieArchetypeMeasure.product([0.5, bladeThickness])]), AutoMovieArchetypeMeasure.product([0.5, bladeLength])],
+        [{ axis: "x", degrees: 90 }],
+      ),
+      accepts: "base",
+    };
+    ports.sliderMount = {
+      frame: AutoMovieArchetypeLocalFrame.turns(
+        [0, AutoMovieArchetypeMeasure.sum([bodyThickness, sliderRise]), AutoMovieArchetypeMeasure.product([0.5, bodyLength])],
+        [{ axis: "x", degrees: 90 }],
+      ),
+      accepts: "base",
+    };
+    uses.blade = AutoMovieArchetypePart.use(bladeLeaf);
+    uses.slider = AutoMovieArchetypePart.use(sliderLeaf);
+    joins.bladeSlider = AutoMovieArchetypePart.slide(
+      AutoMovieArchetypePart.ref("root", "sliderMount"),
+      AutoMovieArchetypePart.ref("slider", "base"),
+      [0, sliderTravel],
+    );
+    joins.blade = AutoMovieArchetypePart.slide(
+      AutoMovieArchetypePart.ref("root", "bladeMount"),
+      AutoMovieArchetypePart.ref("blade", "base"),
+      [0, sliderTravel],
+      { drive: "follower" },
+    );
+    couplings.push(
+      AutoMovieArchetypeCoupling.follow({
+        id: "bladeFollowsSlider",
+        leader: "bladeSlider",
+        follower: "blade",
+      }, 1),
+    );
+    controls.bladeSlider = { joint: "bladeSlider" };
+    sites.grip = AutoMovieArchetypeContact.grip({
+      frame: AutoMovieArchetypeLocalFrame.facing([0, 0, AutoMovieArchetypeMeasure.product([0.5, bodyLength])], [0, -1, 0], [0, 0, 1]),
+      length: bodyLength,
+      radius: AutoMovieArchetypeMeasure.product([0.5, bodyThickness]),
+    });
+    sites.bladeSliderPush = AutoMovieArchetypeContact.pad({
+      frame: AutoMovieArchetypeLocalFrame.facing(
+        [0, AutoMovieArchetypeMeasure.sum([bodyThickness, AutoMovieArchetypeMeasure.product([2, sliderRise])]), AutoMovieArchetypeMeasure.product([0.5, bodyLength])],
+        [0, 1, 0],
+        [0, 0, 1],
+      ),
+      width: sliderLength,
+      depth: sliderWidth,
+    });
+    sites.tip = AutoMovieArchetypeContact.tip({
+      frame: AutoMovieArchetypeLocalFrame.turns(
+        [0, AutoMovieArchetypeMeasure.sum([bodyThickness, AutoMovieArchetypeMeasure.product([0.5, bladeThickness])]), bladeLength],
+        [],
+      ),
+    });
+  } else {
+    const handleLength = get("handleLength");
+    const handleWidth = get("handleWidth");
+    const handleDepth = get("handleDepth");
+    const frameThickness = get("frameThickness");
+    const rollDiameter = get("rollDiameter");
+    const coreDiameter = get("coreDiameter");
+    const rollWidth = get("rollWidth");
+    const rollerDiameter = get("rollerDiameter");
+    const rollerDrop = get("rollerDrop");
+    boxFixed(
+      "handle",
+      handleWidth,
+      handleLength,
+      handleDepth,
+      [0, AutoMovieArchetypeMeasure.product([0.5, handleLength]), 0],
+      matter("plastic", colors.handle, 1050),
+    );
+    boxFixed(
+      "frame",
+      handleWidth,
+      handleLength,
+      frameThickness,
+      [0, AutoMovieArchetypeMeasure.product([0.5, handleLength]), AutoMovieArchetypeMeasure.product([-0.5, handleDepth])],
+      matter("plastic", colors.frame, 1050),
+    );
+    boxFixed(
+      "cutter",
+      rollWidth,
+      0.006,
+      0.012,
+      [0, AutoMovieArchetypeMeasure.product([0.5, handleLength]), AutoMovieArchetypeMeasure.product([-1, handleDepth])],
+      matter("steel", colors.steel, 7850),
+    );
+    const axleFrame = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "z", degrees: 90 }]);
+    const unwindSpec = AutoMovieArchetypeCoupling.unwind(
+      { id: "unwoundLoss", leader: "tapeRoll", follower: "unwound" },
+      {
+        full: AutoMovieArchetypeMeasure.product([0.5, rollDiameter]),
+        core: AutoMovieArchetypeMeasure.product([0.5, coreDiameter]),
+        retained: 0,
+        unit: "share",
+      },
+    );
+    // Tape roll thins from full rollDiameter down to coreDiameter as unwound goes 0 -> 1.
+    const rollLeaf: IAutoMoviePartLeaf = AutoMovieArchetypeFormMorph.part({
+      part: {
+        element: {
+          ...matter("plastic", colors.roll, 1000),
+          shape: { type: "box", width: rollWidth, height: rollDiameter, depth: rollDiameter },
+        },
+        ports: { base: { frame: axleFrame, accepts: "both" } },
+      },
+      control: "unwound",
+      follows: { solid: true, ports: true, mass: "kept" },
+      rows: [
+        { at: 0 },
+        {
+          at: 1,
+          shape: { type: "box", width: rollWidth, height: coreDiameter, depth: coreDiameter },
+        },
+      ],
+    });
+    const rollerLeaf: IAutoMoviePartLeaf = AutoMovieArchetypePart.leaf({
+      element: {
+        ...matter("rubber", colors.roller, 1100),
+        shape: { type: "box", width: rollWidth, height: rollerDiameter, depth: rollerDiameter },
+      },
+      ports: { base: { frame: axleFrame, accepts: "both" } },
+    });
+    ports.rollMount = {
+      frame: AutoMovieArchetypeLocalFrame.turns(
+        [0, AutoMovieArchetypeMeasure.product([0.5, rollDiameter]), AutoMovieArchetypeMeasure.product([-1, rollDiameter])],
+        [{ axis: "z", degrees: 90 }],
+      ),
+      accepts: "base",
+    };
+    ports.rollerMount = {
+      frame: AutoMovieArchetypeLocalFrame.turns(
+        [0, AutoMovieArchetypeMeasure.difference(rollDiameter, rollerDrop), AutoMovieArchetypeMeasure.product([-0.5, rollDiameter])],
+        [{ axis: "z", degrees: 90 }],
+      ),
+      accepts: "base",
+    };
+    uses.roll = AutoMovieArchetypePart.use(rollLeaf);
+    uses.roller = AutoMovieArchetypePart.use(rollerLeaf);
+    joins.roller = AutoMovieArchetypePart.hinge(
+      AutoMovieArchetypePart.ref("root", "rollerMount"),
+      AutoMovieArchetypePart.ref("roller", "base"),
+      "endless",
+    );
+    joins.tapeRoll = AutoMovieArchetypePart.hinge(
+      AutoMovieArchetypePart.ref("root", "rollMount"),
+      AutoMovieArchetypePart.ref("roll", "base"),
+      "endless",
+      { drive: "follower" },
+    );
+    channels.push(
+      AutoMovieArchetypeCoupling.channel({
+        id: "unwound",
+        unit: "share",
+        range: { least: 0, most: unwindSpec.most },
+        rest: 0,
+      }),
+    );
+    couplings.push(
+      AutoMovieArchetypeCoupling.follow({
+        id: "tapeRollFollows",
+        leader: "roller",
+        follower: "tapeRoll",
+      }, -1),
+      unwindSpec.coupling,
+    );
+    controls.roller = { joint: "roller" };
+    controls.tapeRoll = { joint: "tapeRoll" };
+    controls.unwound = { channel: "unwound" };
+    sites.grip = AutoMovieArchetypeContact.grip({
+      frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.product([0.5, handleLength]), 0], [0, 0, -1], [0, 1, 0]),
+      length: handleLength,
+      radius: AutoMovieArchetypeMeasure.product([0.5, handleWidth]),
+    });
+    sites.cutterEdge = AutoMovieArchetypeContact.edge({
+      frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.product([0.5, handleLength]), AutoMovieArchetypeMeasure.product([-1, handleDepth])], [0, 0, 1], [0, 1, 0]),
+      length: rollWidth,
+    });
+    sites.tapeLead = AutoMovieArchetypeContact.face({
+      frame: AutoMovieArchetypeLocalFrame.facing([0, 0, AutoMovieArchetypeMeasure.product([-1, handleDepth])], [0, 0, 1], [0, 1, 0]),
+      width: rollWidth,
+      depth: 0.04,
+    });
+  }
+  const root = AutoMovieArchetypePart.frame(ports, sites);
+  return AutoMovieArchetypePart.assemble({
+    base: "root",
+    uses: { root: AutoMovieArchetypePart.use(root), ...uses },
+    joins,
+    controls,
+    ports: { base: AutoMovieArchetypePart.ref("root", "base") },
+    sites: Object.fromEntries(Object.keys(sites).map((name) => [name, AutoMovieArchetypePart.ref("root", name)])),
+    ...(channels.length > 0 || couplings.length > 0
+      ? { rig: { ...(channels.length > 0 ? { channels } : {}), ...(couplings.length > 0 ? { couplings } : {}) } }
+      : {}),
+    ...(kg === undefined ? {} : { totalKg: kg }),
+    draw: AutoMovieArchetypeDraw.draw({
+      family: "packingTool",
+      units,
+      choices: { kind: { value: kind, options: { boxCutter: {}, packingTapeDispenser: {} } } },
+    }),
+  });
+}

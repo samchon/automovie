@@ -25,6 +25,7 @@ const EMPTY_ARRAY: readonly unknown[] = Object.freeze([]);
  * the rules of `measureValue`.
  */
 export function ownInput(store: IStore, value: unknown, projected?: Pick<ReadonlySet<object>, "has">): IOwnedInput {
+  const trial = store.activeTrial;
   const owners: Map<object, number> = new Map();
   const objects: Set<object> = new Set();
   /** What was walked, as the record owns it. */
@@ -57,10 +58,8 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
       return known;
     }
     const plain = declared || projected?.has(item) === true;
-    const charged = Array.isArray(item) && (plain || Object.isFrozen(item))
-      ? store.charges.get(item)
-      : undefined;
-    if (charged) {
+    const charged = Array.isArray(item) ? store.charges.get(item) : undefined;
+    if (charged && (plain || Object.isFrozen(item))) {
       ++elsewhere;
       owners.set(item, charged.bytes);
       return item;
@@ -95,12 +94,18 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
   // visit each reference to count bytes and track any later overlap with answers.
   function ownDeclaration(item: object): object {
     if (Array.isArray(item)) {
+      trial?.debit("operations", item.length);
+      trial?.debit("traversed", 8 * item.length);
       for (let i = 0; i < item.length; ++i)
         if (Object.hasOwn(item, i)) visit(item[i], true);
     } else {
       const record = item as Readonly<Record<string, unknown>>;
       for (const name in record)
-        if (Object.hasOwn(record, name)) visit(record[name], true);
+        if (Object.hasOwn(record, name)) {
+          trial?.debit("operations");
+          trial?.debit("traversed", 8);
+          visit(record[name], true);
+        }
     }
     objects.add(item);
     return item;
@@ -120,8 +125,11 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
     }
     if (item instanceof Map) {
       const copy: Map<unknown, unknown> = new Map();
-      for (const key of [...item.keys()].sort(AutoMovieGeometryPlainContentOperations.comparePlainKeys))
+      for (const key of [...item.keys()].sort(AutoMovieGeometryPlainContentOperations.comparePlainKeys)) {
+        trial?.debit("operations", 2);
+        trial?.debit("traversed", 16);
         copy.set(visit(key), visit(item.get(key)));
+      }
       objects.add(copy);
       return copy;
     }
@@ -137,6 +145,8 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
         }
         const copy: unknown[] = new Array(length);
         for (let i: number = 0; i < length; ++i) {
+          trial?.debit("operations");
+          trial?.debit("traversed", 8);
           const descriptor: PropertyDescriptor | undefined =
             Object.getOwnPropertyDescriptor(item, i);
           if (descriptor === undefined) continue;
@@ -167,6 +177,8 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
         : new Array(length);
       let present: number = 0;
       for (let i: number = 0; i < length; ++i) {
+        trial?.debit("operations");
+        trial?.debit("traversed", 8);
         const descriptor: PropertyDescriptor | undefined =
           Object.getOwnPropertyDescriptor(item, i);
         if (descriptor === undefined) continue;
@@ -184,6 +196,8 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
         if (copy !== undefined) {
           copy[i] = next;
         } else if (!reusable || !Object.is(next, part)) {
+          trial?.debit("operations", i);
+          trial?.debit("traversed", 8 * i);
           copy = materializeArray(item, i);
           copy[i] = next;
         }
@@ -191,8 +205,11 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
       if (
         copy === undefined &&
         Reflect.ownKeys(item).length !== present + 1
-      )
+      ) {
+        trial?.debit("operations", length);
+        trial?.debit("traversed", 8 * length);
         copy = materializeArray(item, length);
+      }
       const result: unknown[] = copy ?? item;
       objects.add(result);
       return result;
@@ -202,6 +219,8 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
       const copy: Record<string, unknown> = {};
       for (const name in record) {
         if (Object.hasOwn(record, name)) {
+          trial?.debit("operations");
+          trial?.debit("traversed", 8);
           const descriptor: PropertyDescriptor | undefined =
             Object.getOwnPropertyDescriptor(record, name);
           if (descriptor === undefined) continue;
@@ -223,10 +242,12 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
     let copy: Record<string, unknown> | undefined = reusable ? undefined : {};
     const ownKeys: readonly (string | symbol)[] = Reflect.ownKeys(item);
     for (let i: number = 0; i < ownKeys.length; ++i) {
+      trial?.debit("operations");
+      trial?.debit("traversed", 8);
       const key: string | symbol = ownKeys[i]!;
       if (typeof key === "symbol") {
         reusable = false;
-        if (copy === undefined) copy = materializeObject(record, ownKeys, i);
+        if (copy === undefined) copy = materializeObject(record, ownKeys, i, trial);
         continue;
       }
       const descriptor: PropertyDescriptor | undefined =
@@ -234,7 +255,7 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
       if (descriptor === undefined) continue;
       if (!descriptor.enumerable) {
         reusable = false;
-        if (copy === undefined) copy = materializeObject(record, ownKeys, i);
+        if (copy === undefined) copy = materializeObject(record, ownKeys, i, trial);
         continue;
       }
       let part: unknown;
@@ -249,7 +270,7 @@ export function ownInput(store: IStore, value: unknown, projected?: Pick<Readonl
       if (copy !== undefined) {
         setOwnProperty(copy, key, next);
       } else if (!reusable || !Object.is(next, part)) {
-        copy = materializeObject(record, ownKeys, i);
+        copy = materializeObject(record, ownKeys, i, trial);
         setOwnProperty(copy, key, next);
       }
     }
@@ -282,7 +303,10 @@ function materializeObject(
   record: Readonly<Record<string, unknown>>,
   keys: readonly (string | symbol)[],
   limit: number,
+  trial: IStore["activeTrial"],
 ): Record<string, unknown> {
+  trial?.debit("operations", limit);
+  trial?.debit("traversed", 8 * limit);
   const copy: Record<string, unknown> = {};
   for (let i: number = 0; i < limit; ++i) {
     const key: string | symbol = keys[i]!;

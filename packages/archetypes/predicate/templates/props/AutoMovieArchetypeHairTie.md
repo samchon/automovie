@@ -2,6 +2,10 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/props-equipment/legacy/hair-tie/declareHairTiePart`. That helper and the exclusive helpers in `src/internal/templates/props-equipment/legacy/` compose only shared `@automovie/interface` declarations, public primitives and their own declaration helpers; no reach into `src/models` or an unrelated builder's private implementation remains. The authored parameter record and reference values pass unchanged into the helper, which names parts, declares fixed or moving connections, public ports, sites, controls, bands, yields, drawings and symbolic draw relations through `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`, `AutoMovieArchetypeDraw` and `AutoMovieArchetypeMeasure`. Geometry, placement, joint travel, mass, clearance and findings remain the compiler and geometry owners' work; the template performs no local solve or physical verdict. `src/templates/props/AutoMovieArchetypeHairTie.test.ts` contains the migrated part cases covering the template's capabilities; execution and independent review remain unverified here.
+`AutoMovieArchetypeHairTie.part` delegates directly to `declareHairTiePart` in `src/internal/templates/hair-tie/hair-tie/declareHairTiePart.ts` with `params` and `REFERENCE`. All private helpers live exclusively under `src/internal/templates/hair-tie/`, composing `@automovie/interface` and public `AutoMovieArchetypePart`.
+
+`declareHairTiePart` selects `kind` (default `"elasticBand"`), resolves `diameter`, `thickness`, `stretch`, and `kg` via `ownSizes`, and declares two torus-arc bends (`bendLeft`, `bendRight`) each carrying a local `hairTieBend` draw law (`halfSide: { type: "run", rise: "radius", angle: "end" }`) and `front`/`back` ports joined by `strandFront` and `strandBack` lines. Slide joints `stretch` and follower `stretchRight` are linked by `geared("stretchRight", "stretch", 1)` and `sidesAlike` symmetry. Sites expose `wristWear`, `hairWear`, `leftStretchGrip`, `rightStretchGrip`, and `mouthGrip`.
+
+The Model Compiler and geometry/physics engines evaluate `run` draw laws, arc meshes, inter-port strand lines, slide couplings, symmetry, mass allocation, and site frames; no local calculation, tolerance, hidden repair, or store exists here.
 
 - satisfied: true

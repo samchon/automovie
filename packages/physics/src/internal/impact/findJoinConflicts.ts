@@ -6,9 +6,9 @@ import { eliminateRows } from "./eliminateRows";
 import { firstJoinConflict } from "./firstJoinConflict";
 
 /**
- * Check held rows for conflicts using only the single right-hand-side column
- * (`wanted - speeds`), avoiding both the `free` extra RHS columns and the
- * `O(free^2 * held)` Schur complement until all conflicts have been dropped.
+ * Eliminate the held rows once for the requested speeds and the response to each free row.
+ * Only the first column decides conflicts. Keep the responses for projection and defer
+ * the Schur complement until the last conflict has been resolved.
  */
 export function findJoinConflicts(
   { rows, inverse, speeds, scales }: IImpactSystem,
@@ -18,24 +18,29 @@ export function findJoinConflicts(
   const size: number = rows.length;
   const held: number = size - free;
   const pivoted: Uint8Array = new Uint8Array(held);
-  if (held === 0) return { spare: [], pivoted, conflict: null };
+  if (held === 0) return { solution: new Float64Array(0), spare: [], pivoted, conflict: null };
   const matrix: Float64Array = new Float64Array(held * held);
-  const rights: Float64Array = new Float64Array(held);
+  const width = free + 1;
+  const rights: Float64Array = new Float64Array(held * width);
   for (let row: number = 0; row < held; ++row) {
-    rights[row] = wanted[row]! - speeds[free + row]!;
-    const base: number = (free + row) * size + free;
+    const begin = (free + row) * size;
+    rights[row * width] = wanted[row]! - speeds[free + row]!;
+    for (let k = 0; k < free; ++k)
+      rights[row * width + k + 1] = inverse[begin + k]!;
+    const base: number = begin + free;
     const dst: number = row * held;
     for (let k: number = 0; k < held; ++k) matrix[dst + k] = inverse[base + k]!;
   }
-  const { spare }: IEliminatedRows = eliminateRows(
+  const { solution, spare }: IEliminatedRows = eliminateRows(
     matrix,
     rights,
     held,
-    1,
+    width,
     pivoted,
   );
   const kept: ISpareRow[] = [...spare];
   return {
+    solution,
     spare: kept,
     pivoted,
     conflict: firstJoinConflict(kept, scales, free, wanted),

@@ -17,6 +17,6 @@ export function traceLoans(
     if (!dependency.complete || dependency.digest === null) return null;
     distinct.add(dependency.digest);
   }
-  return digestLoans(distinct);
+  return digestLoans(distinct, trial);
 }
 

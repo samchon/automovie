@@ -92,12 +92,11 @@ function boundPlainly(reading: IReading): void {
         momentOf({ type: "whole", entry, side }, []),
       );
       addDuration(reading, address, from!, to!, 0);
-      if (node.type !== "relation") continue;
-      node.except?.forEach((one, index: number): void => {
+      entry.exclusions?.forEach(({ origin, value: one }): void => {
         const over: number = one.to === null
           ? 1
-          : momentOf(one.to, ["except", index, "to"]);
-        addDuration(reading, address, momentOf(one.from, ["except", index, "from"]), over, 0);
+          : momentOf(one.to, ["except", origin, "to"]);
+        addDuration(reading, address, momentOf(one.from, ["except", origin, "from"]), over, 0);
       });
     }
   }

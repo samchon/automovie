@@ -753,6 +753,22 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     /** Whether no force depends on place or speed, so that a flight is a formula. */
     readonly even: boolean;
 
+    /**
+     * No pushes. Throughout the interval, after removing buoyancy, each force
+     * component opposes the corresponding root speed or vanishes at rest.
+     */
+    readonly dissipative?: true;
+
+    /**
+     * Upper bound in newtons on the force opposing the supplied gravity for
+     * dissipative motion. Absent means zero when dissipative. Compare with
+     * the flying body's weight before assuming gravity cannot reverse.
+     */
+    readonly buoyancy?: number;
+
+    /** Acceleration used to compute nonzero buoyancy, in world metres per second squared. */
+    readonly buoyancyGravity?: IAutoMovieVector3;
+
     /** A second from which no continuous force acts. Pushes are listed separately. */
     readonly freeFrom?: number;
 

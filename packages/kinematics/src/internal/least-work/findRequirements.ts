@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
   IAutoMovieStagedMotion,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
@@ -32,6 +33,7 @@ import { tellFaults } from "./tellFaults";
  *
  * @param keep Gives the answers of earlier looks that still stand.
  * @param held Adds the holders of the bodies that something reads.
+ * @param work Charged before each part that is tested anew and each reading of a measure. It changes no answer.
  * @returns One answer for each requirement. Their order does not depend on the movement.
  */
 export function findRequirements(
@@ -40,6 +42,7 @@ export function findRequirements(
   held: ReturnType<typeof prepareHeldReads>,
   publish: (save: () => void) => void = (save) => save(),
   wantedOf: ReturnType<typeof prepareWantedPlaces> = prepareWantedPlaces(props),
+  work?: IAutoMovieWorkObserver,
 ): readonly IFindings[] {
   const { staging, schedule, pieces, interval: looked } = props;
   const { rigs, statements, parts, weigh }: IPreparedCheck = props.prepared ??
@@ -62,6 +65,8 @@ export function findRequirements(
       null,
       weigh,
     );
+    // Spreading the context would read its lazy lists before any measure asks.
+    if (work) Object.assign(measureContext, { work });
     return measureContext;
   };
   let index: ReturnType<typeof movementIndex> | undefined;
@@ -89,7 +94,14 @@ export function findRequirements(
       name,
       one,
     );
-    const found = whole ?? tellFaults(one, window, test(window, firstPart(sources.map(({ part }) => part))));
+    const known: KeptPart = firstPart(sources.map(({ part }) => part));
+    const found = whole ?? tellFaults(one, window, test(window, work
+      ? (part) => {
+          const stands = known(part);
+          if (stands === null) work.debit("operations");
+          return stands;
+        }
+      : known));
     // A retained answer can have a new statement number, or lose its last
     // unproved part when the played window ends earlier.
     const statement = one.statement >= 0 && staging.statements[one.statement]!.statement.type === "relation" &&

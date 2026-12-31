@@ -17,6 +17,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
+import { PROOF_LIMITS } from "../curve-writing/PROOF_LIMITS";
 import { declaredBody } from "../least-work/declaredBody";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { addWarnings } from "../staged-answers/addWarnings";
@@ -252,6 +253,7 @@ export function fitContactWay(
   const positions: number[] = [];
   const attitudes: number[] = [];
   const undecided: StagedFinding[] = [];
+  let openPieces: number = 0;
   let lastVals: readonly number[] = [0, 0, 0, 0, 0, 0, 1];
   const spans = source.spansOf?.(target) ?? listContactSpans(staging, pieces, interval, target);
   for (const { stretch, speed, remainder } of spans) {
@@ -271,6 +273,7 @@ export function fitContactWay(
       rawS1: ISample,
       depth: number,
       half: ISample | null,
+      proving: number = 0,
     ): IAutoMovieStagingResult<ISample> => {
       const s1: ISample = alignTo(s0.vals, rawS1);
       const span: number = t1 - t0;
@@ -341,14 +344,27 @@ export function fitContactWay(
       const safe = (): boolean =>
         !turns || boundAttitude(piece, 12, span, checkAttitude.MIDDLE) === "safe";
       // For each scalar projection the two repeated Hermite nodes give
-      // |error| <= max |f''''| h^4 / 384. Taking the projection along the
-      // error gives the vector bound. Before using the same quaternion
-      // lift at both ends, rule out a half turn over the whole interval.
-      const within = (distance: number, chord: number): boolean => {
-        const rates = remainder?.(t0, t1);
+      // |error| <= max |f''''| h^4 / 384, and Birkhoff & Priver (1967) give
+      // h |rate error| <= sqrt(3) / 216 * max |f''''| h^4. Before using the
+      // same quaternion lift at both ends, rule out a half turn over the interval.
+      let ratesCached: ReturnType<NonNullable<typeof remainder>> | undefined;
+      let ratesLoaded: boolean = false;
+      const getRates = (): ReturnType<NonNullable<typeof remainder>> | undefined => {
+        if (!ratesLoaded) {
+          ratesLoaded = true;
+          ratesCached = remainder?.(t0, t1);
+        }
+        return ratesCached;
+      };
+      const within = (
+        distance: number,
+        chord: number,
+        factorScale: number = 1,
+      ): boolean => {
+        const rates = getRates();
         if (!rates || (turns && rates.turn[1]! * span >= Math.PI)) return false;
         const square = span * span;
-        const factor = square * square / 384;
+        const factor = factorScale * square * square / 384;
         const turnError = turns ? rates.turn[4]! * factor : 0;
         // Normalizing can add at most the raw error again. The translation
         // also subtracts the rotated world origin of the anchor frame.
@@ -375,7 +391,11 @@ export function fitContactWay(
         }
         return error;
       }
+      // When the fourth-derivative bound certifies both value and rate errors
+      // (and attitude safety) across the whole span, accept without interior reads.
       const canSplit: boolean = mid > t0 && mid < t1;
+      if (canSplit && resolved && remainder && safe() && within(distTol, angleTol, RATE_SCALE))
+        return keep(false);
       const midRead: IAutoMovieStagingResult<ISample> = !canSplit
         ? { success: true, value: mid === t0 ? s0 : s1 }
         : half
@@ -411,8 +431,25 @@ export function fitContactWay(
           quarters[quarter] = one.value;
           isMet = fits(measure(piece, span, at - t0, one.value));
         }
-      if (isMet && safe() && (!remainder || within(distTol, angleTol)))
-        return keep(!remainder);
+      let nextProving: number = 0;
+      if (isMet && safe()) {
+        if (!remainder || within(distTol, angleTol)) return keep(!remainder);
+        if (proving >= PROOF_LIMITS.halvings || openPieces >= PROOF_LIMITS.unmet) {
+          const off: number = t0 + OFF_GRID_SHARE * span;
+          let offFits: boolean = true;
+          if (off > t0 && off < t1) {
+            const extra: IAutoMovieStagingResult<ISample> = sampleAt(stretch, off);
+            if (!extra.success) return extra;
+            offFits = fits(measure(piece, span, off - t0, extra.value));
+          }
+          if (offFits) {
+            ++openPieces;
+            return keep(true);
+          }
+        } else {
+          nextProving = proving + 1;
+        }
+      }
       const left: IAutoMovieStagingResult<ISample> = emit(
         t0,
         s0,
@@ -420,9 +457,10 @@ export function fitContactWay(
         midRead.value,
         depth + 1,
         quarters[0]!,
+        nextProving,
       );
       if (!left.success) return left;
-      return emit(mid, left.value, t1, rawS1, depth + 1, quarters[1]!);
+      return emit(mid, left.value, t1, rawS1, depth + 1, quarters[1]!, nextProving);
     };
 
     const done: IAutoMovieStagingResult<ISample> = emit(
@@ -509,6 +547,12 @@ const SEEN: number = 0.25;
 
 /** Three numbers of the place and four of the attitude, against the second at which a contact was read. */
 const WIDTH: number = 7;
+
+/** Ratio of Hermite cubic derivative error `(sqrt(3)/216)` to value error `(1/384)`. */
+const RATE_SCALE: number = (16 * Math.sqrt(3)) / 9;
+
+/** Check away from the quarters before stopping proof-only bisection. */
+const OFF_GRID_SHARE: number = Math.SQRT2 / 4;
 
 /** Maximum adaptive bisection depth (2^16 sub-intervals per knot span, matching `fitCurve` and `fitTurning`). */
 const MAX_DEPTH: number = 16;

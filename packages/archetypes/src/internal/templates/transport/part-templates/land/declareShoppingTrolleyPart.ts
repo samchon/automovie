@@ -1,42 +1,38 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf, IAutoMoviePartPort } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypeLocalFrame } from "../../../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypeMeasure } from "../../../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBandRoll } from "../../../../../primitives/physics/AutoMovieArchetypeBandRoll";
+import { AutoMovieArchetypeContact } from "../../../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeMatter } from "../../../../../primitives/physics/AutoMovieArchetypeMatter";
 import type { AutoMovieArchetypeShoppingTrolley } from "../../../../../templates/vehicles/AutoMovieArchetypeShoppingTrolley";
 import { figureOptions } from "../../authored-measures/figureOptions";
 import { CART_COLORS } from "../../wheeled-carriages/CART_COLORS";
 import { CART_MODELS } from "../../wheeled-carriages/CART_MODELS";
 import { CART_REFERENCE } from "../../wheeled-carriages/CART_REFERENCE";
 import { CART_TROLLEY_CONSTRAINTS } from "../../wheeled-carriages/CART_TROLLEY_CONSTRAINTS";
-import { BY_VOLUME } from "../mechanism/BY_VOLUME";
-import type { IPartFixture } from "../mechanism/IPartFixture";
-import type { IPartMember } from "../mechanism/IPartMember";
-import type { IPartSolid } from "../mechanism/IPartSolid";
-import type { PartMeasure } from "../mechanism/PartMeasure";
-import type { PartPoint } from "../mechanism/PartPoint";
-import { barSolid } from "../mechanism/barSolid";
-import { blockSolid } from "../mechanism/blockSolid";
-import { declareDrawnPart } from "../mechanism/declareDrawnPart";
-import { declareMechanismPart } from "../mechanism/declareMechanismPart";
-import { facing } from "../mechanism/facing";
-import { gripContact } from "../mechanism/gripContact";
-import { heft } from "../mechanism/heft";
-import { minus } from "../mechanism/minus";
-import { padContact } from "../mechanism/padContact";
-import { plus } from "../mechanism/plus";
 import { rodRow } from "../mechanism/rodRow";
-import { sidePairs } from "../mechanism/sidePairs";
 import { sized } from "../mechanism/sized";
-import { times } from "../mechanism/times";
-import { tubeSolid } from "../mechanism/tubeSolid";
 import { CART_PART_UNITS } from "./CART_PART_UNITS";
 import { CART_SIZE } from "./CART_SIZE";
 import type { CartName } from "./CartName";
 import type { CartPaint } from "./CartPaint";
-import { trailingCastor } from "./trailingCastor";
 
-/** Estimated weight of the floor, a side and an end of the basket against that of the frame. */
-const [FLOOR, SIDE, END] = [heft(0.3), heft(0.1), heft(0.07)];
+type E = IAutoMovieModelDeclaration.IExpression<string>;
+type Pt = readonly [E, E, E];
 
-/** The castors, whose first letters are in capitals where they follow another name. */
+const sum = (...t: readonly E[]): E =>
+  t.length === 0 ? 0 : t.length === 1 ? t[0]! : AutoMovieArchetypeMeasure.sum([t[0]!, t[1]!, ...t.slice(2)]);
+const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+const prod = (...f: readonly E[]): E =>
+  f.length === 0 ? 1 : f.length === 1 ? f[0]! : AutoMovieArchetypeMeasure.product([f[0]!, f[1]!, ...f.slice(2)]);
+const half = (v: E): E => prod(0.5, v);
+const neg = (v: E): E => prod(-1, v);
+const idFrame = (xyz: Pt = [0, 0, 0]): IAutoMoviePartPort["frame"] => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+const anchor = (xyz: Pt) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
+
 const CASTORS = [
   ["frontLeft", 1, 1],
   ["frontRight", -1, 1],
@@ -53,202 +49,255 @@ export function declareShoppingTrolleyPart(
 ): IAutoMoviePartAssembly {
   const { castor, rearCastors = "swivel", wires, colors, drawings, ...stated } = params;
   const paint: CartPaint = { ...CART_COLORS, ...colors };
-  return declareDrawnPart<CartName>(
-    {
-      family: "trolley",
-      units: CART_PART_UNITS,
-      constraints: CART_TROLLEY_CONSTRAINTS,
-      choices: {
-        castor: { value: castor ?? "mm100", options: figureOptions<CartName>(CART_MODELS.castors.trolley) },
-        rearCastors: { value: rearCastors, options: { fixed: {}, swivel: {} } },
-      },
+  const defaults = sized<CartName>(CART_REFERENCE.trolley, stated);
+  const bindings: Record<string, E> = {};
+  for (const [k, v] of Object.entries(defaults)) {
+    if (v !== undefined) bindings[k] = v;
+  }
+  const draw = AutoMovieArchetypeDraw.draw<CartName>({
+    family: "trolley",
+    units: CART_PART_UNITS,
+    constraints: CART_TROLLEY_CONSTRAINTS,
+    choices: {
+      castor: AutoMovieArchetypeDraw.choice<CartName>({
+        value: castor ?? "mm100",
+        options: figureOptions<CartName>(CART_MODELS.castors.trolley),
+      }),
+      rearCastors: AutoMovieArchetypeDraw.choice<CartName>({
+        value: rearCastors,
+        options: { fixed: {}, swivel: {} },
+      }),
     },
-    sized<CartName>(CART_REFERENCE.trolley, stated),
-    () => trolley(rearCastors === "swivel", wires ?? {}, paint, drawings),
-  );
+    unseeded: "midpoint",
+  });
+  const inner = buildTrolley(rearCastors === "swivel", wires ?? {}, paint, drawings);
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: { drawn: AutoMovieArchetypePart.use(inner, { draw, bindings }) },
+    joins: {},
+    ports: Object.fromEntries(Object.keys(inner.ports ?? {}).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+    sites: Object.fromEntries(Object.keys(inner.sites ?? {}).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+    controls: Object.fromEntries(Object.keys(inner.controls ?? {}).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+    bands: Object.fromEntries(Object.keys(inner.bands ?? {}).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+  });
 }
 
-function trolley(
+function buildTrolley(
   free: boolean,
   wires: Partial<AutoMovieArchetypeShoppingTrolley.IWires>,
   paint: CartPaint,
   drawings: AutoMovieArchetypeShoppingTrolley.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const S = CART_SIZE;
-  const { width, handleHeight, handleSpacing, castorSetback, wire } = S;
-  const steel = { ...BY_VOLUME, color: paint.steel };
-  const grip: PartMeasure = times(0.5, S.gripDiameter);
-  const tube: PartMeasure = times(0.5, S.frameTube);
-  // The basket and the frame run from the front to the gap before the bar.
-  const front: PartMeasure = times(0.5, S.length);
-  const back: PartMeasure = minus(S.rearGap, front);
-  const side: PartMeasure = times(0.5, width);
-  const beside: PartMeasure = minus(side, S.castorInset);
-  // The frame lies on the castors, and the basket's rim under the bar.
-  const under: PartMeasure = plus(S.wheelDiameter, S.castorRise);
-  const deck: PartMeasure = plus(under, tube);
-  const rim: PartMeasure = minus(handleHeight, grip, S.rimDrop);
-  const floor: PartMeasure = minus(rim, S.basketDepth);
-  const top: PartMeasure = plus(floor, wire);
-  const bar: PartMeasure = minus(grip, front);
-  const rod = (from: PartPoint, to: PartPoint, radius: PartMeasure = tube): IPartSolid =>
-    barSolid("steel", [radius, 0], from, to, steel);
-  // What lies in the basket meets these panels, and what shows is the wire on them.
-  const panel = (low: PartPoint, high: PartPoint, share: ReturnType<typeof heft<number>>): IPartSolid =>
-    blockSolid("steel", low, high, { ...share, opacity: 0 });
+  const { width, handleHeight, handleSpacing, castorSetback, wire, wirePitch } = S;
+  const steel = { ...AutoMovieArchetypeMatter.shared("steel"), color: paint.steel, weight: { type: "allocated" as const } };
+  const rubber = { ...AutoMovieArchetypeMatter.shared("rubber"), color: paint.rubber, weight: { type: "allocated" as const } };
+  const grip: E = half(S.gripDiameter);
+  const tube: E = half(S.frameTube);
+  const front: E = half(S.length);
+  const back: E = diff(S.rearGap, front);
+  const side: E = half(width);
+  const beside: E = diff(side, S.castorInset);
+  const under: E = sum(S.wheelDiameter, S.castorRise);
+  const deck: E = sum(under, tube);
+  const rim: E = diff(handleHeight, sum(grip, S.rimDrop));
+  const floor: E = diff(rim, S.basketDepth);
+  const top: E = sum(floor, wire);
+  const bar: E = diff(grip, front);
 
-  const solids: Record<string, IPartSolid> = {
-    basketFloor: panel([times(-1, side), floor, back], [side, top, front], FLOOR),
-    basketLeft: panel([minus(side, wire), top, back], [side, rim, front], SIDE),
-    basketRight: panel([times(-1, side), top, back], [minus(wire, side), rim, front], SIDE),
-    basketFront: panel(
-      [minus(wire, side), top, minus(front, wire)],
-      [minus(side, wire), rim, front],
-      END,
-    ),
-    basketBack: panel(
-      [minus(wire, side), top, back],
-      [minus(side, wire), rim, plus(back, wire)],
-      END,
-    ),
-    railFront: rod(
-      [times(-1, beside), deck, minus(front, tube)],
-      [beside, deck, minus(front, tube)],
-    ),
-    railRear: rod([times(-1, beside), deck, plus(back, tube)], [beside, deck, plus(back, tube)]),
-    handle: tubeSolid(
-      "steel",
-      [grip, 0],
-      handleSpacing,
-      [times(-0.5, handleSpacing), handleHeight, bar],
-      { ...BY_VOLUME, color: paint.handle, turn: facing("+x") },
-    ),
+  const uses: Record<string, import("@automovie/interface").IAutoMoviePartUse> = {};
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+  const frames: Record<string, Record<string, IAutoMoviePartPort>> = {
+    body: { base: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
   };
-  for (const [name, sign] of [["Left", 1], ["Right", -1]] as const) {
-    const x: PartMeasure = times(sign, beside);
-    solids[`rail${name}`] = rod([x, deck, back], [x, deck, front]);
-    solids[`upright${name}`] = rod([x, deck, plus(back, tube)], [x, floor, plus(back, tube)]);
-    // From the basket's rear corner, a bar's radius in from its side.
-    solids[`arm${name}`] = rod(
-      [times(sign, minus(side, grip)), rim, back],
-      [times(sign, minus(times(0.5, handleSpacing), grip)), handleHeight, bar],
-      grip,
-    );
-  }
-  const members: Record<string, IPartMember> = {};
-  for (const [name, x, z] of CASTORS) {
-    const turns: boolean = z === 1 || free;
-    const castor = trailingCastor(
-      {
-        x: times(x, beside),
-        z: z === 1 ? minus(front, castorSetback) : plus(back, castorSetback),
-        under,
-        radius: times(0.5, S.wheelDiameter),
-        width: S.castorWidth,
-        leg: S.castorLeg,
-        trail: S.castorTrail,
-        toward: -1,
-        swivel: turns ? `${name}Swivel` : null,
-        roll: `${name}Spin`,
-      },
-      { fork: steel, tread: { color: paint.rubber } },
-    );
-    Object.assign(solids, castor.fixed);
-    Object.assign(members, castor.members);
-  }
-  const hold = (share: number, length: PartMeasure) =>
-    gripContact(length, grip, [times(share, handleSpacing), handleHeight, bar], facing("+y"));
-  const swivels = (free ? ["front", "rear"] : ["front"]).map(
-    (end) => [`${end}LeftSwivel`, `${end}RightSwivel`] as const,
-  );
-  return declareMechanismPart({
-    members: {
-      body: {
-        solids,
-        sites: {
-          grip: hold(0, handleSpacing),
-          leftGrip: hold(0.25, times(0.5, handleSpacing)),
-          rightGrip: hold(-0.25, times(0.5, handleSpacing)),
-          load: padContact(
-            [minus(width, times(2, wire)), minus(front, back, times(2, wire))],
-            [0, top, times(0.5, plus(front, back))],
-            facing("+y"),
-          ),
-        },
-      },
-      ...members,
-    },
-    fixtures: basketWires(wires, { side, back, front, floor, rim }, paint.wire, drawings),
-    pairs: [
-      ["frontLeftSpin", "frontRightSpin"],
-      ["rearLeftSpin", "rearRightSpin"],
-      ...swivels,
-      ...sidePairs("Grip"),
-    ],
-    opposed: swivels.flat(),
-    totalKg: S.mass,
-    ...(drawings === undefined ? {} : { drawings }),
-  });
-}
+  const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
+  const bands: Record<string, AutoMovieArchetypeBandRoll.IInput> = {};
+  const pubPorts: Record<string, IAutoMoviePartAssembly.IRef> = { base: AutoMovieArchetypePart.ref("body", "base") };
 
-/** The drawn wires over the floor and the four sides of a basket, which weigh nothing. */
-function basketWires(
-  count: Partial<AutoMovieArchetypeShoppingTrolley.IWires>,
-  basket: Readonly<Record<"side" | "back" | "front" | "floor" | "rim", PartMeasure>>,
-  color: string,
-  drawings: AutoMovieArchetypeShoppingTrolley.IPartParams["drawings"],
-): Readonly<Record<string, IPartFixture>> {
-  const { side, back, front, floor, rim } = basket;
-  const { wire, wirePitch } = CART_SIZE;
-  const radius = times(0.5, wire);
-  const left = minus(side, radius);
-  const right = times(-1, left);
-  const rear = plus(back, radius);
-  const fore = minus(front, radius);
-  const low = plus(floor, radius);
-  const high = minus(rim, radius);
-  const width = times(2, side);
-  const length = minus(front, back);
-  const rise = minus(rim, floor);
-  const spans = { across: minus(width, wire), along: minus(length, wire), up: minus(rise, wire) };
-  const row = (
-    name: "wiresAlong" | "wiresAcross" | "wiresUp",
-    run: PartMeasure,
-    axis: keyof AutoMovieArchetypeShoppingTrolley.IWires,
-    space: "between" | "start",
-  ) => {
-    const n = count[axis];
+  const addLeaf = (member: string, key: string, shape: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Shape, string>, matter: AutoMovieArchetypeMatter.Matter, frame = idFrame()) => {
+    const id = `${member}-${key}`;
+    frames[member]![id] = AutoMovieArchetypeLocalFrame.port(frame, "support");
+    uses[id] = AutoMovieArchetypePart.use(
+      AutoMovieArchetypePart.leaf({
+        element: { ...matter, shape },
+        ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
+        ...(drawings?.[id] === undefined ? {} : { drawing: drawings[id] }),
+      }),
+    );
+    joins[id] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(member, id), AutoMovieArchetypePart.ref(id, "origin"));
+  };
+  const rod = (member: string, key: string, from: Pt, to: Pt, radius: E = tube, matter = steel) =>
+    addLeaf(member, key, { type: "strut", from: anchor(from), to: anchor(to), radius }, matter);
+  const panel = (key: string, lo: Pt, hi: Pt, share: number) =>
+    addLeaf(
+      "body",
+      key,
+      { type: "box", width: diff(hi[0], lo[0]), height: diff(hi[1], lo[1]), depth: diff(hi[2], lo[2]) },
+      { ...AutoMovieArchetypeMatter.shared("steel"), opacity: 0, weight: { type: "allocated", share } },
+      idFrame([half(sum(lo[0], hi[0])), half(sum(lo[1], hi[1])), half(sum(lo[2], hi[2]))]),
+    );
+
+  panel("basketFloor", [neg(side), floor, back], [side, top, front], 0.3);
+  panel("basketLeft", [diff(side, wire), top, back], [side, rim, front], 0.1);
+  panel("basketRight", [neg(side), top, back], [diff(wire, side), rim, front], 0.1);
+  panel("basketFront", [diff(wire, side), top, diff(front, wire)], [diff(side, wire), rim, front], 0.07);
+  panel("basketBack", [diff(wire, side), top, back], [diff(side, wire), rim, sum(back, wire)], 0.07);
+
+  rod("body", "railFront", [neg(beside), deck, diff(front, tube)], [beside, deck, diff(front, tube)]);
+  rod("body", "railRear", [neg(beside), deck, sum(back, tube)], [beside, deck, sum(back, tube)]);
+  addLeaf(
+    "body",
+    "handle",
+    { type: "tube", stations: [{ y: 0, outer: grip, inner: 0 }, { y: handleSpacing, outer: grip, inner: 0 }] },
+    { ...steel, color: paint.handle },
+    AutoMovieArchetypeLocalFrame.facing([prod(-0.5, handleSpacing), handleHeight, bar], [1, 0, 0]),
+  );
+  for (const [name, sign] of [["Left", 1], ["Right", -1]] as const) {
+    const x = prod(sign, beside);
+    rod("body", `rail${name}`, [x, deck, back], [x, deck, front]);
+    rod("body", `upright${name}`, [x, deck, sum(back, tube)], [x, floor, sum(back, tube)]);
+    rod("body", `arm${name}`, [prod(sign, diff(side, grip)), rim, back], [prod(sign, diff(half(handleSpacing), grip)), handleHeight, bar], grip);
+  }
+
+  for (const [name, sx, sz] of CASTORS) {
+    const turns = sz === 1 || free;
+    const x = prod(sx, beside);
+    const z = sz === 1 ? diff(front, castorSetback) : sum(back, castorSetback);
+    const radius = half(S.wheelDiameter);
+    const legR = half(S.castorLeg);
+    const hw = half(S.castorWidth);
+    const forkBeside = sum(hw, S.castorLeg);
+    const axleZ = diff(z, S.castorTrail);
+    const crown = diff(under, sum(S.wheelDiameter, legR));
+    const joined = diff(under, half(crown));
+    const rollName = `${name}Spin`;
+    const swivelName = `${name}Swivel`;
+    const forkOwner = turns ? swivelName : "body";
+    if (turns) {
+      const sFrame = AutoMovieArchetypeLocalFrame.facing([x, under, z], [0, 1, 0], [0, 0, -1]);
+      frames.body![`${swivelName}Pivot`] = AutoMovieArchetypeLocalFrame.port(sFrame, "support");
+      frames[swivelName] = { root: AutoMovieArchetypeLocalFrame.port(sFrame, "base") };
+      joins[swivelName] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", `${swivelName}Pivot`), AutoMovieArchetypePart.ref(swivelName, "root"), "endless");
+      controls[swivelName] = { joint: swivelName };
+    }
+    const fPrefix = turns ? "" : `${rollName}-`;
+    addLeaf(forkOwner, `${fPrefix}crown`, { type: "tube", stations: [{ y: 0, outer: sum(forkBeside, legR), inner: 0 }, { y: crown, outer: sum(forkBeside, legR), inner: 0 }] }, steel, idFrame([x, diff(under, crown), z]));
+    rod(forkOwner, `${fPrefix}pin`, [diff(x, forkBeside), radius, axleZ], [sum(x, forkBeside), radius, axleZ], legR, steel);
+    rod(forkOwner, `${fPrefix}legLeft`, [sum(x, forkBeside), radius, axleZ], [sum(x, forkBeside), joined, z], legR, steel);
+    rod(forkOwner, `${fPrefix}legRight`, [diff(x, forkBeside), radius, axleZ], [diff(x, forkBeside), joined, z], legR, steel);
+
+    const wTurn = AutoMovieArchetypeLocalFrame.facing([x, radius, axleZ], [1, 0, 0], [0, 0, 1]);
+    const nearTurn = AutoMovieArchetypeLocalFrame.facing([diff(x, hw), radius, axleZ], [1, 0, 0], [0, 0, 1]);
+    frames[forkOwner]![`${rollName}Pivot`] = AutoMovieArchetypeLocalFrame.port(wTurn, "support");
+    frames[rollName] = {
+      root: AutoMovieArchetypeLocalFrame.port(wTurn, "base"),
+      treadAt: AutoMovieArchetypeLocalFrame.port(nearTurn, "support"),
+      [`${rollName}Mark`]: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([x, radius, sum(axleZ, radius)], [1, 0, 0], [0, 0, 1]), "both"),
+    };
+    addLeaf(rollName, "tread", { type: "tube", stations: [{ y: 0, outer: radius, inner: legR }, { y: S.castorWidth, outer: radius, inner: legR }] }, rubber, nearTurn);
+    joins[rollName] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref(forkOwner, `${rollName}Pivot`), AutoMovieArchetypePart.ref(rollName, "root"), "endless");
+    controls[rollName] = { joint: rollName };
+    pubPorts[`${rollName}Mark`] = AutoMovieArchetypePart.ref(rollName, `${rollName}Mark`);
+    bands[`${rollName}Road`] = AutoMovieArchetypeBandRoll.of({
+      at: AutoMovieArchetypePart.ref(rollName, "treadAt"),
+      axis: { joint: rollName },
+      coaxialGap: 0,
+      coaxialAngle: 0,
+      radius,
+      interval: [0, S.castorWidth],
+      material: "rubber",
+    });
+  }
+
+  // Drawn basket wires.
+  const rWire = half(wire);
+  const wLeft = diff(side, rWire);
+  const wRight = neg(wLeft);
+  const wRear = sum(back, rWire);
+  const wFore = diff(front, rWire);
+  const wLow = sum(floor, rWire);
+  const wHigh = diff(rim, rWire);
+  const bWidth = prod(2, side);
+  const bLength = diff(front, back);
+  const bRise = diff(rim, floor);
+  const spans = { across: diff(bWidth, wire), along: diff(bLength, wire), up: diff(bRise, wire) };
+  const rowOf = (name: "wiresAlong" | "wiresAcross" | "wiresUp", run: E, axis: keyof AutoMovieArchetypeShoppingTrolley.IWires, space: "between" | "start") => {
+    const n = wires[axis];
     return rodRow({
-      name, material: "steel", radius, length: run, span: spans[axis], pitch: wirePitch,
-      count: n === undefined || space === "between" ? n : minus(n, 1),
-      space, color, weight: { type: "drawing" }, drawing: drawings?.[`body-${name}`],
+      name, material: "steel", radius: rWire, length: run, span: spans[axis], pitch: wirePitch,
+      count: n === undefined || space === "between" ? n : diff(n, 1),
+      space, color: paint.wire, weight: { type: "drawing" }, drawing: drawings?.[`body-${name}`],
     });
   };
-  // The floor includes its edges. Each side starts at the rim and stops before the floor.
-  const sides = row("wiresAlong", length, "up", "start");
-  const ends = row("wiresAcross", width, "up", "start");
-  const across = row("wiresUp", rise, "across", "start");
-  const along = row("wiresUp", rise, "along", "start");
-  const west = times(-1, side);
-  const downSide = facing("+z", "-y");
-  const downEnd = facing("+x", "-y");
-  return {
-    floorAlong: {
-      part: row("wiresAlong", length, "across", "between"),
-      by: { at: [right, low, back], turn: facing("+z") },
-    },
-    floorAcross: {
-      part: row("wiresAcross", width, "along", "between"),
-      by: { at: [west, low, rear], turn: facing("+x") },
-    },
-    leftWires: { part: sides, by: { at: [left, high, back], turn: downSide } },
-    rightWires: { part: sides, by: { at: [right, high, back], turn: downSide } },
-    frontWires: { part: ends, by: { at: [west, high, fore], turn: downEnd } },
-    rearWires: { part: ends, by: { at: [west, high, rear], turn: downEnd } },
-    // Walk the perimeter once. Every corner belongs to the row starting there.
-    rearUprights: { part: across, by: { at: [right, floor, rear] } },
-    leftUprights: { part: along, by: { at: [left, floor, rear], turn: facing("+y", "+z") } },
-    frontUprights: { part: across, by: { at: [left, floor, fore], turn: facing("+y", "-x") } },
-    rightUprights: { part: along, by: { at: [right, floor, fore], turn: facing("+y", "-z") } },
+  const mountRow = (key: string, part: IAutoMoviePartAssembly, frame: ReturnType<typeof idFrame>) => {
+    frames.body![`row-${key}`] = AutoMovieArchetypeLocalFrame.port(frame, "support");
+    uses[key] = AutoMovieArchetypePart.use(part);
+    joins[key] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", `row-${key}`), AutoMovieArchetypePart.ref(key, "base"));
   };
+  const sides = rowOf("wiresAlong", bLength, "up", "start");
+  const ends = rowOf("wiresAcross", bWidth, "up", "start");
+  const across = rowOf("wiresUp", bRise, "across", "start");
+  const along = rowOf("wiresUp", bRise, "along", "start");
+  const west = neg(side);
+  mountRow("floorAlong", rowOf("wiresAlong", bLength, "across", "between"), AutoMovieArchetypeLocalFrame.facing([wRight, wLow, back], [0, 0, 1]));
+  mountRow("floorAcross", rowOf("wiresAcross", bWidth, "along", "between"), AutoMovieArchetypeLocalFrame.facing([west, wLow, wRear], [1, 0, 0]));
+  mountRow("leftWires", sides, AutoMovieArchetypeLocalFrame.facing([wLeft, wHigh, back], [0, 0, 1], [0, -1, 0]));
+  mountRow("rightWires", sides, AutoMovieArchetypeLocalFrame.facing([wRight, wHigh, back], [0, 0, 1], [0, -1, 0]));
+  mountRow("frontWires", ends, AutoMovieArchetypeLocalFrame.facing([west, wHigh, wFore], [1, 0, 0], [0, -1, 0]));
+  mountRow("rearWires", ends, AutoMovieArchetypeLocalFrame.facing([west, wHigh, wRear], [1, 0, 0], [0, -1, 0]));
+  mountRow("rearUprights", across, idFrame([wRight, floor, wRear]));
+  mountRow("leftUprights", along, AutoMovieArchetypeLocalFrame.facing([wLeft, floor, wRear], [0, 1, 0], [0, 0, 1]));
+  mountRow("frontUprights", across, AutoMovieArchetypeLocalFrame.facing([wLeft, floor, wFore], [0, 1, 0], [-1, 0, 0]));
+  mountRow("rightUprights", along, AutoMovieArchetypeLocalFrame.facing([wRight, floor, wFore], [0, 1, 0], [0, 0, -1]));
+
+  const hold = (share: number, len: E) =>
+    AutoMovieArchetypeContact.grip({
+      frame: AutoMovieArchetypeLocalFrame.facing([prod(share, handleSpacing), handleHeight, bar], [0, 1, 0]),
+      length: len,
+      radius: grip,
+    });
+  const bodySites = {
+    grip: hold(0, handleSpacing),
+    leftGrip: hold(0.25, half(handleSpacing)),
+    rightGrip: hold(-0.25, half(handleSpacing)),
+    load: AutoMovieArchetypeContact.pad({
+      frame: AutoMovieArchetypeLocalFrame.facing([0, top, half(sum(front, back))], [0, 1, 0]),
+      width: diff(width, prod(2, wire)),
+      depth: diff(diff(front, back), prod(2, wire)),
+    }),
+  };
+  for (const [k, s] of Object.entries(bodySites)) {
+    frames.body![k] = AutoMovieArchetypeLocalFrame.port(s.frame, "both");
+    pubPorts[k] = AutoMovieArchetypePart.ref("body", k);
+  }
+  uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(frames.body!, bodySites));
+  for (const m of Object.keys(frames)) {
+    if (m !== "body") uses[m] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(frames[m]!));
+  }
+  const swivels = (free ? ["front", "rear"] : ["front"]).map((end) => [`${end}LeftSwivel`, `${end}RightSwivel`] as const);
+  return AutoMovieArchetypePart.assemble({
+    base: "body",
+    uses,
+    joins,
+    ports: pubPorts,
+    sites: {
+      grip: AutoMovieArchetypePart.ref("body", "grip"),
+      leftGrip: AutoMovieArchetypePart.ref("body", "leftGrip"),
+      rightGrip: AutoMovieArchetypePart.ref("body", "rightGrip"),
+      load: AutoMovieArchetypePart.ref("body", "load"),
+    },
+    controls,
+    bands,
+    rig: {
+      symmetries: [
+        AutoMovieArchetypeLocalFrame.mirrorSides({
+          id: "leftRight",
+          across: "x",
+          pairs: [["frontLeftSpin", "frontRightSpin"], ["rearLeftSpin", "rearRightSpin"], ...swivels, ["leftGrip", "rightGrip"]],
+          opposed: swivels.flat(),
+        }),
+      ],
+    },
+    totalKg: S.mass,
+  });
 }

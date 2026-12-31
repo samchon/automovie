@@ -30,7 +30,6 @@ import { bodiesRead } from "../frame-owners/bodiesRead";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IMovingContact } from "../mass-movement/IMovingContact";
-import { findPieces } from "../pose-joining/findPieces";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { linkFrame } from "../staging-reporting/linkFrame";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
@@ -41,8 +40,9 @@ import { massAt } from "./massAt";
 import { massOver } from "./massOver";
 import { placeByContacts } from "./placeByContacts";
 import { placesRoot } from "./placesRoot";
+import { prepareMassInputs } from "./prepareMassInputs";
 import { prepareMassReaders } from "./prepareMassReaders";
-import { supportAnchor } from "./supportAnchor";
+import type { supportAnchor } from "./supportAnchor";
 import { supportFlights } from "./supportFlights";
 
 /**
@@ -75,8 +75,10 @@ export function wishMass(
   corrections: readonly IAutoMovieResolvedPieces[] = [],
   groups: readonly IMassGroup[] = [],
   massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(timed, pieces),
+  inputs: ReturnType<typeof prepareMassInputs> = prepareMassInputs(timed, pieces),
 ): IAutoMovieStagingResult<readonly IWish[]> {
   const { passes, staging, schedule } = timed;
+  const { framePieces } = inputs;
   const { start } = phases[0]!.interval;
   const { end } = phases.at(-1)!.interval;
   // Read the incoming phase at a cut. No representable interior time is required.
@@ -92,14 +94,7 @@ export function wishMass(
   };
   const bodiesAt = (second: number): readonly number[] => phases[phaseAt(second)]!.bodies;
   const isCut = (second: number): boolean => second < end && phases[phaseAt(second)]!.interval.end === second;
-  const anchors = new Map<number, ReturnType<typeof supportAnchor>>();
-  const anchorOf = (relation: number): ReturnType<typeof supportAnchor> => {
-    const known = anchors.get(relation);
-    if (known) return known;
-    const anchor = supportAnchor(timed, pieces, body, relation, start);
-    anchors.set(relation, anchor);
-    return anchor;
-  };
+  const anchorOf = (relation: number) => inputs.anchor(timed, body, relation, start);
   const isInside = (second: number): boolean => start < second && second <= end;
   const wishes: IWish[] = [];
   const roots = new Map<number, number>();
@@ -126,7 +121,8 @@ export function wishMass(
   const coveredAt = (second: number): readonly IAutoMovieVector3[] =>
     (bySecond.get(second) ?? []).flatMap(({ along }) => along.map(({ direction }) => direction));
 
-  for (const [number, wish] of staging.statements.entries()) {
+  for (const number of inputs.frameGoalsOf(body)) {
+    const wish = staging.statements[number]!;
     const { statement, frames, rank } = wish;
     if (statement.type !== "goal" || statement.aim.type !== "frame") continue;
     if (placesRoot(wish, body)) {
@@ -251,7 +247,7 @@ export function wishMass(
       }
       if (fixed.length) {
         const side = sideAt(second);
-        const current = findPieces(pieces, body, second, side);
+        const current = framePieces(body, second, side);
         if (current?.place && current.attitude) {
           const values = readJointValues(current, second, side);
           pose =
@@ -558,11 +554,8 @@ export function wishMass(
   function waitUntil(): number | null {
     const first: number = firstWish;
     if (first === Infinity || (flights.length > 0 && first >= flights[0]!.before.interval.end)) return null;
-    const begun: readonly number[] = staging.statements.flatMap((_, number) =>
-      timed.reads.statements[number]!.may.some((one) => one.body === body) &&
-        statementInterval(staging, schedule.seconds, number).start === first
-        ? [number]
-        : [],
+    const begun: readonly number[] = inputs.mayStatementsOf(body).filter(
+      (number) => statementInterval(staging, schedule.seconds, number).start === first,
     );
     const placing: readonly number[] = begun.filter((number) => placesRoot(staging.statements[number]!, body));
     let until: number = first;
@@ -741,6 +734,7 @@ export function wishMass(
       passes,
       staging,
       pieces,
+      framePieces,
       bodies: new Set([
         body,
         ...bodiesAt(second),

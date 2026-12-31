@@ -94,13 +94,15 @@ function solveCutSecond(
   let hi: number = duration;
   let t: number = span > 0 ? (duration * delta) / span : (lo + hi) / 2;
   if (t <= lo || t >= hi) t = (lo + hi) / 2;
-  for (let iteration: number = 0; iteration < MAX_ITERATIONS; ++iteration) {
+  // Newton steps can crawl along one side and leave the bracket open. Past their
+  // cap only halving is left, so no open bracket is answered.
+  for (let iteration: number = 0; ; ++iteration) {
     const value: number = t * (c1 + t * (c2 + t * c3)) - delta;
     if (value === 0) return t;
     if (value < 0) lo = t;
     else hi = t;
     if (hi - lo <= near) return (lo + hi) / 2;
-    const slope: number = c1 + t * (2 * c2 + 3 * c3 * t);
+    const slope: number = iteration < MAX_ITERATIONS ? c1 + t * (2 * c2 + 3 * c3 * t) : 0;
     if (slope > 0) {
       const step: number = value / slope;
       const next: number = t - step;
@@ -114,11 +116,10 @@ function solveCutSecond(
     if (mid === lo || mid === hi) return mid;
     t = mid;
   }
-  return (lo + hi) / 2;
 }
 
 /** Width to which a second is found when no caller tolerance is stated, a share of the time. */
 const SECOND_TOLERANCE = 1e-13;
 
-/** Iteration cap for safeguarded Newton inversion of a monotone cubic cell. */
+/** Newton steps of the inversion of a monotone cubic cell before only halving is left. */
 const MAX_ITERATIONS = 32;

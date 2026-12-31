@@ -1,38 +1,31 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
+import { OVERHEAD_BIN_CONSTANTS } from "../../internal/templates/AutoMovieArchetypeOverheadBin/OVERHEAD_BIN_CONSTANTS";
+const { OVERHEAD_BIN_BUILD, OVERHEAD_BIN_COLORS, OVERHEAD_BIN_REFERENCE, OVERHEAD_BIN_UNITS } = OVERHEAD_BIN_CONSTANTS;
 import { declareOverheadBinPart } from "../../internal/templates/AutoMovieArchetypeOverheadBin/declareOverheadBinPart";
 
-/** Overhead luggage bin with shell, lifting door and latch contacts */
+/** Declares an aircraft/cabin overhead luggage bin with latched bulging door. */
 export namespace AutoMovieArchetypeOverheadBin {
-  /** A measure or symbolic expression passed to the compiler unchanged. */
-  export type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+  export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
+  export type Dimension = keyof typeof OVERHEAD_BIN_UNITS;
+  export type AuthoredDimension = Dimension;
+  export type Colored = keyof typeof OVERHEAD_BIN_COLORS;
+  export type Affordance = "mouth" | "inside" | "doorHinge" | "latch" | "latchFace";
+  export interface IBuild { readonly release: number }
+  export const BUILD: Readonly<IBuild> = OVERHEAD_BIN_BUILD;
+  export const COLORS: Readonly<Record<Colored, string>> = OVERHEAD_BIN_COLORS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = OVERHEAD_BIN_UNITS;
+  export const REFERENCE = OVERHEAD_BIN_REFERENCE;
 
-  /** Authored inputs of one OverheadBin construction. */
-  export interface IInput {
-    readonly [key: string]: unknown;
-    readonly width?: Measure;
-    readonly height?: Measure;
-    readonly depth?: Measure;
-    readonly wall?: Measure;
-    readonly cornerRadius?: Measure;
-    readonly doorTravel?: Measure;
-    readonly bulge?: Measure;
-    readonly mountHeight?: Measure;
-    readonly latchWidth?: Measure;
-    readonly latchHeight?: Measure;
-    readonly latchDepth?: Measure;
-    readonly latchTravel?: Measure;
-    readonly mass?: Measure;
-    readonly build?: Readonly<Record<string, unknown>>;
-    readonly drawings?: Readonly<Record<string, unknown>>;
-    readonly colors?: Readonly<Record<string, string>>;
+  export interface IPartParams extends Readonly<Partial<Record<Dimension, Measure>>> {
+    readonly build?: Partial<IBuild>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
+  export type IInput = IPartParams;
 
-  /** Accepted authoring inputs. */
-  export type IPartParams = IInput;
-
-  /** Overhead luggage bin with shell, lifting door and latch contacts */
-  export function part(input: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareOverheadBinPart(input);
+  /** Declare an overhead luggage bin as a composable part. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareOverheadBinPart(params);
   }
 }

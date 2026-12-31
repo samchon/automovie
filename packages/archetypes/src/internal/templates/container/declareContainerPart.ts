@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeContainer } from "../../../templates/AutoMovieArchetypeContainer";
+import type { AutoMovieArchetypeContainer } from "../../../templates/mechanisms/AutoMovieArchetypeContainer";
 
 type RefMap = Record<string, IAutoMoviePartAssembly.IRef | IAutoMoviePartAssembly.ICourseRef>;
 type BandMap = NonNullable<NonNullable<AutoMovieArchetypeContainer.Publish>["bands"]>;
@@ -56,12 +56,9 @@ function axisOf(
   };
   return joint.type === "hinge"
     ? AutoMovieArchetypePart.hinge(from, to, joint.range, options)
-    : AutoMovieArchetypePart.slide(
-        from,
-        to,
-        joint.range as Exclude<IAutoMoviePartAxis["range"], "endless">,
-        options,
-      );
+    : joint.range === "endless"
+      ? { ...options, type: "slide", from, to, range: "endless" }
+      : AutoMovieArchetypePart.slide(from, to, joint.range, options);
 }
 
 /** Compose a container body with its optional lid, handle, contents, pour and fracture. */
@@ -76,58 +73,103 @@ export function declareContainerPart(input: AutoMovieArchetypeContainer.IInput):
   const bands: BandMap = { ...(input.publish?.bands ?? {}) };
   const variants: IAutoMoviePartAssembly.IVariant[] = [];
 
-  const add = (
-    map: RefMap | BandMap | ControlMap,
-    field: "ports" | "sites" | "controls" | "bands",
+  const addRef = (
+    map: RefMap,
+    field: "ports" | "sites",
     name: string,
-    value: RefMap[string] | BandMap[string] | ControlMap[string],
+    value: RefMap[string],
   ): void => {
     if (Object.hasOwn(map, name)) {
-      variants.push({ when: [], [field]: { [name]: value } } as IAutoMoviePartAssembly.IVariant);
+      variants.push(
+        field === "ports"
+          ? { when: [], ports: { [name]: value } }
+          : { when: [], sites: { [name]: value } },
+      );
     } else {
       Object.defineProperty(map, name, { value, enumerable: true, writable: true, configurable: true });
     }
   };
 
+  const addControl = (name: string, value: ControlMap[string]): void => {
+    if (Object.hasOwn(controls, name)) {
+      variants.push({ when: [], controls: { [name]: value } });
+    } else {
+      Object.defineProperty(controls, name, { value, enumerable: true, writable: true, configurable: true });
+    }
+  };
+
+  const addBand = (name: string, value: BandMap[string]): void => {
+    if (Object.hasOwn(bands, name)) {
+      variants.push({ when: [], bands: { [name]: value } });
+    } else {
+      Object.defineProperty(bands, name, { value, enumerable: true, writable: true, configurable: true });
+    }
+  };
+
+  const addUse = (name: string, use: IAutoMoviePartUse): void => {
+    if (Object.hasOwn(uses, name)) {
+      variants.push({ when: [], uses: { [name]: use } });
+    } else {
+      Object.defineProperty(uses, name, { value: use, enumerable: true, writable: true, configurable: true });
+    }
+  };
+
+  const addJoin = (name: string, join: IAutoMoviePartAssembly["joins"][string]): void => {
+    if (Object.hasOwn(joins, name)) {
+      variants.push({ when: [], joins: { [name]: join } });
+    } else {
+      Object.defineProperty(joins, name, { value: join, enumerable: true, writable: true, configurable: true });
+    }
+  };
+
   const publish = (name: string, slot: AutoMovieArchetypeContainer.ISlot): void => {
     for (const [out, own] of Object.entries(slot.publish?.ports ?? {}))
-      add(ports, "ports", out, AutoMovieArchetypePart.ref(name, own));
+      addRef(ports, "ports", out, AutoMovieArchetypePart.ref(name, own));
     for (const [out, own] of Object.entries(slot.publish?.sites ?? {}))
-      add(sites, "sites", out, AutoMovieArchetypePart.ref(name, own));
+      addRef(sites, "sites", out, AutoMovieArchetypePart.ref(name, own));
     for (const [out, own] of Object.entries(slot.publish?.controls ?? {}))
-      add(controls, "controls", out, AutoMovieArchetypePart.ref(name, own));
+      addControl(out, AutoMovieArchetypePart.ref(name, own));
     for (const [out, own] of Object.entries(slot.publish?.bands ?? {}))
-      add(bands, "bands", out, AutoMovieArchetypePart.ref(name, own));
+      addBand(out, AutoMovieArchetypePart.ref(name, own));
   };
 
   const mountFixed = (name: string, slot: AutoMovieArchetypeContainer.ISlot): void => {
-    uses[name] = withDemand(slot.part, slot.demand);
+    addUse(name, withDemand(slot.part, slot.demand));
     const joinName = slot.joinName ?? name;
-    joins[joinName] = AutoMovieArchetypePart.fixed(
-      slot.at,
-      AutoMovieArchetypePart.ref(name, slot.joinPort ?? slot.demand.mount),
+    addJoin(
+      joinName,
+      AutoMovieArchetypePart.fixed(
+        slot.at,
+        AutoMovieArchetypePart.ref(name, slot.joinPort ?? slot.demand.mount),
+      ),
     );
     publish(name, slot);
   };
 
   if (input.lid !== undefined) {
     const lid = input.lid;
-    uses.lid = withDemand(lid.part, lid.demand);
+    addUse("lid", withDemand(lid.part, lid.demand));
     const name = lid.joinName ?? "lid";
-    joins[name] = axisOf(
-      lid.joint,
-      lid.at,
-      AutoMovieArchetypePart.ref("lid", lid.joinPort ?? lid.demand.mount),
+    addJoin(
+      name,
+      axisOf(
+        lid.joint,
+        lid.at,
+        AutoMovieArchetypePart.ref("lid", lid.joinPort ?? lid.demand.mount),
+      ),
     );
-    add(controls, "controls", name, { joint: name });
+    addControl(name, { joint: name });
     publish("lid", lid);
   }
   if (input.handle !== undefined) mountFixed("handle", input.handle);
   if (input.contents !== undefined) {
-    uses.contents = asUse(input.contents);
-    joins.contents = AutoMovieArchetypePart.fixed(
-      AutoMovieArchetypePart.ref(input.base, "base"),
-      AutoMovieArchetypePart.ref("contents", "base"),
+    addUse("contents", asUse(input.contents));
+    addJoin(
+      "contents",
+      AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref(input.base, "base"),
+        AutoMovieArchetypePart.ref("contents", "base"),
+      ),
     );
   }
   if (input.pour !== undefined) mountFixed("pour", input.pour);

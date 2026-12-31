@@ -52,7 +52,7 @@ export namespace AutoMovieGeometryPartLaws {
   /** Active laws retained without sampling a pose or evaluating a material. */
   export interface IScope {
     /** Uniform size of this occurrence in the assembled model. */
-    readonly beamScale?: number;
+    readonly scale?: number;
     readonly path: readonly string[];
     readonly source: readonly (string | number)[];
     readonly laws: IAutoMoviePartLaws;

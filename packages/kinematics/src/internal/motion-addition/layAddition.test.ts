@@ -665,8 +665,11 @@ test("writeWave uses paired writeSineCosine and guarded affine log1p phase acros
   assert.equal(largeConst.out.repeats, undefined);
   assert.equal(smallConst.scalar, 0);
   assert.equal(largeConst.scalar, 0);
-  assert.equal(smallConst.paired, harmonics * smallConst.out.times.length);
-  assert.equal(largeConst.paired, harmonics * largeConst.out.times.length);
+  // A period that stays is read at the first sample, for the turn of one step, at every 64th step and at the last.
+  const turned = (curve: IAutoMovieStagedCurve): number =>
+    harmonics * (3 + Math.floor((curve.times.length - 2) / 64));
+  assert.equal(smallConst.paired, turned(smallConst.out));
+  assert.equal(largeConst.paired, turned(largeConst.out));
   assert.equal(smallConst.log1p, 0);
 
   // Bit-identical sample values/rates against permanent scalar sin/cos reference (forward + reverse seeks).
@@ -694,14 +697,23 @@ test("writeWave uses paired writeSineCosine and guarded affine log1p phase acros
   assert.ok(typeof compressed.out === "object" && "times" in compressed.out);
   assert.equal(compressed.out.repeats?.count, 128);
   assert.equal(compressed.scalar, 0);
-  assert.equal(compressed.paired, harmonics * compressed.out.times.length);
+  assert.equal(compressed.paired, turned(compressed.out));
 
   const fractionalTail = measureTrig(constantPieces(0.0625, 0, 8.03), 1e-4);
   assert.ok(typeof fractionalTail.out === "object" && "times" in fractionalTail.out);
   assert.equal(fractionalTail.out.repeats, undefined);
   assert.ok(fractionalTail.out.times.length > 1024);
   assert.equal(fractionalTail.scalar, 0);
-  assert.equal(fractionalTail.paired, harmonics * fractionalTail.out.times.length);
+  assert.equal(fractionalTail.paired, turned(fractionalTail.out));
+
+  // Below the tolerance that 64 turns could keep, every sample is read and no turn is prepared.
+  let direct = 0;
+  const fine = writeWave([{ amplitude: 1, phase: 0 }], constantPieces(1, 0, 1), 1e-12, undefined, (angle, target, offset) => {
+    ++direct;
+    return AutoMovieGeometryBinary64Operations.writeSineCosine(angle, target, offset);
+  });
+  assert.ok(typeof fine === "object" && "times" in fine);
+  assert.equal(direct, fine.times.length);
 
   // Piece refusal before compression: huge duration exceeding MOST_PIECES returns numeric count without compressing.
   const refused = writeWave(sines, constantPieces(0.001, 0, 100), 1e-6);

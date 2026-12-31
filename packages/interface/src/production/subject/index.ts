@@ -7,6 +7,7 @@ export type * from "./IAutoMovieAssetConsumerModelProxy";
 export type * from "./IAutoMovieAssetConsumerRenditionReference";
 export type * from "./IAutoMovieAssetConsumerSceneEnvironment";
 export type * from "./IAutoMovieAssetConsumerSurfaceGraphic";
+export type * from "./IAutoMovieAssetEligibility";
 export type * from "./IAutoMovieAssetLedger";
 export type * from "./IAutoMovieAssetLicense";
 export type * from "./IAutoMovieAssetProcessingStep";

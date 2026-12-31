@@ -18,3 +18,12 @@ test("holds either lead along the rope as the swivel turns", () => {
       assert.ok(Math.abs(lead.weigh().mass - 0.25) < 1e-9);
     });
 });
+
+test("QuadrupedLead.attach builds a clearance-settled Part.attach mount on the wearer poll site", () => {
+  const use = AutoMovieArchetypeQuadrupedLead.attach({ type: "reference", target: "part-model", id: "ox" });
+  assert.ok(use.attach !== undefined);
+  assert.equal(use.attach.wearer.id, "ox");
+  assert.equal(use.attach.target, "site");
+  assert.equal(use.attach.id, "poll");
+  assert.deepEqual(use.attach.clear, { parts: ["neck"], toward: [0, 0, -1], gap: 0.002 });
+});

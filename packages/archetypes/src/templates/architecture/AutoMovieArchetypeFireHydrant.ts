@@ -1,35 +1,37 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
+import { FIRE_HYDRANT_CONSTANTS } from "../../internal/templates/AutoMovieArchetypeFireHydrant/FIRE_HYDRANT_CONSTANTS";
+const { FIRE_HYDRANT_BANDS, FIRE_HYDRANT_COLORS, FIRE_HYDRANT_REFERENCE, FIRE_HYDRANT_UNITS } = FIRE_HYDRANT_CONSTANTS;
 import { declareFireHydrantPart } from "../../internal/templates/AutoMovieArchetypeFireHydrant/declareFireHydrantPart";
 
-/** Fire hydrant body, bonnet nut and three outlets */
+/** Declares a fire hydrant with its operating nut and its outlets. */
 export namespace AutoMovieArchetypeFireHydrant {
-  /** A measure or symbolic expression passed to the compiler unchanged. */
-  export type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+  export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
+  export type Affordance = "leftHoseMouth" | "rightHoseMouth" | "nut" | "pumper";
+  export type Dimension =
+    | "diameter" | "height" | "hoseBore" | "hoseReach" | "mass"
+    | "nozzleHeight" | "nut" | "nutHeight" | "nutTurn" | "pumperBore" | "pumperReach";
+  export type Outlet = "pumper" | "hoseLeft" | "hoseRight";
+  export type Colored = "body" | "nut";
 
-  /** Authored inputs of one FireHydrant construction. */
-  export interface IInput {
-    readonly [key: string]: unknown;
-    readonly diameter?: Measure;
-    readonly height?: Measure;
-    readonly hoseBore?: Measure;
-    readonly hoseReach?: Measure;
-    readonly mass?: Measure;
-    readonly nozzleHeight?: Measure;
-    readonly nut?: Measure;
-    readonly nutHeight?: Measure;
-    readonly nutTurn?: Measure;
-    readonly pumperBore?: Measure;
-    readonly pumperReach?: Measure;
-    readonly outlets?: readonly string[];
-    readonly colors?: Readonly<Record<string, string>>;
+  export const COLORS: Readonly<Record<Colored, string>> = FIRE_HYDRANT_COLORS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = FIRE_HYDRANT_UNITS;
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> = FIRE_HYDRANT_BANDS;
+  export const REFERENCE = FIRE_HYDRANT_REFERENCE;
+
+  export interface IPartParams extends Readonly<Partial<Record<Dimension, Measure>>> {
+    readonly outlets?: readonly Outlet[];
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+  export type IInput = IPartParams;
 
-  /** Accepted authoring inputs. */
-  export type IPartParams = IInput;
-
-  /** Fire hydrant body, bonnet nut and three outlets */
-  export function part(input: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareFireHydrantPart(input);
+  /** Declare a fire hydrant as a reusable part exposing `nut` control/site and outlet mouth sites. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareFireHydrantPart(params);
   }
 }

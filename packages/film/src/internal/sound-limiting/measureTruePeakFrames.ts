@@ -1,3 +1,5 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 import { prepareTruePeakBlocks } from "./prepareTruePeakBlocks";
 
 /**
@@ -14,33 +16,45 @@ export function measureTruePeakFrames(
   peaks: Float32Array,
   skipBelow?: number,
   channels: number = 2,
+  work?: IAutoMovieWorkObserver,
 ): number {
-  const blocks: ReturnType<typeof prepareTruePeakBlocks> = prepareTruePeakBlocks(
-    pcm,
-    peaks.length,
-    channels,
-  );
-  let largest: number = 0;
-  if (skipBelow !== undefined) {
-    // Phase 0 is the sample itself, so the sample maximum is a valid lower
-    // bound on the global true peak before running any polyphase FIR.
-    for (let i: number = 0; i < pcm.length; ++i) {
-      const mag: number = Math.abs(pcm[i]!);
-      if (mag > largest) largest = mag;
+  let release: (() => void) | undefined;
+  try {
+    const blocks: ReturnType<typeof prepareTruePeakBlocks> = prepareTruePeakBlocks(
+      pcm,
+      peaks.length,
+      channels,
+      work && ((bytes): void => {
+        release = work.reserve(bytes);
+      }),
+    );
+    let largest: number = 0;
+    if (skipBelow !== undefined) {
+      // Phase 0 is the sample itself, so the sample maximum is a valid lower
+      // bound on the global true peak before running any polyphase FIR.
+      work?.debit("operations", pcm.length);
+      work?.debit("traversed", pcm.byteLength);
+      for (let i: number = 0; i < pcm.length; ++i) {
+        const mag: number = Math.abs(pcm[i]!);
+        if (mag > largest) largest = mag;
+      }
+      if (largest === 0) {
+        work?.debit("traversed", peaks.byteLength);
+        peaks.fill(0);
+        return 0;
+      }
     }
-    if (largest === 0) {
-      peaks.fill(0);
-      return 0;
+    for (let block: number = 0; block < blocks.count; ++block) {
+      const bound: number = blocks.bound(block, work);
+      if (
+        bound === 0 ||
+        (skipBelow !== undefined && bound <= Math.min(skipBelow, largest))
+      )
+        blocks.clear(block, peaks, work);
+      else largest = Math.max(largest, blocks.measure(block, peaks, work));
     }
+    return largest;
+  } finally {
+    release?.();
   }
-  for (let block: number = 0; block < blocks.count; ++block) {
-    const bound: number = blocks.bound(block);
-    if (
-      bound === 0 ||
-      (skipBelow !== undefined && bound <= Math.min(skipBelow, largest))
-    )
-      blocks.clear(block, peaks);
-    else largest = Math.max(largest, blocks.measure(block, peaks));
-  }
-  return largest;
 }

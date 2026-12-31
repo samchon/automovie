@@ -81,9 +81,14 @@ export function withGuideExports(
         for (const member of members) {
           if (!symbol) return false;
           if (symbol.flags & SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
-          symbol = symbol.flags & SymbolFlags.Module
-            ? checker.getMemberInModuleExports(symbol, member)
-            : checker.getPropertyOfType(checker.getDeclaredTypeOfSymbol(symbol), member);
+          if (symbol.flags & SymbolFlags.Module) {
+            const exported: Symbol | undefined = checker.getMemberInModuleExports(symbol, member);
+            if (exported || !(symbol.flags & SymbolFlags.Interface)) {
+              symbol = exported;
+              continue;
+            }
+          }
+          symbol = checker.getPropertyOfType(checker.getDeclaredTypeOfSymbol(symbol), member);
         }
         return symbol !== undefined;
       });

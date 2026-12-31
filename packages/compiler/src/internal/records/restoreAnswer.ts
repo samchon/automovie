@@ -35,9 +35,8 @@ export function restoreAnswer(
   if (!archive) return undefined;
   const trial = request.store.activeTrial;
   trial?.debit("dependencies");
-  const bucket: IArchiveRow[] | undefined = archive.saved.get(
-    archiveKey(query.name, version),
-  );
+  const key = archiveKey(query.name, version);
+  const bucket = archive.lookup ? archive.lookup(key) : archive.saved.get(key);
   if (!bucket?.length) return undefined;
   // Opaque products have no portable representation, even when a stored
   // row claims a matching query name and version.
@@ -57,7 +56,7 @@ export function restoreAnswer(
       trial?.debit("dependencies");
       const prior: boolean | undefined = results.get(read);
       if (prior !== undefined) return prior;
-      const valid: boolean = inputHolds(place.forest, read, request);
+      const valid: boolean = inputHolds(place.forest, read, request, true, trial);
       results.set(read, valid);
       return valid;
     }))

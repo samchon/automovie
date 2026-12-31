@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { acosBinary64 } from "../binary64/binary64Operations/acosBinary64";
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
 import { atanBinary64 } from "../binary64/binary64Operations/atanBinary64";
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
@@ -22,7 +23,8 @@ export function modelFunction(
   name: IAutoMovieModelDeclaration.IFunction<string>["function"],
   { value, unit, error = 0 }: IModelMeasure,
 ): IModelMeasure {
-  const err: number = error > 0 && error < Infinity ? error : 0;
+  within(error >= 0 && error < Infinity);
+  const err: number = error;
   switch (name) {
     case "floor":
       return plain(Math.floor(value), 0);
@@ -33,11 +35,11 @@ export function modelFunction(
         else within(false);
       }
       const res: number = Math.sqrt(v);
-      const outErr: number = v > 0
-        ? (err / (2 * res) + HALF_EPS * res) * OUTWARD
-        : err > 0
-          ? Math.sqrt(err) * OUTWARD
-          : 0;
+      // Rationalize the larger drop at the lower endpoint. A tangent
+      // at v alone underestimates the change as the interval nears zero.
+      const spread: number = err >= v
+        ? Math.sqrt(err) : err / (res + Math.sqrt(v - err));
+      const outErr: number = (spread + HALF_EPS * res) * OUTWARD;
       return root(res, 1 / 2, outErr);
     }
     case "cbrt": {
@@ -58,9 +60,8 @@ export function modelFunction(
       within(value > 0);
       const res: number = logBinary64(value);
       const denom: number = value - err;
-      const outErr: number = denom > 0
-        ? (err / denom + 2 * Number.EPSILON * Math.abs(res)) * OUTWARD
-        : 0;
+      within(denom > 0);
+      const outErr: number = (err / denom + 2 * Number.EPSILON * Math.abs(res)) * OUTWARD;
       return plain(res, outErr);
     }
     case "sin":
@@ -68,35 +69,30 @@ export function modelFunction(
     case "cos":
       return turned(cosBinary64, (res: number): number => (err * RAD_PER_DEG + 4 * Number.EPSILON * Math.max(1, Math.abs(res))) * OUTWARD);
     case "tan":
-      return turned(tanBinary64, (res: number): number => (err * RAD_PER_DEG * (1 + res * res) + 4 * Number.EPSILON * Math.max(1, Math.abs(res))) * OUTWARD);
-    case "asin": {
-      let v: number = value;
-      if (Math.abs(v) > 1) {
-        if (err > 0 && Math.abs(v) - err <= 1) v = v > 0 ? 1 : -1;
-        else within(false);
-      }
-      const rad: number = asinBinary64(v);
-      const prop: number = err > 0
-        ? Math.max(
-            Math.abs(asinBinary64(Math.max(-1, v - err)) - rad),
-            Math.abs(asinBinary64(Math.min(1, v + err)) - rad),
-          )
-        : 0;
-      return angle(rad, (prop + 4 * Number.EPSILON) * DEG_PER_RAD * OUTWARD);
-    }
+      return turned(tanBinary64, (res: number): number => {
+        // The tangent addition formula bounds either sign of the input
+        // error until the interval can contain a pole.
+        within(err < 90);
+        const turn: number = err > 0 ? tanBinary64(err * RAD_PER_DEG) * OUTWARD : 0;
+        const denominator: number = 1 - Math.abs(res) * turn;
+        within(denominator > 0);
+        const spread: number = turn * (1 + res * res) / denominator;
+        return (spread + 4 * Number.EPSILON * Math.max(1, Math.abs(res))) * OUTWARD;
+      });
+    case "asin":
     case "acos": {
-      let v: number = value;
-      if (Math.abs(v) > 1) {
-        if (err > 0 && Math.abs(v) - err <= 1) v = v > 0 ? 1 : -1;
-        else within(false);
+      const inverse = name === "asin" ? asinBinary64 : acosBinary64;
+      // Subtract the domain endpoint first. Subtracting the error from
+      // the input can round an actual miss back to exactly one.
+      within(Math.abs(value) - 1 <= err);
+      const v: number = Math.max(-1, Math.min(1, value));
+      const rad: number = inverse(v);
+      let prop: number = 0;
+      if (err > 0) {
+        const lo: number = v - err <= -1 ? -1 : adjacentFloat64(v - err, false);
+        const hi: number = v + err >= 1 ? 1 : adjacentFloat64(v + err, true);
+        prop = Math.max(Math.abs(inverse(lo) - rad), Math.abs(inverse(hi) - rad));
       }
-      const rad: number = acosBinary64(v);
-      const prop: number = err > 0
-        ? Math.max(
-            Math.abs(acosBinary64(Math.max(-1, v - err)) - rad),
-            Math.abs(acosBinary64(Math.min(1, v + err)) - rad),
-          )
-        : 0;
       return angle(rad, (prop + 4 * Number.EPSILON) * DEG_PER_RAD * OUTWARD);
     }
     case "atan": {
@@ -109,8 +105,14 @@ export function modelFunction(
     if (!held) throw new RangeError(`${value} has no ${name}`);
   }
 
+  function boundError(outErr: number): number | undefined {
+    if (!(outErr >= 0 && outErr < Infinity))
+      throw new RangeError(`Cannot bound the rounding of ${name} at ${value}`);
+    return outErr > 0 ? outErr : undefined;
+  }
+
   function root(result: number, power: number, outErr: number): IModelMeasure {
-    const bounded: number | undefined = outErr > 0 && outErr < Infinity ? outErr : undefined;
+    const bounded: number | undefined = boundError(outErr);
     return unit === undefined
       ? (bounded !== undefined ? { value: result, error: bounded } : { value: result })
       : (bounded !== undefined
@@ -120,7 +122,7 @@ export function modelFunction(
 
   function plain(result: number, outErr: number): IModelMeasure {
     if (unit) throw new RangeError(`${name} reads a plain number, not ${unit}`);
-    const bounded: number | undefined = outErr > 0 && outErr < Infinity ? outErr : undefined;
+    const bounded: number | undefined = boundError(outErr);
     return bounded !== undefined ? { value: result, unit: "", error: bounded } : { value: result, unit: "" };
   }
 
@@ -129,13 +131,13 @@ export function modelFunction(
       throw new RangeError(`${name} reads degrees, not ${unit || "a ratio"}`);
     const result: number = of((value % 360) * RAD_PER_DEG);
     const outErr: number = bound(result);
-    const bounded: number | undefined = outErr > 0 && outErr < Infinity ? outErr : undefined;
+    const bounded: number | undefined = boundError(outErr);
     return bounded !== undefined ? { value: result, unit: "", error: bounded } : { value: result, unit: "" };
   }
 
   function angle(radians: number, outErr: number): IModelMeasure {
     const val: number = plain(radians, 0).value * DEG_PER_RAD;
-    const bounded: number | undefined = outErr > 0 && outErr < Infinity ? outErr : undefined;
+    const bounded: number | undefined = boundError(outErr);
     return bounded !== undefined ? { value: val, unit: "degrees", error: bounded } : { value: val, unit: "degrees" };
   }
 }

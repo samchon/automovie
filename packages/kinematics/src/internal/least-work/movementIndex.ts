@@ -13,18 +13,33 @@ export function movementIndex(props: {
 
 function group(pieces: readonly IAutoMovieResolvedPieces[]) {
   const byBody = indexPiecesByBody(pieces);
-  const holders = new Map<number, Set<number>>();
   const ordered = new Set<number>();
-  for (const [body, own] of byBody) {
+  for (const [body, own] of byBody)
     if (own.length > 1 && own.every((one, i) => i === 0 ||
         (own[i - 1]!.interval.start <= one.interval.start && own[i - 1]!.interval.end <= one.interval.end)))
       ordered.add(body);
-    for (const one of own) {
-      if (one.place === null || one.holder < 0) continue;
+  let holders: ReadonlyMap<number, ReadonlySet<number>> | undefined;
+  return {
+    pieces,
+    byBody,
+    ordered,
+    /** A piece can look its holder up on demand, so only a question about holders reads them. */
+    get holders(): ReadonlyMap<number, ReadonlySet<number>> {
+      return holders ??= holdersOf(byBody);
+    },
+  };
+}
+
+function holdersOf(
+  byBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
+): ReadonlyMap<number, ReadonlySet<number>> {
+  const holders = new Map<number, Set<number>>();
+  for (const [body, own] of byBody)
+    for (const { place, holder } of own) {
+      if (place === null || holder < 0) continue;
       let set = holders.get(body);
       if (set === undefined) holders.set(body, set = new Set());
-      set.add(one.holder);
+      set.add(holder);
     }
-  }
-  return { pieces, byBody, holders, ordered };
+  return holders;
 }

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareHandgunPart } from "../../../internal/templates/weapons/declareHandgunPart";
+import { declareHandgunPart } from "../../internal/templates/weapons/declareHandgunPart";
 
 /** A pistol, revolver or flintlock handgun with frame-specific places and controls. */
 export namespace AutoMovieArchetypeHandgun {

@@ -7,6 +7,7 @@ import { hypotBinary64, logBinary64, writeSineCosine } from "../binary64/binary6
 import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { incompleteSecondKind } from "../special-functions/ellipticIntegrals/incompleteSecondKind";
 import { secondKind } from "../special-functions/ellipticIntegrals/secondKind";
+import type { IOutlineRun } from "./IOutlineRun";
 
 const TINY_ANGLE: number = powerOfTwo(-500);
 const SCALE_UP: number = powerOfTwo(600);
@@ -26,26 +27,29 @@ const GL4_WEIGHTS: readonly number[] = [
 const SHORT_ARC_RAD: number = 1e-6;
 const DIRECTION: Float64Array = new Float64Array(2);
 
-/** Length once round a closed outline of corners and arcs, along the true curves. */
+/**
+ * Length once round a closed outline of corners and arcs, along the true curves.
+ *
+ * @param fixed Arcs that stay the same from call to call, each measured by the first one only.
+ */
 export function outlineLength(
   outline: readonly (IAutoMovieVector2 | IAutoMovieModelSolve.IArc)[],
+  fixed?: Map<IAutoMovieModelSolve.IArc, IOutlineRun | undefined>,
 ): number {
-  const runs: IRun[] = outline.map((entry): IRun =>
-    "center" in entry ? arcRun(entry) : { start: entry, end: entry, length: 0 },
-  );
+  const runs: IOutlineRun[] = outline.map((entry): IOutlineRun => {
+    if (!("center" in entry)) return { start: entry, end: entry, length: 0 };
+    const known: IOutlineRun | undefined = fixed?.get(entry);
+    if (known !== undefined) return known;
+    const run: IOutlineRun = arcRun(entry);
+    if (fixed?.has(entry)) fixed.set(entry, run);
+    return run;
+  });
   let total: number = 0;
-  runs.forEach(({ end, length }: IRun, index: number): void => {
-    const { start }: IRun = runs[(index + 1) % runs.length]!;
+  runs.forEach(({ end, length }: IOutlineRun, index: number): void => {
+    const { start }: IOutlineRun = runs[(index + 1) % runs.length]!;
     total += length + hypotBinary64(start.x - end.x, start.y - end.y);
   });
   return total;
-}
-
-/** One entry of an outline with the places at which it begins and ends. */
-interface IRun {
-  readonly start: IAutoMovieVector2;
-  readonly end: IAutoMovieVector2;
-  readonly length: number;
 }
 
 /** Exact integral of `|sin(t)|` over `[lowDeg, highDeg]` split at multiples of 180 degrees. */
@@ -76,7 +80,7 @@ function vertexAntiderivative(u: number, r: number): number {
   return 0.5 * (u * h + r * r * logBinary64((u + h) / r));
 }
 
-function arcRun({ center, radii, from, to }: IAutoMovieModelSolve.IArc): IRun {
+function arcRun({ center, radii, from, to }: IAutoMovieModelSolve.IArc): IOutlineRun {
   const rx: number = radii.x;
   const ry: number = radii.y;
   if (rx < 0 || ry < 0)

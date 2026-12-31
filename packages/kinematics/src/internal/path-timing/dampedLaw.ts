@@ -24,14 +24,18 @@ const LONGEST_PIECE = 1 / 4;
  * What is left of the way is a line of the time times a falling exponential. It passes
  * the end when the speed at the begin is above the natural frequency times the way. It
  * never arrives, so it ends when what is left is what the greatest speed from rest goes
- * within the tolerance of a second. The last piece takes that up. Each piece has the
- * place and the speed of the law at both ends, and misses it between them by at most the
- * same rest.
+ * within the tolerance of a second. The Hermite remainder on each piece is at
+ * most this rest in units of the way. The last piece also replaces the residual
+ * r and speed v by zero. At fraction u of its turn h this adds
+ * r u²(3 - 2u) + h v u²(1 - u), at most r + 4 h v / 27 in normalized units.
+ *
+ * @param preserveRates Keep every cubic when track limits depend on its derivatives.
  */
 export function dampedLaw(
   { frequency }: IAutoMovieStagingPaceDamped,
   stretch: ITimingStretch,
   tolerance: number,
+  preserveRates = false,
 ): IAutoMovieStagingResult<ITimingLaw> {
   const { from, to, start, end }: ITimingStretch = stretch;
   const pull: number = 2 * Math.PI * frequency;
@@ -93,22 +97,59 @@ export function dampedLaw(
       reason: "At this frequency the requested timing precision needs too many pieces.",
       fix: "Use a higher frequency.",
     });
-  const times: number[] = new Array<number>(count + 1);
+  // Keep the last piece intact. Its forced endpoint contributes a different
+  // error from interpolation. Use two ranges on the original grid so the
+  // cost of sizing and the storage for it are independent of the knot count.
+  const middle: number = Math.floor(count / 2);
+  const beforeRest: number = count - 1;
+  let early = 1;
+  let late = 1;
+  let middleDecay: number | undefined;
+  let finalDecay: number | undefined;
+  if (!preserveRates && 2 * over < count * LONGEST_PIECE) {
+    const cut: number = (over * middle) / count;
+    const last: number = (over * beforeRest) / count;
+    middleDecay = AutoMovieGeometryMath.exp(-cut);
+    finalDecay = AutoMovieGeometryMath.exp(-last);
+    // |(1 - 4b + bx) exp(-x)| peaks at an end or at 5 - 1/b.
+    // Widen before cancellation and allow for the rounding of each turn.
+    const fourth = (turn: number, decay: number): number =>
+      (Math.abs(1 - 4 * bend + bend * turn) +
+        16 * Number.EPSILON * (1 + bend * (4 + turn))) * decay;
+    const peak: number = bend > 0 ? 5 - 1 / bend : -1;
+    const inside: number = peak > 0 && peak < last
+      ? fourth(peak, AutoMovieGeometryMath.exp(-peak)) : 0;
+    const centre: number = fourth(cut, middleDecay);
+    const stride = (bound: number): number => {
+      const width: number = Math.min(LONGEST_PIECE, Math.sqrt(Math.sqrt((384 * rest) / bound)));
+      const safe: number = width - 16 * Number.EPSILON * over;
+      return Math.max(1, Math.floor((safe * count) / over));
+    };
+    early = stride(Math.max(fourth(0, 1), centre, peak < cut ? inside : 0));
+    late = stride(Math.max(centre, fourth(last, finalDecay), peak > cut ? inside : 0));
+  }
+  const pieces: number = Math.ceil(middle / early) + Math.ceil((beforeRest - middle) / late) + 1;
+  const times: number[] = new Array<number>(pieces + 1);
   times[0] = 0;
   let first: number = 0;
-  const coefficients: Float64Array = new Float64Array(4 * count);
+  const coefficients: Float64Array = new Float64Array(4 * pieces);
   let place: number = to - length;
   let rate: number = pull * length * (1 - bend);
-  for (let piece: number = 0; piece < count; ++piece) {
+  let at = 0;
+  for (let piece: number = 0; piece < pieces; ++piece) {
+    at = at < middle ? Math.min(middle, at + early)
+      : at < beforeRest ? Math.min(beforeRest, at + late) : count;
     // Keep the knot in turns until the duration is formed. Subtracting
     // rounded seconds would change the polynomial at short intervals.
-    const last: number = (over * (piece + 1)) / count;
+    const last: number = (over * at) / count;
     times[piece + 1] = last / pull;
-    const ends: boolean = piece === count - 1;
+    const ends: boolean = at === count;
     let nextPlace: number = to;
     let nextRate: number = 0;
     if (!ends) {
-      const decay: number = AutoMovieGeometryMath.exp(-last);
+      const known: number | undefined = at === middle ? middleDecay
+        : at === beforeRest ? finalDecay : undefined;
+      const decay: number = known ?? AutoMovieGeometryMath.exp(-last);
       nextPlace = to - length * ((1 + bend * last) * decay);
       nextRate = pull * length * ((1 - bend + bend * last) * decay);
     }

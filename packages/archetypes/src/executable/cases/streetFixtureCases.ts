@@ -1,28 +1,28 @@
 import { STREET_INPUTS } from "./internal/STREET_INPUTS";
 import { OBSTACLE_INPUTS } from "./internal/OBSTACLE_INPUTS";
-import { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
-import { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
-import { AutoMovieArchetypeKerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
-import { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
+import { AutoMovieArchetypeCrowdBarrier } from "../../templates/architecture/AutoMovieArchetypeCrowdBarrier";
+import { AutoMovieArchetypeFireHydrant } from "../../templates/architecture/AutoMovieArchetypeFireHydrant";
+import { AutoMovieArchetypeKerb } from "../../templates/architecture/AutoMovieArchetypeKerb";
+import { AutoMovieArchetypeSignPost } from "../../templates/architecture/AutoMovieArchetypeSignPost";
 import type { IArchetypeCase } from "./IArchetypeCase";
-import { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
-import { AutoMovieArchetypeLampPost } from "../../models/architecture/structure/AutoMovieArchetypeLampPost";
-import { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBollard } from "../../templates/architecture/AutoMovieArchetypeBollard";
+import { AutoMovieArchetypeLampPost } from "../../templates/architecture/AutoMovieArchetypeLampPost";
+import { AutoMovieArchetypeTrafficCone } from "../../templates/architecture/AutoMovieArchetypeTrafficCone";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { faultyCases } from "./internal/faultyCases";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 /** A measured cone with some of its measures changed. */
-function cone(change: Partial<AutoMovieArchetypeTrafficCone.IParams>) {
-  return AutoMovieArchetypeTrafficCone.create({
+function cone(change: Partial<AutoMovieArchetypeTrafficCone.IPartParams>) {
+  return AutoMovieArchetypeTrafficCone.part({
     source: "specimen", height: 0.5, base: 0.28, baseHeight: 0.02,
     foot: 0.2, tip: 0.05, mass: 1.4, ...change,
   });
 }
 
 /** The hydrant with some of its measures changed. */
-function hydrant(change: Partial<AutoMovieArchetypeFireHydrant.IParams>) {
-  return AutoMovieArchetypeFireHydrant.create({
+function hydrant(change: Partial<AutoMovieArchetypeFireHydrant.IPartParams>) {
+  return AutoMovieArchetypeFireHydrant.part({
     ...STREET_INPUTS.hydrant, ...change,
   });
 }
@@ -30,7 +30,7 @@ function hydrant(change: Partial<AutoMovieArchetypeFireHydrant.IParams>) {
 /** Street fixtures: where a hand, a foot or a face meets each of them. */
 export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   "crowd-barrier-rail": {
-    create: () => AutoMovieArchetypeCrowdBarrier.create({ ...OBSTACLE_INPUTS.crowdBarrier }),
+    create: () => AutoMovieArchetypeCrowdBarrier.part({ ...OBSTACLE_INPUTS.crowdBarrier }),
     promises: [
       {
         name: "the grip of the top rail lies half a tube under the top",
@@ -46,7 +46,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "fire-hydrant-nut": {
-    create: () => AutoMovieArchetypeFireHydrant.create({ ...STREET_INPUTS.hydrant }),
+    create: () => AutoMovieArchetypeFireHydrant.part({ ...STREET_INPUTS.hydrant }),
     promises: [
       {
         name: "the operating nut is the top of the hydrant",
@@ -62,7 +62,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "kerb-edge": {
-    create: () => AutoMovieArchetypeKerb.create({ kind: "kerb", height: 0.12 }),
+    create: () => AutoMovieArchetypeKerb.part({ kind: "kerb", height: 0.12 }),
     promises: [
       {
         name: "the edge a foot clears is the front of the top",
@@ -81,7 +81,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "sign-post-face": {
-    create: () => AutoMovieArchetypeSignPost.create({ ...STREET_INPUTS.signPost, model: "STOP 30 in" }),
+    create: () => AutoMovieArchetypeSignPost.part({ ...STREET_INPUTS.signPost, model: "STOP 30 in" }),
     promises: [
       {
         name: "the face lies on the plate's outer face",
@@ -104,7 +104,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "crowd-barrier-of-its-author": {
     create: () =>
-      AutoMovieArchetypeCrowdBarrier.create({
+      AutoMovieArchetypeCrowdBarrier.part({
         ...OBSTACLE_INPUTS.crowdBarrier,
         length: 1.5,
         height: 0.95,
@@ -134,7 +134,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "crowd-barrier-zero-length-faulty": {
     create: () =>
-      AutoMovieArchetypeCrowdBarrier.create({
+      AutoMovieArchetypeCrowdBarrier.part({
         ...OBSTACLE_INPUTS.crowdBarrier,
         length: 0,
       }),
@@ -142,7 +142,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bollard-of-its-author": {
     create: () =>
-      AutoMovieArchetypeBollard.create({
+      AutoMovieArchetypeBollard.part({
         source: "specimen", height: 0.7, diameter: 0.14, mass: 22,
       }),
     promises: [
@@ -162,7 +162,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "fire-hydrant-of-its-author": {
     create: () =>
-      AutoMovieArchetypeFireHydrant.create({
+      AutoMovieArchetypeFireHydrant.part({
         height: 0.9, diameter: 0.26, mass: 150,
         nozzleHeight: 0.5, pumperReach: 0.24, hoseReach: 0.22, pumperBore: 0.13,
         hoseBore: 0.075, nut: 0.045, nutHeight: 0.06, nutTurn: 5400,
@@ -227,7 +227,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "lamp-post-of-its-author": {
     create: () =>
-      AutoMovieArchetypeLampPost.create({
+      AutoMovieArchetypeLampPost.part({
         mass: 60, height: 5, base: 0.4, baseHeight: 0.5,
         diameter: 0.14, top: 0.16, head: 0.5, headHeight: 0.6,
       }),
@@ -248,7 +248,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "sign-post-of-its-author": {
     create: () =>
-      AutoMovieArchetypeSignPost.create({
+      AutoMovieArchetypeSignPost.part({
         source: "specimen", height: 1.6, diameter: 0.07,
         head: 0.6, blankThickness: 0.002, mass: 9,
       }),
@@ -274,7 +274,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "sign-post-warning-triangle": {
     create: () =>
-      AutoMovieArchetypeSignPost.create({
+      AutoMovieArchetypeSignPost.part({
         source: "specimen", height: 2.1, diameter: 0.06,
         head: 0.9, blankThickness: 0.003, mass: 11, colors: { sign: "#f2f2f2" },
         outline: [{ x: -0.5, y: -0.25 }, { x: 0.5, y: -0.25 }, { x: 0, y: 0.6 }],
@@ -301,7 +301,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "traffic-cone-night-collars": {
     create: () =>
-      AutoMovieArchetypeTrafficCone.create({
+      AutoMovieArchetypeTrafficCone.part({
         ...STREET_INPUTS.trafficCone,
         model: "cone 28 in",
         collars: AutoMovieArchetypeTrafficCone.NIGHT_COLLARS,
@@ -357,7 +357,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "kerb-battered": {
     create: () =>
-      AutoMovieArchetypeKerb.create({
+      AutoMovieArchetypeKerb.part({
         kind: "kerb", height: 0.12, unitHeight: 0.3,
         depth: 0.15, length: 1, mass: 95, batterWidth: 0.03, batterHeight: 0.1,
       }),
@@ -389,7 +389,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "kerb-of-its-traits": {
     create: () =>
-      AutoMovieArchetypeKerb.create({
+      AutoMovieArchetypeKerb.part({
         form: { name: "threshold", bedded: true, color: "#5b4632" },
         height: 0.02, unitHeight: 0.05, depth: 0.1, length: 0.9, mass: 9,
       }),
@@ -409,7 +409,7 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "kerb-deep-step": {
     create: () =>
-      AutoMovieArchetypeKerb.create({
+      AutoMovieArchetypeKerb.part({
         kind: "step", height: 0.15, depth: 1.2, length: 1.6, mass: 300,
       }),
     promises: [
@@ -444,14 +444,14 @@ export const streetFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "lamp-post-base-as-high-as-its-shaft": {
     create: () =>
-      AutoMovieArchetypeLampPost.create({
+      AutoMovieArchetypeLampPost.part({
         ...STREET_INPUTS.lampPost, height: 0.3, baseHeight: 0.3,
       }),
     faults: "The shaft rises out of its base.",
   },
   "kerb-above-the-road": {
     create: () =>
-      AutoMovieArchetypeKerb.create({ kind: "kerb", height: 0.26 }),
+      AutoMovieArchetypeKerb.part({ kind: "kerb", height: 0.26 }),
     faults: "The kerb reaches down to the road.",
   },
 };

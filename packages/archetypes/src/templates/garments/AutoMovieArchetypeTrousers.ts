@@ -1,4 +1,4 @@
-import { IBlock } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import type { AutoMovieArchetypeGarmentPiece } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import { AutoMovieArchetypeGarmentDraft } from "../../primitives/garment/AutoMovieArchetypeGarmentDraft";
 import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMovieGarmentSolid } from "@automovie/interface";
 import { CHARLIE_POCKETS } from "../../internal/templates/garments/AutoMovieArchetypeTrousers/garment-pattern/CHARLIE_POCKETS";
@@ -39,23 +39,32 @@ export namespace AutoMovieArchetypeTrousers {
    * intake shapes the quarter between the waist and the seat beyond what
    * the centre and side seams take.
    */
-  export interface IDart {
+  export interface IDart<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > {
     readonly quarter: keyof IQuarters;
     /** Open run between the legs at the waist. */
-    readonly intake: number;
+    readonly intake: Measure;
     /** Distance of the apex from the waist, square to it, above the full seat. */
-    readonly depth: number;
+    readonly depth: Measure;
     /** Distance along the waist from the centre seam to the dart's middle. */
-    readonly centre: number;
+    readonly centre: Measure;
+    /**
+     * Fold the dart only when its intake is positive; otherwise leave the waist
+     * undarted without reporting a limit finding on this dart.
+     */
+    readonly optional?: boolean;
   }
 
-  export interface ILeg {
+  export interface ILeg<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > {
     /** Skin girth just below the fork. */
     readonly thigh: number;
     /** Least circumference ease at the thigh and the knee. */
     readonly ease: number;
     /** Distance from the fork to the knee along the thigh. */
-    readonly knee: number;
+    readonly knee: Measure;
     /** Skin girth at the knee. The finished knee adds `ease`. */
     readonly kneeGirth: number;
     /** Finished circumference of the leg opening. */
@@ -65,7 +74,7 @@ export namespace AutoMovieArchetypeTrousers {
     /** Measured hem aperture, wearer spans and intervening layers for this leg. */
     readonly passageFit?: IAutoMovieGarmentDeclaration.IPassageFit;
     /** Finished length from the fork to this hem. */
-    readonly inseam: number;
+    readonly inseam: Measure;
   }
 
   /** Cut-line offsets from the stitch line. */
@@ -177,7 +186,9 @@ export namespace AutoMovieArchetypeTrousers {
     readonly hem: number;
   }
 
-  export interface IParams {
+  export interface IParams<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > {
     /** Pockets a hand can go into. */
     readonly pockets: IPockets;
     /** The author's own places of the pockets in place of those of {@link MOUTHS}. */
@@ -209,7 +220,7 @@ export namespace AutoMovieArchetypeTrousers {
      */
     readonly levels: readonly ILevel[];
     /** At most one dart per quarter, typically one in each back quarter. */
-    readonly darts: readonly IDart[];
+    readonly darts: readonly IDart<Measure>[];
     /** Skin arcs from the centre front and centre back waist to the fork point. */
     readonly crotch: IFaces;
     /** Signed addition to each crotch arc. */
@@ -247,8 +258,8 @@ export namespace AutoMovieArchetypeTrousers {
      * long.
      */
     readonly slider?: IAutoMovieGarmentSolid.IBody | null;
-    readonly left: ILeg;
-    readonly right: ILeg;
+    readonly left: ILeg<Measure>;
+    readonly right: ILeg<Measure>;
     readonly allowance: IAllowance;
     /**
      * Straight pieces each curve and each half hem is drawn with.
@@ -282,7 +293,10 @@ export namespace AutoMovieArchetypeTrousers {
   }
 
   /** Each waist port follows its mirrored or unmirrored panel around closed darts. */
-  export function block(params: IParams, options?: IBlockOptions): AutoMovieArchetypeGarmentPiece.IBlock {
+  export function block(
+    params: IParams<IAutoMovieGarmentDeclaration.Formula>,
+    options?: IBlockOptions,
+  ): AutoMovieArchetypeGarmentPiece.IBlock {
     return declareTrousers(params, options);
   }
 
@@ -304,7 +318,7 @@ export namespace AutoMovieArchetypeTrousers {
    */
   export function draft(
     location: IAutoMovieCompilerLocation | undefined,
-    params: IParams,
+    params: IParams<IAutoMovieGarmentDeclaration.Formula>,
   ): IAutoMovieGarmentDeclaration {
     return AutoMovieArchetypeGarmentDraft.draft(location, {
       id: "trousers",

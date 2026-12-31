@@ -1,6 +1,6 @@
 import type { IFittedContact } from "../implicit-surface/IFittedContact";
-import type { IPreparedFoldOffsets } from "../skinning/IPreparedFoldOffsets";
 import type { IPreparedSkinStrain } from "../skinning/IPreparedSkinStrain";
+import type { prepareFoldOffsets } from "../skinning/prepareFoldOffsets";
 import type { prepareSkinNormals } from "../skinning/prepareSkinNormals";
 import type { ISkinSolver } from "./ISkinSolver";
 
@@ -21,7 +21,7 @@ export interface IPreparedSkin {
   readonly strain: () => IPreparedSkinStrain;
 
   /** Reads what the strain reads, and the links at rest. */
-  readonly folds: () => IPreparedFoldOffsets;
+  readonly folds: () => ReturnType<typeof prepareFoldOffsets>;
 
   /** Reads what the folds read, the normals and the reach. */
   readonly normals: () => ReturnType<typeof prepareSkinNormals>;

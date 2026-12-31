@@ -42,6 +42,8 @@ export function easeInteriorNear(
   pieces: readonly IAutoMovieResolvedPieces[],
   open: readonly IAutoMovieResolvedPart.IUnknown[],
   second: number,
+  framePieces = findPieces.reader(pieces),
+  participants?: Int32Array,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose | null> {
   const { passes, staging, schedule } = timed;
   const { tolerance } = staging.staging;
@@ -52,7 +54,7 @@ export function easeInteriorNear(
 
   for (const { body, coordinates } of open) {
     if (coordinates.length === 0) continue;
-    const entry = findPieces(pieces, body, second, "right");
+    const entry = framePieces(body, second, "right");
     if (entry === null) continue;
     const { id, rig } = staging.bodies[body]!;
     for (const coord of coordinates) {
@@ -192,7 +194,8 @@ export function easeInteriorNear(
     passes,
     staging,
     pieces,
-    bodies: staging.bodies.keys(),
+    framePieces,
+    bodies: participants ?? staging.bodies.keys(),
     second,
     side: "right",
   });

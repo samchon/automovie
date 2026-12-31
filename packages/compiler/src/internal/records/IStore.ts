@@ -1,4 +1,4 @@
-import type { IAutoMovieCompilerDependency } from "@automovie/interface";
+import type { IAutoMovieCompilerDependency, IAutoMovieCompilerQueryContext } from "@automovie/interface";
 
 import type { IAutoMovieCompilerExecution, IAutoMovieCompilerJobRequest } from "../../session";
 import type { IArchive } from "./IArchive";
@@ -17,6 +17,8 @@ export interface IStore {
   /** Bytes beyond which only the answers of the last request stay. Infinity: each stays as long as its owner. */
   readonly capacity: number;
   readonly observe?: IAutoMovieCompilerExecution.Observe;
+  /** The host's kept stage results, offered only to a session without providers of its own. */
+  readonly keep?: IAutoMovieCompilerQueryContext["keep"];
   readonly trial?: () => IAutoMovieCompilerJobRequest.ITrial | undefined;
 
   /** Captured once, until the outer request has finished retiring answers. */
@@ -29,6 +31,8 @@ export interface IStore {
   trialRoots?: number;
   /** Lazy allocations private to opaque readers, outside the record capacity estimate. */
   trialWorkspace?: number;
+  /** Session bytes already owned by the current generation of the shared store. */
+  trialShared?: { entries: number; bytes: number };
   /** Detached copies awaiting adoption by a record or release at request end. */
   trialCopies?: {
     readonly buffers: WeakMap<object, () => void>;

@@ -88,11 +88,14 @@ export function solvePlan(
   const told: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [
     ...plan.told,
   ];
+  const toldReasons: Set<string> = new Set(told.map(({ reason }) => reason));
   const tell = (
     finding: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>,
   ): void => {
-    if (!told.some(({ reason }): boolean => reason === finding.reason))
+    if (!toldReasons.has(finding.reason)) {
+      toldReasons.add(finding.reason);
       told.push(finding);
+    }
   };
   let floor: number = plan.now ?? 0;
   let slack: number = (tolerance *

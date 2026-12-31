@@ -109,7 +109,7 @@ function isSafeUnfrozenHandoff(answer: IAnswer): boolean {
 
 /** Whether every owner charged to `record.answer` has reference count 1 (exclusive to `record`). */
 function isExclusiveAnswer(store: IStore, record: IRecord): boolean {
-  for (const [owner] of storageOf(store.charges, record.owners.answer)) {
+  for (const [owner] of storageOf(store.charges, record.owners.answer, undefined, undefined, store.activeTrial)) {
     const held = store.charges.get(owner);
     if (held !== undefined && held.references > 1) return false;
   }

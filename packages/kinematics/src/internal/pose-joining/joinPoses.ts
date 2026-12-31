@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+﻿import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseJoining } from "../../services/AutoMovieKinematicsPoseJoining";
+import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { curveStretch } from "../least-work/curveStretch";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
@@ -73,12 +74,65 @@ export function joinPoses(
     }
     return index.get(body);
   };
-  for (const unknown of unknowns) {
+  const supports = unknowns.map(({ root, body }) =>
+    root ? findPoseHolder(staging, body, holders[body]!) : null);
+  const carried = new Map<number, number[]>();
+  if (indices)
+    supports.forEach((holder, index) => {
+      if (!holder) return;
+      const group = carried.get(holder.body);
+      if (group) group.push(index);
+      else carried.set(holder.body, [index]);
+    });
+
+  // Group links only for the bodies present on this side of this knot.
+  // Retain the requested frames and velocities, not the entire rig per knot.
+  type Placed = { readonly frame: Float64Array; readonly velocity: Float64Array };
+  const placed = new Map<IAutoMovieResolvedPose, Map<number, Map<number, Placed>>>();
+  const sharedPlacement = (
+    pose: IAutoMovieResolvedPose,
+    carrier: IAutoMovieResolvedPose.IBody,
+    link: number,
+  ): Placed | undefined => {
+    const group = carried.get(carrier.body);
+    if (!group || group.length < 2) return undefined;
+    let bodies = placed.get(pose);
+    if (!bodies) {
+      bodies = new Map();
+      placed.set(pose, bodies);
+    }
+    const seen = bodies.get(carrier.body);
+    if (seen) return seen.get(link);
+    const values = new Map<number, Placed>();
+    bodies.set(carrier.body, values);
+    const links = new Set<number>();
+    let users = 0;
+    for (const index of group)
+      if (bodyAt(pose, unknowns[index]!.body)) {
+        links.add(supports[index]!.link);
+        ++users;
+      }
+    if (users < 2) return undefined;
+    const result = AutoMovieKinematicsTreeSweep.sweep({
+      rig: staging.bodies[carrier.body]!.rig,
+      pose: carrier,
+      want: { links: Int32Array.from(links), velocities: true },
+    });
+    // An individual request must receive its own findings in the original order.
+    if (!result.success || result.warnings?.length) return undefined;
+    const { frames, velocities } = result.value;
+    for (const at of links)
+      values.set(at, {
+        frame: frames.slice(7 * at, 7 * at + 7),
+        velocity: velocities!.slice(6 * at, 6 * at + 6),
+      });
+    return values.get(link);
+  };
+
+  for (const [index, unknown] of unknowns.entries()) {
     const { id, rig } = staging.bodies[unknown.body]!;
     let relation: number = holders[unknown.body]!;
-    let holder: IPoseHolder | null | undefined = unknown.root
-      ? findPoseHolder(staging, unknown.body, relation)
-      : null;
+    let holder: IPoseHolder | null | undefined = supports[index];
     if (holder === undefined) {
       told.push(tellJoin({
         kind: "unsupported",
@@ -96,7 +150,7 @@ export function joinPoses(
     let first: IAutoMovieResolvedPose.IBody | undefined;
     for (const knot of knots) {
       const read = (pose: IAutoMovieResolvedPose): IPoseState | null =>
-        readPoseState(props, unknown, holder!, pose, knot.second, told, bodyAt);
+        readPoseState(props, unknown, holder!, pose, knot.second, told, bodyAt, sharedPlacement);
       const count: number = told.length;
       const after: IPoseState | null = read(knot.after);
       // One pose has one holder sweep. The base and the sign of the attitude

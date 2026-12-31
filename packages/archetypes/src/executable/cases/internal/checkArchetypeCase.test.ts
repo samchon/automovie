@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { afterAll, describe, it } from "vitest";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCrib } from "../../../models/furniture/AutoMovieArchetypeCrib";
-import { AutoMovieArchetypeTable } from "../../../models/furniture/AutoMovieArchetypeTable";
+import { AutoMovieArchetypeTable } from "../../../templates/furniture/AutoMovieArchetypeTable";
+import * as OriginalTable from "../../../models/furniture/AutoMovieArchetypeTable";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import type { IArchetypeCase } from "../IArchetypeCase";
 import { checkArchetypeCase } from "./checkArchetypeCase";
@@ -15,7 +16,7 @@ import { requireDrawnFaults } from "./requireDrawnFaults";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
-const create = () => AutoMovieArchetypeTable.create({ kind: "bar", mass: 79, length: 1.8 }, 3);
+const create = () => OriginalTable.AutoMovieArchetypeTable.create({ kind: "bar", mass: 79, length: 1.8 }, 3);
 describe("inspectArchetypeModel", (): void => {
   it("finds nothing on a sound model", (): void => {
     const publication = requireArchetypeFixture(compiler.model.compile(create()));

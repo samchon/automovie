@@ -34,6 +34,7 @@ import { collectionKey } from "../records/inputs/collectionKey";
 import { isWornBy } from "../rig-reading/isWornBy";
 import { rigFinding } from "../rig-reading/rigFinding";
 import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
+import { DECLARATION_KINDS } from "../test/DECLARATION_KINDS";
 import { box } from "../test/box";
 import { stillBall } from "../test/stillBall";
 import { stillFilm } from "../test/stillFilm";
@@ -65,12 +66,14 @@ test.each(["optional", "required", "absent"])("staging uses the generator's %s d
   };
   const crops = { type: "fruit", nameField: "label" };
   const products = ["restExtent"];
+  const durability: Record<string, 0 | 1 | 2> = { orchard: 2 };
+  const stagings: Record<string, IAutoMovieCompilerGenerator.IStaging> = { orchard: binding };
   const generators: IAutoMovieCompilerGenerator[] = [{
     get version() { ++versions; return "orchard:1"; },
     products: { orchard: products } as IAutoMovieCompilerGenerator["products"],
     rows: { orchard: { crops } },
-    durability: { orchard: 2 },
-    staging: { orchard: binding },
+    durability,
+    staging: stagings,
     install() {
       calls.push("install");
       return () => ({
@@ -87,6 +90,10 @@ test.each(["optional", "required", "absent"])("staging uses the generator's %s d
     generators.length = products.length = 0;
     binding.requiresDrawn = !binding.requiresDrawn;
     crops.nameField = "renamed";
+    // The kinds are built when a declaration first needs them, from what the session took.
+    binding.rig = () => assert.fail("A reader that replaced the taken one was read");
+    durability.orchard = 0;
+    delete stagings.orchard;
     const orchard = {
       type: "orchard", id: "plums", crops: [{ label: "ripe", shape: box() }],
     } as unknown as IAutoMovieHumanInput;
@@ -297,6 +304,24 @@ test("generator relation fields follow the active declaration and its pin", () =
     } finally {
       pin.release();
     }
+  } finally {
+    session.database.close();
+  }
+});
+
+test("a session knows the kinds of its generators before the built-in ones, each once", () => {
+  const generator: IAutoMovieCompilerGenerator = {
+    products: { orchard: [], model: ["restExtent"] } as IAutoMovieCompilerGenerator["products"],
+    install() { throw new Error("Knowing the kinds installs nothing"); },
+  };
+  const session = createSession({ generators: [generator] }, productionServices);
+  try {
+    assert.ok(session.database.submit("", [box()]).success);
+    const { kinds } = session.database.snapshot("")!;
+    assert.deepEqual([...kinds.keys()].slice(0, 2), ["orchard", "model"]);
+    assert.equal(kinds.size, DECLARATION_KINDS.size + 1);
+    // A product that reads no rig extends a built-in declaration and keeps its owner.
+    assert.equal(kinds.get("model"), DECLARATION_KINDS.get("model"));
   } finally {
     session.database.close();
   }

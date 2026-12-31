@@ -1,0 +1,7 @@
+# src/templates/sport/field/AutoMovieArchetypeFieldGoal.ts#AutoMovieArchetypeFieldGoal.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates directly to `src/internal/templates/sport-field/declareFieldGoalPart.ts#declareFieldGoalPart`, composing `leftPost`, `rightPost`, `crossbar` and (unless `pocket === null`) rear pocket stays (`stayTopLeft/Right`, `stayRearLeft/Right`, `stayFootLeft/Right`, `stayCrest`, `stayFootRear`) and four net panels (`netLeft`, `netRight`, `netTop`, `netRear`) through `src/internal/templates/sport-field/buildAssembly.ts#buildAssembly` using `AutoMovieArchetypePart`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypeLocalFrame` (`turns`, `facing`, `mirrorSides`) and `AutoMovieArchetypeContact` (`grip`, `opening`, `face`). Stiff nets emit transparent collider panels paired with `pattern` `strings` drawings; measured `mesh` nets emit yielding `sheet` leaves weighted by `mesh.weight / twine` and joined at hem ports with `hemCrossbar`, `hemCrest`, `hemFoot` and paired `hemPost*`, `hemTop*`, `hemRear*`, `hemSide*` sites. High-detail finishes come from `src/internal/templates/sport-field/fieldDrawings.ts#SPORT_FIELD_DRAWINGS`. Authored dimensions, colors, pocket sizes, mesh data and counts pass unchanged to `@automovie/compiler`, `@automovie/geometry` and `@automovie/physics` for geometry, slope/tilt evaluation, sheet draping and mass allocation.
+
+- satisfied: true

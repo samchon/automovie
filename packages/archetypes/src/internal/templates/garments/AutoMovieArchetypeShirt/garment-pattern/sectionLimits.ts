@@ -1,7 +1,9 @@
 import type {
   IAutoMovieGarmentLimit,
-  IAutoMovieGarmentSection,
+  IAutoMovieGarmentDeclaration,
 } from "@automovie/interface";
+
+import type { AutoMovieArchetypeShirt } from "../../../../../templates/garments/AutoMovieArchetypeShirt";
 
 import { GARMENT_QUARTERS } from "./GARMENT_QUARTERS";
 import { garmentLimits } from "./garmentLimits";
@@ -9,7 +11,7 @@ import { garmentLimits } from "./garmentLimits";
 /** The wearer query admits named sections. A standalone draft states its arc limits. */
 export function sectionLimits(
   path: string,
-  source: string | Omit<IAutoMovieGarmentSection, "center">,
+  source: string | AutoMovieArchetypeShirt.IQuarters<IAutoMovieGarmentDeclaration.Formula>,
 ): IAutoMovieGarmentLimit[] {
   return typeof source === "string"
     ? []

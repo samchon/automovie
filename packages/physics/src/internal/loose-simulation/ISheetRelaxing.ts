@@ -39,6 +39,9 @@ export namespace ISheetRelaxing {
     /** Whether any share of the step gained enough to keep its places. */
     readonly accepted: boolean;
 
+    /** Accepted at the original coordinates with zero force and no gap equations. */
+    readonly balanced?: true;
+
     /** Largest pending coordinate change in metres where no trial gained. */
     readonly rejected?: number;
 

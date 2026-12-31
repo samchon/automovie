@@ -21,7 +21,7 @@ These cases were read. They have no run on the present source.
 - Decomposition: reviewed and applied. Each body carries its own ties, and each tie reads its own coordinates.
 - Bounds: reviewed and applied. [missesOf](../../src/internal/finding-placing/missesOf.ts) gives the allowance of each coordinate in its own unit. A tooth counts as reached within `1e-9` of a pitch.
 - Simplification: reviewed and applied. A caller that needs the allowances itself passes them, as `readBegunTies` does.
-- Approximation: reviewed and not applicable. No curve is fitted. The operation is right as long as nothing engages, lets go or turns back between two calls. [nextTies](../../src/internal/staging-playing/nextTies.ts) keeps this for the callers. It cuts a leg at the next such second, which `AutoMovieGeometryRigRoomOperations.nextTieChange` finds. Geometry owns the resolution of that search, which passes over a change that is undone within one picture.
+- Approximation: reviewed and not applicable to the state update. No curve is fitted. The caller must supply each change of engagement or direction in order. [nextTies](../../src/internal/staging-playing/nextTies.ts) cuts the leg at the next change reported by `AutoMovieGeometryRigRoomOperations.nextTieChange`. A change undone within one picture can escape that search. Carrying the later coordinate alone cannot recover it.
 
 - satisfied: true
 
@@ -80,7 +80,7 @@ The case `carry, valuesAt, and missesOf track slack/ratchet ties, curves, and pe
 - Solving: reviewed and not applicable. The motion is given.
 - Decomposition: reviewed and applied. Each coordinate is read by itself.
 - Bounds: reviewed and not applicable. The operation reads one second and has no search to stop.
-- Simplification: reviewed and applied. The curve reader writes into the copied still values, so no further buffer is needed. Curves that share their times are located separately. `readBegunTies` asks once for each body that begins, where an index for them would cost more than it saves.
+- Simplification: reviewed and applied. The curve reader writes into the copied still values. Curves that share their times are located separately. [readBegunTies](../../src/internal/staging-playing/readBegunTies.ts) requests values for a body when it begins. No comparison of lookup costs is available.
 - Approximation: reviewed and not applicable. The stored cubic itself is read.
 
 - satisfied: true

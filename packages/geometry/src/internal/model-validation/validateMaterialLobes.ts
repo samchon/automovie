@@ -41,12 +41,9 @@ export function validateMaterialLobes(
       "anisotropy strength",
     );
     // The highlight direction lives in the UV0 tangent frame.
-    if (anisotropy.strength > 0 || material.fibre !== undefined)
-      props.parts.forEach((part: IAutoMovieModelPart, index: number): void => {
-        if (
-          part.material === material.id &&
-          (part.geometry.type !== "mesh" || part.geometry.mesh.uvs === null)
-        )
+    if (anisotropy.strength > 0 || material.fibre !== undefined) {
+      const checkUv0 = (part: IAutoMovieModelPart, index: number): void => {
+        if (part.geometry.type !== "mesh" || part.geometry.mesh.uvs === null)
           collector.push(
             "type",
             part.geometry.type === "mesh"
@@ -55,7 +52,20 @@ export function validateMaterialLobes(
             `material "${material.id}" is anisotropic, so a part citing it needs a mesh with UV0 for its tangent frame`,
             part.geometry.type === "mesh" ? null : part.geometry.type,
           );
-      });
+      };
+      if (props.partsByMaterial !== undefined) {
+        const matching = props.partsByMaterial.get(material.id);
+        if (matching !== undefined)
+          for (let i: number = 0; i < matching.length; ++i) {
+            const entry = matching[i]!;
+            checkUv0(entry.part, entry.index);
+          }
+      } else {
+        props.parts.forEach((part: IAutoMovieModelPart, index: number): void => {
+          if (part.material === material.id) checkUv0(part, index);
+        });
+      }
+    }
   }
   const fibre: IAutoMovieMaterial["fibre"] = material.fibre;
   if (fibre !== undefined) {

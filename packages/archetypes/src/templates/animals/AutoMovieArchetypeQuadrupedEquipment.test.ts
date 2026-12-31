@@ -17,3 +17,12 @@ test("carries a yoke hitch and the loads on a connected pack frame", () => {
     assert.ok(Math.abs(frame.weigh().mass - 10) < 1e-9);
   });
 });
+
+test("QuadrupedEquipment.attach builds a clearance-settled Part.attach mount on the wearer saddle site", () => {
+  const use = AutoMovieArchetypeQuadrupedEquipment.attach({ type: "reference", target: "part-model", id: "ox" });
+  assert.ok(use.attach !== undefined);
+  assert.equal(use.attach.wearer.id, "ox");
+  assert.equal(use.attach.target, "site");
+  assert.equal(use.attach.id, "saddle");
+  assert.deepEqual(use.attach.clear, { parts: ["trunk"], toward: [0, 1, 0], gap: 0.002 });
+});

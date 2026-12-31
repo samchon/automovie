@@ -137,8 +137,8 @@ export function declareCartPart(params: IInput, data: IData): IAutoMoviePartAsse
         ports: { base: port(place([0, 0, 0])) },
       }));
       uses.chestLid = AutoMovieArchetypePart.use(boxLeaf(floorWidth, scale(chestHeight, 0.1), floorDepth, colors.trim, "wood"));
-      joins.chest = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", "lidPivot"), AutoMovieArchetypePart.ref("chestLid", "base"), [0, 90]);
-      controls.chest = { joint: "chest" };
+      joins.chestLid = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", "lidPivot"), AutoMovieArchetypePart.ref("chestLid", "base"), [0, 90]);
+      controls.chest = { joint: "chestLid" };
       sites.chest = AutoMovieArchetypeContact.top({ frame: place([0, plus(floorHeight, chestHeight), 0]), width: floorWidth, depth: floorDepth });
       sites.seat = AutoMovieArchetypeContact.seat({ frame: place([0, plus(floorHeight, chestHeight), 0]), width: floorWidth, depth: scale(floorDepth, 0.4) });
       sites.load = AutoMovieArchetypeContact.inside({ frame: place([0, plus(floorHeight, scale(chestHeight, 0.5)), 0]), width: floorWidth, depth: floorDepth });

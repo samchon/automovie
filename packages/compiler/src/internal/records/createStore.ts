@@ -44,9 +44,13 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     environmentKinds,
   );
   let installation: string | undefined;
+  // A kept stage answers for the code of this SDK alone.
+  const provided: boolean = props.modelFactories !== undefined ||
+    environmentKinds !== undefined || !!props.generators?.length;
   return {
     capacity,
     ...(props.observe && { observe: props.observe }),
+    ...(props.keep && !provided && { keep: props.keep }),
     ...(props.trial && { trial: props.trial }),
     ...(shared && { shared }),
     ...(identity && { codeVersion: (entry: string): string => describeSession(identity(entry)) }),

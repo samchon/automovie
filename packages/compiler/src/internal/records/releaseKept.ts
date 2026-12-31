@@ -10,9 +10,14 @@ export function releaseKept(store: IStore, owner: object, installed?: IKept): vo
   if (!kept) return;
   store.kept.delete(owner);
   if (kept.encoding) chargeMetadata(store, kept.encoding);
+  if (kept.pendingContent) {
+    chargeMetadata(store, kept.pendingContent.buffer);
+    delete kept.pendingContent;
+  }
   store.bytes -= kept.metadataBytes ?? 0;
   if (!kept.parts) return;
   for (const child of kept.parts) {
+    store.activeTrial?.debit("dependencies");
     const entry: IIndexedPart | undefined = store.partDigests.get(child);
     if (!entry || --entry.references > 0) continue;
     store.partDigests.delete(child);

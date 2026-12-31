@@ -1,7 +1,7 @@
 import { KEY_PITCH } from "../../internal/handheld-electronics/KEY_PITCH";
 import { LAPTOP_BUILD } from "../../internal/handheld-electronics/LAPTOP_BUILD";
 import { LAPTOP_MODELS } from "../../internal/handheld-electronics/LAPTOP_MODELS";
-import { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
+import { AutoMovieArchetypeLaptop } from "../../templates/props/AutoMovieArchetypeLaptop";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { KEYBOARD_INPUTS } from "./internal/KEYBOARD_INPUTS";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -20,12 +20,11 @@ const OWN_PALM_REST = { depth: 0.08, trackpadWidth: 0.11, trackpadDepth: 0.07 } 
 
 /** A thicker laptop of an author's own, with a smaller display in its lid. */
 const ownLaptop = (palmRest: AutoMovieArchetypeLaptop.IPalmRest = OWN_PALM_REST) =>
-  AutoMovieArchetypeLaptop.create({
-    sizes: "specimen",
+  AutoMovieArchetypeLaptop.part({
     width: 0.32,
     depth: 0.22,
     closedHeight: 0.018,
-    mass: 1.6,
+    kg: 1.6,
     margin: 0.01,
     opening: 120,
     lidThickness: 0.007,
@@ -99,7 +98,7 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "laptop-sites": {
-    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: PALM_REST }),
+    create: () => AutoMovieArchetypeLaptop.part({ ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: PALM_REST }),
     promises: [
       RESTING_PROMISE,
       {
@@ -175,7 +174,7 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "laptop-open": {
-    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: PALM_REST }),
+    create: () => AutoMovieArchetypeLaptop.part({ ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: PALM_REST }),
     state: (model) => ({
       hinge: model.affordances.find(({ id }) => id === "hinge")!.travel!,
     }),
@@ -198,7 +197,7 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "laptop-without-palm-rest": {
-    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13" }),
+    create: () => AutoMovieArchetypeLaptop.part({ ...KEYBOARD_INPUTS.laptop, model: "air13" }),
     promises: [
       {
         name: "the home row keeps its place before any palm rest",
@@ -208,11 +207,11 @@ export const laptopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "laptop-palm-rest-too-deep": {
-    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: { ...PALM_REST, depth: 0.12 } }),
+    create: () => AutoMovieArchetypeLaptop.part({ ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: { ...PALM_REST, depth: 0.12 } }),
     faults: true,
   },
   "laptop-trackpad-deeper-than-its-strip": {
-    create: () => AutoMovieArchetypeLaptop.create({ ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: { ...PALM_REST, trackpadDepth: 0.08 } }),
+    create: () => AutoMovieArchetypeLaptop.part({ ...KEYBOARD_INPUTS.laptop, model: "air13", palmRest: { ...PALM_REST, trackpadDepth: 0.08 } }),
     faults: true,
   },
 };

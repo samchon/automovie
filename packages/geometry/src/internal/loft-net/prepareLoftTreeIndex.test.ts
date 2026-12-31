@@ -87,6 +87,38 @@ test("prepareLoftTreeIndex bounds preparation and ordered pair reads on skewed a
   }
 });
 
+test("the join width of a pair is read where its side was found, without another climb", () => {
+  const n: number = 64;
+  const build = (end: number): ILoftComposition => end === 1
+    ? leaf("low")
+    : { type: "difference", radius: end, children: [build(end - 1), leaf("high")] };
+  const from = Int32Array.from;
+  /** Reads of each table, in the order in which the tables are made. */
+  const reads: number[] = [];
+  try {
+    Int32Array.from = new Proxy(from, {
+      apply(target, receiver, args) {
+        const made: number = reads.push(0) - 1;
+        return new Proxy(Reflect.apply(target, receiver, args) as Int32Array, {
+          get(row, key) {
+            ++reads[made]!;
+            return Reflect.get(row, key);
+          },
+        });
+      },
+    });
+    const index = prepareLoftTreeIndex(build(n));
+    for (let i = 1; i < n; ++i) assert.equal(index.side(i, 0), -1);
+    // The third and fourth tables are the ends of the subtrees and the jumps over their parents.
+    const climbed: number[] = [reads[2]!, reads[3]!];
+    assert.ok(climbed[0]! > 0);
+    for (let i = 1; i < n; ++i) assert.equal(index.joinWidth(0, i), i + 1);
+    assert.deepEqual([reads[2], reads[3]], climbed);
+  } finally {
+    Int32Array.from = from;
+  }
+});
+
 test("prepareLoftTreeIndex matches tellLoftSides and measureLoftJoins across nested unions, differences, and repeated solids", () => {
   const tree: ILoftComposition = {
     type: "union",

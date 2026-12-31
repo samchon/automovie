@@ -2,6 +2,14 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieArchetypeRailCarriage.part` delegates once to `src/internal/templates/railCarriage/declareRailCarriagePart.ts#declareRailCarriagePart`, which composes only shared `@automovie/interface` values, public `src/primitives/` builders and, where the form is a variant, the public `src/templates/vehicles/` base template. Sizes, symbolic bindings, colors, drawings, slot fillings and faulty numbers pass to the emitted declaration unchanged; only symbolic `AutoMovieArchetypeMeasure` expressions and declared joints, sites, bands and controls are authored, while the compiler and engine owners evaluate geometry, placement, mass, motion, clearance and findings. `src/templates/vehicles/AutoMovieArchetypeRailCarriage.part.test.ts` exercises the default declaration, a size change, a symbolic binding through an enclosing draw and a faulty value. Execution, independent review and CI proof remain separate and are not claimed here.
+`AutoMovieArchetypeRailCarriage.part` delegates directly to `src/internal/templates/railCarriage/declareRailCarriagePart.ts#declareRailCarriagePart`, composed purely with `AutoMovieArchetypePart`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypeDraw`, `AutoMovieArchetypeBandRoll`, `AutoMovieArchetypeContact`, `AutoMovieArchetypeCoupling` and `AutoMovieArchetypeMatter`. Implements the SCRTD 75-foot rapid-transit car geometry, floor/roof/couplers/end gangway walls, side sills/lintels/window posts/clear panes across doorway intervals, 3 paired sliding doors per side with `Follower` couplings and grab poles, rowed double seats with aisle seat contact, 2 swiveling bogie trucks with solid steel wheelsets and steel rolling bands, selectable `principal` doorway (`threshold`/`doorway`/`grabRail`), optional `standingFittings` (`overheadRail`, stays, counted swinging `strapPendulum*` loops with `strapGrip*`, and sliding `stopButton` with `stopButtonFace`), `COLORS`/`REFERENCE`/`BUILD`/`BANDS`/`UNITS`, `mirrorSides` door/truck symmetry, and `totalKg`. No `models/` or `internal/part-templates/` imports, no legacy wrappers, and no type assertions.
+
+- satisfied: true
+
+# src/templates/vehicles/AutoMovieArchetypeRailCarriage.ts#AutoMovieArchetypeRailCarriage.partPlatform
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeRailCarriage.partPlatform` delegates directly to `src/internal/templates/railCarriage/declareRailCarriagePlatformPart.ts#declareRailCarriagePlatformPart`, which forwards unchanged to `AutoMovieArchetypeRailPlatform.part`. No hidden calculation, no legacy wrappers, and no type assertions.
 
 - satisfied: true

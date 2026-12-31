@@ -31,3 +31,21 @@ test("mop turns the pad on both swivel controls and reports faults", () => {
   const faulty = readPartProducts(compiler, AutoMovieArchetypeMop.part({ length: -1 }));
   assert.ok(faulty.errors.length > 0, "negative length reports a finding");
 });
+
+test("mop forwards grip sites from a supplied handle slot", () => {
+  const custom = AutoMovieArchetypeMop.part({
+    handle: {
+      type: "leaf",
+      element: { shape: { type: "box", width: 0.025, height: 1.3, depth: 0.025 }, material: "wood", weight: { type: "measured", kg: 0.3 } },
+      ports: { base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+      sites: {
+        grip: { frame: { xyz: [0, 0.6, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+        upperGrip: { frame: { xyz: [0, 1.0, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+        lowerGrip: { frame: { xyz: [0, 0.4, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+      },
+    },
+  });
+  assert.equal(custom.sites?.grip?.use, "shaft");
+  assert.equal(custom.sites?.upperGrip?.use, "shaft");
+  assert.equal(custom.sites?.lowerGrip?.use, "shaft");
+});

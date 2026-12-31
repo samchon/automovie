@@ -3,7 +3,7 @@ import type {
   IAutoMovieDeclaration,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
+import type { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 
 import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IGroundPlacement } from "./IGroundPlacement";
@@ -32,6 +32,7 @@ export function readRig(
   context: IAutoMovieCompilerQueryContext,
   key: IDeclarationKey,
   options: {
+    /** Omitted when a caller admits the completed view, including its measured offsets. */
     readonly admit?: (
       context: IAutoMovieCompilerQueryContext,
       rig: IMadeRig,
@@ -61,9 +62,8 @@ export function readRig(
       ) => member.id) },
     }));
   const made: Reading = make();
-  if (made.value === null) return made;
-  const admitted = options.admit?.(context, made.value) ??
-    AutoMovieKinematicsRigAdmission.admit({ rig: made.value });
+  if (made.value === null || !options.admit) return made;
+  const admitted = options.admit(context, made.value);
   const answer = rigAnswer(
     made.value,
     distinctFindings([...errorsOf(made), ...errorsOf(admitted)]),

@@ -3,44 +3,67 @@ import type { IAutoMovieMesh, IAutoMovieModelDeclaration, IAutoMovieModelDrawing
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { AutoMovieArchetypeDetail, AutoMovieArchetypeSketch } from "../../index";
-import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
+import { AutoMovieArchetypeLocalFrame, AutoMovieArchetypePart, AutoMovieArchetypeSketch } from "../../index";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 
 type Form = IAutoMovieModelDeclaration.IBind<IAutoMovieModelDrawing.IForm, never>;
 
-const block: IAutoMovieModelDeclaration<"top", never> = {
-  id: "block", type: "model", name: "block",
-  draw: { family: "block", seed: 4, units: {}, fixed: {} },
-  parts: [{ id: "wood", color: "#bd9c73", roughness: 0.6, shape: { type: "box", width: 1, height: 1, depth: 1 } }],
-  sites: [{ id: "top", at: { part: "wood", align: { y: "max" } } }],
-  physics: { mass: 3, material: "wood" },
-};
-
-const detailed = (form: Form) => AutoMovieArchetypeDetail.apply(block, {
-  detail: "high", drawings: [{ part: "wood", form }],
-});
+const detailed = (form: Form) => AutoMovieArchetypePart.use(
+  AutoMovieArchetypePart.leaf({
+    element: {
+      color: "#bd9c73",
+      roughness: 0.6,
+      material: "wood",
+      shape: { type: "box", width: 1, height: 1, depth: 1 },
+      weight: { type: "measured", kg: 3 },
+    },
+    ports: {
+      top: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, 0.5, 0], []), "support"),
+    },
+    drawing: form,
+  }),
+  { detail: "high" },
+);
 
 function surface(form: Form) {
-  const { detailed: parts } = assertArchetypeDetail(block, detailed(form));
-  const { geometry } = parts[0]!;
-  assert.ok(geometry.type === "mesh");
-  const mesh = geometry.mesh;
-  const topology = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(mesh);
-  assert.equal(topology.boundaryEdges, 0);
-  assert.equal(topology.nonManifoldEdges, 0);
-  const points: [number, number, number][] = [];
-  const p = mesh.positions;
-  for (let i = 0; i < p.length; i += 3) points.push([p[i]!, p[i + 1]!, p[i + 2]!]);
-  const has = (x: number, y: number, z: number) =>
-    points.some(([a, b, c]) => Math.hypot(x - a, y - b, z - c) < 1e-9);
-  return { points, has, mesh, volume: topology.volume };
+  const fixture = openPartFixture({ wood: detailed(form) });
+  try {
+    const scene = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "wood" },
+        { type: "scene" },
+      ),
+    );
+    const { geometry } = scene.parts[0]!;
+    assert.ok(geometry.type === "mesh");
+    const mesh = geometry.mesh;
+    const topology = AutoMovieGeometryMeshInspectionOperations.inspectMeshTopology(mesh);
+    assert.equal(topology.boundaryEdges, 0);
+    assert.equal(topology.nonManifoldEdges, 0);
+    const points: [number, number, number][] = [];
+    const p = mesh.positions;
+    for (let i = 0; i < p.length; i += 3) points.push([p[i]!, p[i + 1]!, p[i + 2]!]);
+    const has = (x: number, y: number, z: number) =>
+      points.some(([a, b, c]) => Math.hypot(x - a, y - b, z - c) < 1e-9);
+    return { points, has, mesh, volume: topology.volume };
+  } finally {
+    fixture.close();
+  }
 }
 
 function refuses(form: Form, reason: RegExp): void {
-  const result = archetypeFamilyCompiler.model.product(detailed(form), { type: "scene" });
-  assert.equal(result.success, false, form.type);
-  assert.match(JSON.stringify(result.errors), reason);
+  const fixture = openPartFixture({ wood: detailed(form) });
+  try {
+    const result = fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: "wood" },
+      { type: "scene" },
+    );
+    assert.equal(result.success, false, form.type);
+    assert.match(JSON.stringify(result.errors), reason);
+  } finally {
+    fixture.close();
+  }
 }
 
 test("a single knot closes the pointed end of a loft", () => {

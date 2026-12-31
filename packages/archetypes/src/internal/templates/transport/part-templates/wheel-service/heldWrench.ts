@@ -6,9 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../../../primitives/assembly/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWheelService } from "../../../../../templates/vehicles/AutoMovieArchetypeWheelService";
+import type { AutoMovieArchetypeWheelService } from "../../../../../templates/vehicles/AutoMovieArchetypeWheelService";
+import { WHEEL_SERVICE_SIZE } from "../../wheel-service/WHEEL_SERVICE_SIZE";
 import { AutoMovieArchetypeContact } from "../../../../../primitives/physics/AutoMovieArchetypeContact";
-import { AutoMovieArchetypeHeldTool } from "../../../../../templates/AutoMovieArchetypeHeldTool";
+import { AutoMovieArchetypeHeldTool } from "../../../../../templates/mechanisms/AutoMovieArchetypeHeldTool";
 import { facing } from "../mechanism/facing";
 import { partPort } from "../partPort";
 
@@ -17,7 +18,7 @@ type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 /** A socket with a hexagonal recess and a bar that stands clear of the wheel face. */
 export function heldWrench(params: AutoMovieArchetypeWheelService.IPartParams): IAutoMoviePartAssembly {
   const size = (name: Exclude<keyof AutoMovieArchetypeWheelService.ISizes, "jackRise">): Measure =>
-    params[name] ?? AutoMovieArchetypeWheelService.REFERENCE[name];
+    params[name] ?? WHEEL_SERVICE_SIZE[name];
   const minus = (left: Measure, right: Measure): Measure => ({ operator: "-", left, right });
   const plus = (left: Measure, right: Measure): Measure => ({ operator: "+", left, right });
   const head = size("fastenerHead");

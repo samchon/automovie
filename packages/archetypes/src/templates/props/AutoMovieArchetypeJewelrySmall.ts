@@ -1,12 +1,12 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/props-equipment/legacy/authored-measures/kindsOf";
+import { kindsOf } from "../../internal/templates/jewelry-small/authored-measures/kindsOf";
 
-import { JEWELRY_COLORS } from "../../internal/templates/props-equipment/legacy/jewelry-small/JEWELRY_COLORS";
+import { JEWELRY_COLORS } from "../../internal/templates/jewelry-small/jewelry-small/JEWELRY_COLORS";
 
-import { JEWELRY_UNITS } from "../../internal/templates/props-equipment/legacy/jewelry-small/JEWELRY_UNITS";
+import { JEWELRY_UNITS } from "../../internal/templates/jewelry-small/jewelry-small/JEWELRY_UNITS";
 
-import { declareJewelrySmallPart } from "../../internal/templates/props-equipment/legacy/jewelry-small/declareJewelrySmallPart";
+import { declareJewelrySmallPart } from "../../internal/templates/jewelry-small/jewelry-small/declareJewelrySmallPart";
 
 
 export namespace AutoMovieArchetypeJewelrySmall {

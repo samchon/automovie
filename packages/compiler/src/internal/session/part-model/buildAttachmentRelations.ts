@@ -213,7 +213,19 @@ export function buildAttachmentRelations(
       continue;
     }
 
-    const relationId: string = internalId(`__part_attachment_${i}`);
+    // Name the attachment by what it joins and when, never by its place in the
+    // list: inserting or reordering another pair must not rename this one.
+    // A slash separates a group from its statement, so a name carries it as the
+    // JSON escape, which still tells one value from every other.
+    const identity: string = JSON.stringify([
+      attachment.support.body,
+      attachment.support.site ?? null,
+      attachment.support.port,
+      attachment.base.body,
+      attachment.base.port,
+      attachment.during,
+    ]).replaceAll("/", "\\u002f");
+    const relationId: string = internalId(`__part_attachment_${identity}`);
     metadataById.set(relationId, {
       support: attachment.support.body,
       base: attachment.base.body,

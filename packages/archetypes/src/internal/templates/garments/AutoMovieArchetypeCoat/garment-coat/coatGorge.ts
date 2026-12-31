@@ -24,8 +24,8 @@ export function coatGorge(props: {
   way: 1 | -1;
   /** Signed edge on the front, supplied by the collar drawing. */
   lap: Coordinate;
-  halfNeck: number;
-  torso: number;
+  halfNeck: IAutoMovieGarmentDeclaration.Formula;
+  torso: IAutoMovieGarmentDeclaration.Formula;
   standHeight: number;
   /** Width of the lapel from its roll line to its point. */
   lapel: number;
@@ -42,7 +42,14 @@ export function coatGorge(props: {
   return [
     // The front's own neckline, whose slope the level seam meets.
     { type: "point", id: id("break"), x: lap, y: { at: 0, plus: { "front.neck": 1 } } },
-    { type: "point", id: id("side"), x: halfNeck, y: { at: torso, plus: { "front.shoulderRise": 1 } } },
+    {
+      type: "point",
+      id: id("side"),
+      x: typeof halfNeck === "number" ? halfNeck : { at: 0, plus: { halfNeck: 1 } },
+      y: typeof torso === "number"
+        ? { at: torso, plus: { "front.shoulderRise": 1 } }
+        : { at: 0, plus: { torso: 1, "front.shoulderRise": 1 } },
+    },
     { type: "point", id: id("gorge"), x: start, y: 0 },
     { type: "shift", id: id("level"), from: id("gorge"), degrees: turn(false), length: lapel },
     {

@@ -1,8 +1,8 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { CHESS_BOARD_COLORS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/CHESS_BOARD_COLORS";
+import { CHESS_BOARD_COLORS } from "../../internal/templates/chess-board/handheld-accessories/CHESS_BOARD_COLORS";
 
-import { declareChessBoardPart } from "../../internal/templates/props-equipment/legacy/table-prop-parts/declareChessBoardPart";
+import { declareChessBoardPart } from "../../internal/templates/chess-board/table-prop-parts/declareChessBoardPart";
 
 
 export namespace AutoMovieArchetypeChessBoard {

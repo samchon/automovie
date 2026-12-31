@@ -4,6 +4,7 @@ import type { AutoMovieKinematicsStatementMeasuring } from "../../services/AutoM
 import { readFrameCurves } from "../curve-writing/readFrameCurves";
 import { sideWithin } from "../schedule-setting/sideWithin";
 import type { IMovedFrame } from "./IMovedFrame";
+import type { IMovedSource } from "./IMovedSource";
 import { listActive } from "./listActive";
 
 /**
@@ -16,10 +17,16 @@ export function movedAt(
   frames: readonly IMovedFrame[],
   second: number,
   side: AutoMovieCompilerSide,
+  sources?: ReadonlyMap<IMovedFrame, IMovedSource>,
 ): readonly AutoMovieKinematicsStatementMeasuring.IMoved[] {
-  return listActive(frames, second, side).map(({ frame, target }) => {
+  return listActive(frames, second, side).flatMap(({ frame, target }) => {
     const { interval, curves, shift, turn, keeps } = frame;
-    const { at, velocity } = readFrameCurves(curves.place, curves.attitude, second, sideWithin(interval, second, side));
+    const limit: AutoMovieCompilerSide = sideWithin(interval, second, side);
+    const source = sources?.get(frame);
+    const placed = source ? source.read(second, limit) : readFrameCurves(curves.place, curves.attitude, second, limit);
+    // An unavailable target has already reported its source failure.
+    if (placed === null) return [];
+    const { at, velocity } = placed;
     return { statement: target.statement, target: target.target, at, velocity, shift, turn, ...(keeps && { keeps }) };
   });
 }

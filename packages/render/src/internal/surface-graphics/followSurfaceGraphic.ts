@@ -18,8 +18,9 @@ import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
  * when morph weights change, letting the GPU skinning program pose the bones.
  *
  * A surface that keeps its shape is read once and costs nothing after that. A
- * posed one is read each time, and its graphic is written only where a corner
- * moved. A sheet that is hidden is written when it shows next.
+ * posed one is read each time, and its graphic is written only on the triangles
+ * that the moved corners reach. A sheet that is hidden is written when it shows
+ * next.
  *
  * @param root The graphic's root, a later child of what holds the surface, so
  *   its meshes and bones are placed before it.
@@ -44,16 +45,22 @@ export function followSurfaceGraphic(
     readonly points: readonly THREE.Vector3[];
     readonly places: readonly IPlace[];
     readonly normals: readonly THREE.Vector3[];
+    /** The movement of the surface that last reached this triangle. */
+    changed: number;
   }
   interface IPlace {
     /** The sum of the normals around the place at rest, by their areas. */
     readonly rest: THREE.Vector3;
     readonly now: THREE.Vector3;
     readonly turn: THREE.Quaternion;
+    /** The triangles that meet here, once for each corner they have here. */
+    readonly around: ITriangle[];
   }
   const meshes: Map<THREE.Mesh, Map<number, THREE.Vector3>> = new Map();
   const places: Map<string, IPlace> = new Map();
   const triangles: Map<ISurfaceOutlineCell, ITriangle> = new Map();
+  /** The triangles that have each read corner. */
+  const owners: Map<THREE.Vector3, ITriangle[]> = new Map();
   const used: ReadonlySet<ISurfaceOutlineCell> = new Set(
     cpuSheets.flatMap(
       ({ anchors }: ISurfaceGraphicSheet): ISurfaceOutlineCell[] =>
@@ -72,6 +79,7 @@ export function followSurfaceGraphic(
         rest: new THREE.Vector3(),
         now: new THREE.Vector3(),
         turn: new THREE.Quaternion(),
+        around: [],
       };
       places.set(key, place);
       return place;
@@ -89,14 +97,22 @@ export function followSurfaceGraphic(
     );
     const flat: THREE.Vector3 = spanOf(points);
     for (const { rest } of around) rest.add(flat);
-    triangles.set(cell, {
+    const triangle: ITriangle = {
       cell,
       points,
       places: around,
       normals: normals.map((normal: THREE.Vector3): THREE.Vector3 =>
         normal.clone(),
       ),
-    });
+      changed: 0,
+    };
+    triangles.set(cell, triangle);
+    for (const place of around) place.around.push(triangle);
+    for (const point of points) {
+      const known: ITriangle[] | undefined = owners.get(point);
+      if (known === undefined) owners.set(point, [triangle]);
+      else known.push(triangle);
+    }
   }
   if (triangles.size === 0 && morphedSkinnedSheets.length === 0) return;
   for (const { rest } of places.values()) rest.normalize();
@@ -169,9 +185,9 @@ export function followSurfaceGraphic(
     return true;
   }
 
-  /** Read the corners again, and tell whether any of them moved. */
-  function hasMoved(): boolean {
-    let moved: boolean = false;
+  /** Read the corners again, and give those that moved. */
+  function readMoved(): THREE.Vector3[] {
+    const moved: THREE.Vector3[] = [];
     let inverted: boolean = false;
     for (const [mesh, vertices] of meshes) {
       const state: IMeshPoseState = meshStates.get(mesh)!;
@@ -201,7 +217,7 @@ export function followSurfaceGraphic(
         mesh.getVertexPosition(vertex, point).applyMatrix4(place);
         if (point.equals(target)) continue;
         target.copy(point);
-        moved = true;
+        moved.push(target);
       }
     }
     return moved;
@@ -211,46 +227,64 @@ export function followSurfaceGraphic(
     if (triangles.size === 0 || root.matrixWorld.determinant() === 0) return;
     if (cpuSheets.every((sheet: ISurfaceGraphicSheet): boolean => sheet.key?.visible === false))
       return;
-    if (hasMoved()) {
-      ++revision;
-      turnNormals();
+    const moved: THREE.Vector3[] = readMoved();
+    if (moved.length !== 0) turnNormals(moved, ++revision);
+    for (const sheet of cpuSheets) {
+      const since: number = written.get(sheet)!;
+      if (isDue(sheet, revision)) writeSheet(sheet, since);
     }
-    for (const sheet of cpuSheets)
-      if (isDue(sheet, revision)) writeSheet(sheet);
   }
 
   const spanEdgeAB: THREE.Vector3 = new THREE.Vector3();
   const spanEdgeAC: THREE.Vector3 = new THREE.Vector3();
   const spanOut: THREE.Vector3 = new THREE.Vector3();
 
-  /** Turn the normals of the triangles with the places that their corners share. */
-  function turnNormals(): void {
-    for (const { now } of places.values()) now.set(0, 0, 0);
-    for (const { points, places: around } of triangles.values()) {
-      spanEdgeAB.subVectors(points[1]!, points[0]!);
-      spanEdgeAC.subVectors(points[2]!, points[0]!);
-      spanOut.crossVectors(spanEdgeAB, spanEdgeAC);
-      for (const { now } of around) now.add(spanOut);
+  /**
+   * Turn the normals that the moved corners reach: those of the triangles at a
+   * place where a triangle with a moved corner lies.
+   */
+  function turnNormals(moved: readonly THREE.Vector3[], now: number): void {
+    const reached: Set<IPlace> = new Set();
+    for (const corner of moved)
+      for (const { places: around } of owners.get(corner)!)
+        for (const place of around) reached.add(place);
+    const turned: Set<ITriangle> = new Set();
+    for (const { rest, now: sum, turn, around } of reached) {
+      sum.set(0, 0, 0);
+      for (const triangle of around) {
+        const { points } = triangle;
+        spanEdgeAB.subVectors(points[1]!, points[0]!);
+        spanEdgeAC.subVectors(points[2]!, points[0]!);
+        sum.add(spanOut.crossVectors(spanEdgeAB, spanEdgeAC));
+        turned.add(triangle);
+      }
+      if (sum.lengthSq() > 0) turn.setFromUnitVectors(rest, sum.normalize());
     }
-    for (const { rest, now, turn } of places.values())
-      if (now.lengthSq() > 0) turn.setFromUnitVectors(rest, now.normalize());
-    for (const { cell, places: around, normals } of triangles.values())
+    for (const triangle of turned) {
+      const { cell, places: around, normals } = triangle;
+      triangle.changed = now;
       normals.forEach((target: THREE.Vector3, k: number): void => {
         target.copy(cell.relief!.normals[k]!).applyQuaternion(around[k]!.turn);
       });
+    }
   }
 
-  /** Lay a sheet on the triangles as they stand now. */
-  function writeSheet({ geometry, anchors }: ISurfaceGraphicSheet): void {
+  /** Lay a sheet anew on the triangles that changed since it was last written. */
+  function writeSheet(
+    { geometry, anchors }: ISurfaceGraphicSheet,
+    since: number,
+  ): void {
     const position: THREE.BufferAttribute = geometry.getAttribute(
       "position",
     ) as THREE.BufferAttribute;
     const shade: THREE.BufferAttribute | undefined = geometry.getAttribute(
       "normal",
     ) as THREE.BufferAttribute | undefined;
+    let wrote: boolean = false;
     anchors.forEach(({ cell, shares }, vertex: number): void => {
       const triangle: ITriangle | undefined = triangles.get(cell);
-      if (triangle === undefined) return;
+      if (triangle === undefined || triangle.changed <= since) return;
+      wrote = true;
       point.set(0, 0, 0);
       normal.set(0, 0, 0);
       shares.forEach((share: number, k: number): void => {
@@ -261,6 +295,7 @@ export function followSurfaceGraphic(
       normal.normalize();
       shade?.setXYZ(vertex, normal.x, normal.y, normal.z);
     });
+    if (!wrote) return;
     position.needsUpdate = true;
     if (shade !== undefined) shade.needsUpdate = true;
     geometry.boundingBox = null;
@@ -337,7 +372,7 @@ function versionOf(
   return "data" in position ? position.data.version : position.version;
 }
 
-/** Twice the area of a triangle along its normal. */
+/** Twice the area of a triangle along its normal, at rest. */
 function spanOf([a, b, c]: readonly THREE.Vector3[]): THREE.Vector3 {
   return new THREE.Vector3()
     .subVectors(b!, a!)

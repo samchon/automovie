@@ -1,6 +1,6 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMoviePart } from "@automovie/interface";
 
-import { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import { AutoMovieArchetypeWoodworkingTool } from "../../templates/props/tool/AutoMovieArchetypeWoodworkingTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -28,22 +28,22 @@ type Changes = Partial<
   Record<AutoMovieArchetypeWoodworkingTool.Dimension, number>
 >;
 
-const block = (changes: Changes = {}): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeWoodworkingTool.create({
+const block = (changes: Changes = {}): IAutoMoviePart =>
+  AutoMovieArchetypeWoodworkingTool.part({
     kind: "sandingBlock",
     ...sandingBlock,
     ...changes,
   });
 
-const tape = (changes: Changes = {}): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeWoodworkingTool.create({
+const tape = (changes: Changes = {}): IAutoMoviePart =>
+  AutoMovieArchetypeWoodworkingTool.part({
     kind: "measuringTape",
     ...measuringTape,
     ...changes,
   });
 
-const cutter = (changes: Changes = {}): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeWoodworkingTool.create({
+const cutter = (changes: Changes = {}): IAutoMoviePart =>
+  AutoMovieArchetypeWoodworkingTool.part({
     kind: "chisel",
     ...chisel,
     ...changes,

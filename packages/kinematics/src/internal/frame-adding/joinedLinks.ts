@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPieces,
+  IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
 import { rigidFrame } from "../frame-moving/rigidFrame";
@@ -10,6 +11,25 @@ import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
 import { tiedLinks } from "../frame-owners/tiedLinks";
 import { freeCoordinates } from "../joint-keeping/freeCoordinates";
 import type { ITimed } from "../leg-solving/ITimed";
+
+function relationLinksOf(
+  staging: IAutoMovieResolvedStaging,
+): ReadonlyMap<number, ReadonlySet<number>> {
+  const byBody: Map<number, Set<number>> = new Map();
+  for (const { statement: { type }, frames } of staging.statements) {
+    if (type !== "relation") continue;
+    for (const frame of frames) {
+      if (frame.type !== "fixed") continue;
+      let links: Set<number> | undefined = byBody.get(frame.body);
+      if (links === undefined) {
+        links = new Set();
+        byBody.set(frame.body, links);
+      }
+      links.add(frame.link);
+    }
+  }
+  return byBody;
+}
 
 /**
  * Follow the relations that hold over a whole time from some links to every link that goes along with them.
@@ -25,18 +45,24 @@ export function joinedLinks(
   time: IAutoMovieMotionInterval,
 ): IJoined {
   const { staging } = timed;
+  const relLinks = relationLinksOf(staging);
   const statements: Set<number> = new Set();
   const bodies: Set<number> = new Set(from.map(({ body }) => body));
   const links: IFollowed[] = [];
   const waiting: ILink[] = [...from];
+  const seenLinks: Map<number, Set<number>> = new Map();
+  for (const one of from) {
+    let own = seenLinks.get(one.body);
+    if (own === undefined) {
+      own = new Set();
+      seenLinks.set(one.body, own);
+    }
+    own.add(one.link);
+  }
   for (let i: number = 0; i < waiting.length; ++i) {
     const { body, link } = waiting[i]!;
     // Most led links are in no relation. For these the pieces need not be read.
-    if (
-      !staging.statements.some(({ statement: { type }, frames }) =>
-        type === "relation" && frames.some((frame) => frame.type === "fixed" && frame.body === body && frame.link === link))
-    )
-      continue;
+    if (!relLinks.get(body)?.has(link)) continue;
     for (const tied of tiedLinks(timed, pieces, body, time)) {
       const { statement: { type }, frames } = staging.statements[tied.statement]!;
       if (
@@ -51,7 +77,7 @@ export function joinedLinks(
           ownersOfFrame(frame).forEach((one) => bodies.add(one));
         if (
           rigid === null || rigid.body < 0 ||
-          waiting.some((one) => one.body === rigid.body && one.link === rigid.link)
+          seenLinks.get(rigid.body)?.has(rigid.link)
         )
           continue;
         const { rig } = staging.bodies[rigid.body]!;
@@ -60,6 +86,12 @@ export function joinedLinks(
         );
         if (coordinates.length === 0) continue;
         bodies.add(rigid.body);
+        let own = seenLinks.get(rigid.body);
+        if (own === undefined) {
+          own = new Set();
+          seenLinks.set(rigid.body, own);
+        }
+        own.add(rigid.link);
         waiting.push(rigid);
         links.push({
           body: rigid.body,

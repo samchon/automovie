@@ -44,7 +44,7 @@ export function readRigidFrame(
   );
   if (shift < 0) return out;
   const own: Float64Array = new Float64Array(FRAME);
-  readMoveFrame(shifts[shift].move, at, own, 0);
+  readMoveFrame(shifts[shift].move, second, own, 0, side);
   const moved: Float64Array = new Float64Array(FRAME);
   carryFrame(out, 0, own, 0, moved, 0);
   return moved;

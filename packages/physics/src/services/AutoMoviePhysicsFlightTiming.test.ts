@@ -476,6 +476,38 @@ describe("The time of a flight", (): void => {
     assert.equal(held.prefers, held.most);
   });
 
+  test.each([0.5, -0.25])("a fixed centre and a spin of %s degrees per second give a circular pass", (rate) => {
+    const base = props(1, []);
+    const body = { ...base.body, shape: [{ ...base.body.shape[0]!, centre: vector(1) }] };
+    const start = { ...base.start, velocity: vector(0, -rate * (Math.PI / 180)), turning: vector(0, 0, rate) };
+    const given = { body, start, gravity: zero };
+    const values = at(2, 0);
+    let reads = 0;
+    const target = { ...values, get coefficients() { ++reads; return values.coefficients; } };
+    const wish = { type: "place" as const, statement: 2, second: null, at: target };
+    const result = AutoMoviePhysicsFlightTiming.time(props(1, [wish], given));
+    assert.ok(result.success);
+    assert.deepEqual(result.warnings ?? [], []);
+    near(result.value.prefers, 180 / Math.abs(rate), 1e-10);
+    // One target position and the excursion of its single piece suffice.
+    assert.ok(reads > 0 && reads <= 2, String(reads));
+    near(time(1, [place(1, -Math.sign(rate))], given).prefers, 90 / Math.abs(rate), 1e-10);
+    near(time(1, [place(0)], given).prefers, 360 / Math.abs(rate), 1e-10);
+    const miss = tell(1, [place(3)], given);
+    assert.deepEqual(miss.kinds, ["missed"]);
+    near(miss.value[1]!, 1, 1e-12);
+    near(miss.prefers, 180 / Math.abs(rate), 1e-10);
+  });
+
+  test("rotation of a translating centre can bring the root back after eight doublings", () => {
+    const base = props(1, []);
+    const body = { ...base.body, shape: [{ ...base.body.shape[0]!, centre: vector(1) }] };
+    const t = 1998;
+    // (1 - 0.001 s - cos(π s/t), -sin(π s/t)) reaches (0.002, 0) at the half turn.
+    const start = { ...base.start, velocity: vector(-0.001, -Math.PI / t), turning: vector(0, 0, 180 / t) };
+    near(time(1, [place(0.002)], { body, start, gravity: zero }).prefers, t, tolerance.time);
+  });
+
   test("a fixed offset cancels for open and supplied launches at a moving target", () => {
     const target = at(4, 0, 1);
     target.coefficients[2] = 1;

@@ -2,6 +2,7 @@ import type { IAutoMovieCompilerReference, IAutoMovieModelDeclaration, IAutoMovi
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import * as templates from "../../templates";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
 import { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
@@ -15,7 +16,6 @@ import { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchet
 import { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
 import { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
 import { AutoMovieArchetypeLandmine } from "../../models/gym/AutoMovieArchetypeLandmine";
-import { AutoMovieArchetypeLegPress } from "../../models/gym/AutoMovieArchetypeLegPress";
 import { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
 import { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
 import { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
@@ -44,17 +44,14 @@ import { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovie
 import { AutoMovieArchetypeSquashCourt } from "../../models/sport/court/AutoMovieArchetypeSquashCourt";
 import { AutoMovieArchetypeTableTennisTable } from "../../models/sport/court/AutoMovieArchetypeTableTennisTable";
 import { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
-import { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 import { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
 import { AutoMovieArchetypeCue } from "../../models/sport/equipment/AutoMovieArchetypeCue";
 import { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
 import { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
-import { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
 import { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
 import { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
 import { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeIceHockeyStick";
 import { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
-import { AutoMovieArchetypeKendoMen } from "../../models/sport/equipment/AutoMovieArchetypeKendoMen";
 import { AutoMovieArchetypePogoStick } from "../../models/sport/equipment/AutoMovieArchetypePogoStick";
 import { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
 import { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
@@ -62,12 +59,10 @@ import { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/AutoMo
 import { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
 import { AutoMovieArchetypeTransitionRack } from "../../models/sport/equipment/AutoMovieArchetypeTransitionRack";
 import { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
-import { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
 import { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
 import { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
 import { AutoMovieArchetypeStartingGate } from "../../models/sport/field/AutoMovieArchetypeStartingGate";
-import { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
 import { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
 import { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
 import { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
@@ -116,40 +111,40 @@ const painted = (part: IAutoMoviePart): Set<string | undefined> =>
 
 describe("colors of sport and gym apparatus", () => {
   const made: Readonly<Record<string, IAutoMoviePart>> = {
-    balanceBeam: AutoMovieArchetypeBalanceBeam.part({
+    balanceBeam: templates.AutoMovieArchetypeBalanceBeam.part({
       massKg: GYM_INPUTS.balanceBeam.mass,
-      colors: all(AutoMovieArchetypeBalanceBeam.COLORS),
+      colors: all(templates.AutoMovieArchetypeBalanceBeam.COLORS),
     }),
-    bowlingPin: AutoMovieArchetypeBowlingPin.part({
-      colors: all(AutoMovieArchetypeBowlingPin.COLORS),
+    bowlingPin: templates.AutoMovieArchetypeBowlingPin.part({
+      colors: all(templates.AutoMovieArchetypeBowlingPin.COLORS),
     }),
-    cableMachine: AutoMovieArchetypeCableMachine.part({
-      colors: all(AutoMovieArchetypeCableMachine.COLORS),
+    cableMachine: templates.AutoMovieArchetypeCableMachine.part({
+      colors: all(templates.AutoMovieArchetypeCableMachine.COLORS),
     }),
-    footballGoal: AutoMovieArchetypeFieldGoal.part({
+    footballGoal: templates.AutoMovieArchetypeFieldGoal.part({
       kind: "footballGoal",
       massKg: SPORT_INPUTS.footballGoal.mass,
       colors: { frame: OWN, stay: OWN, net: OWN },
     }),
-    golfClub: AutoMovieArchetypeGolfClub.part({
+    golfClub: templates.AutoMovieArchetypeGolfClub.part({
       kind: "driver",
-      colors: all(AutoMovieArchetypeGolfClub.COLORS),
+      colors: all(templates.AutoMovieArchetypeGolfClub.COLORS),
     }),
-    kendoMen: AutoMovieArchetypeKendoMen.part({
-      colors: all(AutoMovieArchetypeKendoMen.COLORS),
+    kendoMen: templates.AutoMovieArchetypeKendoMen.part({
+      colors: all(templates.AutoMovieArchetypeKendoMen.COLORS),
     }),
-    snowboard: AutoMovieArchetypeSnowboard.part({
-      colors: all(AutoMovieArchetypeSnowboard.COLORS),
+    snowboard: templates.AutoMovieArchetypeSnowboard.part({
+      colors: all(templates.AutoMovieArchetypeSnowboard.COLORS),
     }),
-    springboard: AutoMovieArchetypeSpringboard.part({
+    springboard: templates.AutoMovieArchetypeSpringboard.part({
       massKg: GYM_INPUTS.springboard.mass,
-      colors: all(AutoMovieArchetypeSpringboard.COLORS),
+      colors: all(templates.AutoMovieArchetypeSpringboard.COLORS),
     }),
-    throwingCircle: AutoMovieArchetypeThrowingCircle.part({
+    throwingCircle: templates.AutoMovieArchetypeThrowingCircle.part({
       event: "shot",
       massKg: SPORT_INPUTS.throwingCircle.mass,
       lineHeight: SPORT_INPUTS.throwingCircle.lineHeight,
-      colors: all(AutoMovieArchetypeThrowingCircle.COLORS),
+      colors: all(templates.AutoMovieArchetypeThrowingCircle.COLORS),
     }),
   };
   for (const [name, part] of Object.entries(made))
@@ -158,16 +153,16 @@ describe("colors of sport and gym apparatus", () => {
     });
 
   test("what an author leaves out keeps its authored color", () => {
-    const { COLORS } = AutoMovieArchetypeTrapBar;
-    const bar = painted(AutoMovieArchetypeTrapBar.part({ colors: { frame: OWN } }));
+    const { COLORS } = templates.AutoMovieArchetypeTrapBar;
+    const bar = painted(templates.AutoMovieArchetypeTrapBar.part({ colors: { frame: OWN } }));
     assert.ok(bar.has(OWN) && bar.has(COLORS.sleeves) && !bar.has(COLORS.frame));
-    const press = painted(AutoMovieArchetypeLegPress.part({ colors: { pads: OWN } }));
-    assert.ok(press.has(OWN) && press.has(AutoMovieArchetypeLegPress.COLORS.frame));
+    const press = painted(templates.AutoMovieArchetypeLegPress.part({ colors: { pads: OWN } }));
+    assert.ok(press.has(OWN) && press.has(templates.AutoMovieArchetypeLegPress.COLORS.frame));
   });
 
   test("the kind of a golf club colors its head until its author does", () => {
     const head = (colors?: { head: string }): string | undefined =>
-      collectColors(AutoMovieArchetypeGolfClub.part({ kind: "driver", colors })).find(([id]) =>
+      collectColors(templates.AutoMovieArchetypeGolfClub.part({ kind: "driver", colors })).find(([id]) =>
         id.endsWith("head"),
       )?.[1];
     assert.equal(head(), "#2c2f33");

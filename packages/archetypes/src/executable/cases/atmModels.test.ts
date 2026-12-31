@@ -9,7 +9,7 @@ import { afterAll, describe, test } from "vitest";
 
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
+import { AutoMovieArchetypeAtm } from "../../templates/architecture/AutoMovieArchetypeAtm";
 import { MACHINE_INPUTS } from "./internal/MACHINE_INPUTS";
 
 function maxZOf(parts: readonly IAutoMovieModelPart[], needle: string): number {

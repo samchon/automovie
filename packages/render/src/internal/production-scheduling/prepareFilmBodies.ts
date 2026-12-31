@@ -292,10 +292,11 @@ export function prepareFilmBodies(
       };
     },
     diagnostics: (): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> => diagnostics,
-    allowances: (root, localSeconds, offset): readonly IAutoMovieSceneCollision.IAllowance[] => {
+    allowances: (root, localSeconds, offset, sweeps, through, stagedOnly): readonly IAutoMovieSceneCollision.IAllowance[] => {
       if (shown === null) return [];
       const entryId: string = shown;
-      return collectStagedAllowances(root, contactsOf(entryId)(localSeconds, offset), (
+      const contacts = contactsOf(entryId)(localSeconds, offset, sweeps, through, stagedOnly);
+      return collectStagedAllowances(root, contacts, (
         id,
       ): Object3D | undefined => objectOf(entryId, id));
     },

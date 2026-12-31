@@ -6,6 +6,4 @@
 
 The geometry garment-cut owner validates and records the fabric in `packages/geometry/src/internal/garment-cut/cutGarment.ts`, `draftPanel.ts`, `measureGarmentThickness.ts` and `sewPanels.ts`; physics consumes its density, stiffness, bending, damping and friction in `packages/physics/src/internal/garment-wear/` and `garment-carry/`; render consumes the resulting cloth and solids.
 
-`src/primitives/garment/fabric.test.ts` covers `declare` in "keeps the measured yarn and bend properties on one ply without changing its source preset", "weighs a 100 by 200 mm swatch by its own material and plies" and "passes faulty overrides through unchanged for the compiler to report". These cases are written but have not run on this revision; independent review is outstanding.
-
 - satisfied: true

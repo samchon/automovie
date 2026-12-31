@@ -28,7 +28,11 @@ const pending: Record<keyof typeof groups, readonly number[]> = {
 export function subjectRoutes(inventory: readonly IArchetypeMigrationEntry[]) {
   const subjects = new Map<string, IArchetypeMigrationEntry[]>();
   for (const row of inventory) {
-    if (row.package !== "archetypes" || row.module.startsWith("models/core/")) continue;
+    if (
+      row.package !== "archetypes" ||
+      row.module.startsWith("primitives/")
+    )
+      continue;
     const key = row.module + "#" + row.exportName;
     const calls = subjects.get(key) ?? [];
     calls.push(row);

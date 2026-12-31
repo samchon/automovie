@@ -304,9 +304,18 @@ test("Reuse held page loads across equal edits and limit directive discovery", a
 
     // A motion whose page file is still served is not written again.
     const held: ReadonlyMap<string, IMotionArchive> = new Map([[first.key, first]]);
-    const again: IMotionArchive = await load(2, "/* again */ ", [], undefined, held);
+    const told: string[] = [];
+    const again: IMotionArchive = await load(2, "/* again */ ", told, undefined, held);
     assert.equal(again.bytes, first.bytes);
     assert.deepEqual([again.key, again.cache, again.identity], [first.key, "hit", "one"]);
+
+    // The same text is answered from what is served, before the compiler loads, keeps or reports.
+    const started: number = starts;
+    const replayed: string[] = [];
+    const same: IMotionArchive = await load(2, "/* again */ ", replayed, undefined, held);
+    assert.equal(starts, started);
+    assert.equal(same.bytes, first.bytes);
+    assert.deepEqual(replayed, told);
 
     const third: IMotionArchive = await load(3, "", [], undefined, held);
     assert.equal(third.cache, "miss");

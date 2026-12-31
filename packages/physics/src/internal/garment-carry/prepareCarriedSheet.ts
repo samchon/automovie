@@ -1,13 +1,11 @@
 import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieGarmentFabric,
   IAutoMovieGarmentSolver,
   IAutoMovieGeometryError,
   IAutoMovieRigLooseSheet,
 } from "@automovie/interface";
 
 import { createFindingReport } from "../findings/createFindingReport";
-import { readGarmentStack } from "../garment-wear/readGarmentStack";
 import type { ISheetRelaxing } from "../loose-simulation/ISheetRelaxing";
 import { clampSheet } from "../loose-simulation/clampSheet";
 import { createMesh } from "../loose-simulation/createMesh";
@@ -21,6 +19,7 @@ import { weighMatter } from "../loose-simulation/weighMatter";
 import type { IGarmentFaceLimit } from "./IGarmentFaceLimit";
 import type { IGarmentWall } from "./IGarmentWall";
 import { measureGarmentStretch } from "./measureGarmentStretch";
+import { readCarriedMatter } from "./readCarriedMatter";
 
 /**
  * Prepare the flat sheet once. Each pose starts a new relaxation with no
@@ -37,6 +36,10 @@ export function prepareCarriedSheet(
   >,
   rest: Float64Array,
   sides: Uint32Array,
+  transport?: {
+    readonly pairs: Uint32Array;
+    readonly deformed: (positions: Float64Array, rows: readonly number[]) => boolean;
+  },
 ): {
   readonly errors: readonly IAutoMovieGeometryError[];
   readonly begin: (
@@ -49,8 +52,7 @@ export function prepareCarriedSheet(
     triangles: Uint32Array.from(indices),
     flat: Float64Array.from(flat.flatMap(({ x, y }) => [x, y])),
     thread: thread?.slice(),
-    ...matter(fabric),
-    panels: materialRuns(fabric, panels, thickness),
+    ...readCarriedMatter(fabric, panels, thickness),
   };
   const mesh = createMesh(declared);
   const { count } = mesh;
@@ -92,6 +94,7 @@ export function prepareCarriedSheet(
     faces: number[];
     folds: number[];
     links: number[];
+    rows?: number[];
   }>();
   const local = new Uint32Array(count);
   for (const [p, root] of roots.entries()) {
@@ -109,8 +112,16 @@ export function prepareCarriedSheet(
     group.folds.push(i);
   }
   for (const [i, [p]] of ties.entries()) groups.get(roots[p]!)!.links.push(i);
-  // A piece without mass resists nothing, so no equation moves it.
-  const pieces = [...groups.values()].filter(({ faces }) => faces.some((f) => weights[f]! > 0)).map(({ points, faces, folds, links }) => {
+  // Edges, stitches and fold chords use the same rows and tolerance as
+  // the complete garment. Each chord belongs to one connected piece.
+  if (transport && groups.size > 1)
+    for (let i = 0; i < transport.pairs.length; i += 2) {
+      const group = groups.get(roots[transport.pairs[i]!]!)!;
+      (group.rows ??= []).push(i / 2);
+    }
+  // Held positions are prescribed. A piece without a free mass has no
+  // unknown coordinate even if one of its faces is stretched.
+  const pieces = [...groups.values()].filter(({ points }) => points.some((p) => masses[p]! > 0)).map(({ points, faces, folds, links, rows }) => {
     const whole = points.length === count;
     const shape = whole ? sheet : {
       areas: Float64Array.from(faces, (f) => sheet.areas[f]!),
@@ -131,9 +142,12 @@ export function prepareCarriedSheet(
     const own = whole ? masses : Float64Array.from(points, (p) => masses[p]!);
     const levels = new Float64Array(4 * points.length);
     const speeds = new Float64Array(3 * points.length);
-    const reduced = whole ? undefined : new Float64Array(3 * points.length);
     const pairs = links.map((i) => [local[ties[i]![0]]!, local[ties[i]![1]]!] as const);
     const lengths = links.map((i) => measurePair(rest, ...ties[i]!));
+    /** Both ends of each link at rest, one after the other. */
+    const ways = links.map((i) => Float64Array.from(
+      { length: 6 }, (_, k) => rest[3 * ties[i]![k < 3 ? 0 : 1] + (k % 3)]!,
+    ));
     // A membrane wave crosses a square of this area in sqrt(mass / stiffness) seconds.
     let timeSquared = 0;
     for (const f of faces) {
@@ -146,12 +160,28 @@ export function prepareCarriedSheet(
       layout ??= prepareSheetLayout(shape, fabrics, nodes, points.length, pairs);
       return prepareSheetRelaxing(layout, own, [0, 0, 0]);
     }
-    return { points, faces, start, levels, speeds, reduced, pairs, lengths, timeSquared };
+    return { points, faces, start, levels, speeds, pairs, lengths, ways, timeSquared, rows };
   });
   return { errors, begin };
 
   function begin(carried: Float64Array, limits: readonly (IGarmentFaceLimit | null)[]) {
-    const steps = pieces.map((piece) => open(piece, carried, limits));
+    const steps = pieces.map((piece) => {
+      const { rows, points } = piece;
+      if (!transport || !rows) return open(piece, carried, limits);
+      // Another piece may be the only one that deformed. A prescribed
+      // pose needs neither a predictor nor a factorization. Once a free
+      // point meets a wall, retain its contact history for this settling.
+      let advance: ReturnType<typeof open> | undefined;
+      return (places: Float64Array, walls: readonly IGarmentWall[]) => {
+        if (!advance) {
+          if (!transport.deformed(places, rows) &&
+            !walls.some(({ on }) => points.some((p) => masses[p]! > 0 && on[p])))
+            return undefined;
+          advance = open(piece, carried, limits);
+        }
+        return advance(places, walls);
+      };
+    });
     return (places: Float64Array, walls: readonly IGarmentWall[]): ISheetRelaxing.IDescent => {
       let turns = 0;
       let accepted = false;
@@ -159,17 +189,20 @@ export function prepareCarriedSheet(
       let gain = 1;
       for (const step of steps) {
         const result = step(places, walls);
+        if (!result) continue;
         turns = Math.max(turns, result.turns);
         accepted ||= result.accepted;
         rejected = Math.max(rejected, result.rejected ?? 0);
         gain = Math.min(gain, result.gain);
       }
+      // Charge the geometric pass even where no free equation was needed.
+      if (turns === 0) return { turns: 1, accepted: true, gain, rejected };
       return { turns, accepted, gain, rejected };
     };
   }
 
   function open(
-    { points, faces, start, levels, speeds, reduced, pairs, lengths, timeSquared }: (typeof pieces)[number],
+    { points, faces, start, levels, speeds, pairs, lengths, ways, timeSquared }: (typeof pieces)[number],
     carried: Float64Array,
     limits: readonly (IGarmentFaceLimit | null)[],
   ) {
@@ -193,11 +226,19 @@ export function prepareCarriedSheet(
     const share = inverse * seconds;
     const solve = start();
     const previous = new Map<number, ISheetRelaxing.IGap>();
+    // Each settling owns its copy. A second pose may use the same layout
+    // while this one still has an unchanged piece beside a moving one.
+    const reduced = points.length === count ? undefined : new Float64Array(3 * points.length);
+    let resting: ISheetRelaxing.IDescent | undefined;
     return (all: Float64Array, walls: readonly IGarmentWall[]): ISheetRelaxing.IDescent => {
       const places = reduced ?? all;
       if (reduced)
         for (const [i, p] of points.entries())
-          for (let k = 0; k < 3; ++k) reduced[3 * i + k] = all[3 * p + k]!;
+          for (let k = 0; k < 3; ++k) {
+            const value = all[3 * p + k]!;
+            if (resting && !Object.is(reduced[3 * i + k], value)) resting = undefined;
+            if (!resting) reduced[3 * i + k] = value;
+          }
       const gaps: ISheetRelaxing.IGap[] = [];
       for (const [layer, { on, planes, gaps: distances }] of walls.entries())
         for (const [i, p] of points.entries()) {
@@ -223,18 +264,26 @@ export function prepareCarriedSheet(
         }
       for (const [i, [a, b]] of pairs.entries()) {
         const length = measurePair(places, a, b);
-        if (length === 0) continue;
-        const along = (k: number): number => (places[3 * a + k]! - places[3 * b + k]!) / length;
+        // Coincident ends show no way apart. A positive length is still
+        // unmet, so they part along the way in which they lie at rest.
+        if (length === 0 && lengths[i] === 0) continue;
+        const [from, size] = length === 0 ? [ways[i]!, lengths[i]!] : [places, length];
+        const [p, q] = length === 0 ? [0, 1] : [a, b];
+        const along = (k: number): number => (from[3 * p + k]! - from[3 * q + k]!) / size;
         gaps.push({
           nodes: [a, b], shares: [1, -1], even: true, push: 0,
           up: [along(0), along(1), along(2)], need: lengths[i]!,
         });
       }
+      // Carrying fixes the predictor for this pose. A wall on a free
+      // point wakes the piece even if no point has moved since the solve.
+      if (resting && gaps.length === 0) return resting;
       solve.look(places, places);
       for (let k = 0; k < speeds.length; ++k)
         speeds[k] = share * (carried[3 * points[Math.floor(k / 3)]! + k % 3]! - places[k]!);
       solve.pace(speeds, seconds);
       const step = solve.descend(places, { levels, gaps });
+      resting = reduced && pairs.length === 0 && step.balanced ? step : undefined;
       if (step.accepted) solve.press(places);
       if (reduced)
         for (const [i, p] of points.entries())
@@ -242,41 +291,4 @@ export function prepareCarriedSheet(
       return step;
     };
   }
-}
-
-/** Split runs where the mean ply count changes, keeping the original face order. */
-function materialRuns(
-  base: IAutoMovieGarmentFabric,
-  panels: IAutoMovieGarmentSolver.ICarried["panels"],
-  thickness: IAutoMovieGarmentSolver.IThickness | undefined,
-): readonly IAutoMovieRigLooseSheet.IPanel[] | undefined {
-  if (!thickness?.stacks)
-    return panels?.map(({ from, count, fabric }) => ({
-      from, count, ...matter(fabric), friction: fabric.friction,
-    }));
-  const { stacks } = thickness;
-  const fabrics = new Array<IAutoMovieGarmentFabric>(stacks.length).fill(base);
-  for (const { from, count, fabric } of panels ?? []) fabrics.fill(fabric, from, from + count);
-  const runs: IAutoMovieRigLooseSheet.IPanel[] = [];
-  for (let from = 0; from < stacks.length;) {
-    const fabric = fabrics[from]!;
-    const stack = stacks[from]!;
-    let end = from + 1;
-    while (end < stacks.length && fabrics[end] === fabric && stacks[end] === stack) ++end;
-    if (fabric !== base || stack !== 1)
-      runs.push({
-        from, count: end - from, friction: fabric.friction,
-        ...matter(fabric, stack, thickness.faces?.[from] ?? thickness.base),
-      });
-    from = end;
-  }
-  return runs;
-}
-
-function matter(fabric: IAutoMovieGarmentFabric, stack = 1, thickness = fabric.thickness) {
-  return {
-    material: fabric.id,
-    ...readGarmentStack(fabric, fabric.density, thickness, stack),
-    retardation: fabric.damping,
-  };
 }

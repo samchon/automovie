@@ -40,7 +40,7 @@ export function followMeets(
     }
     search.near ??= readMeets(one, [search.found], search.poses, spots)[0]!;
     const { gap, moved, contacts } = followSearch(one, search, poses);
-    if (moved > FOLLOWED * one.distance && moved >= search.found.gap)
+    if (moved > FOLLOWED * one.distance && moved >= search.found.reading.near)
       again.push(meet);
     else found.set(meet, { meet, gap, contacts, side: null });
   }

@@ -1,7 +1,7 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelLine, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareHoseLinePart } from "../../internal/templates/props-equipment/legacy/hand-prop-parts/declareHoseLinePart";
-import { HOSE_LINE_COLORS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/HOSE_LINE_COLORS";
+import { declareHoseLinePart } from "../../internal/templates/hose-line/hand-prop-parts/declareHoseLinePart";
+import { HOSE_LINE_COLORS } from "../../internal/templates/hose-line/handheld-accessories/HOSE_LINE_COLORS";
 
 
 export namespace AutoMovieArchetypeHoseLine {
@@ -13,8 +13,8 @@ export namespace AutoMovieArchetypeHoseLine {
    * The line as a composable part, the estimated attack line where the author states no
    * other.
    *
-   * It lies along `+Z` with its axis at `Y` zero and has the places and controls of
-   * {@link create}. Its port `tail` rides the bent run, where the next length or the pump is
+   * It lies along `+Z` with its axis at `Y` zero and exposes its named places and controls.
+   * Its port `tail` rides the bent run, where the next length or the pump is
    * coupled on. The estimated mass holds for the estimated sizes, and any other line weighs by
    * its matter unless `kg` states it.
    */

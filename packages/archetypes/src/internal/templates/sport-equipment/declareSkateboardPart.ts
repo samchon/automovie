@@ -1,49 +1,197 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
+
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBlock } from "../../../primitives/shapes/AutoMovieArchetypeBlock";
+
 type M = IAutoMovieModelDeclaration.IExpression<string>;
-/** Declare a skateboard as a deck, two trucks and four wheels with stance sites. */
-export function declareSkateboardPart(input: { readonly model?: "7.75x31.75" | "8.5x33.5"; readonly length?: M; readonly width?: M; readonly wheelbase?: M; readonly massKg?: M; readonly colors?: Readonly<Partial<Record<"deck" | "trucks" | "wheels", string>>> } = {}): IAutoMoviePartAssembly {
-  const models = { "7.75x31.75": { width: 7.75 * 0.0254, length: 31.75 * 0.0254, wheelbase: 14 * 0.0254 }, "8.5x33.5": { width: 8.5 * 0.0254, length: 33.5 * 0.0254, wheelbase: 15 * 0.0254 } } as const;
+
+/** Declare a skateboard with leaning trucks, spinning wheels and deck contact sites. */
+export function declareSkateboardPart(input: {
+  readonly model?: "7.75x31.75" | "8.5x33.5";
+  readonly length?: M;
+  readonly width?: M;
+  readonly wheelbase?: M;
+  readonly thickness?: M;
+  readonly truck?: M;
+  readonly wheel?: M;
+  readonly tread?: M;
+  readonly baseplate?: M;
+  readonly nose?: M;
+  readonly tail?: M;
+  readonly kick?: M;
+  readonly corner?: M;
+  readonly pop?: M;
+  readonly lean?: M;
+  readonly pivot?: M;
+  readonly massKg?: M;
+  readonly colors?: Readonly<Partial<Record<"deck" | "trucks" | "wheels", string>>>;
+} = {}): IAutoMoviePartAssembly {
+  const models = {
+    "7.75x31.75": { width: 7.75 * 0.0254, length: 31.75 * 0.0254, wheelbase: 14 * 0.0254 },
+    "8.5x33.5": { width: 8.5 * 0.0254, length: 33.5 * 0.0254, wheelbase: 15 * 0.0254 },
+  } as const;
   const stock = models[input.model ?? "7.75x31.75"];
-  const length = input.length ?? stock.length, width = input.width ?? stock.width, wheelbase = input.wheelbase ?? stock.wheelbase, massKg = input.massKg ?? 3;
+  const length = input.length ?? stock.length;
+  const width = input.width ?? stock.width;
+  const wheelbase = input.wheelbase ?? stock.wheelbase;
+  const thickness = input.thickness ?? (7 / 16) * 0.0254;
+  const truck = input.truck ?? 0.055;
+  const wheel = input.wheel ?? 0.052;
+  const tread = input.tread ?? 0.032;
+  const baseplate = input.baseplate ?? 0.08;
+  const nose = input.nose ?? 0.17;
+  const tail = input.tail ?? 0.16;
+  const kick = input.kick ?? 20;
+  const pop = input.pop ?? 0.03;
+  const lean = input.lean ?? 15;
+  const pivot = input.pivot ?? 45;
+  const massKg = input.massKg ?? 3;
   const colors = { deck: "#c8a77a", trucks: "#9aa1a8", wheels: "#f2efe6", ...input.colors };
-  const wheelDia = 0.054, deckThick = 0.011, truckH = 0.055;
-  const deck = AutoMovieArchetypeBlock.part({ matter: { material: "wood", color: colors.deck, weight: { type: "allocated" } }, width, height: deckThick, depth: length });
-  const truck = () => AutoMovieArchetypeBlock.part({ matter: { material: "aluminium", color: colors.trucks, weight: { type: "allocated" } }, width: AutoMovieArchetypeMeasure.product([0.5, width]), height: truckH, depth: 0.08 });
-  const wheel = () => AutoMovieArchetypeBlock.part({ matter: { material: "rubber", color: colors.wheels, weight: { type: "allocated" } }, width: 0.045, height: wheelDia, depth: wheelDia });
-  const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
-  const deckAt = AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([wheelDia, truckH]), 0], []);
+  const negLean = AutoMovieArchetypeMeasure.difference(0, lean);
+  const wheelR = AutoMovieArchetypeMeasure.product([0.5, wheel]);
+  const deckBottom = AutoMovieArchetypeMeasure.sum([wheelR, truck]);
+  const truckMid = AutoMovieArchetypeMeasure.sum([wheelR, AutoMovieArchetypeMeasure.product([0.5, truck])]);
+  const noseReach = AutoMovieArchetypeMeasure.product([nose, AutoMovieArchetypeMeasure.cos(kick)]);
+  const tailReach = AutoMovieArchetypeMeasure.product([tail, AutoMovieArchetypeMeasure.cos(kick)]);
+  const flat = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.difference(length, noseReach), tailReach);
   const frontZ = AutoMovieArchetypeMeasure.product([-0.5, wheelbase]);
   const rearZ = AutoMovieArchetypeMeasure.product([0.5, wheelbase]);
-  const frontTruckAt = AutoMovieArchetypeLocalFrame.turns([0, wheelDia, frontZ], []);
-  const rearTruckAt = AutoMovieArchetypeLocalFrame.turns([0, wheelDia, rearZ], []);
-  const xWheel = AutoMovieArchetypeMeasure.product([0.5, width]);
-  const wheelAt = (x: M, z: M) => AutoMovieArchetypeLocalFrame.turns([x, 0, z], []);
-  const topY = AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.sum([wheelDia, truckH]), deckThick]);
-  const top = AutoMovieArchetypeContact.face({ frame: AutoMovieArchetypeLocalFrame.turns([0, topY, 0], []), width, depth: length });
-  const frontStance = AutoMovieArchetypeContact.face({ frame: AutoMovieArchetypeLocalFrame.turns([0, topY, frontZ], []), width, depth: 0.08 });
-  const rearStance = AutoMovieArchetypeContact.face({ frame: AutoMovieArchetypeLocalFrame.turns([0, topY, rearZ], []), width, depth: 0.08 });
-  const tailStance = AutoMovieArchetypeContact.face({ frame: AutoMovieArchetypeLocalFrame.turns([0, topY, AutoMovieArchetypeMeasure.product([0.4, length])], []), width, depth: 0.1 });
-  const nose = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([0, topY, AutoMovieArchetypeMeasure.product([-0.5, length])], [0, 1, 0], [1, 0, 0]) });
-  const tail = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([0, topY, AutoMovieArchetypeMeasure.product([0.5, length])], [0, 1, 0], [1, 0, 0]) });
-  const sites = { top, frontStance, rearStance, tailStance, nose, tail };
-  const ports: Record<string, IAutoMoviePartPort> = { base: { frame: identity, accepts: "both" }, deckAt: { frame: deckAt, accepts: "base" }, frontTruckAt: { frame: frontTruckAt, accepts: "base" }, rearTruckAt: { frame: rearTruckAt, accepts: "base" } };
-  for (const [name, site] of Object.entries(sites)) ports[name] = { frame: site.frame, accepts: "support" };
-  const uses: Record<string, ReturnType<typeof AutoMovieArchetypePart.use>> = { deck: AutoMovieArchetypePart.use(deck), frontTruck: AutoMovieArchetypePart.use(truck()), rearTruck: AutoMovieArchetypePart.use(truck()) };
-  const joins: Record<string, ReturnType<typeof AutoMovieArchetypePart.fixed>> = { deck: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "deckAt"), AutoMovieArchetypePart.ref("deck", "base")), frontTruck: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "frontTruckAt"), AutoMovieArchetypePart.ref("frontTruck", "base")), rearTruck: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "rearTruckAt"), AutoMovieArchetypePart.ref("rearTruck", "base")) };
+  const hangerWidth = AutoMovieArchetypeMeasure.difference(width, AutoMovieArchetypeMeasure.product([2, tread]));
+  const xWheel = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([0.5, width]), AutoMovieArchetypeMeasure.product([0.5, tread]));
   const negXWheel = AutoMovieArchetypeMeasure.difference(0, xWheel);
-  const wheels = [["frontLeft", negXWheel, frontZ], ["frontRight", xWheel, frontZ], ["rearLeft", negXWheel, rearZ], ["rearRight", xWheel, rearZ]] as const;
-  for (const [name, x, z] of wheels) {
-    const key = `${name}Wheel`; const mount = `${key}Mount`;
-    ports[mount] = { frame: wheelAt(x, z), accepts: "base" };
-    uses[key] = AutoMovieArchetypePart.use(wheel());
-    joins[key] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", mount), AutoMovieArchetypePart.ref(key, "base"));
+  const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
+  const deckFace = (z: M, depth: M) => AutoMovieArchetypeContact.face({
+    frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([0.5, thickness]), z], []),
+    width,
+    depth,
+  });
+  const top = deckFace(0, flat);
+  const frontStance = deckFace(AutoMovieArchetypeMeasure.product([-0.5, wheelbase]), baseplate);
+  const rearStance = deckFace(AutoMovieArchetypeMeasure.product([0.5, wheelbase]), baseplate);
+  const tailStance = deckFace(AutoMovieArchetypeMeasure.product([0.5, flat]), AutoMovieArchetypeMeasure.product([2, pop]));
+  const noseSite = AutoMovieArchetypeContact.face({
+    frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([0.5, thickness]), nose]), AutoMovieArchetypeMeasure.product([-0.5, flat])], [0, 1, 0], [1, 0, 0]),
+    width,
+    depth: nose,
+  });
+  const tailSite = AutoMovieArchetypeContact.face({
+    frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([0.5, thickness]), tail]), AutoMovieArchetypeMeasure.product([0.5, flat])], [0, 1, 0], [1, 0, 0]),
+    width,
+    depth: tail,
+  });
+  const tailFace = AutoMovieArchetypeContact.point({
+    frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.product([0.5, thickness]), AutoMovieArchetypeMeasure.product([0.5, flat])], [0, 0, 1], [1, 0, 0]),
+  });
+  const deckSites = { top, frontStance, rearStance, tailStance, nose: noseSite, tail: tailSite, tailFace };
+  const deckPorts: Record<string, IAutoMoviePartPort> = {
+    base: { frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([-0.5, thickness]), 0], []), accepts: "both" },
+  };
+  for (const [name, site] of Object.entries(deckSites)) deckPorts[name] = { frame: site.frame, accepts: "support" };
+  const deck = AutoMovieArchetypePart.leaf({
+    element: {
+      shape: { type: "box", width, height: thickness, depth: flat },
+      material: "wood",
+      color: colors.deck,
+      weight: { type: "allocated" },
+    },
+    ports: deckPorts,
+    sites: deckSites,
+  });
+  const uses: Record<string, ReturnType<typeof AutoMovieArchetypePart.use>> = {
+    frame: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+      base: { frame: identity, accepts: "both" },
+      deckMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, deckBottom, 0], []), accepts: "base" },
+      frontPivot: { frame: AutoMovieArchetypeLocalFrame.turns([0, truckMid, frontZ], [{ axis: "x", degrees: AutoMovieArchetypeMeasure.difference(pivot, 90) }]), accepts: "both" },
+      backPivot: { frame: AutoMovieArchetypeLocalFrame.turns([0, truckMid, rearZ], [{ axis: "x", degrees: AutoMovieArchetypeMeasure.difference(90, pivot) }]), accepts: "both" },
+    })),
+    deck: AutoMovieArchetypePart.use(deck),
+  };
+  const joins: Record<string, ReturnType<typeof AutoMovieArchetypePart.fixed> | ReturnType<typeof AutoMovieArchetypePart.hinge>> = {
+    deck: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "deckMount"), AutoMovieArchetypePart.ref("deck", "base")),
+  };
+  const sites: Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>> = {};
+  for (const name of Object.keys(deckSites)) {
+    sites[name] = AutoMovieArchetypePart.ref("deck", name);
   }
-  const frame = AutoMovieArchetypePart.frame(ports, sites);
-  return AutoMovieArchetypePart.assemble({ base: "frame", uses: { frame: AutoMovieArchetypePart.use(frame), ...uses }, joins, ports: { base: AutoMovieArchetypePart.ref("frame", "base"), ...Object.fromEntries(Object.keys(sites).map((n) => [n, AutoMovieArchetypePart.ref("frame", n)])) }, sites: Object.fromEntries(Object.keys(sites).map((n) => [n, AutoMovieArchetypePart.ref("frame", n)])), totalKg: massKg });
+  const controls: Record<string, { readonly joint: string }> = {};
+  for (const [k, restPrefix] of [["front", "front"], ["back", "rear"]] as const) {
+    const truckPorts: Record<string, IAutoMoviePartPort> = {
+      base: { frame: identity, accepts: "both" },
+      leftAxle: { frame: AutoMovieArchetypeLocalFrame.quaternion([xWheel, AutoMovieArchetypeMeasure.difference(0, AutoMovieArchetypeMeasure.product([0.5, truck])), 0], [0.5, -0.5, 0.5, 0.5]), accepts: "both" },
+      rightAxle: { frame: AutoMovieArchetypeLocalFrame.quaternion([negXWheel, AutoMovieArchetypeMeasure.difference(0, AutoMovieArchetypeMeasure.product([0.5, truck])), 0], [0.5, -0.5, 0.5, 0.5]), accepts: "both" },
+      [`${restPrefix}LeftWheelRest`]: { frame: AutoMovieArchetypeLocalFrame.turns([negXWheel, AutoMovieArchetypeMeasure.difference(0, truckMid), 0], []), accepts: "support" },
+      [`${restPrefix}RightWheelRest`]: { frame: AutoMovieArchetypeLocalFrame.turns([xWheel, AutoMovieArchetypeMeasure.difference(0, truckMid), 0], []), accepts: "support" },
+    };
+    const leftRest = AutoMovieArchetypeContact.of({
+      frame: AutoMovieArchetypeLocalFrame.turns([negXWheel, AutoMovieArchetypeMeasure.difference(0, truckMid), 0], []),
+      shape: { type: "handle", length: tread, radius: wheelR },
+    });
+    const rightRest = AutoMovieArchetypeContact.of({
+      frame: AutoMovieArchetypeLocalFrame.turns([xWheel, AutoMovieArchetypeMeasure.difference(0, truckMid), 0], []),
+      shape: { type: "handle", length: tread, radius: wheelR },
+    });
+    const truckSites = {
+      [`${restPrefix}LeftWheelRest`]: leftRest,
+      [`${restPrefix}RightWheelRest`]: rightRest,
+    };
+    const truckLeaf = AutoMovieArchetypePart.leaf({
+      element: {
+        shape: { type: "box", width: hangerWidth, height: truck, depth: baseplate },
+        material: "steel",
+        color: colors.trucks,
+        weight: { type: "allocated" },
+      },
+      ports: truckPorts,
+      sites: truckSites,
+    });
+    const truckName = `truck_${k}`;
+    uses[truckName] = AutoMovieArchetypePart.use(truckLeaf);
+    joins[`${k}Lean`] = AutoMovieArchetypePart.hinge(
+      AutoMovieArchetypePart.ref("frame", `${k}Pivot`),
+      AutoMovieArchetypePart.ref(truckName, "base"),
+      [negLean, lean],
+    );
+    controls[`${k}Lean`] = { joint: `${k}Lean` };
+    for (const side of ["left", "right"] as const) {
+      const wheelName = `wheel_${k}_${side}`;
+      const wheelLeaf = AutoMovieArchetypePart.leaf({
+        element: {
+          shape: {
+            type: "tube",
+            stations: [
+              { y: AutoMovieArchetypeMeasure.product([-0.5, tread]), outer: wheelR },
+              { y: AutoMovieArchetypeMeasure.product([0.5, tread]), outer: wheelR },
+            ],
+          },
+          material: "rubber",
+          color: colors.wheels,
+          weight: { type: "allocated" },
+        },
+        ports: { base: { frame: identity, accepts: "both" } },
+      });
+      uses[wheelName] = AutoMovieArchetypePart.use(wheelLeaf);
+      joins[`${k}-${side}-spin`] = AutoMovieArchetypePart.hinge(
+        AutoMovieArchetypePart.ref(truckName, `${side}Axle`),
+        AutoMovieArchetypePart.ref(wheelName, "base"),
+        "endless",
+      );
+      controls[`${k}-${side}-spin`] = { joint: `${k}-${side}-spin` };
+    }
+    const leftSite = `${restPrefix}LeftWheelRest`;
+    const rightSite = `${restPrefix}RightWheelRest`;
+    sites[leftSite] = AutoMovieArchetypePart.ref(truckName, leftSite);
+    sites[rightSite] = AutoMovieArchetypePart.ref(truckName, rightSite);
+  }
+  return AutoMovieArchetypePart.assemble({
+    base: "frame",
+    uses,
+    joins,
+    ports: { base: AutoMovieArchetypePart.ref("frame", "base"), ...sites },
+    sites,
+    controls,
+    totalKg: massKg,
+  });
 }
 

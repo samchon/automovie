@@ -358,8 +358,13 @@ export function collectEvents(
       }
       for (const { cord, solid, statement, place: [x, y, z] } of loosened)
         events.push({ second, statement, kind: "parted", a: matters[cord].part, b: solids[solid].part, point: { x, y, z }, ...none });
+      // The first hit of each pair that came free tells where it did.
+      const hitAt: Map<ILooseMeet, readonly number[]> = new Map();
+      if (freed.length > 0)
+        for (const { meet, place } of hits)
+          if (!hitAt.has(meet)) hitAt.set(meet, place);
       for (const meet of freed) {
-        const [x, y, z] = hits.find((hit) => hit.meet === meet)!.place;
+        const [x, y, z] = hitAt.get(meet)!;
         events.push({
           second,
           statement: meet.rule.statement,

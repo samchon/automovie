@@ -94,12 +94,9 @@ export function wantPlace(
     }),
   });
 
-  const entry: IAutoMovieResolvedPieces | null = findPieces(
-    pieces,
-    tip.body,
-    middle,
-    "right",
-  );
+  const entry: IAutoMovieResolvedPieces | null = props.lookup
+    ? props.lookup().at(tip.body, middle, "right")
+    : findPieces(pieces, tip.body, middle, "right");
   if (
     entry &&
     chain.coordinates.some((coordinate) => entry.coordinates[coordinate] !== null)

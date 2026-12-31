@@ -1,6 +1,6 @@
 # Evidence scope
 
-Require statements only for the packages selected by the [contract check](../../../src/internal/workspace/evidenceContracts.test.ts).
+Require statements only for Archetypes, Environments, Geometry, Kinematics, Motions and Physics. Use each package's `evidence.config.ts` to select its public operations and clauses.
 
 Follow the [workflow](../../../../.agents/skills/development/workflow.md) for repairs and record changes. Fix unmet behavior in production at its cause through every affected consumer; never substitute a record change for a repair.
 
@@ -12,27 +12,25 @@ Keep statements and their reviews only in `predicate/<path>.md` mirroring the de
 
 Answer each selected heading once under `## @evidence .agents/skills/contracts/<page>.md#anchor`. Use the skill only to identify the requirement. Never cite it as proof. Report missing source files, contract pages, mirrors, owners or answers as structural defects. Keep the affected claims open until the responsible owner restores the required structure.
 
-Trace each control through aliases, helpers, registrations, callbacks and fallbacks to the result and its consumers. Cite the source paths and symbols that establish each step. Explain how the operation composes its result and meets or violates the clause. Report every untraced path.
+Trace each control through aliases, helpers, registrations, callbacks and fallbacks to the result and its consumers. Cite the production source paths and symbols that establish each step. Explain how the operation composes its result and meets or violates the clause. Report every untraced path.
 
-During test authoring, reconcile citations with the written tests, migrated test callers and fixtures. Cite each public unit case as `src/path.test.ts#case title` or `packages/member/src/path.test.ts#case title`, or cite the file and identify the case and inputs in prose for generated cases. Read the assertions, explain which broken promise each detects, check citations even in false answers and name proposed or missing cases as gaps.
+Base every item and answer solely on the implementation. Keep tests, their citations, coverage, run results and CI status out of clauses, answers and reviews. Their presence or absence never determines satisfaction.
 
 ## Judge each answer
 
-Describe progress in prose and end each answer with one standalone status line: `- satisfied: true` only after independent review and the [required checks](#proof-revision) verify every applicable control; otherwise `- satisfied: false` (for missing or defective behavior, missed savings, unwritten required cases, or failed or incomplete verification).
+End each answer with one standalone status line. Use `- satisfied: true` only when the source establishes every applicable requirement, including the behavior of helpers and consumers. Use `- satisfied: false` for missing or defective behavior, missed savings or an implementation path whose compliance remains unresolved. Justify each inapplicable requirement from the operation's inputs and responsibilities.
 
-When evidence edits are in scope, record known gaps at the start of implementation and new findings after collecting the whole round, before repairs. For every false answer, give the counterexample or missing proof, cause, owner and repair, marking unconfirmed causes as unconfirmed, distinguishing observed results from expectations and naming each outstanding test, consumer check or review. Never copy or generate answers, or treat an evidence statement or passing structural check as fulfilled behavior or proof.
+Record known implementation gaps before repairs. For every false answer, give the counterexample or unresolved path, cause, owner and repair. Mark unconfirmed causes as unconfirmed. Never copy or generate answers or treat a statement or structural check as proof of behavior.
 
 ## Proof revision
 
-Require independent review of the completed implementation, its consumers and the proof for each clause. On the same revision, require the full relevant unit suites to pass in CI and all checks of every affected consumer to pass. Reject skipped, unfinished or failing checks as proof.
+Reassess each affected answer against the current source whenever a clause, implementation, dependency or consumer changes. Reopen any answer whose reasoning no longer applies.
 
-Record the cases and observed results in the predicate answers. Keep commit hashes and run identifiers out of evidence statements.
+Keep verification separate from predicate judgments. Require independent review of the completed implementation, its consumers and the reasoning for each clause. Require the full relevant unit suites in CI and all affected consumer checks to pass on the same revision. Reject skipped, unfinished or failing checks as proof. Carry behavioral proof forward only when both conditions hold.
 
-Set proven answers to true only after verification. Carry behavioral proof forward only when both conditions hold.
-
-- The entire diff from the tested commit, including uncommitted work, changes only the record of those results and statuses.
+- The entire diff from the verified commit, including uncommitted work, changes only the record of results and statuses.
 - Every input to the behavioral checks is identical, including clauses, selection, implementation, dependencies, callers, tests, fixtures, configuration and execution conditions.
 
-Otherwise repeat verification. Recheck affected answers whenever a helper, producer or caller changes.
+Otherwise repeat verification. Keep commit hashes and run identifiers out of evidence statements.
 
-Check the updated records on the final revision, inspecting every page of `pnpm evidence` with `--page`. Complete contract work only when every operation in scope meets its package's clauses, every in-scope answer truthfully ends with `- satisfied: true` and the [evidence workflow](../../../../.github/workflows/evidence.yml) and all required checks pass on that revision. Never credit a prior run as a final check or waive a failing gate. Reopen any answer whose proof fails or no longer applies.
+Check the updated records on the final revision, inspecting every page of `pnpm evidence` with `--page`. Complete contract work only when every operation in scope meets its package's clauses, every in-scope answer truthfully ends with `- satisfied: true` and the [evidence workflow](../../../../.github/workflows/evidence.yml) and all required checks pass on that revision. Never credit a prior run as a final check or waive a failing gate.

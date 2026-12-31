@@ -34,6 +34,8 @@ import { stopSlack } from "./stopSlack";
  *
  * @param pieces One entry for each body over its whole time, as its joints are played.
  * @param tellStopped Receives the curves of a body before they were held at such a stop.
+ * @param previous What an earlier call with the same instants told to `tellLed`.
+ * @param instants Seconds at which a follower has the value and the rate of its law itself.
  */
 export function keepLed(
   timed: Pick<ITimed, "staging" | "reads" | "schedule" | "jointIndex">,
@@ -44,6 +46,7 @@ export function keepLed(
   ) => void,
   previous?: ReadonlyMap<number, readonly IMadeMovement.ILedJoints[]>,
   tellLed?: (body: number, records: readonly IMadeMovement.ILedJoints[]) => void,
+  instants: readonly number[] = [],
 ): readonly IAutoMovieResolvedPieces[] {
   const { staging } = timed;
   const { tolerance } = staging.staging;
@@ -227,6 +230,7 @@ export function keepLed(
         (start, end): void => {
           spans.push({ start, end });
         },
+        instants,
       );
       if (led === null) return;
       const begin = (

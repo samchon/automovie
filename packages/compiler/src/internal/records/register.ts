@@ -76,7 +76,7 @@ export function register<Key, Value, Kind extends string, Fallback>(
       // A trace inside an operation can finish before that operation publishes
       // its findings. Associate any refusal with this read, including warm hits.
       if (record.inlineAdmissions || (traced && frame.forest.admissions.size))
-        frame.admissions ??= collectAdmissions(frame.forest);
+        frame.admissions ??= collectAdmissions(frame.forest, store.activeTrial, request.publication);
       if (frame.admissions?.record(record) && activeTrace && traced) activeTrace.complete = false;
     }
     if (activeTrace && traced && activeTrace.complete) {

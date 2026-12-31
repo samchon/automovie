@@ -67,7 +67,6 @@ export function solveUnknowns(
     const unknownIndexById: Map<string, number> = new Map();
     for (let u: number = 0; u < unknowns.length; ++u)
       unknownIndexById.set(unknownIds[u]!, u);
-    const reads: ReadonlySet<string>[] = new Array(equations);
     const eqsOfUnknown: number[][] = Array.from(
       { length: unknowns.length },
       () => [],
@@ -75,7 +74,6 @@ export function solveUnknowns(
     const unknownsOfEq: number[][] = new Array(equations);
     for (let i: number = 0; i < equations; ++i) {
       const ids: ReadonlySet<string> = read(i, values).reads;
-      reads[i] = ids;
       const linked: number[] = [];
       for (const id of ids) {
         const u: number | undefined = unknownIndexById.get(id);
@@ -134,20 +132,38 @@ export function solveUnknowns(
       return start;
     }
     const trial: Map<string, number> = new Map(values);
+    // A difference changes only the equations that read its coordinate.
+    // Keep a snapshot of each equation's last inputs, including the inputs
+    // that chose its branch. A new reading supplies a new dependency list.
+    const partial = members.length > 1 && equationsOf.length > 1
+      ? new Map<number, { inputs: readonly (readonly [string, number | undefined])[]; rows: readonly number[] }>()
+      : undefined;
     let lastAt: readonly number[] | undefined;
     let lastRows: readonly number[] | null = null;
     const rowsAt: ReadRows = (at) => {
       if (
         lastAt !== undefined &&
         lastAt.length === at.length &&
-        lastAt.every((v, k) => v === at[k])
+        lastAt.every((v, k) => Object.is(v, at[k]))
       )
         return lastRows;
       for (let k: number = 0; k < members.length; ++k)
         trial.set(memberIds[k]!, valueOf(members[k]!, at[k]!));
       const rows: number[] = [];
       for (const i of equationsOf) {
-        const found = read(i, trial).rows;
+        const prior = partial?.get(i);
+        let found: readonly number[] | null;
+        if (prior && prior.inputs.every(([id, value]) => Object.is(trial.get(id), value))) {
+          found = prior.rows;
+        } else {
+          const reading = read(i, trial);
+          found = reading.rows;
+          if (partial && found)
+            partial.set(i, {
+              inputs: Array.from(reading.reads, (id) => [id, trial.get(id)] as const),
+              rows: found.slice(),
+            });
+        }
         if (!found) {
           lastAt = at.slice();
           lastRows = null;
@@ -179,11 +195,16 @@ export function solveUnknowns(
       }
     }
     const rowTolerance: number = PLACEMENT_ACCURACY * 0.25;
-    let at: readonly number[] = leastRows(rowsAt, start, rowTolerance);
-    let rows = rowsAt(at);
+    let answerRows: readonly number[] | undefined;
+    let answerSlopes: number[][] | undefined;
+    let at: readonly number[] = leastRows(rowsAt, start, rowTolerance, (finalRows, finalSlopes) => {
+      answerRows = finalRows;
+      answerSlopes = finalSlopes;
+    });
+    let rows = answerRows ?? rowsAt(at);
     if (!rows) return at;
     let space: ReturnType<typeof rowSpace> = rowSpace(
-      slopesOf(rowsAt, at, rows),
+      answerSlopes ?? slopesOf(rowsAt, at, rows),
     );
     if (rows.some(missing) && space.kept.length < rows.length) {
       const { kept } = space;

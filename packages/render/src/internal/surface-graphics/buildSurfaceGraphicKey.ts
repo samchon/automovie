@@ -18,6 +18,7 @@ import { buildCarriedSurfaceMeshes } from "./buildCarriedSurfaceMeshes";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
+import type { prepareSharedGraphicLayers } from "./prepareSharedGraphicLayers";
 import { surfaceGraphicImageMesh } from "./surfaceGraphicImageMesh";
 import { surfaceGraphicMesh } from "./surfaceGraphicMesh";
 import { surfaceGraphicTextMesh } from "./surfaceGraphicTextMesh";
@@ -68,7 +69,7 @@ import { surfaceGraphicTextMesh } from "./surfaceGraphicTextMesh";
  * is made, so the caller releases them even when a later layer throws.
  */
 export function buildSurfaceGraphicKey(
-  props: IBuildSurfaceGraphicKeyProps,
+  props: IBuildSurfaceGraphicKeyProps & { readonly shared?: ReturnType<typeof prepareSharedGraphicLayers> },
 ): IAutoMovieResult<THREE.Group, IAutoMovieConstraintError | IAutoMovieGeometryError> {
   const { graphic, width, depth, owned }: typeof props = props;
   const group: THREE.Group = new THREE.Group();
@@ -96,7 +97,16 @@ export function buildSurfaceGraphicKey(
   const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
   const warnings: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
 
+  const { shared } = props;
+  const kept = shared && new Map<
+    ISurfaceGraphicMesh,
+    ReturnType<ReturnType<typeof prepareSharedGraphicLayers>["keep"]>
+  >();
   for (const [index, layer] of graphic.layers.entries()) {
+    const reusable = shared && (layer.kind === "rect" || layer.kind === "text" || layer.kind === "image");
+    if (shared && reusable && shared.reuse(graphic, index, group)) continue;
+    const errorsBefore = errors.length;
+    const warningsBefore = warnings.length;
     let drawn: ISurfaceGraphicMesh;
     if (layer.kind === "text") {
       const text: ReturnType<typeof surfaceGraphicTextMesh> =
@@ -187,6 +197,10 @@ export function buildSurfaceGraphicKey(
     drawn.renderOrder = SURFACE_GRAPHIC_ORDER + 1 + index;
     group.add(drawn);
     layered.push(drawn);
+    // A warning or refusal belongs to this key's source path. Build it
+    // independently at the next key so its own findings are preserved.
+    if (shared && reusable && errors.length === errorsBefore && warnings.length === warningsBefore)
+      kept!.set(drawn, shared.keep(graphic, index, group, drawn));
   }
 
   const sealOrder: number = SURFACE_GRAPHIC_ORDER + 1 + graphic.layers.length;
@@ -215,6 +229,8 @@ export function buildSurfaceGraphicKey(
     const rootWorld: THREE.Matrix4 = props.rootWorld ?? new THREE.Matrix4();
     for (const child of layered) {
       const baseGeometry: THREE.BufferGeometry = child.geometry;
+      const record = kept?.get(child);
+      const sheetStart = props.sheets?.length ?? 0;
       const isFeed: boolean = fed.has(child);
       let replaced: boolean = false;
       for (const [reliefIndex, cells] of reliefs.entries()) {
@@ -244,6 +260,7 @@ export function buildSurfaceGraphicKey(
         if (carried !== null) {
           if (!replaced) {
             group.remove(child);
+            if (record) record.nodes.length = 0;
             if (isFeed) {
               const list:
                 | THREE.Mesh<THREE.BufferGeometry, THREE.Material>[]
@@ -262,6 +279,7 @@ export function buildSurfaceGraphicKey(
             if (isFeed) feedLists.get(child)?.push(layerMesh);
           }
           carriedSeals.push(...carried.seals);
+          record?.nodes.push(...carried.layers, ...carried.seals);
         } else if (reliefIndex === 0) {
           props.sheets?.push({ geometry: clipped, anchors });
           owned.push(clipped);
@@ -271,6 +289,7 @@ export function buildSurfaceGraphicKey(
           clipped.dispose();
         }
       }
+      if (record && props.sheets) record.sheets = props.sheets.slice(sheetStart);
     }
   } else {
     plainLayered.push(...layered);
@@ -304,6 +323,7 @@ export function buildSurfaceGraphicKey(
     fixShadowRole(seal, { cast: false, receive: false });
     seal.renderOrder = sealOrder;
     group.add(seal);
+    kept?.get(child)?.nodes.push(seal);
   }
   for (const seal of carriedSeals) group.add(seal);
 

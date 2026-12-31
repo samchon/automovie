@@ -65,6 +65,7 @@ function available(
 }
 
 interface IReaderScratch {
+  readonly gravity: AutoMoviePhysicsInfluencePreparing.IProps["gravity"];
   readonly root: Float64Array;
   readonly frames: readonly Float64Array[];
   readonly readWrench: Float64Array;
@@ -94,6 +95,7 @@ export function createReader(
   influences: readonly IPreparedInfluence[],
   pushes: readonly IPreparedPush[],
   sample: { epoch: number },
+  gravity: AutoMoviePhysicsInfluencePreparing.IProps["gravity"],
 ): AutoMoviePhysicsInfluencePreparing.IReader {
   const { start, end } = interval;
   const influenceSeconds: readonly ILawSeconds[] = influences.map((influence) => {
@@ -122,6 +124,7 @@ export function createReader(
     return { jumps, knots: parts?.bound || inside?.bound ? listKnots(body, influence, interval) : [] };
   });
   const scratch: IReaderScratch = {
+    gravity,
     root: new Float64Array(FRAME),
     frames: [new Float64Array(FRAME * body.links.length)],
     readWrench: new Float64Array(6 * body.links.length),
@@ -418,8 +421,20 @@ function buildReader(
       }
     return sum;
   };
+  // Cover every combination of active intervals, including the force-free
+  // tail. Releasing a statement builds this sum from the surviving laws.
+  let buoyancy: number = pushes.length === 0 ? 0 : Infinity;
+  for (const { law } of influences) {
+    if (law.buoyancy === undefined) {
+      buoyancy = Infinity;
+      break;
+    }
+    buoyancy = upperSum(buoyancy, law.buoyancy);
+  }
   return {
     jumps,
+    ...(buoyancy < Infinity && { dissipative: true as const }),
+    ...(buoyancy > 0 && buoyancy < Infinity && { buoyancy, buoyancyGravity: scratch.gravity }),
     pushes: pushes.map(
       (
         { load, law: { statement, during: { start: at }, size, impulse, moment }, place: readPlace, axes: readAxes, varies, enclosure },

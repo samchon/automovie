@@ -7,7 +7,7 @@ import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
-import { AutoMovieArchetypeDrive } from "../../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
@@ -176,7 +176,7 @@ export function declareOverheadBinPart(
       },
     },
     couplings: [
-      AutoMovieArchetypeDrive.hold({
+      AutoMovieArchetypeCoupling.hold({
         id: "doorHingeCatch", held: "doorHinge",
         while: [{ by: "latch", from: 0, to: times(release, latchTravel) }],
       }),

@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigSolid, IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieResolvedRig, IAutoMovieRigSolid, IAutoMovieStagedCurve, IAutoMovieWorkObserver } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -10,12 +10,15 @@ import type { ILooseMeet } from "./ILooseMeet";
 import { LOOSE } from "./LOOSE";
 import { createLooseTrees } from "./createLooseTrees";
 import { createState } from "./createState";
+import { findBoxes } from "./findBoxes";
+import { fitBoxTree } from "./fitBoxTree";
 import { layStart } from "./layStart";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
 import { readGaps } from "./readGaps";
 import { readMeetGaps } from "./readMeetGaps";
 import { strikeRigids } from "./strikeRigids";
+import { withLooseWorkspace } from "./withLooseWorkspace";
 
 const STILL = { x: 0, y: 0, z: 0, w: 1 } as const;
 const ZERO = { x: 0, y: 0, z: 0 } as const;
@@ -139,6 +142,87 @@ describe("Clearance batch/direct diagnostics, finding-report deduplication, and 
     }
     assert.deepEqual(sizes, [count, 1, 1]);
     assert.deepEqual(warnings.findings.map(({ segments }) => segments), [["pairs", 1]]);
+
+    let live = 0, peak = 0, traversed = 0, operations = 0;
+    const interrupted = new Error("cache interrupted");
+    let stop = false;
+    const work: IAutoMovieWorkObserver = {
+      reserve(bytes) {
+        live += bytes;
+        peak = Math.max(live, peak);
+        return () => { live -= bytes; };
+      },
+      debit(resource, amount = 1) {
+        if (resource === "operations") operations += amount;
+        if (resource === "traversed") {
+          if (stop) throw interrupted;
+          traversed += amount;
+        }
+      },
+    };
+    const bytes = count * 14 * Float64Array.BYTES_PER_ELEMENT;
+    const repeat = () => withLooseWorkspace(work, (storage) => {
+      const cached = { ...one, work, storage, trees: { ...trees, rigidGaps: undefined } };
+      for (let frame = 0; frame < count; ++frame)
+        assert.deepEqual(readMeetGaps(cached, meets, poses, 2), initial);
+      assert.equal(live, bytes);
+      assert.equal(peak, bytes);
+      assert.equal(traversed, 2 * count * bytes);
+      assert.equal(operations, count * count + count);
+      for (const position of [1 + Number.EPSILON, 1]) {
+        poses[7] = position;
+        assert.deepEqual(readMeetGaps(cached, meets, poses, 2), readMeetGaps({ links, clearance: reader, report }, meets, poses, 2));
+        assert.equal(live, bytes);
+      }
+    });
+    batches.length = 0;
+    for (let frame = 0; frame < count; ++frame)
+      assert.deepEqual(readMeetGaps({ links, clearance, report }, meets, poses, 2), initial);
+    assert.equal(batches.reduce((sum, size) => sum + size, 0), count * count);
+    batches.length = 0;
+    repeat();
+    assert.deepEqual(batches, [count, 2, 2]);
+    assert.equal(live, 0);
+    stop = true;
+    assert.throws(repeat, (error) => error === interrupted);
+    assert.equal(live, 0);
+  });
+
+  test.each([8, 16])("a rigid tree of %i separated boxes refits without retaining a second tree", (count) => {
+    const boxes = Float64Array.from(Array.from({ length: count }, (_, i) => [2 * i, 0, 0, 2 * i + 1, 1, 1]).flat());
+    let live = 0, peak = 0, operations = 0;
+    const work: IAutoMovieWorkObserver = {
+      reserve(bytes) {
+        live += bytes;
+        peak = Math.max(peak, live);
+        return () => { live -= bytes; };
+      },
+      debit(resource, amount = 1) {
+        if (resource === "operations") operations += amount;
+      },
+    };
+    withLooseWorkspace(work, (storage) => {
+      const cache = { tree: null };
+      const tree = fitBoxTree(cache, boxes, storage);
+      const nodes = count / 2 - 1;
+      assert.equal(live, 4 * count + 64 * nodes);
+      const build = operations;
+      const query = Float64Array.of(-2, 0, 0, -1, 1, 1);
+      operations = 0;
+      assert.deepEqual(findBoxes(tree, boxes, query, 0, 0, work), []);
+      assert.equal(operations, 1);
+      boxes[0] = -1;
+      operations = 0;
+      assert.equal(fitBoxTree(cache, boxes, storage), tree);
+      assert.equal(operations, nodes + nodes - 1 + count);
+      assert.ok(operations < build);
+      operations = 0;
+      assert.deepEqual(findBoxes(tree, boxes, query, 0, 0, work), [0]);
+      assert.equal(operations, 1 + 2 * (count === 8 ? 1 : 2) + 4);
+      assert.ok(operations < nodes + count);
+      assert.equal(peak, live);
+    });
+    assert.equal(live, 0);
   });
 
   test("readGaps forwards distinct bad pairs across successive calls without re-measuring valid pairs, keeps repeats once, and keeps readMeetGaps running", (): void => {

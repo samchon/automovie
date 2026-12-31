@@ -41,7 +41,7 @@ export function frameMotion(
   looseAt?: ILooseFollowed["placeAt"],
 ): IAutoMovieStagingResult<readonly IMoving[]>;
 export function frameMotion(
-  { passes, staging, schedule, tracks = [] }: ITimeline,
+  { passes, staging, schedule, tracks = [], framePieces }: ITimeline,
   pieces: readonly IAutoMovieResolvedPieces[],
   frames: readonly IAutoMovieResolvedFrame[],
   second: number,
@@ -63,6 +63,7 @@ export function frameMotion(
       passes,
       staging,
       pieces,
+      ...(framePieces && { framePieces }),
       bodies: needed,
       links: plan.read,
       second: at,
@@ -140,6 +141,7 @@ export function frameMotion(
 }
 
 type ITimeline = Pick<ITimed, "staging" | "schedule"> & Partial<Pick<ITimed, "tracks">> & {
+  readonly framePieces?: Parameters<typeof readPose>[0]["framePieces"];
   readonly passes: Pick<ITimed["passes"], "sweepTree" | "placeFrames" | "startsOf" | "prepareSurfaces">;
 };
 

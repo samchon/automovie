@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeServingTray {
   /** Model, sizes, matter and mass of a tray. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
-    readonly model?: Exclude<Model, "specimen">;
+    readonly model?: Model;
     readonly matter?: AutoMovieModelMaterial;
     readonly kg?: number;
     readonly color?: string;

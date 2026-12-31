@@ -11,8 +11,12 @@ import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { familyFinding } from "../family/familyFinding";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IModelMeasure } from "./IModelMeasure";
-import { modelBand } from "./modelBand";
+import type { IModelRange } from "./IModelRange";
+import { leavesModelRange } from "./leavesModelRange";
+import { limitMinimum } from "./limitMinimum";
 import { modelBound } from "./modelBound";
+import { narrowModelRange } from "./narrowModelRange";
+import { prepareModelBands } from "./prepareModelBands";
 import { sourceText } from "./sourceText";
 import { wrongSide } from "./wrongSide";
 
@@ -23,13 +27,17 @@ import { wrongSide } from "./wrongSide";
  * Choose an option of each axis. An axis without a usable choice takes its first option
  * that fits the others, and its first option of all where none fits. An option whose bands
  * or figures a stated size leaves comes into question only where no other one fits. The
+ * sizes of the option and of the open axes coupled to it decide that. A size that an
+ * earlier axis has settled so, or that an independent axis cannot meet, does not. A seed
+ * counts every size, so where one is left it draws from all that a relaxed draw admits. The
  * sizes of an axis where none fits go to `unavailable`, since the finding of the axis already explains them.
  */
 export function chooseModelOptions(
   draw: Draw, random: (kind: string, name: string) => number,
   errors: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[],
   unavailable: Set<string>,
-  constants?: Map<object, IModelMeasure>,
+  constants: Map<object, IModelMeasure> = new Map(),
+  rangeOf: ReturnType<typeof prepareModelBands> = prepareModelBands(constants),
 ): Map<string, ISelection> {
   type Axis = [string, Choice];
   type Spec = NonNullable<Draw["bands"]>[string];
@@ -67,6 +75,12 @@ export function chooseModelOptions(
   const choiceTouchedCache: Map<Choice, ReadonlySet<number>> = new Map();
   /** Whether a stated size may leave the bands and figures of the options under trial. */
   let loose: boolean = false;
+  /** Whether a seed draws the axis under trial. */
+  let seeded: boolean = false;
+  /** The axis under trial, the axes still open beside it and the sizes they share with it. */
+  let trial: Choice | undefined;
+  let open: readonly Axis[] = [];
+  let coupled: ReadonlySet<number> | undefined;
   collect(pending);
   // Only dimensions a pending choice can change affect eligibility.
   // Validate invariant measurements once at their source in drawModel.
@@ -94,6 +108,11 @@ export function chooseModelOptions(
   const keyLocal: boolean[] = keys.map((key) => local.has(key));
   const preparedOptions: Map<Option, IPreparedOption> = new Map();
   const keyOps: IKeyDelta[][] = keys.map(() => []);
+  /** Keys of the options under trial, once for each option that touches one. */
+  const trialKeys: number[] = [];
+  /** Keys whose settled suppliers are not judged yet, and those judged with a fault. */
+  const unsettled: Set<number> = new Set(keys.keys());
+  const troubled: Map<number, IVerdict> = new Map();
   const emptyDeferred: ReadonlySet<number> = new Set();
   /** Keys that an omitted unknown sibling may supply on its own turn. */
   let deferredKeys: ReadonlySet<number> = emptyDeferred;
@@ -132,8 +151,7 @@ export function chooseModelOptions(
     let fits: boolean = true;
     if (name === undefined) {
       // Only an axis left open to the seed is drawn by it.
-      const seeded: boolean = choice.value === undefined &&
-        draw.seed !== undefined;
+      seeded = choice.value === undefined && draw.seed !== undefined;
       const reasons: string[] = [];
       const eligible: string[] = [];
       // An invalid sibling has its own finding. It cannot disqualify every
@@ -151,6 +169,10 @@ export function chooseModelOptions(
         else collectDeferredKeys(sibling, deferred);
       }
       deferredKeys = deferred;
+      trial = choice;
+      open = rest;
+      coupled = undefined;
+      settle();
       try {
         for (loose of [false, true]) {
           if (eligible.length) break;
@@ -207,7 +229,10 @@ export function chooseModelOptions(
     // The conflict of an option that fits nothing is told, and does not disqualify others.
     if (fits) {
       selectedAxes.add(axis);
-      for (const delta of prepared.deltas) keyOps[delta.keyIndex]!.push(delta);
+      for (const delta of prepared.deltas) {
+        keyOps[delta.keyIndex]!.push(delta);
+        unsettled.add(delta.keyIndex);
+      }
     }
     pending.unshift(...prepared.childAxes);
   }
@@ -346,7 +371,12 @@ export function chooseModelOptions(
     if (existing !== undefined) return existing;
     const touched: Set<number> = new Set();
     const visitChoice = (target: Choice): void => {
-      for (const name of optionNamesOf(target)) {
+      // A stated option leaves the others without a say.
+      const names: readonly string[] =
+        target.value !== undefined && Object.hasOwn(target.options, target.value)
+          ? [target.value]
+          : optionNamesOf(target);
+      for (const name of names) {
         const opt: Option = optionOf(target, name);
         const prepared: IPreparedOption = prepareOption(opt);
         for (const delta of prepared.deltas) touched.add(delta.keyIndex);
@@ -395,6 +425,30 @@ export function chooseModelOptions(
     readonly reason: string;
     readonly keyIndex: number | undefined;
   }
+  interface IRefusal {
+    readonly reason: string;
+    readonly key?: string;
+    readonly keyIndex?: number;
+  }
+  interface IGathered {
+    /** Two suppliers of one size, which no further option can undo. */
+    readonly refusal?: IRefusal;
+    readonly fixed?: number;
+    readonly spec?: Spec;
+    readonly limit?: Limit;
+    readonly law: boolean;
+    readonly figure?: number;
+    readonly supplied: boolean;
+    readonly narrows: readonly Narrow[];
+  }
+  interface IVerdict {
+    /** What no trial admits. */
+    readonly refusal?: IRefusal;
+    /** What only a strict trial refuses, since a stated size leaves its band or figure. */
+    readonly strained?: IRefusal;
+    /** Whether a stated size has no reader among these options. */
+    readonly inactive: boolean;
+  }
 
   // Attribute a failed search to a fixed input only if all leaf refusals
   // identify the same measurement, including nested choices.
@@ -403,68 +457,98 @@ export function chooseModelOptions(
     return { reason, keyIndex };
   }
 
+  function refuse({ reason, key, keyIndex }: IRefusal): IFailure {
+    return reject(reason, key, keyIndex);
+  }
+
+  /** Whether this trial keeps a stated size inside the band and figure of this key. */
+  function strictOn(k: number): boolean {
+    if (loose) return false;
+    if (seeded) return true;
+    return (coupled ??= coupledKeys()).has(k);
+  }
+
+  /** Keys that the axis under trial shares, directly or through other open axes. */
+  function coupledKeys(): ReadonlySet<number> {
+    const found: Set<number> = new Set(choiceTouchedKeys(trial!));
+    let left: readonly ReadonlySet<number>[] = open.map(([, choice]) => choiceTouchedKeys(choice));
+    let size: number;
+    do {
+      size = left.length;
+      left = left.filter((touched) => {
+        for (const k of touched) if (found.has(k)) {
+          for (const other of touched) found.add(other);
+          return false;
+        }
+        return true;
+      });
+    } while (left.length < size);
+    return found;
+  }
+
+  /** What the inputs, the settled options and those under trial say of one size. */
+  function gather(k: number): IGathered {
+    const key: string = keys[k]!;
+    let fixed: number | undefined = baseFixed[k];
+    let spec: Spec | undefined = baseSpec[k];
+    let limit: Limit | undefined = baseLimit[k];
+    let law: boolean = baseLaw[k]!;
+    let figure: number | undefined;
+    let supplied: boolean = false;
+    const narrows: Narrow[] = [];
+    const twice = (reason: string): IGathered =>
+      ({ refusal: { reason: `${reason} for ${key}`, keyIndex: k }, law, supplied, narrows });
+    for (const op of keyOps[k]!) {
+      if (op.hasFixed && op.fixed !== undefined) {
+        if (fixed !== undefined && fixed !== op.fixed) return twice("conflicting values");
+        fixed = op.fixed;
+        supplied = true;
+      }
+      if (op.hasFigure) {
+        if (figure !== undefined) return twice("multiple figures");
+        figure = op.figure;
+      }
+      if (op.hasLimit) {
+        if (limit) return twice("multiple measurement limits");
+        limit = op.limit;
+      }
+      if (op.hasBand) spec = op.band;
+      if (op.hasLaw) law = true;
+      if (op.narrow !== undefined) narrows.push(op.narrow);
+    }
+    if (baseWearer[k]) {
+      if (supplied || spec || law || figure !== undefined || narrows.length)
+        return twice("conflicting wearer source");
+      supplied = true;
+    }
+    return { fixed, spec, limit, law, figure, supplied, narrows };
+  }
+
   /**
    * Check only irrevocable conflicts on keys touched by the newly added option
    * (conflicts that no descendant or later sibling choice can undo).
    */
   function earlyConflict(deltas: readonly IKeyDelta[]): IFailure | null {
-    for (let d: number = 0; d < deltas.length; ++d) {
-      const k: number = deltas[d]!.keyIndex;
+    for (const { keyIndex: k } of deltas) {
       const key: string = keys[k]!;
-      let fixed: number | undefined = baseFixed[k];
-      let spec: Spec | undefined = baseSpec[k];
-      let limit: Limit | undefined = baseLimit[k];
-      let law: boolean = baseLaw[k]!;
-      let figure: number | undefined;
-      let supplied: boolean = false;
-      let hasNarrow: boolean = false;
-      const ops: readonly IKeyDelta[] = keyOps[k]!;
-      for (let i: number = 0; i < ops.length; ++i) {
-        const op: IKeyDelta = ops[i]!;
-        if (op.hasFixed && op.fixed !== undefined) {
-          if (fixed !== undefined && fixed !== op.fixed)
-            return reject(`conflicting values for ${key}`, undefined, k);
-          fixed = op.fixed;
-          supplied = true;
-        }
-        if (op.hasFigure) {
-          if (figure !== undefined)
-            return reject(`multiple figures for ${key}`, undefined, k);
-          figure = op.figure;
-        }
-        if (op.hasLimit) {
-          if (limit) return reject(`multiple measurement limits for ${key}`, undefined, k);
-          limit = op.limit;
-        }
-        if (op.hasBand) spec = op.band;
-        if (op.hasLaw) law = true;
-        if (op.narrow !== undefined) hasNarrow = true;
-      }
-      if (baseWearer[k]) {
-        if (supplied || spec || law || figure !== undefined || hasNarrow)
-          return reject(`conflicting wearer source for ${key}`, undefined, k);
-      }
-      if (
-        !loose &&
-        fixed !== undefined &&
-        figure !== undefined &&
-        fixed !== figure
-      )
+      const { refusal, fixed, figure, limit } = gather(k);
+      if (refusal) return refuse(refusal);
+      if (fixed === undefined) continue;
+      if (figure !== undefined && fixed !== figure && strictOn(k))
         return reject(`${key} differs from the published figure`, key, k);
-      if (limit && fixed !== undefined && outside(fixed, limit))
+      if (limit && outside(fixed, limit))
         return reject(`${key} outside ${sourceText(limit.source)}`, key, k);
     }
     return null;
   }
 
   function outside(fixed: number, limit: NonNullable<Limit>): boolean {
-    const { maximum, open, whole, unit } = limit;
-    const minimum = limit.minimum !== null && typeof limit.minimum === "object"
-      ? modelBound(limit.minimum, unit, constants).value
-      : limit.minimum;
+    const { maximum, open, whole } = limit;
+    const { minimum, minimumError } = limitMinimum(limit, constants);
     return (!!whole && !Number.isSafeInteger(fixed)) ||
-      (typeof minimum === "number" && (fixed < minimum ||
-        (fixed === minimum && (open === "minimum" || open === "both")))) ||
+      (typeof minimum === "number" && (open === "minimum" || open === "both"
+        ? fixed <= minimum + minimumError
+        : fixed < minimum - minimumError)) ||
       (typeof maximum === "number" && (fixed > maximum ||
         (fixed === maximum && (open === "maximum" || open === "both"))));
   }
@@ -479,7 +563,10 @@ export function chooseModelOptions(
     if (prepared.invalidFigures.length)
       return reject(prepared.invalidFigures.map(([key, reason]) => `${key}: ${reason}`).join(". "));
     selectedAxes.add(axis);
-    for (const delta of prepared.deltas) keyOps[delta.keyIndex]!.push(delta);
+    for (const delta of prepared.deltas) {
+      keyOps[delta.keyIndex]!.push(delta);
+      trialKeys.push(delta.keyIndex);
+    }
     try {
       const early: IFailure | null = earlyConflict(prepared.deltas);
       if (early !== null) return early;
@@ -535,98 +622,78 @@ export function chooseModelOptions(
       if (!(error instanceof RangeError)) throw error;
       return reject(error.message);
     } finally {
-      for (let i: number = prepared.deltas.length - 1; i >= 0; --i)
-        keyOps[prepared.deltas[i]!.keyIndex]!.pop();
+      for (const delta of prepared.deltas) keyOps[delta.keyIndex]!.pop();
+      trialKeys.length -= prepared.deltas.length;
       selectedAxes.delete(axis);
     }
   }
 
-  function conflict(): IFailure | null {
-    for (let k: number = 0; k < keys.length; ++k) {
-      const key: string = keys[k]!;
-      let fixed: number | undefined = baseFixed[k];
-      let spec: Spec | undefined = baseSpec[k];
-      let limit: Limit | undefined = baseLimit[k];
-      let law: boolean = baseLaw[k]!;
-      let figure: number | undefined;
-      let supplied: boolean = false;
-      const narrows: Narrow[] = [];
-      const ops: readonly IKeyDelta[] = keyOps[k]!;
-      for (let i: number = 0; i < ops.length; ++i) {
-        const op: IKeyDelta = ops[i]!;
-        if (op.hasFixed && op.fixed !== undefined) {
-          if (fixed !== undefined && fixed !== op.fixed)
-            return reject(`conflicting values for ${key}`, undefined, k);
-          fixed = op.fixed;
-          supplied = true;
-        }
-        if (op.hasFigure) {
-          if (figure !== undefined)
-            return reject(`multiple figures for ${key}`, undefined, k);
-          figure = op.figure;
-        }
-        if (op.hasLimit) {
-          if (limit) return reject(`multiple measurement limits for ${key}`, undefined, k);
-          limit = op.limit;
-        }
-        if (op.hasBand) spec = op.band;
-        if (op.hasLaw) law = true;
-        if (op.narrow !== undefined) narrows.push(op.narrow);
-      }
-      if (baseWearer[k]) {
-        if (supplied || spec || law || figure !== undefined || narrows.length)
-          return reject(`conflicting wearer source for ${key}`, undefined, k);
-        supplied = true;
-      }
-      if (
-        !loose &&
-        fixed !== undefined &&
-        figure !== undefined &&
-        fixed !== figure
-      )
-        return reject(`${key} differs from the published figure`, key, k);
-      if (limit) {
-        if (
-          fixed === undefined &&
-          limit.required &&
-          !spec &&
-          !law &&
-          figure === undefined
-        )
-          return reject(`missing ${key} from ${sourceText(limit.source)}`, undefined, k);
-      }
+  /** Judge one size by all the options that now supply it. */
+  function examine(k: number): IVerdict {
+    const key: string = keys[k]!;
+    try {
+      const { refusal, fixed, spec, limit, law, figure, supplied, narrows } = gather(k);
+      if (refusal) return { refusal, inactive: false };
+      if (limit && fixed === undefined && limit.required && !spec && !law && figure === undefined)
+        return {
+          refusal: { reason: `missing ${key} from ${sourceText(limit.source)}`, keyIndex: k },
+          inactive: false,
+        };
       if (limit && fixed !== undefined && outside(fixed, limit))
-        return reject(`${key} outside ${sourceText(limit.source)}`, key, k);
-      if (spec && figure === undefined) {
-        const band = modelBand(spec, constants);
-        let low: number = band.minimum;
-        let high: number = band.maximum;
-        let whole: boolean = !!band.whole;
-        for (const narrow of narrows) {
-          const checked = modelBand(narrow, constants);
-          low = Math.max(low, checked.minimum);
-          high = Math.min(high, checked.maximum);
-          whole ||= !!checked.whole;
-        }
-        if (low > high || (fixed !== undefined && ((whole &&
-          !Number.isSafeInteger(fixed)) ||
-          ((fixed < low ||
-            fixed > high) &&
-            (!loose ||
-            wrongSide(fixed, low)))))) {
-          return reject(`${key} outside ${sourceText(band.source)}`, key, k);
-        }
-      } else if (
-        fixed !== undefined &&
-        !supplied &&
-        !law &&
-        !limit &&
-        figure === undefined &&
-        keyLocal[k] &&
-        !deferredKeys.has(k) &&
-        !unavailable.has(key)
-      )
-        return reject(`inactive ${key}`, undefined, k);
+        return {
+          refusal: { reason: `${key} outside ${sourceText(limit.source)}`, key, keyIndex: k },
+          inactive: false,
+        };
+      if (figure !== undefined)
+        return {
+          ...(fixed !== undefined && fixed !== figure && {
+            strained: { reason: `${key} differs from the published figure`, key, keyIndex: k },
+          }),
+          inactive: false,
+        };
+      if (!spec)
+        return { inactive: fixed !== undefined && !supplied && !law && !limit && keyLocal[k]! };
+      let range: IModelRange = rangeOf(spec);
+      for (const narrow of narrows) range = narrowModelRange(range, rangeOf(narrow));
+      const { minimum, maximum, whole, source } = range.band;
+      const missed: IRefusal = {
+        reason: `${key} outside ${sourceText(source)}`, key, keyIndex: k,
+      };
+      if (minimum > maximum || (fixed !== undefined && whole && !Number.isSafeInteger(fixed)))
+        return { refusal: missed, inactive: false };
+      if (fixed === undefined || !leavesModelRange(fixed, range)) return { inactive: false };
+      return wrongSide(fixed, minimum)
+        ? { refusal: missed, inactive: false }
+        : { strained: missed, inactive: false };
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      return { refusal: { reason: error.message }, inactive: false };
+    }
+  }
+
+  /** Judge again only the sizes whose suppliers have settled since the last axis. */
+  function settle(): void {
+    for (const k of unsettled) {
+      const verdict: IVerdict = examine(k);
+      if (verdict.refusal || verdict.strained || verdict.inactive) troubled.set(k, verdict);
+      else troubled.delete(k);
+    }
+    unsettled.clear();
+  }
+
+  /** Judge the sizes that this trial touches, beside the kept faults of the others. */
+  function conflict(): IFailure | null {
+    const touched: ReadonlySet<number> = new Set(trialKeys);
+    const visits: number[] = [...new Set([...touched, ...troubled.keys()])].sort((a, b) => a - b);
+    for (const k of visits) {
+      const { refusal, strained, inactive }: IVerdict =
+        touched.has(k) ? examine(k) : troubled.get(k)!;
+      if (refusal) return refuse(refusal);
+      // What an earlier axis has settled loosely is no fault of this candidate. A seed
+      // draws from every option that a relaxed draw admits, so it still counts there.
+      if (strained && (touched.has(k) || seeded) && strictOn(k)) return refuse(strained);
+      if (inactive && !deferredKeys.has(k) && !unavailable.has(keys[k]!))
+        return reject(`inactive ${keys[k]!}`, undefined, k);
     }
     return null;
   }

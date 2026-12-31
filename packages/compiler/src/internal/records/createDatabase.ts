@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryPlainContentOperations,
-  AutoMovieGeometryText,
-} from "@automovie/geometry";
+import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerDependency,
@@ -35,6 +32,7 @@ import { collectAdmissions } from "./collectAdmissions";
 import { createContext } from "./createContext";
 import { createStore } from "./createStore";
 import { describeSession } from "./describeSession";
+import { digestContent } from "./digestContent";
 import { dropOverlays } from "./dropOverlays";
 import { forgetOwners } from "./forgetOwners";
 import type { DeclarationKinds } from "./inputs/DeclarationKinds";
@@ -52,6 +50,7 @@ import { markHandle } from "./markHandle";
 import { matchLocalRoot } from "./matchLocalRoot";
 import { observeWork } from "./observeWork";
 import { ownerForests } from "./ownerForests";
+import { publicationCopies } from "./publicationCopies";
 import { register } from "./register";
 import { replaceOwners } from "./replaceOwners";
 import { requestTrial } from "./requestTrial";
@@ -61,43 +60,48 @@ import { trim } from "./trim";
 /**
  * Open the declarations and the answers of a session.
  *
- * @param kinds The kinds of declaration that it takes. Nothing below names one.
+ * @param kinds The kinds of declaration that it takes, or how to build them.
+ *   Nothing below names one. They are built when a declaration first needs them.
  */
 export function createDatabase(
   props: AutoMovieCompiler.IProps = {},
-  kinds: DeclarationKinds = sessionKinds([]),
+  kinds: DeclarationKinds | (() => DeclarationKinds) = () => sessionKinds([]),
 ): IDatabase {
   const store: IStore = createStore(props);
+  let registered: DeclarationKinds | undefined;
+  const openKinds = (): DeclarationKinds =>
+    (registered ??= typeof kinds === "function" ? kinds() : kinds);
   const identify = props.identity;
   const lifetime: AbortController = new AbortController();
   const entries: Map<string, IForest> = new Map();
   const pins: Map<ISourcePin, IForest> = new Map();
+  const snapshots = new Map<IForest, { readonly entry: string; readers: number }>();
   const overlayOwners = new Map<IForest, ReadonlyMap<object, number>>();
+  // Each entry owns its root snapshots. Only a pin of that entry can
+  // share an earlier root with the current generation or another pin.
+  let inputs = 0;
+  let pinMemory: Pick<IMemory, "pinned" | "snapshots"> | undefined;
   let active: IRequest | undefined;
   let writing: boolean = false;
   let closed: boolean = false;
 
   function memory(): IMemory {
-    const snapshots: Set<IForest> = new Set(pins.values());
-    const seen: Set<IRoot> = new Set();
-    function count(forests: Iterable<IForest>): number {
-      let bytes: number = 0;
-      for (const forest of forests)
-        for (const root of forest.roots.values())
-          if (!seen.has(root)) {
-            seen.add(root);
-            bytes += root.bytes;
-          }
-      return bytes;
+    if (!pinMemory) {
+      let pinned = 0;
+      let seen: Set<IRoot> | undefined;
+      for (const [forest, { entry }] of snapshots) {
+        const current = entries.get(entry);
+        if (current?.roots === forest.roots) continue;
+        for (const root of forest.roots.values()) {
+          if (current?.roots.get(root.key) === root || seen?.has(root)) continue;
+          seen ??= new Set();
+          seen.add(root);
+          pinned += root.bytes;
+        }
+      }
+      pinMemory = { pinned, snapshots: snapshots.size };
     }
-    const inputs: number = count(entries.values());
-    return {
-      retained: store.bytes,
-      peak: store.peak,
-      inputs,
-      pinned: count(snapshots),
-      snapshots: snapshots.size,
-    };
+    return { retained: store.bytes, peak: store.peak, inputs, ...pinMemory };
   }
 
   function idle(): void {
@@ -119,7 +123,7 @@ export function createDatabase(
     }
     let forest: IForest | undefined = entries.get(entry);
     if (!forest) {
-      forest = emptyForest(kinds, ++store.stamps, store.brands);
+      forest = emptyForest(openKinds(), ++store.stamps, store.brands);
       entries.set(entry, forest);
     }
     const digest: string | undefined = identity?.productionDigest;
@@ -170,6 +174,8 @@ export function createDatabase(
           (snapshot(entry) !== current || current.production !== generation))) return stale();
       entries.set(entry, next.value);
       if (next.value !== current) {
+        inputs += next.value.bytes - current.bytes;
+        if (snapshots.size && next.value.roots !== current.roots) pinMemory = undefined;
         if (Array.isArray(change) || current.admissions !== next.value.admissions) forgetOwners(store);
         else changeOwners(store, edits, trial);
         store.isEdited = true;
@@ -185,9 +191,9 @@ export function createDatabase(
       }
       // Edit findings can also belong to the live forest and every pin of it.
       const value = next.value !== current;
-      return next.success
-        ? { ...next, value }
-        : { ...next, value, errors: structuredClone(next.errors) };
+      if (next.success) return { ...next, value };
+      using publication = trial && publicationCopies(trial);
+      return { ...next, value, errors: publication ? publication.clone(next.errors) : structuredClone(next.errors) };
     } finally {
       writing = false;
       if (closed) clearStore();
@@ -205,15 +211,27 @@ export function createDatabase(
         const pinned: IForest | undefined = pins.get(source);
         if (pinned) {
           pins.delete(source);
-          forgetOwners(store);
-          store.isEdited = true;
-          if (entries.get(entry) !== pinned) retireOverlays(pinned);
+          if (--snapshots.get(pinned)!.readers === 0) {
+            snapshots.delete(pinned);
+            pinMemory = undefined;
+            forgetOwners(store);
+            store.isEdited = true;
+            if (entries.get(entry) !== pinned) retireOverlays(pinned);
+          }
           if (store.trial) sampleSession(requestTrial(store), store, memory);
         }
       },
     };
     const current: IForest | undefined = snapshot(entry);
-    if (current) pins.set(source, current);
+    if (current) {
+      pins.set(source, current);
+      const held = snapshots.get(current);
+      if (held) ++held.readers;
+      else {
+        snapshots.set(current, { entry, readers: 1 });
+        pinMemory = undefined;
+      }
+    }
     if (store.trial) sampleSession(requestTrial(store), store, memory);
     markHandle(store.handles, source);
     return source;
@@ -264,7 +282,7 @@ export function createDatabase(
       const beforeErrors: number = errors.length;
       const localTold: IAdmission["told"] = [];
       const root: IRoot = snapshotRoot(
-        kinds,
+        openKinds(),
         prior?.forest.collections ?? new Map(),
         local,
         segments,
@@ -320,14 +338,16 @@ export function createDatabase(
       const archive = store.archive;
       if (archive && typeof source === "string" && !archive.sources.has(entry))
         archive.sources.set(entry, generation ?? current.stamp);
-      const errors: IAdmission["errors"] = admission.errors.length
-        ? structuredClone(admission.errors)
-        : [];
-      const told: IAdmission["told"] = admission.told.length
-        ? structuredClone(admission.told)
-        : [];
       const outer: IRequest | undefined = active;
       const trial = outer ? store.activeTrial : requestTrial(store);
+      using owned = !outer && trial ? publicationCopies(trial) : undefined;
+      const publication = outer?.publication ?? owned;
+      const errors: IAdmission["errors"] = admission.errors.length
+        ? (publication ? publication.clone(admission.errors) : structuredClone(admission.errors))
+        : [];
+      const told: IAdmission["told"] = admission.told.length
+        ? (publication ? publication.clone(admission.told) : structuredClone(admission.told))
+        : [];
       trial?.debit("operations");
       const declaration = site.local;
       const local = declaration &&
@@ -356,11 +376,12 @@ export function createDatabase(
           bound,
           local,
         );
-        return report(frame.forest, site, enter(outer, frame, operation), local?.node ?? null);
+        return report(frame.forest, site, enter(outer, frame, operation), local?.node ?? null, publication);
       }
       const request: IRequest = outer ?? {
         store, number: ++store.requests, base, bases: new Set(), running: new Map(),
         aside: new Map(), units: new Set(), admitted: new Set(), loose: new Set(),
+        ...(publication && { publication }),
         ...(plan !== undefined && { plan }),
       };
       if (!outer) {
@@ -379,12 +400,12 @@ export function createDatabase(
       try {
         const seen: IPlace = layOver(request, place, laid);
         const trackedAdmissions = seen.forest.admissions.size > 0
-          ? collectAdmissions(seen.forest)
+          ? collectAdmissions(seen.forest, trial, publication)
           : undefined;
         const frame: IFrame = new Frame(
           seen, seen, [], frameInputScope(seen.forest.stamp, []), null, { used: false }, trackedAdmissions,
         );
-        const reported = report(frame.forest, site, enter(request, frame, operation), local?.node ?? null);
+        const reported = report(frame.forest, site, enter(request, frame, operation), local?.node ?? null, publication);
         const retained = frame.admissions?.findings ?? [];
         // The accepted input digest does not describe a refused replacement.
         if (retained.length)
@@ -394,7 +415,8 @@ export function createDatabase(
         if (request.refusal && error === request.refusal) {
           for (const trace of store.traces) trace.complete = false;
           // Clone the finding fields alone. Cloning the Error would lose them.
-          return { success: false, value: null, errors: [structuredClone({ ...request.refusal })] };
+          const issue = { ...request.refusal };
+          return { success: false, value: null, errors: [publication ? publication.clone(issue) : structuredClone(issue)] };
         }
         throw error;
       } finally {
@@ -451,7 +473,9 @@ export function createDatabase(
         // An external observer must not change the reuse policy of its subjects.
         const subscriber = active?.frame?.edges ? active.frame.reads : undefined;
         if (subscriber) subscriber.observesTrace = true;
+        const trial = active ? store.activeTrial : requestTrial(store);
         const collector: ITrace = {
+          trial,
           depth: store.recordDepth,
           inputs: new Set(),
           recordDigests: new Set(),
@@ -474,6 +498,7 @@ export function createDatabase(
             let checked = false;
             try {
               for (const [observed, generation] of collector.sources) {
+                trial?.debit("dependencies");
                 const current = snapshot(typeof observed === "string" ? observed : observed.entry);
                 const latest = typeof observed === "string"
                   ? current?.production ?? current?.stamp
@@ -503,6 +528,7 @@ export function createDatabase(
           if (parent !== undefined) {
             if (!collector.complete) parent.complete = false;
             if (parent.depth === collector.depth) {
+              trial?.debit("dependencies", collector.inputs.size + collector.recordDigests.size);
               for (const token of collector.inputs) parent.inputs.add(token);
               for (const digest of collector.recordDigests) parent.recordDigests.add(digest);
             }
@@ -511,18 +537,25 @@ export function createDatabase(
         if (!collector.complete) {
           return { value, dependency: { complete: false, digest: null } };
         }
-        const recordDigests = [...collector.recordDigests];
-        const inputTokens: string[] = [...collector.inputs];
-        inputTokens.sort(AutoMovieGeometryText.compareCodeUnits);
-        recordDigests.sort(AutoMovieGeometryText.compareCodeUnits);
-        const codeVersion: string = store.bundle ?? "";
-        const digest: string = AutoMovieGeometryPlainContentOperations.digestPlainContent([
-          codeVersion,
-          store.providerIdentity.digest ?? "",
-          inputTokens,
-          recordDigests,
-        ]);
-        return { value, dependency: { complete: true, digest } };
+        const slots = collector.recordDigests.size + collector.inputs.size;
+        const release = trial?.reserve(8 * slots);
+        try {
+          trial?.debit("operations", slots);
+          trial?.debit("traversed", slots * 8);
+          const compare = trial ? (a: string, b: string) => {
+            trial.debit("operations");
+            return AutoMovieGeometryText.compareCodeUnits(a, b);
+          } : AutoMovieGeometryText.compareCodeUnits;
+          const digest = digestContent([
+            store.bundle ?? "",
+            store.providerIdentity.digest ?? "",
+            [...collector.inputs].sort(compare),
+            [...collector.recordDigests].sort(compare),
+          ], trial);
+          return { value, dependency: { complete: true, digest } };
+        } finally {
+          release?.();
+        }
       },
     });
   }
@@ -562,8 +595,16 @@ export function createDatabase(
   function retireOverlays(base: IForest): void {
     const owners = overlayOwners.get(base);
     if (!owners) return;
-    for (const pinned of pins.values()) if (pinned === base) return;
+    if (snapshots.has(base)) return;
     releaseOverlays(base, owners);
+  }
+
+  /** A second pin does not create a second candidate for retention. */
+  function* pinnedForests(): Generator<readonly [{ readonly entry: string }, IForest]> {
+    for (const [forest, owner] of snapshots) {
+      store.activeTrial?.debit("dependencies");
+      yield [owner, forest];
+    }
   }
 
   function finish(request: IRequest): void {
@@ -585,7 +626,7 @@ export function createDatabase(
           releaseOverlays(base, owners);
           if (store.bytes <= store.capacity) break;
         }
-      trim(request, ownerForests(entries, pins));
+      trim(request, ownerForests(entries, snapshots.size ? pinnedForests() : pins));
     } finally {
       active = undefined;
       if (store.ordinarySlots) delete store.ordinarySlots;
@@ -606,6 +647,7 @@ export function createDatabase(
     store.records.clear();
     store.beside.clear();
     store.charges.clear();
+    delete store.trialShared;
     store.kept.clear();
     store.opaqueKept.clear();
     store.partDigests.clear();
@@ -628,6 +670,9 @@ export function createDatabase(
     lifetime.abort();
     entries.clear();
     pins.clear();
+    snapshots.clear();
+    inputs = 0;
+    pinMemory = undefined;
     if (!active && !writing) clearStore();
   }
 

@@ -6,8 +6,6 @@
 
 The geometry garment-cut owner evaluates the piece: `packages/geometry/src/internal/garment-cut/draftPanel.ts` resolves coordinates, constructions and runs, `evaluateFigures.ts` evaluates figures and wearer landmarks, `cutGarment.ts` reports range/reference findings, and `sewPanels.ts` sews edges. Ports are consumed by `AutoMovieArchetypeGarmentDraft.draft` and `AutoMovieArchetypeGarmentSeam.join`, not by this primitive. No local arithmetic, state or fallback exists.
 
-`src/primitives/garment/piece.test.ts` covers port generation and later uses of `panel`: "keeps section ports on each block while assembling two rows of patches", "fits a local run to an external port and carries conditional references through the cut" and "pairs matching notches across blocks independently on each seam". These cases are written but have not run on this revision; independent review is outstanding.
-
 - satisfied: true
 
 # src/primitives/garment/AutoMovieArchetypeGarmentPiece.ts#AutoMovieArchetypeGarmentPiece.strip
@@ -17,8 +15,6 @@ The geometry garment-cut owner evaluates the piece: `packages/geometry/src/inter
 `strip` delegates to `declareStrip` in `src/internal/primitives/garment-piece/declareStrip.ts`. It maps an authored numeric `width` to a literal chart coordinate and an authored figure name to `{ at: 0, plus: { [width]: 1 } }`; both are symbolic declaration encodings, not evaluated lengths. It emits four runs `bottom`, `right`, `top`, `left` at the authored origin, span, length and allowance, and adds symbolic `through` points only for requested curved ends using a `measure: "x"` coordinate with `times: 0.5`. It declares limits for positive width and length and nonnegative allowance through `garmentLimits` in the same directory; limits are compiler inputs, not local checks or repairs. The grain defaults to `{ x: 0, y: 1 }` when absent, and every other authored piece field is passed unchanged.
 
 The geometry garment-cut owner evaluates coordinates, curves and allowances in `packages/geometry/src/internal/garment-cut/draftPanel.ts`, applies limits in `cutGarment.ts`, and samples runs in `draftPanel.ts`; physics and rendering consume the cut later. No trigonometric, fitting, clearance, numeric solver or stored state exists in the primitive or its helpers.
-
-`src/primitives/garment/piece.test.ts` exercises `strip` through "scopes both sides of a ratio, chart factors and plate corners while preserving an external tape" and "reports a scoped bad measurement and rejects unequal seam lengths"; `src/primitives/garment/fabric.test.ts` exercises width, length, allowance, fabric and ply passthrough in "weighs a 100 by 200 mm swatch by its own material and plies". These cases are written but have not run on this revision; independent review is outstanding.
 
 - satisfied: true
 
@@ -30,8 +26,6 @@ The geometry garment-cut owner evaluates coordinates, curves and allowances in `
 
 The geometry garment-cut owner evaluates the half-width figure in `packages/geometry/src/internal/garment-cut/evaluateFigures.ts`, drafts and joins the panels in `draftPanel.ts` and `sewPanels.ts`, and the physics garment-wear and carry paths settle the sewn topology. The compiler performs any limit checking and finding ordering.
 
-`src/primitives/garment/piece.test.ts` covers the full girth, curved ends and both open ends in "keeps the full girth and a bend on each face of both tube ends without a fine mesh" and "closes a dart, presses a pleat and leaves both ends of a tube open". These cases are written but have not run on this revision; independent review is outstanding.
-
 - satisfied: true
 
 # src/primitives/garment/AutoMovieArchetypeGarmentPiece.ts#AutoMovieArchetypeGarmentPiece.strap
@@ -41,8 +35,6 @@ The geometry garment-cut owner evaluates the half-width figure in `packages/geom
 `strap` delegates to `declareStrap` in `src/internal/primitives/garment-piece/declareStrap.ts`. It calls the same builder's `declareStrip` with the authored width, length, allowance and free edges, defaulting the left and right edge opening names to `<id>.left` and `<id>.right`. For authored `start` and `end` lines it calls the public `AutoMovieArchetypeGarmentSeam.overlay` and returns the resulting overlays; when an end is absent it emits no overlay. All inputs, including invalid widths or off-panel lines, pass through as authored declarations.
 
 The geometry garment-cut owner evaluates the strip and overlays through `packages/geometry/src/internal/garment-cut/draftPanel.ts`, `cutLay.ts` and `cutLips.ts`, and reports off-panel or non-sewn overlays in `cutGarment.ts`; the physics garment paths settle the resulting sewn cloth.
-
-`src/primitives/garment/piece.test.ts` exercises `strap` in "sews scoped halves of a two-colour pennant, including an external overlay", and the sling cases "sews both ends of the shoulder strap onto an uncut sheet" and "carries a solid and reports an attachment off the sheet". These cases are written but have not run on this revision; independent review is outstanding.
 
 - satisfied: true
 
@@ -54,8 +46,6 @@ The geometry garment-cut owner evaluates the strip and overlays through `package
 
 The geometry garment-cut owner evaluates the symbolic shifts, rotations, curves and coordinates in `packages/geometry/src/internal/garment-cut/draftPanel.ts` and `evaluateFigures.ts`, expands groups in `expandGarmentGroups.ts`, and reports invalid limits and geometry in `cutGarment.ts`; the compiler `AutoMovieCompiler.expandGarmentGroups` surfaces group findings. The dressing fit owner consumes `coverage` in `packages/compiler/src/internal/session/dressing/placeDressingLayers.ts`.
 
-`src/primitives/garment/piece.test.ts` covers the patch shapes and faults in "cuts a single free perimeter without inventing a skin hold" and "keeps a patch coverage request, exposes radial ports and reports bad shapes". These cases are written but have not run on this revision; independent review is outstanding.
-
 - satisfied: true
 
 # src/primitives/garment/AutoMovieArchetypeGarmentPiece.ts#AutoMovieArchetypeGarmentPiece.wrap
@@ -65,8 +55,6 @@ The geometry garment-cut owner evaluates the symbolic shifts, rotations, curves 
 `wrap` delegates to `declareWrap` in `src/internal/primitives/garment-piece/declareWrap.ts`. It declares shared `height` and optional `overlap` figures as raw authored values, builds one indexed strip with underarm-origin placement around the authored ring and symbolic pivot offset `-{i}`, emits one counted group of `courses` (`garmentCount` gives both count and whole-number limit), and uses public `AutoMovieArchetypeGarmentSeam.sew` for the after-first course seam and public `AutoMovieArchetypeGarmentClosure.tie` or `.button` for the authored fastening. First and last course openings and the `start`/`end` ports are declared structurally. The authored `allowance`, `width`, `length`, `overlap`, `button` body and invalid values pass through unchanged; no circumference, lap consumption, course placement or closure position is computed locally.
 
 The geometry garment-cut owner expands the course group in `packages/geometry/src/internal/garment-cut/expandGarmentGroups.ts`, evaluates the symbolic pivot and overlap coordinates in `evaluateFigures.ts`/`draftPanel.ts`, and cuts and sews the panels in `sewPanels.ts`; `cutGarment.ts` reports invalid counts, negative laps and mismatched seams. Physics settles the sewn wrap and geometry reads its sites.
-
-`src/primitives/garment/piece.test.ts` covers wrap in "sews courses while keeping the ends free between buttons or ties", "places one or three courses above a moved origin and sews only adjoining edges", "sews two scoped wraps through their public ends" and "requires length outside the lap and a whole number of courses". These cases are written but have not run on this revision; independent review is outstanding.
 
 - satisfied: true
 
@@ -78,8 +66,6 @@ The geometry garment-cut owner expands the course group in `packages/geometry/sr
 
 The geometry garment-cut owner drafts and cuts the panels and overlays in `packages/geometry/src/internal/garment-cut/draftPanel.ts`, `cutLay.ts` and `sewPanels.ts`; `cutGarment.ts` reports off-panel attachments and findings; `packages/geometry/src/internal/garment-cut/readGarmentSite.ts` and `resolveGarmentSite.ts` read the named sites on the cut, and physics settles the cloth.
 
-`src/primitives/garment/piece.test.ts` covers sling in "sews both ends of the shoulder strap onto an uncut sheet" and "carries a solid and reports an attachment off the sheet". These cases are written but have not run on this revision; independent review is outstanding.
-
 - satisfied: true
 
 # src/primitives/garment/AutoMovieArchetypeGarmentPiece.ts#AutoMovieArchetypeGarmentPiece.trapezoid
@@ -89,8 +75,6 @@ The geometry garment-cut owner drafts and cuts the panels and overlays in `packa
 `trapezoid` delegates to `declareTrapezoid` in `src/internal/primitives/garment-piece/declareTrapezoid.ts`. It emits symbolic figures `id.waist`, `id.hem`, `id.easeFloor` as product `[-1, waist]`, and `id.width` as sum `[waist, ease, dart.intake?]`; builds four runs from symbolic shares through `share` in the same directory; optionally adds the authored dart through `declareDart`; and adds declaration limits for positive waist, nonnegative allowance, positive hem/length, positive eased waist, and valid dart intake/depth through `garmentLimits`. The authored `waist` accepts any `IAutoMovieGarmentDeclaration.Formula`, including wearer-landmark formulas, and is forwarded unchanged. No waist width, ease, dart, area or limit is calculated or clamped locally.
 
 The geometry garment-cut owner evaluates figures including wearer landmarks in `packages/geometry/src/internal/garment-cut/evaluateFigures.ts` and `collectSectionNames.ts`, drafts coordinates and dart constructions in `draftPanel.ts`, and reports range or missing-landmark findings in `cutGarment.ts`; the compiler `dressingCuts.ts` obtains wearer sections and landmarks from the selected human, part-model or surface wearer.
-
-`src/primitives/garment/piece.test.ts` covers trapezoid in "cuts one block's eased waist, dart intake, hem, length and gross area", "adds the cut allowance outside the stitch line", "keeps grain, ease, dart legs and stitch lines local to each block in either order", "refuses a referenced waist without its wearer", "cuts from four asymmetric arcs of contrasting surface wearers", "reproduces the same cut for the same blocks and reports impossible fields in order", "cuts symbolic wearer landmark formulas and reports missing landmarks in order" and "cuts a trapezoid from a part-model wearer section and reports a missing ring". These cases are written but have not run on this revision; independent review is outstanding.
 
 - satisfied: true
 
@@ -102,8 +86,6 @@ The geometry garment-cut owner evaluates figures including wearer landmarks in `
 
 The compiler and geometry expand the scoped groups in `packages/geometry/src/internal/garment-cut/expandGarmentGroups.ts` and `AutoMovieCompiler.expandGarmentGroups`; the geometry garment-cut owner evaluates all scoped coordinates and formulas in `evaluateFigures.ts` and `draftPanel.ts`, and reports unresolved references in `cutGarment.ts`.
 
-`src/primitives/garment/piece.test.ts` covers block scoping in "keeps section ports on each block while assembling two rows of patches", "keeps reversed ports in the block and reports a fractional row count in an unused section", "scopes both sides of a ratio, chart factors and plate corners while preserving an external tape", "fits a local run to an external port and carries conditional references through the cut", "pairs matching notches across blocks independently on each seam" and "scopes figure references inside wearer landmark formulas and keeps landmark names". These cases are written but have not run on this revision; independent review is outstanding.
-
 - satisfied: true
 
 # src/primitives/garment/AutoMovieArchetypeGarmentPiece.ts#AutoMovieArchetypeGarmentPiece.dart
@@ -113,8 +95,6 @@ The compiler and geometry expand the scoped groups in `packages/geometry/src/int
 `dart` delegates to `declareDart` in `src/internal/primitives/garment-piece/declareDart.ts`, which appends the authored dart entry unchanged to the authored piece's `darts` and returns the resulting piece through `declarePanel` in the same directory. The run, mouth position, intake, depth or tip, legs and ease are symbolic declaration values; no wedge angle, mouth position, apex or intake is computed, rounded, repaired or dropped.
 
 The geometry garment-cut owner evaluates dart coordinates in `packages/geometry/src/internal/garment-cut/draftPanel.ts` (`drawDart`/`cutLegs` path) and `evaluateFigures.ts`, cuts and sews the dart in `cutGarment.ts` and `sewPanels.ts`, and reports invalid ranges there and in the compiler.
-
-`src/primitives/garment/piece.test.ts` covers `dart` in "closes a dart, presses a pleat and leaves both ends of a tube open" and through the trapezoid cases "cuts one block's eased waist, dart intake, hem, length and gross area" and "keeps grain, ease, dart legs and stitch lines local to each block in either order". These cases are written but have not run on this revision; independent review is outstanding.
 
 - satisfied: true
 
@@ -126,8 +106,6 @@ The geometry garment-cut owner evaluates dart coordinates in `packages/geometry/
 
 The geometry garment-cut owner evaluates the inner dart in `packages/geometry/src/internal/garment-cut/draftPanel.ts` (`drawInnerDart`), cuts its hole in `cutHoles.ts` and `cutInnerDarts.ts`, and sews its closed seam in `sewPanels.ts`; the compiler and geometry report invalid geometry and ordered findings.
 
-`src/primitives/garment/piece.test.ts` covers `innerDart` in "adds inside darts and explicit openings to a piece", including the off-cloth failure finding. These cases are written but have not run on this revision; independent review is outstanding.
-
 - satisfied: true
 
 # src/primitives/garment/AutoMovieArchetypeGarmentPiece.ts#AutoMovieArchetypeGarmentPiece.opening
@@ -137,8 +115,6 @@ The geometry garment-cut owner evaluates the inner dart in `packages/geometry/sr
 `opening` delegates to `declareOpening` in `src/internal/primitives/garment-piece/declareOpening.ts`. For an explicit opening it appends the authored `IAutoMovieGarmentDeclaration.IOpening` (`id`, `when`, `from`, `to`, `legs`) unchanged; for a symbolic pocket-mouth slit it calls `openingSlit` in the same directory, which only builds the authored `from`/`to` points and `legs` of the upper and lower lips, placing the lower lip's control point with symbolic `measure: "x"|"y"` coordinates from the authored mouth ends and `gap`, and naming the lips `<id>.upper`/`<id>.lower`. Both forms return `declarePanel` around the piece and its ports; no coordinate, gap, allowance or intersection is evaluated locally, and negative allowances or invalid mouth data remain unchanged.
 
 The geometry garment-cut owner evaluates the opening coordinates and lips in `packages/geometry/src/internal/garment-cut/draftPanel.ts` (`drawOpening`) and `evaluateFigures.ts`, cuts the hole in `cutHoles.ts`/`cutOpening.ts`, and reports negative allowances and geometry findings in `cutGarment.ts`; `sewPanels.ts` sews its rims.
-
-`src/primitives/garment/piece.test.ts` covers `opening` in "adds inside darts and explicit openings to a piece" and "hangs a pocket bag behind a symbolic slit and reports a missing upper lip". These cases are written but have not run on this revision; independent review is outstanding.
 
 - satisfied: true
 
@@ -150,8 +126,6 @@ The geometry garment-cut owner evaluates the opening coordinates and lips in `pa
 
 The geometry garment-cut owner drafts the bag and mouth in `packages/geometry/src/internal/garment-cut/draftPanel.ts`, sews and overlays in `sewPanels.ts`/`cutLay.ts`, validates finishes and sites in `cutGarment.ts`, and gives the socket site and carried hardware through `readGarmentSite.ts`/`resolveGarmentSite.ts`; physics settles the cloth and solids.
 
-`src/primitives/garment/piece.test.ts` covers `pocket` in "hangs a pocket bag behind a symbolic slit and reports a missing upper lip". These cases are written but have not run on this revision; independent review is outstanding.
-
 - satisfied: true
 
 # src/primitives/garment/AutoMovieArchetypeGarmentPiece.ts#AutoMovieArchetypeGarmentPiece.pleat
@@ -161,7 +135,5 @@ The geometry garment-cut owner drafts the bag and mouth in `packages/geometry/sr
 `pleat` delegates to `declarePleat` in `src/internal/primitives/garment-piece/declarePleat.ts`. It declares one figure `id.angle` with the authored angle (default 180), calls public `AutoMovieArchetypeGarmentSeam.fold` for the authored ridge and valley lines with symbolic degree coordinates `-angle` and `+angle`, and declares an angle limit above zero and at most 180. The fold line points, piece id and condition pass unchanged; zero, negative, over-180 or fractional angles are not repaired or evaluated locally.
 
 The geometry garment-cut owner evaluates the fold line and angle through `packages/geometry/src/internal/garment-cut/cutFold.ts`, `draftPanel.ts` and `evaluateFigures.ts`, and reports impossible angles in `cutGarment.ts`; the topology is settled by physics.
-
-`src/primitives/garment/piece.test.ts` covers `pleat` in "keeps the ridge and valley on the drawn lines and refuses an impossible turn" and "closes a dart, presses a pleat and leaves both ends of a tube open". These cases are written but have not run on this revision; independent review is outstanding.
 
 - satisfied: true

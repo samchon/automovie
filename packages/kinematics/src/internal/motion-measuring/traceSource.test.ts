@@ -63,6 +63,32 @@ describe("The curve of a measure", (): void => {
     }
   });
 
+  test("a quadratic trace uses unequal quarter gaps without extra samples", () => {
+    const start = 1;
+    const step = Number.EPSILON;
+    const end = start + 7 * step;
+    const law = (time: number) => {
+      const t = (time - start) / step;
+      return t * t;
+    };
+    let reads = 0;
+    const source: IMeasureSource = {
+      ...sourceOf(law),
+      enclose: (a, b) => {
+        ++reads;
+        return { type: "range", least: law(a), most: law(b), first: law(a), last: law(b),
+          by: "samples", samples: null, state: null };
+      },
+    };
+    const result = traceSource(source, null, { start, end }, TOLERANCE, SHORTEST, {
+      knots: [], rates: () => Float64Array.of(49, 14 / step, 2 / (step * step), 0, Infinity),
+    });
+    assert.equal(result.unproved, null);
+    assert.equal(reads, 4);
+    for (let i = 0; i <= 7; ++i)
+      assert.ok(Math.abs(read(result.curve, start + i * step) - i * i) <= TOLERANCE);
+  });
+
   test("the third derivative covers a quadratic trace without using estimated slopes as exact rates", () => {
     const span = { start: 0, end: 1 };
     const law = (t: number) => 50 * t * t;

@@ -4,7 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWheelModule } from "../../../../templates/vehicles/AutoMovieArchetypeWheelModule";
+import type { AutoMovieArchetypeWheelModule } from "../../../../templates/vehicles/AutoMovieArchetypeWheelModule";
+import { declareTyrePart } from "./declareTyrePart";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
@@ -30,7 +31,7 @@ export function declareCasterPart(
     params.wheel !== undefined
       ? asPartUse(params.wheel)
       : AutoMovieArchetypePart.use(
-          AutoMovieArchetypeWheelModule.tyre({
+          declareTyrePart({
             radius: wheelRadius,
             width: wheelWidth,
             boreRadius: 0.008,

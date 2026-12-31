@@ -90,6 +90,36 @@ export function prepareSoundRooms(
     });
   }
   const declaredRooms: readonly IAutoMovieSoundRoom[] = plan.rooms ?? [];
+  // The common sequence of nonoverlapping rooms has at most one candidate
+  // at a frame. Overlaps still need the original declaration order.
+  let disjoint: boolean | undefined;
+  function candidates(frame: number): readonly IAutoMovieSoundRoom[] {
+    if (declaredRooms.length < 2) return declaredRooms;
+    if (disjoint === undefined) {
+      let end = -Infinity;
+      disjoint = true;
+      for (const room of declaredRooms) {
+        const start = room.startFrame ?? 0;
+        const until = room.endFrame ?? Infinity;
+        if (!(start >= end && start < until)) {
+          disjoint = false;
+          break;
+        }
+        end = until;
+      }
+    }
+    if (!disjoint) return declaredRooms;
+    let low = 0;
+    let high = declaredRooms.length;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if ((declaredRooms[middle]!.endFrame ?? Infinity) <= frame)
+        low = middle + 1;
+      else high = middle;
+    }
+    const room = declaredRooms[low];
+    return room && (room.startFrame ?? 0) <= frame ? [room] : [];
+  }
   let locatorPrepared: boolean = false;
   const enclosedRegionsById: Map<
     string,
@@ -167,11 +197,13 @@ export function prepareSoundRooms(
   return {
     locate: (event: IAutoMovieProductionSoundEvent): string | null => {
       if (event.sound?.room !== undefined) return event.sound.room;
+      const possible = candidates(event.frame);
+      if (!possible.length) return null;
       ensureSpatialRegions();
       if (enclosedRegionsById.size === 0) {
-        return roomOfEvent(event, declaredRooms);
+        return roomOfEvent(event, possible);
       }
-      const eligible: IAutoMovieSoundRoom[] = declaredRooms.filter(
+      const eligible: IAutoMovieSoundRoom[] = possible.filter(
         ({ startFrame = 0, endFrame = Infinity, shots }): boolean =>
           event.frame >= startFrame &&
           event.frame < endFrame &&
@@ -226,7 +258,7 @@ export function prepareSoundRooms(
         return false;
       }
       const { room, bus: { sends } } = held;
-      if (!room) return false;
+      if (!room || !add) return false;
       // A sound meets a face once in each mean free time. The later reflections
       // start after those of the echoes, with the energy that is left.
       const passed: number = echoed * meanFreeSeconds(room.size, room.reverberationTimeSeconds);

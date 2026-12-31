@@ -31,6 +31,35 @@ export function listKeptUses(
     schedule,
   );
   const order: ReturnType<typeof prepareOrder> = prepareOrder(staging, reads);
+  const activeBySecond: Map<number, readonly number[]> = new Map();
+  const activeAt = (second: number): readonly number[] => {
+    let list = activeBySecond.get(second);
+    if (list === undefined) {
+      const found: number[] = [];
+      for (let one: number = 0; one < intervals.length; ++one) {
+        const interval: IAutoMovieMotionInterval | null = intervals[one]!;
+        if (
+          interval === null ||
+          second < interval.start ||
+          second > interval.end
+        )
+          continue;
+        if (
+          !holdsWhatItHas(
+            staging.statements[one]!,
+            reads.statements[one]!.values,
+            staging.staging.tolerance,
+            seconds,
+            second,
+          )
+        )
+          found.push(one);
+      }
+      list = found;
+      activeBySecond.set(second, list);
+    }
+    return list;
+  };
   return reads.statements.flatMap(
     ({ values }, statement: number): readonly IKeptUse[] => {
       const own: IAutoMovieMotionInterval | null = intervals[statement]!;
@@ -38,20 +67,13 @@ export function listKeptUses(
       return values.map(
         (value: IAutoMovieResolvedReads.IValue, index: number): IKeptUse => {
           const second: number = seconds[value.moment]!;
-          const active: readonly number[] = Array.from(intervals.keys()).filter(
-            (one: number): boolean => {
-              const interval: IAutoMovieMotionInterval | null = intervals[one]!;
-              if (
-                interval === null || second < interval.start || second > interval.end
-              )
-                return false;
-              if (
-                one === statement && value.of.type !== "direction" && (second === own.start || second === own.end)
-              )
-                return false;
-              return !holdsWhatItHas(staging.statements[one]!, reads.statements[one]!.values, staging.staging.tolerance, seconds, second);
-            },
-          );
+          const base: readonly number[] = activeAt(second);
+          const skipSelf: boolean =
+            value.of.type !== "direction" &&
+            (second === own.start || second === own.end);
+          const active: readonly number[] = skipSelf
+            ? base.filter((one: number): boolean => one !== statement)
+            : base;
           return {
             statement,
             value: index,

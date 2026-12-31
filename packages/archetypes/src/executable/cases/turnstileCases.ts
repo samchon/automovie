@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/AutoMovieArchetypeTurnstile";
+import { AutoMovieArchetypeTurnstile } from "../../templates/architecture/AutoMovieArchetypeTurnstile";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -8,25 +8,25 @@ const REFERENCE = AutoMovieArchetypeTurnstile.REFERENCE;
 const ARMS = ["arm-0", "arm-1", "arm-2"] as const;
 
 const tripod = (
-  change: Partial<AutoMovieArchetypeTurnstile.IReference<"tripod">> = {},
+  change: Partial<Record<keyof AutoMovieArchetypeTurnstile.IReference["tripod"], number>> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeTurnstile.create({
+  AutoMovieArchetypeTurnstile.part({
     kind: "tripod",
     ...REFERENCE.tripod,
     ...change,
   });
 
 const flap = (
-  change: Partial<AutoMovieArchetypeTurnstile.IReference<"flap">> = {},
+  change: Partial<Record<keyof AutoMovieArchetypeTurnstile.IReference["flap"], number>> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeTurnstile.create({
+  AutoMovieArchetypeTurnstile.part({
     kind: "flap",
     ...REFERENCE.flap,
     ...change,
   });
 
 /** An author's wider, taller tripod with a longer cabinet: authored sizes. */
-const OWN_TRIPOD: Partial<AutoMovieArchetypeTurnstile.IReference<"tripod">> = {
+const OWN_TRIPOD: Partial<Record<keyof AutoMovieArchetypeTurnstile.IReference["tripod"], number>> = {
   passageWidth: 0.65,
   cabinetWidth: 0.28,
   cabinetHeight: 1.05,
@@ -44,7 +44,7 @@ const OWN_TRIPOD: Partial<AutoMovieArchetypeTurnstile.IReference<"tripod">> = {
 };
 
 /** An author's lower, square-ended flap gate: authored sizes. */
-const OWN_FLAP: Partial<AutoMovieArchetypeTurnstile.IReference<"flap">> = {
+const OWN_FLAP: Partial<Record<keyof AutoMovieArchetypeTurnstile.IReference["flap"], number>> = {
   passageWidth: 0.9,
   cabinetWidth: 0.18,
   cabinetHeight: 0.95,

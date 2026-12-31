@@ -1,5 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
+import { withPoseScratch } from "../pose-solve/withPoseScratch";
 import type { ISplinePoint } from "./ISplinePoint";
 import type { ISplineRow } from "./ISplineRow";
 import type { IWayPart } from "./IWayPart";
@@ -17,9 +19,15 @@ import { solveSplineRows } from "./solveSplineRows";
  * at both ends is already determined, so it takes none, and the second derivative may jump
  * at such a point.
  *
+ * @param work Charged the solve and the numbers of the pieces before each.
+ *
  * @reference [SciPy](https://github.com/scipy/scipy): cubic spline linear system for interior continuity and endpoint conditions.
  */
-export function fitSpline(points: readonly ISplinePoint[], tolerance?: number): IWayPart {
+export function fitSpline(
+  points: readonly ISplinePoint[],
+  tolerance?: number,
+  work?: IAutoMovieWorkObserver,
+): IWayPart {
   const width: number = points[0]!.value.length;
   const end: number = points.length - 1;
   // Where a knot is added, and at which stated slopes the second derivative goes on.
@@ -114,56 +122,58 @@ export function fitSpline(points: readonly ISplinePoint[], tolerance?: number): 
     rows.push(row);
   });
   // Three neighbouring knots stand in a row, with at most two unknowns each.
-  const solved: readonly (readonly number[])[] = solveSplineRows(rows, 6);
+  const solved: readonly (readonly number[])[] = solveSplineRows(rows, 6, work);
   const read = (value: readonly number[] | number): readonly number[] => (typeof value === "number"
     ? solved[value]!
     : value);
 
-  const coefficients: Float64Array = new Float64Array(
-    4 * width * (knots.length - 1),
-  );
-  let split: Map<number, IWayPart> | undefined;
-  for (let piece: number = 0; piece < knots.length - 1; ++piece) {
-    const [from, to] = [knots[piece]!, knots[piece + 1]!];
-    const span = to.at - from.at;
-    let splitNeeded = false;
-    for (let c: number = 0; c < width; ++c) {
-      if (splitNeeded) break;
-      const offset: number = 4 * (width * piece + c);
-      AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
-        coefficients, offset, span,
-        read(from.value)[c]!, read(from.slope)[c]!, read(to.value)[c]!, read(to.slope)[c]!,
-      );
-      // Keep acceleration representable as well as the coefficients themselves.
-      splitNeeded = AutoMovieGeometryMath.overflowsBinary64(6 * coefficients[offset + 3]!) ||
-        AutoMovieGeometryMath.overflowsBinary64(2 * coefficients[offset + 2]!);
-    }
-    if (splitNeeded) {
-      if (tolerance === undefined) return { unresolved: true, times: [], coefficients: [] };
-      const part = fitShortHermite(
-        from.at, to.at, read(from.value), read(from.slope), read(to.value), read(to.slope), tolerance,
-      );
-      if (!part) return { unresolved: true, times: [], coefficients: [] };
-      (split ??= new Map()).set(piece, part);
-    }
-  }
-  if (split) {
-    const times: number[] = [knots[0]!.at];
-    const joined: number[] = [];
+  const size: number = 4 * width * (knots.length - 1);
+  work?.debit("operations", size);
+  return withPoseScratch(work, (allocate): IWayPart => {
+    const coefficients: Float64Array = allocate(size);
+    let split: Map<number, IWayPart> | undefined;
     for (let piece: number = 0; piece < knots.length - 1; ++piece) {
-      const part = split.get(piece);
-      if (part) {
-        times.push(...part.times.slice(1));
-        joined.push(...part.coefficients);
-      } else {
-        times.push(knots[piece + 1]!.at);
-        joined.push(...coefficients.subarray(piece * 4 * width, (piece + 1) * 4 * width));
+      const [from, to] = [knots[piece]!, knots[piece + 1]!];
+      const span = to.at - from.at;
+      let splitNeeded = false;
+      for (let c: number = 0; c < width; ++c) {
+        if (splitNeeded) break;
+        const offset: number = 4 * (width * piece + c);
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
+          coefficients, offset, span,
+          read(from.value)[c]!, read(from.slope)[c]!, read(to.value)[c]!, read(to.slope)[c]!,
+        );
+        // Keep acceleration representable as well as the coefficients themselves.
+        splitNeeded = AutoMovieGeometryMath.overflowsBinary64(6 * coefficients[offset + 3]!) ||
+          AutoMovieGeometryMath.overflowsBinary64(2 * coefficients[offset + 2]!);
+      }
+      if (splitNeeded) {
+        if (tolerance === undefined) return { unresolved: true, times: [], coefficients: [] };
+        const part = fitShortHermite(
+          from.at, to.at, read(from.value), read(from.slope), read(to.value), read(to.slope), tolerance, work,
+        );
+        if (!part) return { unresolved: true, times: [], coefficients: [] };
+        (split ??= new Map()).set(piece, part);
       }
     }
-    return { times, coefficients: joined, splitBend: true };
-  }
-  return {
-    times: knots.map((knot) => knot.at),
-    coefficients: [...coefficients],
-  };
+    if (split) {
+      const times: number[] = [knots[0]!.at];
+      const joined: number[] = [];
+      for (let piece: number = 0; piece < knots.length - 1; ++piece) {
+        const part = split.get(piece);
+        if (part) {
+          times.push(...part.times.slice(1));
+          joined.push(...part.coefficients);
+        } else {
+          times.push(knots[piece + 1]!.at);
+          joined.push(...coefficients.subarray(piece * 4 * width, (piece + 1) * 4 * width));
+        }
+      }
+      return { times, coefficients: joined, splitBend: true };
+    }
+    return {
+      times: knots.map((knot) => knot.at),
+      coefficients: [...coefficients],
+    };
+  });
 }

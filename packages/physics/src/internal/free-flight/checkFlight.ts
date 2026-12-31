@@ -61,6 +61,19 @@ export function checkFlight(
       "Drop or change one of the statements that bind its begin, or leave it open.",
     );
   };
+  // Share the prefix already searched, preserving the early exit for a single wish.
+  let checked = 0;
+  let met: Set<number> | undefined;
+  const touched = (solid: number): boolean => {
+    if (stopped?.solid === solid || met?.has(solid)) return true;
+    met ??= new Set<number>();
+    while (checked < touches.length) {
+      const other = touches[checked++]!.solid;
+      met.add(other);
+      if (other === solid) return true;
+    }
+    return false;
+  };
   for (const wish of wishes) {
     const { statement } = wish;
     if (report.left.has(statement)) continue;
@@ -132,10 +145,7 @@ export function checkFlight(
     } else if (wish.type === "height") {
       if (Math.abs(top - wish.above) > near)
         miss(statement, top, `${wish.above} metres`, `The highest place of the flight lies ${top} metres above its begin, and statement ${statement} asks for ${wish.above}.`);
-    } else if (
-      !touches.some(({ solid }) => solid === wish.solid) &&
-      stopped?.solid !== wish.solid
-    )
+    } else if (!touched(wish.solid))
       miss(statement, wish.solid, "a touch", `The body never meets solid ${wish.solid} of statement ${statement}.`);
   }
 }

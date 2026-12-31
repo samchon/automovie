@@ -150,6 +150,7 @@ export async function renderVideoImplementation(
     if (activity.frameCount !== undefined)
       progress.frameCount = activity.frameCount;
     if (
+      activity.type === "requested" &&
       activity.stage === "draw-frame" &&
       activity.frame !== undefined &&
       activity.seconds !== undefined
@@ -174,6 +175,11 @@ export async function renderVideoImplementation(
           request.pass === receipt.pass,
       );
       if (index !== -1) waiting.splice(index, 1);
+      if (
+        receipt.seconds !== undefined &&
+        (receipt.stage === "draw-frame" || receipt.stage === "draw-pass" || receipt.stage === "draw-flow") &&
+        !waiting.some((item) => item.seconds === receipt.seconds)
+      ) frameAtSecond.delete(receipt.seconds);
       progress.acknowledged = receipt;
     }
     progress.requested = waiting[0] ?? latest;
@@ -454,20 +460,15 @@ export async function renderVideoImplementation(
                 ...drawn.sound,
                 file: path.posix.basename(drawn.sound.file),
               };
-        attempt.frames = drawn.frames.map(
-          ({
-            index,
-            seconds,
-            hash,
-          }: IAutoMovieDrawnVideoResult["frames"][number]): Pick<
-            IAutoMovieDrawnVideoResult["frames"][number],
-            "index" | "seconds" | "hash"
-          > => ({
-            index,
-            seconds,
-            hash,
-          }),
-        );
+        // A partial writer may omit a receipt. Keep the ordered ones that
+        // agree with the finished draw and repair only missing or changed rows.
+        for (const [i, { index, seconds, hash }] of drawn.frames.entries()) {
+          const receipt = attempt.frames[i];
+          if (!receipt || receipt.index !== index ||
+            !Object.is(receipt.seconds, seconds) || receipt.hash !== hash)
+            attempt.frames[i] = { index, seconds, hash };
+        }
+        attempt.frames.length = drawn.frames.length;
         attempt.diagnostics = drawn.diagnostics ?? null;
         if (drawn.cut !== undefined) attempt.cut = drawn.cut;
       }

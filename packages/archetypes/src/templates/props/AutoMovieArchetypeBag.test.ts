@@ -201,3 +201,62 @@ test("hangs a backpack's straps where its wearer has them", () =>
       assertTriple(site("bag", "leftStrapMouth").out, [-1, 0, 0], "left opening", 1);
     },
   ));
+
+test("supports custom form, specimen sizes, build, colors, load and grossLimit", () => {
+  const satchel = AutoMovieArchetypeBag.part({
+    form: { ...AutoMovieArchetypeBag.FORMS.duffel, name: "satchel", shoulderStrap: true },
+    build: AutoMovieArchetypeBag.BUILDS.duffel,
+    colors: { cover: "#223344", webbing: "#556677" },
+    width: 0.38,
+    height: 0.28,
+    depth: 0.12,
+    strapDrop: 0.5,
+    handleDiameter: 0.02,
+    handleClearance: 0.05,
+    kg: 1.1,
+  });
+  assert.equal(satchel.totalKg, 1.1);
+  assert.ok(satchel.sites?.strapGrip && satchel.sites.leftStrapFoot && satchel.sites.rightStrapFoot);
+  const strapBar = satchel.uses.strapBar?.part;
+  assert.ok(strapBar && typeof strapBar === "object" && "type" in strapBar && strapBar.type === "leaf");
+  assert.equal(strapBar.element.color, "#556677");
+
+  const withPull = AutoMovieArchetypeBag.part({
+    form: { ...AutoMovieArchetypeBag.FORMS.duffel, name: "satchel", shoulderStrap: true },
+    build: AutoMovieArchetypeBag.BUILDS.duffel,
+    width: 0.38,
+    height: 0.28,
+    depth: 0.12,
+    pullHeight: 1,
+  });
+  assert.equal(withPull.draw?.limits?.pullHeight?.maximum, -1);
+
+  const withDrop = AutoMovieArchetypeBag.part({
+    form: { ...AutoMovieArchetypeBag.FORMS.duffel, name: "satchel", shoulderStrap: true },
+    build: AutoMovieArchetypeBag.BUILDS.duffel,
+    width: 0.38,
+    height: 0.28,
+    depth: 0.12,
+    handleDrop: 0.1,
+  });
+  assert.equal(withDrop.draw?.limits?.handleDrop?.maximum, -1);
+
+  const specimen = AutoMovieArchetypeBag.part({
+    kind: "suitcase",
+    sizes: "specimen",
+    width: 0.36,
+    height: 0.5,
+    depth: 0.2,
+    build: { seam: 0.6, wall: 0.004 },
+    kg: 1.5,
+    load: 20,
+    grossLimit: 18,
+  });
+  assert.ok(typeof specimen.totalKg === "object" && specimen.totalKg !== null);
+  assert.ok(
+    (specimen.draw?.constraints ?? []).some((row) => row.reason === "The bag's walls fit before its seam."),
+  );
+  assert.ok(
+    (specimen.draw?.constraints ?? []).some((row) => row.reason === "The packed bag stays within its gross limit."),
+  );
+});

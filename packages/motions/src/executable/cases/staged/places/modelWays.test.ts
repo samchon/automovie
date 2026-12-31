@@ -1,9 +1,15 @@
+import {
+  AutoMovieArchetypeDrawbridge,
+  AutoMovieArchetypeEscalator,
+  AutoMovieArchetypePart,
+} from "@automovie/archetypes";
 import { AutoMovieEnvironmentFeature } from "@automovie/environments";
 import type {
   IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerEnvironment,
+  IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentWay,
-  IAutoMovieModelDeclaration,
+  IAutoMoviePartUse,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -16,8 +22,6 @@ import {
 import { compileEnvironment } from "./compileEnvironment";
 import { environmentCompiler } from "./environmentCompiler";
 import { requireFixture } from "./requireFixture";
-import { AutoMovieArchetypeEscalator } from "@automovie/archetypes";
-import { AutoMovieArchetypeDrawbridge } from "@automovie/archetypes";
 
 afterAll((): void => {
 
@@ -27,16 +31,18 @@ afterAll((): void => {
 /** What rounding leaves of a placed part, metres. */
 const PLACED = 1e-6;
 
-function readModel(declaration: IAutoMovieModelDeclaration) {
+function readModel(id: string, declaration: IAutoMoviePartUse) {
+  const ref = { type: "reference", target: "part-model", id } as const;
+  requireFixture(environmentCompiler.parts.replace([AutoMovieArchetypePart.model(id, declaration)]));
   const model = environmentCompiler.model;
-  const publication = requireFixture(model.compile(declaration));
-  const reader = requireFixture(model.prepare(publication, {
-    tables: ["pose", "extent"], sites: publication.model.affordances.map(({ id }) => id),
+  const publication = requireFixture(model.product(ref, { type: "affordances" }));
+  const reader = requireFixture(model.prepare(ref, {
+    tables: ["pose", "extent"], sites: publication.map(({ id: siteId }) => siteId),
   }));
-  const site = (id: string, state: import("@automovie/interface").IAutoMovieModelReader.IState = {}) => {
+  const site = (siteId: string, state: import("@automovie/interface").IAutoMovieModelReader.IState = {}) => {
     const pose = requireFixture(reader.read({ type: "pose", state }));
-    const found = pose.affordances.find((one) => one.id === id);
-    assert.ok(found, id);
+    const found = pose.affordances.find((one) => one.id === siteId);
+    assert.ok(found, siteId);
     return found.frame.translation;
   };
   return { site, reader };
@@ -54,7 +60,7 @@ const ground = (id: string, offset: IAutoMovieVector3) => ({
 
 /** The model at the origin with its way from a ground before it to one behind it. */
 const placed = (
-  model: IAutoMovieModelDeclaration<string, string>, grounds: readonly string[], way: IAutoMovieEnvironmentWay,
+  model: IAutoMovieEnvironmentModelSource, grounds: readonly string[], way: IAutoMovieEnvironmentWay,
   before: number, behind: Omit<IAutoMovieVector3, "x">,
 ): IAutoMovieCompiledEnvironment => requireFixture(
   compileEnvironment({ id: "yard", entries: [
@@ -84,20 +90,28 @@ const walk = (
 const ENDS = { from: ["near"], to: ["far"] } as const;
 
 /** The bridge between two grounds, the far one a finger's width from its toe. */
-const bridged = (size: AutoMovieArchetypeDrawbridge.IParams = {}): IAutoMovieCompiledEnvironment => {
-  const { length } = { ...AutoMovieArchetypeDrawbridge.REFERENCE, ...size };
-  return placed(AutoMovieArchetypeDrawbridge.create(size), AutoMovieArchetypeDrawbridge.GROUNDS,
-    AutoMovieArchetypeDrawbridge.way(ENDS), 0, { y: 0, z: length + 0.03 });
+const bridged = (size: AutoMovieArchetypeDrawbridge.IPartParams = {}): IAutoMovieCompiledEnvironment => {
+  const length = typeof size.length === "number" ? size.length : AutoMovieArchetypeDrawbridge.REFERENCE.length;
+  return placed(
+    AutoMovieArchetypePart.use(AutoMovieArchetypeDrawbridge.part(size)),
+    AutoMovieArchetypeDrawbridge.GROUNDS,
+    AutoMovieArchetypeDrawbridge.way(ENDS), 0, { y: 0, z: length + 0.03 },
+  );
 };
 
 const RISE = 4.5;
+const ESCALATOR = {
+  rise: RISE, width: 1, incline: 30, speed: 0.5, mass: 7500,
+  plate: 0.05, landing: 1, railOffset: 0.1, railDiameter: 0.08,
+} as const;
 
 /** The escalator between two floors, and the place where the upper one begins. */
 const climbed = (runs: "up" | "down") => {
-  const escalator = AutoMovieArchetypeEscalator.create({
-    rise: RISE, width: 1, incline: 30, speed: 0.5, mass: 7500, plate: 0.05, landing: 1, railOffset: 0.1, railDiameter: 0.08,
-  }, 6);
-  const head = readModel(escalator).site("upperLanding").z + 0.5;
+  const escalator = AutoMovieArchetypePart.use(
+    AutoMovieArchetypeEscalator.part(ESCALATOR),
+    { seed: 6 },
+  );
+  const head = readModel("escalator", escalator).site("upperLanding").z + 0.5;
   const place = placed(escalator, AutoMovieArchetypeEscalator.GROUNDS,
     AutoMovieArchetypeEscalator.way({ lower: ["near"], upper: ["far"], runs }), -1, { y: RISE, z: head });
   return { place, head };
@@ -128,7 +142,7 @@ describe("a way over a model", () => {
 
   test("a raised drawbridge stands before its gate, and its heel stays", () => {
     const { length, raise } = AutoMovieArchetypeDrawbridge.REFERENCE;
-    const { site, reader } = readModel(AutoMovieArchetypeDrawbridge.create());
+    const { site, reader } = readModel("drawbridge", AutoMovieArchetypePart.use(AutoMovieArchetypeDrawbridge.part()));
     const up = { leaf: [raise] };
     assert.deepEqual(site("heel", up), site("heel"));
     assert.ok(Math.abs(site("toe").z - length) < PLACED && Math.abs(site("toe").y) < PLACED);

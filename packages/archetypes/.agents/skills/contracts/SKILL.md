@@ -5,7 +5,7 @@ description: Checks how Archetypes primitives and templates compose declarations
 
 # Archetype contracts
 
-Evidence here is a textual source-level judgment about authoring versus compiler responsibilities and relevant declaration optimization, distinct from CI or test execution.
+Apply the [source review rules](../../../../../config/.agents/skills/tooling/evidence.md) to authoring responsibilities, compiler ownership and declaration efficiency.
 
 | Task | Read |
 | --- | --- |

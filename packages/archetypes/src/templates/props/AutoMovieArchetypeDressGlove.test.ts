@@ -1,15 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { partYields } from "../../internal/test/parts/partYields";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import * as equipment from "../../models/props/equipment/AutoMovieArchetypeDressGlove";
 import { AutoMovieArchetypeDressGlove } from "./AutoMovieArchetypeDressGlove";
 
 test.each(AutoMovieArchetypeDressGlove.CHOICES.kind)(
@@ -63,16 +58,17 @@ test("both hands support the glove palm and each finger at wear", () => {
   for (const kind of AutoMovieArchetypeDressGlove.CHOICES.kind)
     for (const side of ["left", "right"] as const) {
       const glove = AutoMovieArchetypeDressGlove.part({ kind, side, sheet });
-      const { publication } = prepareArchetype(equipment.AutoMovieArchetypeDressGlove.create({ ...AutoMovieArchetypeDressGlove.REFERENCE[kind], kind, side, sheet }));
+      const laws = partYields(glove);
+      assert.deepEqual(
+        Object.keys(laws).map((key) => key.split(":")[0]).sort(),
+        ["digit1", "digit2", "digit3", "digit4", "digit5", "palm"],
+      );
+      for (const law of Object.values(laws)) {
+        assert.equal(law.type, "sheet");
+        assert.ok(law.held.length > 0);
+        assert.deepEqual(law.fabric, sheet.fabric);
+      }
       readObjects({ glove }, ({ site }) => {
-        const laws = requireArchetypeFixture(archetypeFamilyCompiler.model.product(publication, { type: "yields" }));
-        assert.deepEqual(Object.keys(laws).sort(), ["digit1", "digit2", "digit3", "digit4", "digit5", "palm"]);
-        for (const law of Object.values(laws)) {
-          assert.equal(law.type, "sheet");
-          assert.deepEqual(law.held, ["wear"]);
-          assert.deepEqual(law.fabric, sheet.fabric);
-        }
-        assert.equal(Object.keys(partYields(glove)).length, 6);
         assert.ok(site("glove", "indexTipPull").at[0] * (side === "left" ? -1 : 1) > 0);
       });
     }

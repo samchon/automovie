@@ -25,7 +25,6 @@ export namespace AutoMovieArchetypePlatformBed {
     readonly build?: Readonly<Record<string, number>>;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
-  export interface IParams extends Record<string, unknown> { readonly detail?: "low" | "high"; }
   export const KINDS: readonly Kind[] = ["single", "double"];
   export const CHOICES = { kind: KINDS } as const;
   export const BUILD = {

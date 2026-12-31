@@ -329,6 +329,39 @@ describe("restateScore", (): void => {
     }
   });
 
+  test("measures free time against ends that earlier grace runs have shortened", (): void => {
+    const free: number[] = [];
+    const placed: IScoreDraft[] = playGraceNotes(
+      [
+        { ...note(60, 0, null), duration: 10 },
+        { ...note(61, 12, null), grace: {}, duration: 0 },
+        { ...note(62, 14, null), duration: 6 },
+        // Takes half of the note that ends at its onset.
+        { ...note(63, 20, null), grace: { "steal-time-previous": "50" }, duration: 0 },
+        { ...note(64, 22, null), grace: {}, duration: 0 },
+      ],
+      960,
+      () => 1,
+      () => {},
+      ({ freeBefore }) => {
+        free.push(freeBefore);
+        return { placement: "before", duration: 1 };
+      },
+    );
+    // From 10 to onset 12, then from 17, where the note ending at 20 now ends.
+    assert.deepEqual(free, [2, 5]);
+    assert.deepEqual(
+      placed.map(({ pitch, onset, duration }) => [pitch, onset, duration]),
+      [
+        [60, 0, 10],
+        [61, 11, 1],
+        [62, 14, 3],
+        [63, 17, 3],
+        [64, 21, 1],
+      ],
+    );
+  });
+
   test("restates ticks of a time code on quarter notes of one second without rounding", (): void => {
     // Three ticks in 1001/1000 seconds. Tick 6 falls on 2.002 s.
     const score: IKeyedScoreReading = restateScore({

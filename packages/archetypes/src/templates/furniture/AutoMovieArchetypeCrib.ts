@@ -1,6 +1,7 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
@@ -21,11 +22,11 @@ export namespace AutoMovieArchetypeCrib {
     readonly rail?: IAutoMovieModelDeclaration.IBind<number, string>;
     readonly thickness?: IAutoMovieModelDeclaration.IBind<number, string>;
     readonly mass?: number;
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
     readonly sideSlats?: number;
     readonly endSlats?: number;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
-  export interface IParams extends Record<string, unknown> { readonly detail?: "low" | "high"; }
   export const BUILD = { slat: 0.02, bar: 0.03, post: 0.05, deck: 0.02, slatGap: 0.06, gripInset: 0.1, mattressDensity: 0.3 };
   export const COLORS: Readonly<Record<Colored, string>> = { frame: "#c9cdd2", mattress: "#d9cfae" };
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {

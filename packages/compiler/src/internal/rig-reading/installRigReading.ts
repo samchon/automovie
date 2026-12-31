@@ -19,6 +19,7 @@ import { rigAnswer } from "./rigAnswer";
  */
 export function installRigReading(
   props: AutoMovieCompilerRigReading.IProps,
+  admitView?: AutoMovieCompilerRigReading.IProps["admit"],
 ): {
   readonly rig: AutoMovieCompilerRigReading.IRead;
   readonly placements: (
@@ -32,7 +33,9 @@ export function installRigReading(
     key.target,
     scopedDeclarationKey(key.id, key.scope ?? []),
   ]);
-  const options = { readers, admit: props.admit, resolveReader: props.resolveReader };
+  const admitPhysical: NonNullable<AutoMovieCompilerRigReading.IProps["admit"]> =
+    props.admit ?? ((_context, rig) => AutoMovieKinematicsRigAdmission.admit({ rig }));
+  const options = { readers, admit: admitView ? undefined : admitPhysical, resolveReader: props.resolveReader };
   // Keep rest frames and physical data in one source record. Only a staging
   // that binds a replacement needs the frames when a movable prop moves.
   const ground = props.records.record({
@@ -48,8 +51,8 @@ export function installRigReading(
       );
     },
   });
-  // Admit the declaration before any measurement can replace a stated
-  // offset. Both kinds of request then share the same admission and faults.
+  // Staging admits the physical declaration once. An external admission
+  // callback can instead depend on any field of the requested view.
   const read = props.records.record({
     name: "rigReading.rig",
     settled: true,
@@ -91,16 +94,30 @@ export function installRigReading(
         : { ...made.value, links };
       // An external reader can supply an invalid distance. Preserve the
       // admission findings even when the caller never opens a staging.
-      const valid = links === made.value.links || links.every(({ drawn }, index) =>
+      const valid = admitView !== undefined || links === made.value.links || links.every(({ drawn }, index) =>
         drawn === undefined || Object.is(drawn, made.value!.links[index]!.drawn) || drawn >= 0);
-      const rejected = valid ? undefined
-        : props.admit?.(context, merged) ?? AutoMovieKinematicsRigAdmission.admit({ rig: merged });
+      const admission = admitView ? admitView(context, merged) : valid ? undefined : admitPhysical(context, merged);
       return rigAnswer(
         merged,
-        distinctFindings([...errorsOf(made), ...errorsOf(far), ...(rejected ? errorsOf(rejected) : [])]),
-        far.warnings?.length || rejected?.warnings?.length
-          ? distinctFindings([...(made.warnings ?? []), ...(far.warnings ?? []), ...(rejected?.warnings ?? [])])
+        distinctFindings([...errorsOf(made), ...errorsOf(far), ...(admission ? errorsOf(admission) : [])]),
+        far.warnings?.length || admission?.warnings?.length
+          ? distinctFindings([...(made.warnings ?? []), ...(far.warnings ?? []), ...(admission?.warnings ?? [])])
           : (made.warnings ?? []),
+      );
+    },
+  });
+  const bare = admitView && props.records.record({
+    name: "rigReading.withoutDrawn",
+    settled: true,
+    identity,
+    compute(context, key: IDeclarationKey): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
+      const made = read(context, key);
+      if (!made.value) return made;
+      const checked = admitView(context, made.value);
+      return rigAnswer(
+        made.value,
+        distinctFindings([...errorsOf(made), ...errorsOf(checked)]),
+        distinctFindings([...(made.warnings ?? []), ...(checked.warnings ?? [])]),
       );
     },
   });
@@ -122,7 +139,7 @@ export function installRigReading(
       (base.value.relations?.length ?? 0) > 0
     ) {
       base = withDrawn(context, key);
-    }
+    } else if (!needDrawn && bare && base.value !== null) base = bare(context, key);
     if (base.value === null)
       return { success: false, value: null, errors: errorsOf(base), warnings: base.warnings ?? [] };
     if (location === undefined) return base;

@@ -25,15 +25,18 @@ export function trim(
   forestsOf: (entry: string) => Iterable<IForest>,
 ): void {
   const { store, base, number, admitted, loose }: IRequest = request;
+  const trial = store.activeTrial;
   const events: IAutoMovieCompilerExecution[] = request.evicted ?? [];
   const tell = (record: IRecord): void => {
     if (store.observe) events.push(workOf(record, "evict", base.revision));
   };
   keepBeside(request);
-  for (const group of [loose, admitted])
+  for (const group of [loose, admitted]) {
+    trial?.debit("dependencies", group.size);
     for (const record of group)
       if (!record.released && record.readers === 0 && (!record.answer || record.address === null))
         releaseRecord(store, record);
+  }
   if (store.isEdited) {
     store.isEdited = false;
     keepOwned(store, forestsOf, tell);
@@ -41,11 +44,18 @@ export function trim(
   // Preserve reverse completion order. Snapshot the older records only if
   // giving up this request's answers did not relieve the pressure.
   let recent: IRecord[] | undefined;
+  let releaseRecent: (() => void) | undefined;
   function dropLast(oversized: boolean): void {
     if (store.bytes <= store.capacity) return;
-    recent ??= [...admitted];
+    if (!recent) {
+      releaseRecent = trial?.reserve(8 * admitted.size);
+      trial?.debit("operations", admitted.size);
+      trial?.debit("traversed", 8 * admitted.size);
+      recent = [...admitted];
+    }
     function drop(records: readonly IRecord[]): void {
       for (let i = records.length - 1; i >= 0 && store.bytes > store.capacity; --i) {
+        trial?.debit("dependencies");
         const record = records[i]!;
         if (!record.answer) continue;
         if (record.hint) {
@@ -61,15 +71,28 @@ export function trim(
     drop(recent);
     if (store.bytes > store.capacity) {
       const older: IRecord[] = [];
-      for (const record of store.records.values())
-        if (!admitted.has(record)) older.push(record);
-      drop(older);
+      for (const record of store.records.values()) {
+        trial?.debit("dependencies");
+        if (!admitted.has(record) && record.answer) older.push(record);
+      }
+      trial?.debit("operations", older.length);
+      trial?.debit("traversed", 8 * older.length);
+      const release = trial?.reserve(8 * older.length);
+      try {
+        drop(older);
+      } finally {
+        release?.();
+      }
     }
   }
-  dropLast(true);
-  if (store.bytes > store.capacity)
-    keepReached(store, ({ used }) => used === number, tell);
-  dropLast(false);
+  try {
+    dropLast(true);
+    if (store.bytes > store.capacity)
+      keepReached(store, ({ used }) => used === number, tell);
+    dropLast(false);
+  } finally {
+    releaseRecent?.();
+  }
   // Everything is given up before an observer can end the request by throwing.
   for (const event of events) store.observe?.(event);
 }

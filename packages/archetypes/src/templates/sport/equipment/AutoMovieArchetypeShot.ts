@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelBand, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+﻿import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { declareShotPart } from "../../../internal/templates/sport-equipment/declareShotPart";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
@@ -28,8 +28,8 @@ export namespace AutoMovieArchetypeShot {
 
   export interface IPartParams {
     readonly kind?: Kind;
-    readonly diameter?: import("@automovie/interface").IAutoMovieModelDeclaration.IExpression<string>;
-    readonly massKg?: import("@automovie/interface").IAutoMovieModelDeclaration.IExpression<string>;
+    readonly diameter?: IAutoMovieModelDeclaration.IExpression<string>;
+    readonly massKg?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly material?: string;
     readonly color?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
@@ -41,5 +41,7 @@ export namespace AutoMovieArchetypeShot {
 
   export const CHOICES = { kind: ["men", "women"] as const } as const;
 }
+
+
 
 

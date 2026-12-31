@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
@@ -9,7 +8,6 @@ import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { assertPartColorChange } from "../../internal/test/parts/assertPartColorChange";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import * as equipment from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
 import { AutoMovieArchetypeFaceMask } from "./AutoMovieArchetypeFaceMask";
 
 test("applies the selected finish to the drawn parts at both detail levels", () =>
@@ -119,10 +117,6 @@ for (const kind of ["respirator", "pleatedSurgical"] as const)
       thickness: 0.001,
       build: { loops: { upper: 0.9, lower: 0.2 }, wire: { width: 1, lean: 45, spread: 20 } },
     };
-    const model = prepareArchetype(equipment.AutoMovieArchetypeFaceMask.create({
-      ...AutoMovieArchetypeFaceMask.REFERENCE[kind],
-      ...measurements,
-    }));
     readObjects({ mask: AutoMovieArchetypeFaceMask.part(measurements) }, ({ site }) => {
       const cup = kind === "respirator";
       for (const [id, x, y] of [
@@ -131,8 +125,6 @@ for (const kind of ["respirator", "pleatedSurgical"] as const)
         ["leftLoopLower", cup ? 0.072 : 0.09, 0.03],
         ["rightLoopLower", cup ? -0.072 : -0.09, 0.03],
       ] as const) {
-        const anchor = model.site(id);
-        assertTriple([anchor.x, anchor.y, anchor.z], [x, y, 0], id);
         assertTriple(site("mask", id).at, [x, y, 0], id);
       }
       if (cup)

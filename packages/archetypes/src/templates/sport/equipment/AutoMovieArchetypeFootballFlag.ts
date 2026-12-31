@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 import { declareFootballFlagPart } from "../../../internal/templates/sport-equipment/declareFootballFlagPart";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 /** One flag of flag football, the strip that hangs from a player's belt. */
@@ -15,7 +15,8 @@ export namespace AutoMovieArchetypeFootballFlag {
   export const COLORS: Readonly<Record<"flag", string>> = { flag: "#e8452c" };
   export const REFERENCE = { mass: 0.02 } as const;
   export interface IPartParams extends Readonly<Partial<Record<Size | "fold" | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
-    readonly lengths?: number; readonly colors?: Readonly<Partial<Record<"flag", string>>>;
+    readonly lengths?: number; readonly drawing?: IAutoMoviePartLeaf["drawing"]; readonly colors?: Readonly<Partial<Record<"flag", string>>>;
   }
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly { return declareFootballFlagPart(params); }
 }
+

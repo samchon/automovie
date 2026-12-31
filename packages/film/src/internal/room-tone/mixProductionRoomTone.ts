@@ -7,6 +7,7 @@ import type {
   IAutoMovieProductionRoomTone,
   IAutoMovieProductionSoundPlan,
   IAutoMovieSoundPlace,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { prepareSoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
@@ -51,6 +52,7 @@ export function mixProductionRoomTone(
   plan: IAutoMovieProductionSoundPlan,
   stage: ISoundStage = prepareSoundStage(plan.layout),
   places?: ReadonlyMap<string, IAutoMovieSoundPlace>,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieConstraintError[] {
   const { channels, everywhere }: ISoundStage = stage;
   const rate: number = plan.sampleRate;
@@ -181,158 +183,175 @@ export function mixProductionRoomTone(
     const first: number = Math.max(0, fadeIn);
     const last: number = Math.min(frames, after ? fadeOut + fall : end);
     if (last <= first) continue;
-    const loop: Float64Array = createRoomToneLoop({
-      seed: bed.seed,
-      rate,
-      length: last - first,
-      slope,
-    });
-    const level: number = powBinary64(10, bed.levelDbfs / 20);
-    const loopLength: number = loop.length;
-    const bedPlace: IAutoMovieSoundPlace | undefined = places?.get(bed.id);
-    const spreadMeters: number | undefined =
-      bed.source?.type === "region" ? bed.source.spreadMeters : undefined;
-    const placedGainsAt:
-      | ReturnType<typeof preparePlacedGains>
-      | undefined =
-      bedPlace === undefined
-        ? undefined
-        : preparePlacedGains(
-            stage,
-            bedPlace,
-            startFrame,
-            tick,
-            spreadMeters,
-          );
-    const fadeInEnd: number = fadeIn + rise;
-    const steadyStart: number = Math.min(last, Math.max(first, fadeInEnd));
-    const steadyEnd: number = Math.max(steadyStart, Math.min(last, fadeOut));
-    const halfPi: number = Math.PI / 2;
-    const riseStep: number = halfPi / rise;
-    const riseCosStep: number = AutoMovieGeometryMath.cos(riseStep);
-    const riseSinStep: number = AutoMovieGeometryMath.sin(riseStep);
-    const fallStep: number = halfPi / fall;
-    const fallCosStep: number = AutoMovieGeometryMath.cos(fallStep);
-    const fallSinStep: number = AutoMovieGeometryMath.sin(fallStep);
-    let loopIndex: number = 0;
+    let release: (() => void) | undefined;
+    let releaseGains: (() => void) | undefined;
+    try {
+      const loop: Float64Array = createRoomToneLoop({
+        seed: bed.seed,
+        rate,
+        length: last - first,
+        slope,
+      }, work, work && ((bytes): void => {
+        release = work.reserve(bytes);
+      }));
+      work?.debit("operations", (last - first) * channels);
+      work?.debit("traversed", (last - first) * (
+        Float64Array.BYTES_PER_ELEMENT + 2 * channels * Float32Array.BYTES_PER_ELEMENT
+      ));
+      const level: number = powBinary64(10, bed.levelDbfs / 20);
+      const loopLength: number = loop.length;
+      const bedPlace: IAutoMovieSoundPlace | undefined = places?.get(bed.id);
+      const spreadMeters: number | undefined =
+        bed.source?.type === "region" ? bed.source.spreadMeters : undefined;
+      const placedGainsAt:
+        | ReturnType<typeof preparePlacedGains>
+        | undefined =
+        bedPlace === undefined
+          ? undefined
+          : preparePlacedGains(
+              stage,
+              bedPlace,
+              startFrame,
+              tick,
+              spreadMeters,
+              undefined,
+              work && ((bytes): void => {
+                releaseGains = work.reserve(bytes);
+              }),
+            );
+      const fadeInEnd: number = fadeIn + rise;
+      const steadyStart: number = Math.min(last, Math.max(first, fadeInEnd));
+      const steadyEnd: number = Math.max(steadyStart, Math.min(last, fadeOut));
+      const halfPi: number = Math.PI / 2;
+      const riseStep: number = halfPi / rise;
+      const riseCosStep: number = AutoMovieGeometryMath.cos(riseStep);
+      const riseSinStep: number = AutoMovieGeometryMath.sin(riseStep);
+      const fallStep: number = halfPi / fall;
+      const fallCosStep: number = AutoMovieGeometryMath.cos(fallStep);
+      const fallSinStep: number = AutoMovieGeometryMath.sin(fallStep);
+      let loopIndex: number = 0;
 
-    // Fade-in (and any overlapping fade-out on very short beds).
-    let inCos: number = 1;
-    let inSin: number = 0;
-    let outCos: number = 1;
-    let outSin: number = 0;
-    let outInitialized: boolean = false;
-    for (let at: number = first; at < steadyStart; ++at) {
-      let value: number = level * loop[loopIndex]!;
-      if (++loopIndex === loopLength) loopIndex = 0;
-      if (at < fadeInEnd) {
-        const offset: number = at - first;
-        if ((offset & 1023) === 0) {
-          const angle: number = riseStep * (at - fadeIn + 0.5);
-          inCos = AutoMovieGeometryMath.cos(angle);
-          inSin = AutoMovieGeometryMath.sin(angle);
+      // Fade-in (and any overlapping fade-out on very short beds).
+      let inCos: number = 1;
+      let inSin: number = 0;
+      let outCos: number = 1;
+      let outSin: number = 0;
+      let outInitialized: boolean = false;
+      for (let at: number = first; at < steadyStart; ++at) {
+        let value: number = level * loop[loopIndex]!;
+        if (++loopIndex === loopLength) loopIndex = 0;
+        if (at < fadeInEnd) {
+          const offset: number = at - first;
+          if ((offset & 1023) === 0) {
+            const angle: number = riseStep * (at - fadeIn + 0.5);
+            inCos = AutoMovieGeometryMath.cos(angle);
+            inSin = AutoMovieGeometryMath.sin(angle);
+          }
+          value *= inSin;
+          const nextCos: number = inCos * riseCosStep - inSin * riseSinStep;
+          const nextSin: number = inSin * riseCosStep + inCos * riseSinStep;
+          inCos = nextCos;
+          inSin = nextSin;
         }
-        value *= inSin;
-        const nextCos: number = inCos * riseCosStep - inSin * riseSinStep;
-        const nextSin: number = inSin * riseCosStep + inCos * riseSinStep;
-        inCos = nextCos;
-        inSin = nextSin;
-      }
-      if (at >= fadeOut) {
-        const outOffset: number = at - fadeOut;
-        if (!outInitialized || (outOffset & 1023) === 0) {
-          const angle: number = fallStep * (outOffset + 0.5);
-          outCos = AutoMovieGeometryMath.cos(angle);
-          outSin = AutoMovieGeometryMath.sin(angle);
-          outInitialized = true;
+        if (at >= fadeOut) {
+          const outOffset: number = at - fadeOut;
+          if (!outInitialized || (outOffset & 1023) === 0) {
+            const angle: number = fallStep * (outOffset + 0.5);
+            outCos = AutoMovieGeometryMath.cos(angle);
+            outSin = AutoMovieGeometryMath.sin(angle);
+            outInitialized = true;
+          }
+          value *= outCos;
+          const nextCos: number = outCos * fallCosStep - outSin * fallSinStep;
+          const nextSin: number = outSin * fallCosStep + outCos * fallSinStep;
+          outCos = nextCos;
+          outSin = nextSin;
         }
-        value *= outCos;
-        const nextCos: number = outCos * fallCosStep - outSin * fallSinStep;
-        const nextSin: number = outSin * fallCosStep + outCos * fallSinStep;
-        outCos = nextCos;
-        outSin = nextSin;
-      }
-      const weights: ArrayLike<number> =
-        placedGainsAt === undefined ? everywhere : placedGainsAt(Math.max(0, at - start));
-      const base: number = at * channels;
-      for (let channel: number = 0; channel < channels; ++channel)
-        pcm[base +
-          channel] =
-          pcm[base +
-          channel]! + value * weights[channel]!;
-    }
-
-    // Branchless steady-state interior (no trig or modulo per sample).
-    if (placedGainsAt !== undefined) {
-      let base: number = steadyStart * channels;
-      for (let at: number = steadyStart; at < steadyEnd; ++at) {
-        const value: number = level * loop[loopIndex]!;
-        if (++loopIndex === loopLength) loopIndex = 0;
-        const weights: ArrayLike<number> = placedGainsAt(Math.max(0, at - start));
-        for (let channel: number = 0; channel < channels; ++channel)
-          pcm[base + channel] = pcm[base + channel]! + value * weights[channel]!;
-        base += channels;
-      }
-    } else if (channels === 2) {
-      const w0: number = everywhere[0]!;
-      const w1: number = everywhere[1]!;
-      let out: number = steadyStart * 2;
-      for (let at: number = steadyStart; at < steadyEnd; ++at) {
-        const value: number = level * loop[loopIndex]!;
-        if (++loopIndex === loopLength) loopIndex = 0;
-        pcm[out] = pcm[out]! + value * w0;
-        pcm[out + 1] = pcm[out + 1]! + value * w1;
-        out += 2;
-      }
-    } else {
-      let base: number = steadyStart * channels;
-      for (let at: number = steadyStart; at < steadyEnd; ++at) {
-        const value: number = level * loop[loopIndex]!;
-        if (++loopIndex === loopLength) loopIndex = 0;
+        const weights: ArrayLike<number> =
+          placedGainsAt === undefined ? everywhere : placedGainsAt(Math.max(0, at - start));
+        const base: number = at * channels;
         for (let channel: number = 0; channel < channels; ++channel)
           pcm[base +
             channel] =
             pcm[base +
-            channel]! + value * everywhere[channel]!;
-        base += channels;
+            channel]! + value * weights[channel]!;
       }
-    }
 
-    // Fade-out tail.
-    let tailOutCos: number = 1;
-    let tailOutSin: number = 0;
-    let tailOutInitialized: boolean = false;
-    for (let at: number = steadyEnd; at < last; ++at) {
-      let value: number = level * loop[loopIndex]!;
-      if (++loopIndex === loopLength) loopIndex = 0;
-      if (at < fadeInEnd)
-        value *= AutoMovieGeometryMath.sin(
-          halfPi * ((at - fadeIn + 0.5) / rise),
-        );
-      if (at >= fadeOut) {
-        const outOffset: number = at - fadeOut;
-        if (!tailOutInitialized || (outOffset & 1023) === 0) {
-          const angle: number = fallStep * (outOffset + 0.5);
-          tailOutCos = AutoMovieGeometryMath.cos(angle);
-          tailOutSin = AutoMovieGeometryMath.sin(angle);
-          tailOutInitialized = true;
+      // Branchless steady-state interior (no trig or modulo per sample).
+      if (placedGainsAt !== undefined) {
+        let base: number = steadyStart * channels;
+        for (let at: number = steadyStart; at < steadyEnd; ++at) {
+          const value: number = level * loop[loopIndex]!;
+          if (++loopIndex === loopLength) loopIndex = 0;
+          const weights: ArrayLike<number> = placedGainsAt(Math.max(0, at - start));
+          for (let channel: number = 0; channel < channels; ++channel)
+            pcm[base + channel] = pcm[base + channel]! + value * weights[channel]!;
+          base += channels;
         }
-        value *= tailOutCos;
-        const nextCos: number =
-          tailOutCos * fallCosStep - tailOutSin * fallSinStep;
-        const nextSin: number =
-          tailOutSin * fallCosStep + tailOutCos * fallSinStep;
-        tailOutCos = nextCos;
-        tailOutSin = nextSin;
+      } else if (channels === 2) {
+        const w0: number = everywhere[0]!;
+        const w1: number = everywhere[1]!;
+        let out: number = steadyStart * 2;
+        for (let at: number = steadyStart; at < steadyEnd; ++at) {
+          const value: number = level * loop[loopIndex]!;
+          if (++loopIndex === loopLength) loopIndex = 0;
+          pcm[out] = pcm[out]! + value * w0;
+          pcm[out + 1] = pcm[out + 1]! + value * w1;
+          out += 2;
+        }
+      } else {
+        let base: number = steadyStart * channels;
+        for (let at: number = steadyStart; at < steadyEnd; ++at) {
+          const value: number = level * loop[loopIndex]!;
+          if (++loopIndex === loopLength) loopIndex = 0;
+          for (let channel: number = 0; channel < channels; ++channel)
+            pcm[base +
+              channel] =
+              pcm[base +
+              channel]! + value * everywhere[channel]!;
+          base += channels;
+        }
       }
-      const weights: ArrayLike<number> =
-        placedGainsAt === undefined ? everywhere : placedGainsAt(Math.max(0, at - start));
-      const base: number = at * channels;
-      for (let channel: number = 0; channel < channels; ++channel)
-        pcm[base +
-          channel] =
+
+      // Fade-out tail.
+      let tailOutCos: number = 1;
+      let tailOutSin: number = 0;
+      let tailOutInitialized: boolean = false;
+      for (let at: number = steadyEnd; at < last; ++at) {
+        let value: number = level * loop[loopIndex]!;
+        if (++loopIndex === loopLength) loopIndex = 0;
+        if (at < fadeInEnd)
+          value *= AutoMovieGeometryMath.sin(
+            halfPi * ((at - fadeIn + 0.5) / rise),
+          );
+        if (at >= fadeOut) {
+          const outOffset: number = at - fadeOut;
+          if (!tailOutInitialized || (outOffset & 1023) === 0) {
+            const angle: number = fallStep * (outOffset + 0.5);
+            tailOutCos = AutoMovieGeometryMath.cos(angle);
+            tailOutSin = AutoMovieGeometryMath.sin(angle);
+            tailOutInitialized = true;
+          }
+          value *= tailOutCos;
+          const nextCos: number =
+            tailOutCos * fallCosStep - tailOutSin * fallSinStep;
+          const nextSin: number =
+            tailOutSin * fallCosStep + tailOutCos * fallSinStep;
+          tailOutCos = nextCos;
+          tailOutSin = nextSin;
+        }
+        const weights: ArrayLike<number> =
+          placedGainsAt === undefined ? everywhere : placedGainsAt(Math.max(0, at - start));
+        const base: number = at * channels;
+        for (let channel: number = 0; channel < channels; ++channel)
           pcm[base +
-          channel]! + value * weights[channel]!;
+            channel] =
+            pcm[base +
+            channel]! + value * weights[channel]!;
+      }
+    } finally {
+      releaseGains?.();
+      release?.();
     }
   }
   return warnings;

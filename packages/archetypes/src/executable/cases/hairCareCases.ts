@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
+import { AutoMovieArchetypeHairCare } from "../../templates/props/AutoMovieArchetypeHairCare";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -8,6 +8,7 @@ import { spanPromise } from "./internal/spanPromise";
 import { padPromises } from "./internal/padPromises";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
+import { asPartCase } from "./internal/asPartCase";
 
 const R = AutoMovieArchetypeHairCare.REFERENCE;
 
@@ -32,7 +33,7 @@ const OWN = {
 /** What a head of hair needs of two brushes and a dryer. */
 export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
   "hair-care-paddle": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairbrush", ...R.hairbrush }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairbrush", ...R.hairbrush, kg: R.hairbrush.mass }), { seed: 1 }),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, facingPromise("grip", "y", 0), facingPromise("bristleFace", "y", 0),
       spanPromise("x", "headWidth", ["head"]), spanPromise("z", "headLength", ["head"]),
@@ -40,7 +41,7 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "hair-care-round": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairbrush", ...R.round }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairbrush", ...R.round, kg: R.round.mass }), { seed: 1 }),
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
       { name: "the butt lies on the table beside the bristles", read: { type: "extent", parts: ["handle"], along: "y", end: "min" }, most: 2e-3 },
@@ -49,14 +50,14 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "hair-care-dryer-off": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairdryer", ...R.hairdryer, kg: R.hairdryer.mass }), { seed: 1 }),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, facingPromise("nozzle", "z", 0), facingPromise("grip", "z", 180), facingPromise("cordTail", "y", 180), facingPromise("powerSwitch", "z", 0),
       { name: "air passes from the housing through the nozzle", read: { type: "crossings", from: { site: "nozzle", offset: { y: 0.01 } }, to: { site: "nozzle", offset: { y: -0.06 } }, parts: ["nozzle", "housing"] }, equals: 0 },
     ],
   },
   "hair-care-dryer-switched-on": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairdryer", ...R.hairdryer, kg: R.hairdryer.mass }), { seed: 1 }),
     state: travelEndState("powerSwitch"),
     promises: [
       travelPromise("powerSwitch"),
@@ -67,7 +68,7 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "hair-care-paddle-own-sizes": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairbrush", ...OWN.paddle }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairbrush", ...OWN.paddle, kg: OWN.paddle.mass }), { seed: 1 }),
     promises: [
       RESTING_PROMISE, MASS_PROMISE, spanPromise("x", "headWidth", ["head"]),
       { name: "the middle column's bristles reach its seven steps", read: { type: "extent", parts: ["bristle3-0", "bristle3-7"], along: "z" }, equals: 7 * OWN.paddle.bristleSpacing + 2 * OWN.paddle.bristleRadius, within: 1e-6 },
@@ -75,14 +76,14 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "hair-care-round-own-sizes": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairbrush", ...OWN.round }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairbrush", ...OWN.round, kg: OWN.round.mass }), { seed: 1 }),
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
       { name: "opposite bristles of the last ring span the brush", read: { type: "extent", parts: ["bristle5-0", "bristle5-4"], along: "x" }, least: OWN.round.headWidth + 2 * OWN.round.bristleLength },
     ],
   },
   "hair-care-dryer-own-sizes": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...OWN.dryer }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairdryer", ...OWN.dryer, kg: OWN.dryer.mass }), { seed: 1 }),
     state: travelEndState("powerSwitch"),
     promises: [
       travelPromise("powerSwitch"), MASS_PROMISE,
@@ -91,38 +92,38 @@ export const hairCareCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "hair-care-dryer-own-build": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, build: { tip: 0.6, tipBore: 0.5, switchPlace: 0.5, spokes: 6 } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairdryer", ...R.hairdryer, kg: R.hairdryer.mass, build: { tip: 0.6, tipBore: 0.5, switchPlace: 0.5, spokes: 6 } }), { seed: 1 }),
     promises: [
       RESTING_PROMISE, MASS_PROMISE,
       { name: "the tip is as wide as its maker states", read: { type: "size", site: "nozzle", of: "width" }, equals: 0.5 * R.hairdryer.nozzleDiameter, within: 1e-9 },
     ],
   },
   "hair-care-bristles-past-cushion": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairbrush", ...R.hairbrush, bristleSpacing: 0.015 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairbrush", ...R.hairbrush, kg: R.hairbrush.mass, bristleSpacing: 0.015 }), { seed: 1 }),
     faults: "The longest column of bristles stands on the cushion.",
   },
   "hair-care-dryer-handle-under-nozzle": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, handleSetback: 0.15 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairdryer", ...R.hairdryer, kg: R.hairdryer.mass, handleSetback: 0.15 }), { seed: 1 }),
     faults: "The handle stands behind the housing's narrowing.",
   },
   "hair-care-dryer-all-motor": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, motorMass: 0.6 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairdryer", ...R.hairdryer, kg: R.hairdryer.mass, motorMass: 0.6 }), { seed: 1 }),
     faults: "The motor is a part of the dryer's mass.",
   },
   "hair-care-nozzle-wider-than-housing": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, nozzleDiameter: 0.1 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairdryer", ...R.hairdryer, kg: R.hairdryer.mass, nozzleDiameter: 0.1 }), { seed: 1 }),
     promises: [MASS_PROMISE],
   },
   "hair-care-switch-into-housing": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, switchTravel: 0.03 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairdryer", ...R.hairdryer, kg: R.hairdryer.mass, switchTravel: 0.03 }), { seed: 1 }),
     faults: "powerSwitch enters",
   },
   "hair-care-head-narrower-than-handle": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairbrush", ...R.hairbrush, headWidth: 0.03 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairbrush", ...R.hairbrush, kg: R.hairbrush.mass, headWidth: 0.03 }), { seed: 1 }),
     promises: [MASS_PROMISE],
   },
   "hair-care-dryer-handle-deeper-than-housing": {
-    create: () => AutoMovieArchetypeHairCare.create({ kind: "hairdryer", ...R.hairdryer, handleDepth: 0.2 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHairCare.part({ kind: "hairdryer", ...R.hairdryer, kg: R.hairdryer.mass, handleDepth: 0.2 }), { seed: 1 }),
     faults: "The handle stands under the full round of the housing.",
   },
 };

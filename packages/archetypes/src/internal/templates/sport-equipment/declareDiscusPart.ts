@@ -1,14 +1,16 @@
 ﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
+import { discusBodyForm } from "./sportDrawings";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 
-/** Declare a discus as a turned disc with a steel rim and grip and edge sites. */
+/** Declare a discus as a turned disc with inlaid-plate drawing, octagonal steel rim, and grip/edge sites. */
 export function declareDiscusPart(input: {
   readonly kind?: "men" | "women";
   readonly diameter?: M;
@@ -49,14 +51,28 @@ export function declareDiscusPart(input: {
       { y: over, radius: seat },
       { y: thickness, radius: flat },
     ],
-    ...(input.drawing === undefined ? {} : { drawing: input.drawing }),
-  });
-  const rimBody = AutoMovieArchetypeTurned.torus({
-    matter: { material: "steel", color: colors.rim, weight: { type: "density", kgPerM3: 7850 } },
-    radius: seat,
-    tube: bar,
+    drawing: input.drawing ?? discusBodyForm({ flat, seat, thickness, under, over }),
   });
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
+  const rimBody = AutoMovieArchetypePart.leaf({
+    element: {
+      shape: {
+        type: "ring",
+        profile: [{
+          center: { x: seat, y: 0 },
+          radii: { x: bar, y: bar },
+          from: 22.5,
+          to: 382.5,
+          segments: 8,
+          touch: "face",
+        }],
+      },
+      material: "steel",
+      color: colors.rim,
+      weight: AutoMovieArchetypeMatter.weighed("steel").weight,
+    },
+    ports: { base: AutoMovieArchetypeLocalFrame.port(identity, "both") },
+  });
   const rimAt = AutoMovieArchetypeLocalFrame.turns([0, middle, 0], []);
   const grip = AutoMovieArchetypeContact.round({
     frame: AutoMovieArchetypeLocalFrame.turns([0, middle, 0], []),
@@ -69,11 +85,11 @@ export function declareDiscusPart(input: {
   });
   const frame = AutoMovieArchetypePart.frame(
     {
-      base: { frame: identity, accepts: "both" },
-      bodyMount: { frame: identity, accepts: "base" },
-      rimMount: { frame: rimAt, accepts: "base" },
-      grip: { frame: grip.frame, accepts: "support" },
-      edge: { frame: edge.frame, accepts: "support" },
+      base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
+      bodyMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+      rimMount: AutoMovieArchetypeLocalFrame.port(rimAt, "base"),
+      grip: AutoMovieArchetypeLocalFrame.port(grip.frame, "support"),
+      edge: AutoMovieArchetypeLocalFrame.port(edge.frame, "support"),
     },
     { grip, edge },
   );

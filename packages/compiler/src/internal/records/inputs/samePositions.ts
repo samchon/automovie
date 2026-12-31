@@ -1,11 +1,13 @@
 import type { IRoot } from "./IRoot";
+import type { measureEdit } from "./measureEdit";
 
 /**
  * Compare two snapshots after their field contents have matched. The two
  * records at a path can have equal data and different source positions.
  * Map entries stand in the canonical order used by the position digest.
  */
-export function samePositions(before: IRoot, after: IRoot): boolean {
+export function samePositions(before: IRoot, after: IRoot, meter?: ReturnType<typeof measureEdit>): boolean {
+  if (before === after) return true;
   if (before.locations.size !== after.locations.size) return false;
   if (before.orders?.size !== after.orders?.size) return false;
   let left: number = before.locations.size + (before.orders?.size ?? 0);
@@ -17,6 +19,8 @@ export function samePositions(before: IRoot, after: IRoot): boolean {
   return equal(before.node.data, after.node.data) && left === 0;
 
   function equal(a: unknown, b: unknown): boolean {
+    meter?.debit("operations");
+    meter?.debit("traversed", 16);
     if (!left || a === null || typeof a !== "object" || ArrayBuffer.isView(a) || a instanceof ArrayBuffer)
       return true;
     if (b === null || typeof b !== "object") return false;
@@ -26,8 +30,10 @@ export function samePositions(before: IRoot, after: IRoot): boolean {
     const current = after.orders?.get(b);
     if (previous || current) {
       if (!previous || !current || previous.size !== current.size) return false;
-      for (const [key, ordinal] of previous)
+      for (const [key, ordinal] of previous) {
+        meter?.debit("dependencies");
         if (current.get(key) !== ordinal) return false;
+      }
       if (--left === 0) return true;
     }
     const first = before.locations.get(a);

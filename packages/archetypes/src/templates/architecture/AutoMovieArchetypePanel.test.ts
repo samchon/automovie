@@ -37,3 +37,13 @@ test("Panel cutProfile returns the authored rectangle and preserves symbolic or 
   const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypePanel.pivot(), { mirror: "x" });
   assert.equal(mirrored.mirror, "x");
 });
+
+test("Panel doubleSwing sizes each default leaf to half of openingWidth", () => {
+  const assembly = AutoMovieArchetypePanel.doubleSwing({ openingWidth: 1.6 });
+  const left = assembly.uses.left?.part;
+  const right = assembly.uses.right?.part;
+  assert.ok(left && left.type === "leaf");
+  assert.ok(right && right.type === "leaf");
+  assert.ok(JSON.stringify(left.element.shape).includes('{"operator":"*","left":0.5,"right":1.6}'));
+  assert.ok(JSON.stringify(right.element.shape).includes('{"operator":"*","left":0.5,"right":1.6}'));
+});

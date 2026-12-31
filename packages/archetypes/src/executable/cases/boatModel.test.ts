@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import type { IAutoMovieModelPublication } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";

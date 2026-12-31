@@ -8,6 +8,7 @@ import type {
 
 import { addressText } from "./addressText";
 import { isTouch } from "./isTouch";
+import type { prepareTouchWindow } from "./prepareTouchWindow";
 
 /**
  * Find the event of the motion that a declared contact speaks of.
@@ -31,6 +32,7 @@ export function declaredContact(
   subjects: readonly { readonly id: string; readonly body: number | null }[],
   second: number,
   window: IAutoMovieMotionInterval,
+  touches?: ReturnType<typeof prepareTouchWindow>,
 ): IAutoMovieStagedEvent | string {
   const unknown: readonly string[] = subjects.filter(({ body }): boolean => body === null).map(
     ({ id }): string => id,
@@ -42,32 +44,30 @@ export function declaredContact(
     subjects.map(({ body }): number => body!),
   );
   function joins(bodies: Iterable<number>): boolean {
-    return new Set([...bodies].filter((body): boolean => declared.has(body))).size >
-      1;
+    let first: number | undefined;
+    for (const body of bodies) {
+      if (!declared.has(body)) continue;
+      if (first === undefined) first = body;
+      else if (first !== body) return true;
+    }
+    return false;
   }
-  const touches: readonly IAutoMovieStagedEvent[] = motion.events.filter((
-    event,
-  ): boolean =>
-    isTouch(event) && joins(event.bodies));
-  function nearest(
-    list: readonly IAutoMovieStagedEvent[],
-  ): IAutoMovieStagedEvent | null {
-    return list.reduce<IAutoMovieStagedEvent | null>(
-      (best, event): IAutoMovieStagedEvent =>
-        best && Math.abs(best.second - second) <= Math.abs(event.second - second)
-          ? best
-          : event,
-      null,
-    );
+  function nearest(inside: boolean): IAutoMovieStagedEvent | null {
+    let best: IAutoMovieStagedEvent | null = null;
+    const candidates = touches ? touches(inside ? window : undefined) : motion.events;
+    for (const event of candidates) {
+      if (inside && !(event.second >= window.start && event.second <= window.end)) continue;
+      if ((!touches && !isTouch(event)) || !joins(event.bodies)) continue;
+      if (!best || Math.abs(event.second - second) < Math.abs(best.second - second))
+        best = event;
+    }
+    return best;
   }
-  const found: IAutoMovieStagedEvent | null = nearest(touches.filter((
-    event,
-  ): boolean =>
-    event.second >= window.start && event.second <= window.end));
+  const found: IAutoMovieStagedEvent | null = nearest(true);
   if (found) return found;
 
   const pair: string = subjects.map(({ id }): string => id).join(" and ");
-  const other: IAutoMovieStagedEvent | null = nearest(touches);
+  const other: IAutoMovieStagedEvent | null = nearest(false);
   const missed: string[] = [];
   const asked: ReadonlySet<string> = new Set(motion.relations.filter((
     { a, b },

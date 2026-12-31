@@ -29,3 +29,23 @@ test("shovel follows a longer shaft and reports faulty spans", () => {
   const faulty = readPartProducts(compiler, AutoMovieArchetypeShovel.part({ width: -0.2 }));
   assert.ok(faulty.errors.length > 0, "negative width reports a finding");
 });
+
+test("shovel builds dished blade loft, D-grip arms and forwards supplied handle sites", () => {
+  const shovel = AutoMovieArchetypeShovel.part();
+  const blade = shovel.uses.blade?.part;
+  assert.ok(blade?.type === "leaf" && blade.element.shape.type === "loft");
+  assert.ok("leftArm" in shovel.uses && "rightArm" in shovel.uses);
+  const custom = AutoMovieArchetypeShovel.part({
+    handle: {
+      type: "leaf",
+      element: { shape: { type: "box", width: 0.03, height: 0.7, depth: 0.03 }, material: "wood", weight: { type: "measured", kg: 0.5 } },
+      ports: { base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+      sites: {
+        grip: { frame: { xyz: [0, 0.65, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+        supportGrip: { frame: { xyz: [0, 0.3, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+      },
+    },
+  });
+  assert.equal(custom.sites?.grip?.use, "shaft");
+  assert.equal(custom.sites?.supportGrip?.use, "shaft");
+});

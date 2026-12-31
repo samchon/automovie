@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSculptingStand } from "../../models/props/household/AutoMovieArchetypeSculptingStand";
+import { AutoMovieArchetypeSculptingStand } from "../../templates/props/AutoMovieArchetypeSculptingStand";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
@@ -10,7 +10,7 @@ const stand = (
     Record<AutoMovieArchetypeSculptingStand.Dimension, number>
   > = {},
 ) =>
-  AutoMovieArchetypeSculptingStand.create({
+  AutoMovieArchetypeSculptingStand.part({
     ...REFERENCE,
     ...changes,
   });

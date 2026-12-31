@@ -12,6 +12,7 @@ import { queryFindings } from "../../rig-reading/queryFindings";
 import { rigAnswer } from "../../rig-reading/rigAnswer";
 import type { IPartModelKey } from "./IPartModelKey";
 import type { IPartModelQueries } from "./IPartModelQueries";
+import { partKey } from "./partKey";
 
 /**
  * Create a rig reader for `"part-model"` declarations backed by the session's shared
@@ -25,10 +26,7 @@ export function createPartModelRigReader(
     key: IDeclarationKey<"part-model">,
   ): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> => {
     const queries: IPartModelQueries = openQueries();
-    const input: IPartModelKey = {
-      id: key.id,
-      ...(key.scope === undefined ? {} : { scope: key.scope }),
-    };
+    const input: IPartModelKey = partKey(key.id, key.scope);
     const site: IAutoMovieCompilerRequest.ISite = { selection: key };
     // Keep both reads in one request. Even a zero-capacity session keeps the assembly until it returns.
     const result = request.run<Rig, IAutoMovieModelReader.Finding, Rig | null>(site, (context) => {

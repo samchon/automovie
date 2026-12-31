@@ -30,33 +30,41 @@ export function prepareDressingWearer(
   indices?: ArrayLike<number>,
   context?: IWorkspaceContext,
 ): IDressingWearer | null {
-  const skin: IAutoMovieMesh | undefined = model.parts.flatMap(
-    ({ id, geometry }) =>
-      id === carrier && geometry.type === "mesh" ? [geometry.mesh] : [],
-  )[0];
-  if (!model.rig || !skin?.skin || skin.positions.length !== positions.length)
+  const geometry = model.parts.find((part) => part.id === carrier && part.geometry.type === "mesh")?.geometry;
+  const rig = model.rig;
+  if (!rig || geometry?.type !== "mesh" || !geometry.mesh.skin || geometry.mesh.positions.length !== positions.length)
     return null;
-  let support = skin;
-  if (indices && indices.length !== skin.indices?.length) {
-    // The skin reader treats contact rows as immutable for this drawing.
-    if (indices instanceof Uint32Array) support = { ...skin, indices };
-    else {
-      const adopt = context?.[RESERVE_COPY]?.(indices.length * Uint32Array.BYTES_PER_ELEMENT);
-      const rows = Uint32Array.from(indices);
-      adopt?.(rows.buffer);
-      support = { ...skin, indices: rows };
-    }
-  }
-  if (!stance.length)
-    return { model, hang: AutoMovieGeometrySkinning.prepareHanging(support) };
-  const poser: AutoMovieGeometryRigPoseOperations.IPreparedRigPoser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(model.rig);
-  const { frames } = poser.inspect({ root: null, values: stance }).place();
+  const skin: IAutoMovieMesh = geometry.mesh;
+  // An empty dressing still publishes and validates its carrier, but needs
+  // no nearest-surface index, contact copy or inverse stance.
+  let hang: IDressingWearer["hang"] | undefined;
   return {
     model,
-    hang: AutoMovieGeometrySkinning.prepareHanging(support, {
+    hang(mesh, anchor) {
+      hang ??= prepare();
+      return hang(mesh, anchor);
+    },
+  };
+
+  function prepare(): IDressingWearer["hang"] {
+    let support = skin;
+    // Face count alone does not identify the contact triangulation.
+    if (indices && indices !== skin.indices) {
+      if (indices instanceof Uint32Array || Array.isArray(indices)) support = { ...skin, indices };
+      else {
+        const adopt = context?.[RESERVE_COPY]?.(indices.length * Uint32Array.BYTES_PER_ELEMENT);
+        const rows = Uint32Array.from(indices);
+        adopt?.(rows.buffer);
+        support = { ...skin, indices: rows };
+      }
+    }
+    if (!stance.length) return AutoMovieGeometrySkinning.prepareHanging(support);
+    const poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(rig!);
+    const { frames } = poser.inspect({ root: null, values: stance }).place();
+    return AutoMovieGeometrySkinning.prepareHanging(support, {
       rest: AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, poser.rest.frames),
       bones: AutoMovieGeometryRigPoseOperations.linkBones(poser.rig, frames),
       positions,
-    }),
-  };
+    });
+  }
 }

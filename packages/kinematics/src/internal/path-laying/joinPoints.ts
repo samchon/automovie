@@ -1,4 +1,5 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { ISplinePoint } from "./ISplinePoint";
 import type { IWayPart } from "./IWayPart";
@@ -18,15 +19,17 @@ import { roundPoints } from "./roundPoints";
  *
  * @reference [ajian-motion](https://github.com/Ajian-Motion/ajian-motion): shape-limited Hermite and endpoint secant slopes.
  * @param same Whether two values are one, so that only rest can be between them.
+ * @param work Charged an attempt for each spline, and what each one charges for itself.
  */
 export function joinPoints(
   points: readonly IWayPoint[],
   timed: boolean,
   same: (a: readonly number[], b: readonly number[]) => boolean,
   tolerance?: number,
+  work?: IAutoMovieWorkObserver,
 ): IWayPart {
   if (!points.some((point, index) => index > 0 && point.incoming))
-    return joinContinuous(points, timed, same, tolerance);
+    return joinContinuous(points, timed, same, tolerance, work);
   // Each incoming state closes one spline. Never let a neighbour across
   // the cut influence even an inferred tangent on this side.
   const times: number[] = [points[0]!.at];
@@ -38,7 +41,7 @@ export function joinPoints(
     if (!end.incoming && i + 1 < points.length) continue;
     const run = points.slice(first, i);
     run.push(end.incoming ? { ...end, ...end.incoming } : end);
-    const part = joinContinuous(run, timed, same, tolerance);
+    const part = joinContinuous(run, timed, same, tolerance, work);
     if (part.unresolved) return part;
     if (part.splitBend) splitBend = true;
     for (let k = 1; k < part.times.length; ++k) times.push(part.times[k]!);
@@ -58,6 +61,7 @@ function joinContinuous(
   timed: boolean,
   same: (a: readonly number[], b: readonly number[]) => boolean,
   tolerance?: number,
+  work?: IAutoMovieWorkObserver,
 ): IWayPart {
   const last: number = points.length - 1;
   const width: number = points[0]!.value.length;
@@ -95,11 +99,13 @@ function joinContinuous(
         slope: slopes[from + index]!,
         round: index === 0 || index === to - from ? 0 : round,
       })),
+      work,
     );
     const hard: Map<number, readonly number[]> = new Map();
     let part: IWayPart | null = null;
     // Run at most 2 global spline solves, then locally clamp any remaining steep Hermite slopes in O(P).
     for (let pass: number = 0; !part; ++pass) {
+      work?.debit("attempts");
       const fitted: IWayPart = fitSpline(
         points.slice(from, to + 1).map((point, index): ISplinePoint => {
           const stated: ISplinePoint["slope"] = slopes[from + index]!;
@@ -112,6 +118,7 @@ function joinContinuous(
           };
         }),
         tolerance,
+        work,
       );
       if (fitted.unresolved) return fitted;
       if (!timed) {
@@ -135,6 +142,7 @@ function joinContinuous(
         part = fitted;
       } else if (pass >= 1) {
         // Clamp any remaining over-steep slopes directly via local Hermite piece assembly in O(P).
+        work?.debit("operations", fitted.coefficients.length);
         part =
           assembleClampedHermite(fitted, points, placed, slopes, hard, from, to, width);
       }

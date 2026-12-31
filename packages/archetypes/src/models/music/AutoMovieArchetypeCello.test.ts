@@ -2,9 +2,7 @@ import type { IAutoMovieModelPart } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { AutoMovieArchetypeCello, AutoMovieArchetypePart } from "../../index";
-import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
 import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
@@ -20,51 +18,91 @@ function meshOf(parts: readonly IAutoMovieModelPart[], piece: string): readonly 
   return found.geometry.mesh.positions;
 }
 
+function boundsOf(parts: readonly IAutoMovieModelPart[], piece: string): readonly number[] {
+  const positions = meshOf(parts, piece);
+  const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < positions.length; i += 3) {
+    for (let axis = 0; axis < 3; ++axis) {
+      const value = positions[i + axis]!;
+      bounds[axis] = Math.min(bounds[axis]!, value);
+      bounds[3 + axis] = Math.max(bounds[3 + axis]!, value);
+    }
+  }
+  return bounds;
+}
+
 test("only a winding narrower than the bow stick needs a fit", () => {
+  const { mass: kg, ...bowRef } = AutoMovieArchetypeCello.REFERENCE.bow;
   for (const [windingBore, depth] of [
     [0.96, 0.00018], [1, undefined], [1.04, undefined],
   ] as const) {
-    const bow = AutoMovieArchetypeCello.create({
-      ...AutoMovieArchetypeCello.REFERENCE.bow,
+    const bow = AutoMovieArchetypeCello.part({
+      ...bowRef,
       kind: "bow",
+      kg,
       build: { windingBore },
     });
     const winding = bow.fits?.find(({ parts }) => parts.includes("winding"));
     assert.deepEqual(winding?.enabled, { operator: ">", left: 1, right: windingBore });
-    const scene = requireArchetypeFixture(archetypeFamilyCompiler.model.product(bow, { type: "scene" }));
-    const ids = (name: string) => scene.parts.filter((part) => part.name === name).map(({ id }) => id);
-    const stick = ids("stick");
-    assert.ok(stick.length > 0 && ids("winding").length > 0);
-    const fit = (piece: string) => scene.fits?.find(({ parts }) =>
-      parts.some((id) => stick.includes(id)) && parts.some((id) => ids(piece).includes(id)));
-    const tip = fit("tipHead");
-    assert.ok(tip && tip.depth !== undefined);
-    assertNear(tip.depth, 0.0027, "tip fit independent of winding");
-    const wrapped = fit("winding");
-    if (depth === undefined) assert.equal(wrapped, undefined);
-    else {
-      assert.ok(wrapped && wrapped.depth !== undefined);
-      assertNear(wrapped.depth, depth, "winding overlap");
+    const fixture = openPartFixture({ bow: AutoMovieArchetypePart.use(bow) });
+    try {
+      const scene = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "bow" },
+          { type: "scene" },
+        ),
+      );
+      const ids = (name: string) => scene.parts
+        .filter((part) => part.name === name || part.id === name || part.id === `${name}:${name}` || part.id.startsWith(`["${name}:${name}",`))
+        .map(({ id }) => id);
+      const stick = ids("stick");
+      assert.ok(stick.length > 0 && ids("winding").length > 0);
+      const fit = (piece: string) => scene.fits?.find(({ parts }) =>
+        parts.some((id) => stick.includes(id)) && parts.some((id) => ids(piece).includes(id)));
+      const tip = fit("tipHead");
+      assert.ok(tip && tip.depth !== undefined);
+      assertNear(tip.depth, 0.0027, "tip fit independent of winding");
+      const wrapped = fit("winding");
+      if (depth === undefined) assert.equal(wrapped, undefined);
+      else {
+        assert.ok(wrapped && wrapped.depth !== undefined);
+        assertNear(wrapped.depth, depth, "winding overlap");
+      }
+    } finally {
+      fixture.close();
     }
   }
 });
 
 test("changing the cello neck leaves the body span intact in both details", () => {
+  const { mass: kg, ...celloRef } = AutoMovieArchetypeCello.REFERENCE.cello;
   let ribs: readonly number[] | undefined;
   for (const neckLength of [0.28, 0.3]) {
-    const sizes = { kind: "cello", ...AutoMovieArchetypeCello.REFERENCE.cello, neckLength } as const;
-    const { dimensions, extent } = assertArchetypeDetail(
-      AutoMovieArchetypeCello.create({ ...sizes, detail: "low" }),
-      AutoMovieArchetypeCello.create({ ...sizes, detail: "high" }),
-    );
-    assert.equal(dimensions.bodyLength, 0.755);
-    for (const bounds of Object.values(extent("neck")))
-      assertNear(bounds[4]! - bounds[1]!, neckLength, "neck");
-    // The ribs are inset from the full-length plates and stay fixed as the neck changes.
-    for (const bounds of Object.values(extent("body"))) {
-      assert.ok(bounds[4]! > bounds[1]! && bounds[4]! - bounds[1]! < 0.755);
-      ribs ??= bounds;
-      assert.deepEqual(bounds, ribs);
+    const cello = AutoMovieArchetypeCello.part({ kind: "cello", ...celloRef, kg, neckLength });
+    const fixture = openPartFixture({
+      low: AutoMovieArchetypePart.use(cello, { detail: "low" }),
+      high: AutoMovieArchetypePart.use(cello, { detail: "high" }),
+    });
+    try {
+      for (const id of ["low", "high"] as const) {
+        const scene = requireArchetypeFixture(
+          fixture.compiler.model.product(
+            { type: "reference", target: "part-model", id },
+            { type: "scene" },
+          ),
+        );
+        const plate = boundsOf(scene.parts, "back");
+        assertNear(plate[4]! - plate[1]!, 0.755, `${id} bodyLength`);
+        const neck = boundsOf(scene.parts, "neck");
+        assertNear(neck[4]! - neck[1]!, neckLength, `${id} neck`);
+        // The ribs are inset from the full-length plates and stay fixed as the neck changes.
+        const body = boundsOf(scene.parts, "body");
+        assert.ok(body[4]! > body[1]! && body[4]! - body[1]! < 0.755, `${id} inset ribs`);
+        ribs ??= body;
+        assert.deepEqual(body, ribs);
+      }
+    } finally {
+      fixture.close();
     }
   }
 });

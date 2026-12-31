@@ -43,6 +43,7 @@ import { swingVariation } from "./swingVariation";
  * @param shortest Seconds below which nothing is halved any more.
  * @param tell Receives both ends of what was compared at single seconds alone, such as through the middle or at a
  *   measured border that some way out of the middle passes more than once.
+ * @param instants Seconds at which the size and both numbers are read from their law.
  * @returns Both curves, or `null` where the swing stays within the border as it is.
  */
 export function keepSwing(
@@ -54,6 +55,7 @@ export function keepSwing(
   slack: number,
   shortest: number,
   tell: IFitProof["open"] = (): void => {},
+  instants: readonly number[] = [],
 ): readonly [IAutoMovieStagedCurve, IAutoMovieStagedCurve] | null {
   if (staysWithin(curves.map(wholeRange))) return null;
   const knots: readonly number[] = [...new Set(curves.flatMap(curveKnots))].sort(
@@ -136,7 +138,12 @@ export function keepSwing(
     const corners: readonly number[] = border === null
       ? []
       : pieces.slice(first, last + 1).flatMap((piece) => cornerSeconds(border, curves, piece));
-    const run: readonly number[] = [...new Set([...knots.slice(first, last + 2), ...corners])].sort((a, b) => a - b);
+    const [begins, stops]: readonly [number, number] = [knots[first]!, knots[last + 1]!];
+    const run: readonly number[] = [...new Set([
+      ...knots.slice(first, last + 2),
+      ...corners,
+      ...instants.filter((second) => begins < second && second < stops),
+    ])].sort((a, b) => a - b);
     for (const second of corners) {
       const at: number = run.indexOf(second);
       const beside = (other: number | undefined): number | undefined =>

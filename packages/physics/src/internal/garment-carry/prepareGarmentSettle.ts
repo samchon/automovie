@@ -87,8 +87,14 @@ export function prepareGarmentSettle(props: {
   // Distances across a hinge distinguish bending from rigid motion.
   const pairs = Uint32Array.from([...sides, ...folds]);
   const lengths = measurePairs(chart, pairs);
+  const holds: ReadonlySet<number> = new Set(props.held);
   // A wrong number of places reaches the sheet as it is, which tells it and takes the rest places.
-  const sheet = prepareCarriedSheet({ ...props, flat: laid.stated ? laid.flat : props.flat }, chart, sides);
+  const sheet = prepareCarriedSheet(
+    { ...props, flat: laid.stated ? laid.flat : props.flat },
+    chart,
+    sides,
+    { pairs, deformed },
+  );
 
   // Reserve one ply beyond the requested gap for the rise between samples.
   // Distinguish a displacement to one part in a thousand of that band.
@@ -367,15 +373,20 @@ export function prepareGarmentSettle(props: {
         before[k] = last[k]!;
         last[k] = positions[k]!;
       }
-      if (movement <= converged || (step && !step.accepted)) break;
+      // A stitch can still miss its length while the cloth hardly moves.
+      // Where nothing moved at all, another sweep reads the same again.
+      if ((movement <= converged && (movement === 0 || missed(positions, true) <= converged)) ||
+        (step && !step.accepted)) break;
     }
     movement = Math.max(movement, finish(positions, last));
+    // Retain the whole query, so that each repair reads only its moved faces.
     for (let turn: number = 0;; ++turn) {
-      const { crossings } = meet(positions);
-      if (crossings.length === 0) return movement;
+      const { crossings } = meet(positions, { retain: true });
+      // Every stitch is read on the returned places, after the last projection.
+      if (crossings.length === 0) return Math.max(movement, missed(positions));
       if (turn === PARTS) {
         for (const { triangle, other } of crossings) pierced?.(triangle, other);
-        return movement;
+        return Math.max(movement, missed(positions));
       }
       const around: number[] = surround(crossings);
       const moved: Set<number> = new Set(around);
@@ -394,9 +405,30 @@ export function prepareGarmentSettle(props: {
     }
   }
 
+  /**
+   * Largest metres by which a stitched pair misses its length.
+   *
+   * @param open Read only pairs with a free end, which another sweep can still close.
+   */
+  function missed(positions: Float64Array, open?: boolean): number {
+    let most: number = 0;
+    for (let i: number = seams; i < seams + props.ties.length; ++i) {
+      if (open && holds.has(pairs[2 * i]!) && holds.has(pairs[2 * i + 1]!)) continue;
+      const a: number = 3 * pairs[2 * i]!;
+      const b: number = 3 * pairs[2 * i + 1]!;
+      const x: number = positions[b]! - positions[a]!;
+      const y: number = positions[b + 1]! - positions[a + 1]!;
+      const z: number = positions[b + 2]! - positions[a + 2]!;
+      most = Math.max(most, Math.abs(Math.sqrt(x * x + y * y + z * z) - lengths[i]!));
+    }
+    return most;
+  }
+
   /** An isometric transport keeps both the edges and the fold chords. */
-  function deformed(positions: Float64Array): boolean {
-    for (let i = 0; i < lengths.length; ++i) {
+  function deformed(positions: Float64Array, rows?: readonly number[]): boolean {
+    const size = rows?.length ?? lengths.length;
+    for (let row = 0; row < size; ++row) {
+      const i = rows?.[row] ?? row;
       const a = 3 * pairs[2 * i]!;
       const b = 3 * pairs[2 * i + 1]!;
       const x = positions[b]! - positions[a]!;

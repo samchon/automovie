@@ -13,6 +13,7 @@ import type {
   IAutoMovieStagingOpponent,
   IAutoMovieStagingOutcomeUndecided,
   IAutoMovieStagingResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { ICubicEvidence } from "../internal/least-work/ICubicEvidence";
@@ -114,6 +115,13 @@ export namespace AutoMovieKinematicsBaseChecking {
      * movements of it. Absent, it is made here. The answer is the same.
      */
     readonly prepared?: IPrepared;
+
+    /**
+     * When true, omit support/balance reading (`answers.supports` stays empty). Used internally
+     * for intermediate correction looks whose span choice and stronger-rank comparison do not
+     * depend on balance.
+     */
+    readonly skipSupports?: boolean;
   }
 
   /** What every movement of one staging is asked at one set of seconds. */
@@ -138,6 +146,12 @@ export namespace AutoMovieKinematicsBaseChecking {
      * stand as produced by a fresh play. Absent for intermediate looks or edited bodies.
      */
     readonly keptBodies?: ReadonlySet<number>;
+
+    /**
+     * The last look that read the balance, or `null` where none did, for a look with `skipSupports`. The next
+     * one goes on from its balances and from everything else in this look. Absent, this look read the balance.
+     */
+    readonly supported?: ILast | null;
   }
 
   /** The movement of a common mass, with what it decides. */
@@ -250,7 +264,7 @@ export namespace AutoMovieKinematicsBaseChecking {
     /** Where it is not met. */
     readonly violations: readonly IMiss[];
 
-    /** Where it could not be tested. Gaps between passing contact readings without a proof appear in parts. */
+    /** Where it could not be tested. Gaps between passing readings of a contact or a balance without a proof appear in parts. */
     readonly untested: readonly IUntested[];
 
     /** The same over each part between two knots, rising. The next look tests only those that changed. Absent, all of the time counts as one. */
@@ -352,8 +366,8 @@ export namespace AutoMovieKinematicsBaseChecking {
    * those readings can bound keyed places and turns, constant ranges and heights above a plane.
    * The search bisects gaps
    * left open by an applicable load or frame bound, up to the time tolerance or its reading budget.
-   * A rest needs only its ends. For non-rolling relations each part lists the gaps between
-   * passing samples where the proof remains open. These gaps are separate from measured misses.
+   * A rest needs only its ends. For non-rolling relations and for the balance each part lists the
+   * gaps between passing samples where the proof remains open. These gaps are separate from measured misses.
    *
    * A span holds the violations of one connected group and every statement that
    * their correction could disturb. Its unknowns are all that the violated statements
@@ -374,9 +388,15 @@ export namespace AutoMovieKinematicsBaseChecking {
    * choice depends on the joints and on counts of operations, never on a clock or
    * a machine. The cost grows with the pieces of the curves times the statements
    * that read them.
+   *
+   * @param work Optional observer of this look alone, charged before each part, proof and reading that no
+   *   earlier look answers. It is not kept and changes no answer. One that throws leaves no answer.
    */
-  export function check(props: IProps): IAutoMovieStagingResult<IChecked> {
-    return checkMovement(props);
+  export function check(
+    props: IProps,
+    work?: IAutoMovieWorkObserver,
+  ): IAutoMovieStagingResult<IChecked> {
+    return checkMovement(props, work);
   }
 
   /**

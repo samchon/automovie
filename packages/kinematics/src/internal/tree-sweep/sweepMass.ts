@@ -47,7 +47,8 @@ export function sweepMass(
   // Whether each link still hangs on the root. A parent stands before its children.
   const linkCount: number = rig.links.length;
   const hasParted: boolean = parted.size > 0;
-  const hangs: Uint8Array = new Uint8Array(linkCount);
+  const hangs = new Uint8Array(linkCount);
+  let rigid = false;
   let anyMass: boolean = false;
   for (let link: number = 0; link < linkCount; ++link) {
     const ok: boolean =
@@ -55,6 +56,7 @@ export function sweepMass(
       (link === 0 || hangs[rig.links[link]!.parent] === 1);
     if (ok) {
       hangs[link] = 1;
+      if (link > 0 && rig.links[link]!.count === 0) rigid = true;
       if (masses[link]!.mass !== 0) anyMass = true;
     }
   }
@@ -71,7 +73,27 @@ export function sweepMass(
     }))));
   // Mass and first moments are enough for centres and for massless point velocities.
   const stride: number = tensors ? 10 : 4;
-  const hung: Float64Array = new Float64Array(stride * linkCount);
+  // The first child gathered into an empty parent can use its row if no
+  // joint ever needs the child's separate momentum. Keep the other rows
+  // until their turn so branches add in the original binary64 order.
+  const rows = rigid ? new Uint32Array(linkCount) : null;
+  let size = linkCount;
+  if (rows) {
+    for (let link = 1; link < linkCount; ++link)
+      if (hangs[link]) rows[rig.links[link]!.parent] = link;
+    for (let link = linkCount - 1; link > 0; --link) {
+      if (!hangs[link]) continue;
+      const { parent, count } = rig.links[link]!;
+      if (count === 0 && rows[parent] === link) hangs[link] = 2;
+    }
+    rows[0] = 0;
+    size = 1;
+    for (let link = 1; link < linkCount; ++link) {
+      if (!hangs[link]) continue;
+      rows[link] = hangs[link] === 2 ? rows[rig.links[link]!.parent]! : size++;
+    }
+  }
+  const hung = new Float64Array(stride * size);
   const ox: number = frames[0]!;
   const oy: number = frames[1]!;
   const oz: number = frames[2]!;
@@ -79,7 +101,7 @@ export function sweepMass(
     if (!hangs[link]) continue;
     const own: IAutoMovieRigMass = anyMass ? masses[link]! : POINT;
     const { mass, centre } = own;
-    const at: number = stride * link;
+    const at: number = stride * (rows?.[link] ?? link);
     const fOff: number = 7 * link;
     const qa: number = frames[fOff + 3]!;
     const qb: number = frames[fOff + 4]!;
@@ -112,7 +134,8 @@ export function sweepMass(
     hung[at + 1] = h1;
     hung[at + 2] = h2;
     hung[at + 3] = h3;
-    const behind: number = link > 0 ? stride * rig.links[link]!.parent : -1;
+    const parent = rig.links[link]!.parent;
+    const behind = link > 0 && hangs[link] !== 2 ? stride * (rows?.[parent] ?? parent) : -1;
     if (behind >= 0) {
       hung[behind] = hung[behind]! + h0;
       hung[behind + 1] = hung[behind + 1]! + h1;
@@ -225,7 +248,7 @@ export function sweepMass(
     const column: number = freedom - 3;
     const keep: boolean = root !== null && column >= 0 && column < 3;
     if (!full && !keep && rate === 0) return;
-    const at: number = stride * link;
+    const at: number = stride * (rows?.[link] ?? link);
     const unit: number = slides ? 1 : RADIAN;
     const col: number = 3 * freedom;
     const a: number = freedom < 6 ? Number(freedom === 3) : turns[col]!;

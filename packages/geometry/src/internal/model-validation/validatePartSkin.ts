@@ -33,6 +33,7 @@ export function validatePartSkin(
   parts: readonly IAutoMovieModelPart[],
   path: string,
   collector: IViolationAppendRotationSink,
+  partsById?: ReadonlyMap<string, IAutoMovieModelPart>,
 ): void {
   const skinPath: string = `${path}.geometry.mesh.skin`;
   if (binds.length !== skin.joints.length)
@@ -65,12 +66,14 @@ export function validatePartSkin(
       "a part-skinned part follows its joint parts and attaches to no bone",
       part.attachedBone,
     );
-  const byId: Map<string, IAutoMovieModelPart> = new Map(
-    parts.map((p: IAutoMovieModelPart): [string, IAutoMovieModelPart] => [
-      p.id,
-      p,
-    ]),
-  );
+  const byId: ReadonlyMap<string, IAutoMovieModelPart> =
+    partsById ??
+    new Map(
+      parts.map((p: IAutoMovieModelPart): [string, IAutoMovieModelPart] => [
+        p.id,
+        p,
+      ]),
+    );
   const seen: Set<string> = new Set<string>();
   skin.joints.forEach((joint: string, i: number): void => {
     const jp: string = `${skinPath}.joints[${i}]`;

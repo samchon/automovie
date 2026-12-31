@@ -1,236 +1,449 @@
 import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelChoice,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
-  IAutoMoviePartDeclaredFrame,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
+  IAutoMoviePartRef,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
-import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
-import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import {
+  BOAT_BANDS,
+  BOAT_BLADE_BANDS,
+  BOAT_COLORS,
+  BOAT_FORMS,
+  BOAT_LAUNCH,
+  BOAT_LAWS,
+  BOAT_LAYUPS,
+  BOAT_MODELS,
+  BOAT_UNITS,
+  referBoat,
+} from "./boatConstants";
+import {
+  type E,
+  boatFittings,
+  boatSeats,
+  diff,
+  identityFrame,
+  levelOars,
+  listBoatConstraints,
+  mkPort,
+  oarHang,
+  passDrawn,
+  prod,
+  sum,
+} from "./boatHelpers";
+import { addOarSide, declareBoatHullPart } from "./declareBoatHullPart";
+import type {
+  BoatCanoeModel,
+  BoatColored,
+  BoatDimension,
+  BoatLayup,
+  BoatPartDimension,
+  BoatRowboatModel,
+  IBoatForm,
+  IBoatSeat,
+} from "./types";
 
-type E = IAutoMovieModelDeclaration.IExpression<string>;
-type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
-type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
-type Join = IAutoMoviePartAssembly["joins"][string];
+type Sizes = Readonly<Partial<Record<BoatPartDimension, E>>>;
+type Dimension = BoatDimension | "leftRest" | "rightRest" | "leftLift" | "rightLift";
+type Named = Readonly<Record<Dimension, E>>;
 
-type Kind = "rowboat" | "canoe" | "launch" | "own";
-type Model = "discovery169" | "whitehallSkiff" | "thamesSkiff" | "launch";
-type Dimension =
-  | "length" | "beam" | "draft" | "depth" | "mass" | "seatHeight"
-  | "oarLength" | "oarInboard" | "bladeLength" | "bladeWidth";
-type Colored = "hull" | "rail" | "inside" | "oar";
-interface IData {
-  readonly colors: Readonly<Record<Colored, string>>;
-  readonly reference: Readonly<Record<Dimension, number>>;
-}
-interface IInput extends Readonly<Partial<Record<Dimension, E>>> {
-  readonly kind?: Kind;
-  readonly model?: Model;
-  readonly oars?: "fitted" | "none";
-  readonly colors?: Readonly<Partial<Record<Colored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
+const NAMES = (Object.keys(BOAT_UNITS) as BoatDimension[]).filter(
+  (name): name is BoatPartDimension => name !== "thwarts",
+);
 
-const half = (value: E): E => AutoMovieArchetypeMeasure.product([0.5, value]);
-const scale = (value: E, factor: number): E => AutoMovieArchetypeMeasure.product([factor, value]);
-const minus = (from: E, away: E): E => AutoMovieArchetypeMeasure.difference(from, away);
-const plus = (a: E, b: E): E => AutoMovieArchetypeMeasure.sum([a, b]);
-function place(
-  xyz: readonly [E, E, E],
-  turns: readonly { readonly axis: "x" | "y" | "z"; readonly degrees: number }[] = [],
-): Frame {
-  return { type: "turns", xyz, turns };
-}
-function port(frame: Frame, accepts: IAutoMoviePartPort["accepts"] = "both"): IAutoMoviePartPort {
-  return { frame, accepts };
-}
-function matter(kind: AutoMovieArchetypeMatter.Kind, color: string): AutoMovieArchetypeMatter.Matter {
-  return { ...AutoMovieArchetypeMatter.shared(kind), color };
-}
-
-const MODELS: Readonly<Record<Model, Readonly<Partial<Record<Dimension, number>>>>> = {
-  discovery169: { length: 5.1054, beam: 0.9398, draft: 0.1016, depth: 0.4826, mass: 41.3 },
-  whitehallSkiff: { length: 4.7244, beam: 1.3589, draft: 0.15, depth: 0.5, mass: 43.1 },
-  thamesSkiff: { length: 4.2672, beam: 1.27, draft: 0.15, depth: 0.5, mass: 38.6 },
-  launch: { length: 6.5, beam: 1.8, draft: 0.25, depth: 0.65, mass: 220 },
+const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
+  ...BOAT_UNITS,
+  leftRest: "degrees",
+  rightRest: "degrees",
+  leftLift: "degrees",
+  rightLift: "degrees",
 };
 
-/** An open boat floating at its waterline with its bow toward +Z. */
-export function declareBoatPart(params: IInput, data: IData): IAutoMoviePartAssembly {
-  const colors: Readonly<Record<Colored, string>> = { ...data.colors, ...params.colors };
-  const kind: Kind = params.kind ?? "rowboat";
-  const model = params.model === undefined ? undefined : MODELS[params.model];
-  const size = (name: Dimension): E => params[name] ?? model?.[name] ?? data.reference[name];
-  const length = size("length");
-  const beam = size("beam");
-  const draft = size("draft");
-  const depth = size("depth");
-  const seatHeight = size("seatHeight");
-  const halfLength = half(length);
-  const halfBeam = half(beam);
-  const hullHeight: E = plus(depth, draft);
-  const hullY: E = half(minus(depth, draft));
-  const hullLength: E = scale(length, 0.92);
-  const seatY: E = minus(depth, half(seatHeight));
-  const railSize: E = scale(beam, 0.06);
-  const plank: E = scale(beam, 0.04);
+const own = (name: Dimension) => AutoMovieArchetypeMeasure.quantity<Dimension>(name);
+const RIGHT_LOCK = AutoMovieArchetypeMeasure.sum<Dimension>([
+  AutoMovieArchetypeMeasure.difference<Dimension>(own("depth"), own("draft")),
+  own("lock"),
+]);
+const LOCK = {
+  left: AutoMovieArchetypeMeasure.sum<Dimension>([RIGHT_LOCK, own("lockStep")]),
+  right: RIGHT_LOCK,
+};
+const LEFT = oarHang<Dimension>("leftRest", LOCK.left);
+const RIGHT = oarHang<Dimension>("rightRest", LOCK.right);
+const HANG = {
+  leftRest: LEFT.rest,
+  leftLift: LEFT.lift,
+  rightRest: RIGHT.rest,
+  rightLift: RIGHT.lift,
+};
 
-  const mounts: Record<string, IAutoMoviePartPort> = {
-    base: port(place([0, 0, 0]), "both"),
-    hullMount: port(place([0, hullY, 0]), "support"),
-    leftRailMount: port(place([minus(halfBeam, half(railSize)), depth, 0]), "support"),
-    rightRailMount: port(place([minus(AutoMovieArchetypeMeasure.product([-1, halfBeam]), half(railSize)), depth, 0]), "support"),
-    thwart0Mount: port(place([0, seatY, scale(hullLength, 0.22)]), "support"),
-    thwart1Mount: port(place([0, seatY, scale(hullLength, -0.22)]), "support"),
-    bowPort: port(place([0, depth, halfLength]), "both"),
-    sternPort: port(place([0, depth, AutoMovieArchetypeMeasure.product([-1, halfLength])]), "both"),
-    insidePort: port(place([0, minus(depth, scale(beam, 0.12)), 0]), "both"),
-    gunwalePort: port(place([halfBeam, depth, 0]), "both"),
+export interface ISharedBoatPartInput
+  extends Readonly<Partial<Record<BoatPartDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+  readonly measurements?: {
+    readonly whitehall17?: { readonly draft?: number };
   };
-  const sites: Record<string, Site> = {
-    bow: AutoMovieArchetypeContact.point({ frame: place([0, depth, halfLength]) }),
-    stern: AutoMovieArchetypeContact.point({ frame: place([0, depth, AutoMovieArchetypeMeasure.product([-1, halfLength])]) }),
-    inside: AutoMovieArchetypeContact.top({
-      frame: place([0, minus(depth, scale(beam, 0.12)), 0]),
-      width: scale(beam, 0.72),
-      depth: scale(hullLength, 0.75),
-    }),
-    gunwale: AutoMovieArchetypeContact.top({
-      frame: place([halfBeam, depth, 0]),
-      width: railSize,
-      depth: hullLength,
-    }),
-    thwart0: AutoMovieArchetypeContact.seat({
-      frame: place([0, seatY, scale(hullLength, 0.22)]),
-      width: scale(beam, 0.82),
-      depth: scale(beam, 0.24),
-    }),
-    thwart1: AutoMovieArchetypeContact.seat({
-      frame: place([0, seatY, scale(hullLength, -0.22)]),
-      width: scale(beam, 0.82),
-      depth: scale(beam, 0.24),
-    }),
-  };
-  const uses: Record<string, IAutoMoviePartUse> = {
-    body: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(mounts, sites)),
-  };
-  const joins: Record<string, Join> = {};
-  const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
-  const attach = (name: string, mount: string, leaf: IAutoMoviePartLeaf): void => {
-    uses[name] = AutoMovieArchetypePart.use(leaf);
-    joins[name] = AutoMovieArchetypePart.fixed(
-      AutoMovieArchetypePart.ref("body", mount),
-      AutoMovieArchetypePart.ref(name, "base"),
-    );
-  };
-  const boxLeaf = (w: E, h: E, d: E, color: string, kindOf: AutoMovieArchetypeMatter.Kind, drawing?: IAutoMoviePartLeaf["drawing"]): IAutoMoviePartLeaf =>
-    AutoMovieArchetypePart.leaf({
-      element: { ...matter(kindOf, color), shape: { type: "box", width: w, height: h, depth: d } },
-      ports: { base: port(place([0, 0, 0])) },
-      ...(drawing === undefined ? {} : { drawing }),
-    });
-  attach("hull", "hullMount", boxLeaf(beam, hullHeight, hullLength, colors.hull, "epoxyGlassFibre", params.drawings?.["body-hull"]));
-  attach("leftRail", "leftRailMount", boxLeaf(railSize, railSize, hullLength, colors.rail, "wood"));
-  attach("rightRail", "rightRailMount", boxLeaf(railSize, railSize, hullLength, colors.rail, "wood"));
-  attach("thwart0", "thwart0Mount", boxLeaf(scale(beam, 0.82), plank, scale(beam, 0.24), colors.inside, "pine"));
-  attach("thwart1", "thwart1Mount", boxLeaf(scale(beam, 0.82), plank, scale(beam, 0.24), colors.inside, "pine"));
+  readonly colors?: Readonly<Partial<Record<BoatColored, string>>>;
+  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+}
+export interface IRowedBoatPartInput extends ISharedBoatPartInput {
+  readonly oars?: "fitted" | "none";
+}
+export interface ISweptBoatPartInput extends IRowedBoatPartInput {
+  readonly thwarts?: number;
+}
+export interface IRowboatPartInput extends IRowedBoatPartInput {
+  readonly kind: "rowboat";
+  readonly model?: BoatRowboatModel | "specimen";
+}
+export interface ICanoePartInput extends ISharedBoatPartInput {
+  readonly kind: "canoe";
+  readonly model?: BoatCanoeModel | "specimen";
+  readonly layup?: BoatLayup;
+}
+export interface ILaunchPartInput extends ISweptBoatPartInput {
+  readonly kind: "launch";
+}
+export interface IOwnBoatPartInput extends ISweptBoatPartInput {
+  readonly kind: "own";
+  readonly name?: string;
+  readonly form: IBoatForm;
+}
+export type IBoatPartInput = IRowboatPartInput | ICanoePartInput | ILaunchPartInput | IOwnBoatPartInput;
 
-  if (kind !== "canoe" && params.oars !== "none") {
-    const oarLength = size("oarLength");
-    const oarInboard = size("oarInboard");
-    const bladeLength = size("bladeLength");
-    const bladeWidth = size("bladeWidth");
-    const oarRadius: E = scale(beam, 0.012);
-    const outboard: E = minus(oarLength, oarInboard);
-    const bladeCenter: E = minus(outboard, half(bladeLength));
-    const gripCenter: E = minus(AutoMovieArchetypeMeasure.product([-1, oarInboard]), half(oarInboard));
-    const sides: readonly (readonly ["left" | "right", 1 | -1])[] = [["left", 1], ["right", -1]];
-    for (const [side, sign] of sides) {
-      const lockY: E = plus(seatY, scale(beam, 0.05));
-      mounts[`${side}LockPivot`] = port(place([sign < 0 ? minus(0, halfBeam) : halfBeam, lockY, scale(hullLength, 0.2)]), "support");
-      uses[`${side}OarFrame`] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
-        base: port(place([0, 0, 0]), "both"),
-        oarMount: port(place([0, 0, 0], [{ axis: "z", degrees: -90 }]), "support"),
-        bladeMount: port(place([bladeCenter, 0, 0]), "support"),
-        gripPort: port(place([gripCenter, 0, 0]), "both"),
-        tipPort: port(place([outboard, 0, 0], [{ axis: "z", degrees: -90 }]), "both"),
-      }, {
-        grip: AutoMovieArchetypeContact.grip({
-          frame: place([gripCenter, 0, 0]),
-          length: oarInboard,
-          radius: oarRadius,
-        }),
-        tip: AutoMovieArchetypeContact.pad({
-          frame: place([outboard, 0, 0], [{ axis: "z", degrees: -90 }]),
-          width: oarRadius,
-          depth: bladeWidth,
-        }),
-      }));
-      joins[`${side}Oarlock`] = AutoMovieArchetypePart.hinge(
-        AutoMovieArchetypePart.ref("body", `${side}LockPivot`),
-        AutoMovieArchetypePart.ref(`${side}OarFrame`, "base"),
-        [-60, 60],
-      );
-      controls[`${side}Oarlock`] = { joint: `${side}Oarlock` };
-      uses[`${side}Oar`] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
-        element: { ...matter("wood", colors.oar), shape: { type: "cylinder", radius: oarRadius, height: outboard } },
-        ports: { base: port(place([0, 0, 0])) },
-      }));
-      joins[`${side}OarMount`] = AutoMovieArchetypePart.fixed(
-        AutoMovieArchetypePart.ref(`${side}OarFrame`, "oarMount"),
-        AutoMovieArchetypePart.ref(`${side}Oar`, "base"),
-      );
-      uses[`${side}Blade`] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
-        element: { ...matter("wood", colors.oar), shape: { type: "box", width: bladeLength, height: oarRadius, depth: bladeWidth } },
-        ports: { base: port(place([0, 0, 0])) },
-      }));
-      joins[`${side}BladeMount`] = AutoMovieArchetypePart.fixed(
-        AutoMovieArchetypePart.ref(`${side}OarFrame`, "bladeMount"),
-        AutoMovieArchetypePart.ref(`${side}Blade`, "base"),
-      );
-      sites[`${side}Grip`] = AutoMovieArchetypeContact.grip({
-        frame: place([sign < 0 ? minus(0, halfBeam) : halfBeam, lockY, scale(hullLength, 0.2)]),
-        length: oarInboard,
-        radius: oarRadius,
-      });
-      sites[`${side}Tip`] = AutoMovieArchetypeContact.pad({
-        frame: place([sign < 0 ? minus(0, halfBeam) : halfBeam, lockY, scale(hullLength, 0.2)]),
-        width: oarRadius,
-        depth: bladeWidth,
-      });
+function midpointOf(entry: { readonly value?: number; readonly minimum?: number; readonly maximum?: number }): number | undefined {
+  if (typeof entry.value === "number") return entry.value;
+  if (typeof entry.minimum === "number" && typeof entry.maximum === "number") {
+    return 0.5 * (entry.minimum + entry.maximum);
+  }
+  return undefined;
+}
+
+function middled(bands: Readonly<Partial<Record<BoatDimension, { readonly value?: number; readonly minimum?: number; readonly maximum?: number }>>>): Sizes {
+  const out: Partial<Record<BoatPartDimension, number>> = {};
+  for (const [k, b] of Object.entries(bands)) {
+    if (k === "thwarts" || b === undefined) continue;
+    const m = midpointOf(b);
+    if (m !== undefined) out[k as BoatPartDimension] = m;
+  }
+  return out;
+}
+
+/** Declare an open boat (rowboat, canoe, launch or authored form) as a pure two-layer assembly. */
+export function declareBoatPart(params: IBoatPartInput = { kind: "rowboat" }): IAutoMoviePartAssembly {
+  const form: IBoatForm = params.kind === "own" ? params.form : BOAT_FORMS[params.kind];
+  const colors: Readonly<Record<BoatColored, string>> = { ...BOAT_COLORS, ...params.colors };
+  const drawings = params.drawings;
+  const asked: number = ("thwarts" in params ? params.thwarts : undefined) ?? BOAT_LAUNCH.thwarts;
+  const oars = "oars" in params ? params.oars : undefined;
+  const oared = form.rowing !== "paddles" && oars !== "none";
+
+  const stated: Partial<Record<BoatPartDimension, E>> = {};
+  for (const name of NAMES) stated[name] = params[name];
+
+  const measuredDraft =
+    params.kind === "rowboat" && params.model === "whitehall17"
+      ? params.measurements?.whitehall17?.draft
+      : undefined;
+  const { thwarts: _count, ...reference } = referBoat(form);
+  const { figures, model } = published(params, form);
+  const defaults = boatFittings<E>(
+    { ...reference, ...figures, ...(measuredDraft === undefined ? {} : { draft: measuredDraft }) },
+    form.rowing,
+    oared,
+  );
+  const filteredStated = boatFittings<E>(stated, form.rowing, oared);
+
+  const isSpecimen =
+    (params.kind === "rowboat" || params.kind === "canoe") && params.model === "specimen";
+  const awaited: readonly Dimension[] = [
+    ...(params.kind === "own" || isSpecimen ? (["length", "beam", "depth", "draft", "mass"] as const) : []),
+    ...(params.kind === "rowboat" && params.model === "whitehall17" && measuredDraft === undefined ? (["draft"] as const) : []),
+    ...((params.kind === "own" || isSpecimen) && form.stern === "sharp" ? (["endHeight"] as const) : []),
+    ...((params.kind === "own" || isSpecimen) && form.rowing === "paddles" ? (["seatHeight"] as const) : []),
+    ...(oared ? (["bladeLength", "bladeWidth"] as const) : []),
+  ];
+
+  const bindings: Record<string, E> = {};
+  for (const name of awaited) bindings[name] = AutoMovieArchetypeMeasure.quantity(name);
+  for (const name of NAMES) {
+    const val = filteredStated[name] ?? defaults[name];
+    if (val !== undefined) bindings[name] = val;
+  }
+  // Keep explicit unused stated dimensions visible for unread-size diagnostics.
+  for (const name of NAMES) {
+    if (params[name] !== undefined && bindings[name] === undefined) {
+      bindings[name] = params[name]!;
     }
   }
-  const publicSites: Record<string, IAutoMoviePartAssembly.IRef> = {
-    bow: AutoMovieArchetypePart.ref("body", "bow"),
-    stern: AutoMovieArchetypePart.ref("body", "stern"),
-    inside: AutoMovieArchetypePart.ref("body", "inside"),
-    gunwale: AutoMovieArchetypePart.ref("body", "gunwale"),
-    thwart0: AutoMovieArchetypePart.ref("body", "thwart0"),
-    thwart1: AutoMovieArchetypePart.ref("body", "thwart1"),
+
+  const draw = AutoMovieArchetypeDraw.draw<Dimension>({
+    family: "boat",
+    units: UNITS,
+    unseeded: "midpoint",
+    choices: {
+      ...(model === undefined ? {} : { model }),
+      ...(oars === undefined
+        ? {}
+        : {
+            oars: AutoMovieArchetypeDraw.choice<Dimension>({
+              value: oars,
+              options: form.rowing === "paddles" ? {} : { fitted: {}, none: {} },
+            }),
+          }),
+    },
+    laws: { ...boatFittings(BOAT_LAWS[form.rowing], form.rowing, oared), ...(oared ? HANG : {}) },
+    constraints: listBoatConstraints(form, asked, oared),
+  });
+
+  const q = (name: Dimension): E => AutoMovieArchetypeMeasure.quantity(name);
+  const symbolic: Named = {
+    length: q("length"), beam: q("beam"), depth: q("depth"), draft: q("draft"),
+    endHeight: q("endHeight"), seatHeight: q("seatHeight"), bladeLength: q("bladeLength"),
+    bladeWidth: q("bladeWidth"), mass: q("mass"), parallel: q("parallel"),
+    bottomBoard: q("bottomBoard"), plank: q("plank"), post: q("post"), rail: q("rail"),
+    floorWidth: q("floorWidth"), floorLength: q("floorLength"), floorBoard: q("floorBoard"),
+    thwartDepth: q("thwartDepth"), seatBoard: q("seatBoard"), ledge: q("ledge"),
+    transomWidth: q("transomWidth"), transomBoard: q("transomBoard"), lock: q("lock"),
+    lockStep: q("lockStep"), lockAft: q("lockAft"), oarInboard: q("oarInboard"),
+    oarLength: q("oarLength"), loom: q("loom"), lockBar: q("lockBar"),
+    lockShank: q("lockShank"), gripDiameter: q("gripDiameter"), gripLength: q("gripLength"),
+    bladeThickness: q("bladeThickness"), bladeClear: q("bladeClear"), oarSweep: q("oarSweep"),
+    lockOverSeat: q("lockOverSeat"), forwardThwart: q("forwardThwart"), sternThwart: q("sternThwart"),
+    bowSeatAhead: q("bowSeatAhead"), sternSeatAstern: q("sternSeatAstern"),
+    thwartRoom: q("thwartRoom"), thwartBelow: q("thwartBelow"), thwarts: q("thwarts"),
+    leftRest: q("leftRest"), rightRest: q("rightRest"), leftLift: q("leftLift"), rightLift: q("rightLift"),
   };
-  if (uses.leftOarFrame !== undefined) {
-    publicSites.leftGrip = AutoMovieArchetypePart.ref("leftOarFrame", "grip");
-    publicSites.leftTip = AutoMovieArchetypePart.ref("leftOarFrame", "tip");
-    publicSites.rightGrip = AutoMovieArchetypePart.ref("rightOarFrame", "grip");
-    publicSites.rightTip = AutoMovieArchetypePart.ref("rightOarFrame", "tip");
+
+  const seats = boatSeats(form.rowing, asked, symbolic);
+  if (!oared) {
+    return passDrawn(declareBoatHullPart(form, seats, symbolic, colors, drawings, asked), draw, bindings);
   }
-  return AutoMovieArchetypePart.assemble({
+  const entries = Object.entries(drawings ?? {});
+  const hull = declareBoatHullPart(
+    form,
+    seats,
+    symbolic,
+    colors,
+    Object.fromEntries(entries.filter(([name]) => name.startsWith("body-"))),
+    asked,
+  );
+  const inner = oaredBoat(
+    hull,
+    seats,
+    symbolic,
+    colors,
+    Object.fromEntries(entries.filter(([name]) => !name.startsWith("body-"))),
+    form.rowing === "sweeps" ? asked : undefined,
+  );
+  return passDrawn(inner, draw, bindings);
+}
+
+function oaredBoat(
+  hull: IAutoMoviePartAssembly,
+  seats: readonly IBoatSeat[],
+  size: Named,
+  colors: Readonly<Record<BoatColored, string>>,
+  drawings: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>> | undefined,
+  count?: number,
+): IAutoMoviePartAssembly {
+  const uses: Record<string, IAutoMoviePartUse> = {
+    hull: AutoMovieArchetypePart.use(hull),
+  };
+  const bodyPorts: Record<string, IAutoMoviePartPort> = {
+    base: mkPort(identityFrame(), "both"),
+  };
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {
+    hull: AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("body", "base"),
+      AutoMovieArchetypePart.ref("hull", "base"),
+    ),
+  };
+  const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
+  const sites: Record<string, IAutoMoviePartRef> = {};
+  const ports: Record<string, IAutoMoviePartRef> = {
+    base: AutoMovieArchetypePart.ref("body", "base"),
+  };
+  for (const name of Object.keys(hull.sites ?? {})) {
+    sites[name] = AutoMovieArchetypePart.ref("hull", name);
+    ports[name] = AutoMovieArchetypePart.ref("hull", name);
+  }
+  const pairs: (readonly [string, string])[] = [];
+
+  if (count === undefined) {
+    for (const { edge, works } of seats) {
+      if (works === undefined) continue;
+      const names = (side: "left" | "right") => ({
+        sweep: `${side}Oarlock${works}`,
+        dip: `${side}Oar${works}`,
+        feather: `${side}Feather${works}`,
+        grip: `${side}Grip${works}`,
+        tip: `${side}Tip${works}`,
+      });
+      for (const [side, sign, rise, rest, lift] of [
+        ["left", 1, sum(size.lock, size.lockStep), size.leftRest, size.leftLift],
+        ["right", -1, size.lock, size.rightRest, size.rightLift],
+      ] as const) {
+        addOarSide(
+          uses,
+          joins,
+          controls,
+          sites,
+          bodyPorts,
+          names(side),
+          sign,
+          [prod(0.5, sign, size.beam), LOCK[side], diff(edge, size.lockAft)],
+          size,
+          rise,
+          rest,
+          lift,
+          colors,
+          drawings,
+        );
+      }
+      const left = names("left");
+      const right = names("right");
+      for (const k of Object.keys(left) as (keyof typeof left)[]) {
+        pairs.push([left[k], right[k]]);
+      }
+    }
+  } else {
+    // Sweeps: repeat the oar pair per thwart index with a counted group.
+    const seatSpec = seats[0]!;
+    const gUses: Record<string, IAutoMoviePartUse> = {};
+    const gJoins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+    const gControls: Record<string, IAutoMoviePartAssembly.Control> = {};
+    const gSites: Record<string, IAutoMoviePartRef> = {};
+    const gPorts: Record<string, IAutoMoviePartPort> = {};
+    const names = (side: "left" | "right") => ({
+      sweep: `${side}Oarlock${seatSpec.works ?? ""}`,
+      dip: `${side}Oar${seatSpec.works ?? ""}`,
+      feather: `${side}Feather${seatSpec.works ?? ""}`,
+      grip: `${side}Grip${seatSpec.works ?? ""}`,
+      tip: `${side}Tip${seatSpec.works ?? ""}`,
+    });
+    for (const [side, sign, rise, rest, lift] of [
+      ["left", 1, sum(size.lock, size.lockStep), size.leftRest, size.leftLift],
+      ["right", -1, size.lock, size.rightRest, size.rightLift],
+    ] as const) {
+      addOarSide(
+        gUses,
+        gJoins,
+        gControls,
+        gSites,
+        gPorts,
+        names(side),
+        sign,
+        [prod(0.5, sign, size.beam), LOCK[side], diff(seatSpec.edge, size.lockAft)],
+        size,
+        rise,
+        rest,
+        lift,
+        colors,
+        drawings,
+      );
+    }
+    const left = names("left");
+    const right = names("right");
+    for (const k of Object.keys(left) as (keyof typeof left)[]) {
+      pairs.push([left[k], right[k]]);
+    }
+    uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts));
+    const assembly = AutoMovieArchetypePart.assemble({
+      base: "body",
+      uses,
+      joins,
+      forwardGroups: ["hull"],
+      ports,
+      sites,
+      controls,
+      groups: [
+        {
+          index: "bench",
+          count: { name: "thwarts", value: count, least: 1, reason: "A crew with sweeps sits on a thwart." },
+          each: {
+            uses: gUses,
+            joins: gJoins,
+            controls: gControls,
+            sites: gSites,
+            childPorts: { body: gPorts },
+            rig: { symmetries: [AutoMovieArchetypeLocalFrame.mirrorSides({ id: "leftRightOars", across: "x", pairs })] },
+          },
+        },
+      ],
+    });
+    return levelOars(assembly, size.lockStep);
+  }
+
+  uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts));
+  const assembly = AutoMovieArchetypePart.assemble({
     base: "body",
     uses,
     joins,
-    ports: {
-      base: AutoMovieArchetypePart.ref("body", "base"),
-      bow: AutoMovieArchetypePart.ref("body", "bowPort"),
-      stern: AutoMovieArchetypePart.ref("body", "sternPort"),
-      inside: AutoMovieArchetypePart.ref("body", "insidePort"),
-      gunwale: AutoMovieArchetypePart.ref("body", "gunwalePort"),
+    ports,
+    sites,
+    controls,
+    rig: {
+      symmetries: [AutoMovieArchetypeLocalFrame.mirrorSides({ id: "leftRightOars", across: "x", pairs })],
     },
-    sites: publicSites,
-    ...(Object.keys(controls).length === 0 ? {} : { controls }),
-    totalKg: size("mass"),
   });
+  return levelOars(assembly, size.lockStep);
+}
+
+function published(params: IBoatPartInput, form: IBoatForm): {
+  readonly figures: Sizes;
+  readonly model?: IAutoMovieModelChoice<Dimension>;
+} {
+  switch (params.kind) {
+    case "rowboat":
+      if (params.model === "specimen") {
+        return { figures: middled(BOAT_BLADE_BANDS) };
+      }
+      return {
+        figures: middled(BOAT_BANDS.rowboat),
+        model: AutoMovieArchetypeDraw.choice<Dimension>({
+          value: params.model ?? "whitehallSkiff",
+          options: Object.fromEntries(
+            Object.entries(BOAT_MODELS.rowboat).map(
+              ([name, { bladeLength: _l, bladeWidth: _w, ...figures }]) => [name, { figures }],
+            ),
+          ),
+        }),
+      };
+    case "canoe": {
+      if (params.model === "specimen") {
+        return { figures: {} };
+      }
+      const hulls = Object.keys(BOAT_MODELS.canoe) as BoatCanoeModel[];
+      return {
+        figures: middled(BOAT_BANDS.canoe),
+        model: AutoMovieArchetypeDraw.choice<Dimension>({
+          value: params.model ?? "discovery169",
+          options: Object.fromEntries(
+            hulls.map((name) => {
+              const { layups, ...figures } = BOAT_MODELS.canoe[name];
+              const layup = AutoMovieArchetypeDraw.choice<Dimension>({
+                value: params.layup ?? BOAT_LAYUPS[name],
+                options: Object.fromEntries(
+                  Object.entries(layups).map(([key, mass]) => [key, { figures: { mass } }]),
+                ),
+              });
+              return [name, { figures, choices: { layup } }];
+            }),
+          ),
+        }),
+      };
+    }
+    case "launch":
+      return { figures: middled(BOAT_BANDS.launch) };
+    case "own":
+      return { figures: form.rowing === "sculls" ? middled(BOAT_BLADE_BANDS) : {} };
+  }
 }

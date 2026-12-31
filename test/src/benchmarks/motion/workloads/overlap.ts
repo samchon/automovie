@@ -1,6 +1,5 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type {
-  IAutoMovieModelDeclaration,
   IAutoMovieStaging,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -8,6 +7,8 @@ import assert from "node:assert/strict";
 import type { IMotionEvent } from "../IMotionEvent.ts";
 import type { IMotionWorkload } from "../IMotionWorkload.ts";
 import { compareEvents } from "../internal/compareEvents.ts";
+import type { IDeclaredArchetype } from "../internal/IDeclaredArchetype.ts";
+import { declareArchetype } from "../internal/declareArchetype.ts";
 import { digest } from "../internal/digest.ts";
 import { loadCast } from "../internal/loadCast.ts";
 import { measure } from "../internal/measure.ts";
@@ -47,8 +48,9 @@ export const overlap: IMotionWorkload<loadCast.ISource> = {
         return { outcome: "unsupported", reason: "the compiler compiles no staging" };
       const depth: number = Number(input.depth);
       const aside: number = 2 * RADIUS - depth;
-      const model: IAutoMovieModelDeclaration = source.archetypes.AutoMovieArchetypeBall.create({
-        id: "ball", diameter: 2 * RADIUS, mass: 0.43,
+      const model: IDeclaredArchetype = declareArchetype(source.archetypes, "Ball", "ball", {
+        create: { id: "ball", diameter: 2 * RADIUS, mass: 0.43 },
+        part: { diameter: 2 * RADIUS, massKg: 0.43 },
       });
       const staging: IAutoMovieStaging = passBy(compiler, source, model, aside);
       const inputHash: string = digest([model, staging]);
@@ -100,7 +102,7 @@ export const overlap: IMotionWorkload<loadCast.ISource> = {
 function passBy(
   compiler: AutoMovieCompiler,
   { sdkCruise, sdkFrames, sdkStage }: loadCast.ISource,
-  model: IAutoMovieModelDeclaration,
+  model: IDeclaredArchetype,
   aside: number,
 ): IAutoMovieStaging {
   const seconds: number = 2 * MIDDLE;

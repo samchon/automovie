@@ -18,7 +18,7 @@ import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
 import { facing } from "../mechanism/facing";
-import { AutoMovieArchetypeDrive } from "../../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { heft } from "../mechanism/heft";
 import { ledgeContact } from "../mechanism/ledgeContact";
 import { minus } from "../mechanism/minus";
@@ -377,7 +377,7 @@ function counter(size: Size, slats: PartMeasure | undefined): Layout {
       },
     },
     couplings: slats === undefined ? [] : [
-      AutoMovieArchetypeDrive.follow({ id: "slatRunFollows", leader: "run", follower: "slatRun" }),
+      AutoMovieArchetypeCoupling.follow({ id: "slatRunFollows", leader: "run", follower: "slatRun" }),
     ],
   };
 }

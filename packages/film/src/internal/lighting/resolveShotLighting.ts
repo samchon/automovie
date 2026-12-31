@@ -10,7 +10,8 @@ import type {
 
 import { withArticle } from "./withArticle";
 
-const { SCENE_CHANNELS, resolveChannel, writeChannel } = AutoMovieGeometryAnimationChannelsOperations;
+const { SCENE_CHANNELS, prepareChannelWriter, resolveChannel } =
+  AutoMovieGeometryAnimationChannelsOperations;
 const LIGHT_MOTION_CHANNELS: typeof SCENE_CHANNELS = {
   type: "record",
   fields: { lights: SCENE_CHANNELS.fields.lights! },
@@ -32,6 +33,7 @@ export function resolveShotLighting(
   let scene: Pick<IAutoMovieShotLightingInput, "lights"> = {
     lights: input.lights,
   };
+  const write = prepareChannelWriter(scene);
   const errors: IAutoMovieConstraintError[] = [];
   for (const [index, clip] of input.clips.entries()) {
     const path: string = `$shot.lightMotions[${index}]`;
@@ -64,7 +66,7 @@ export function resolveShotLighting(
         { channel, interpolation },
       );
       if (target.type === "target") {
-        scene = writeChannel(scene, target, value);
+        scene = write(target, value);
         continue;
       }
       if (target.type === "address")

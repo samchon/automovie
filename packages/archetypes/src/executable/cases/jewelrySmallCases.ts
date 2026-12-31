@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeJewelrySmall } from "../../models/props/equipment/AutoMovieArchetypeJewelrySmall";
+import { AutoMovieArchetypeJewelrySmall } from "../../templates/props/AutoMovieArchetypeJewelrySmall";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -32,25 +32,28 @@ const earring = (
   changes: Partial<typeof REFERENCE.earring> = {},
   side: "left" | "right" = "left",
 ) =>
-  AutoMovieArchetypeJewelrySmall.create({
+  AutoMovieArchetypeJewelrySmall.part({
     kind: "earring",
     side,
     ...REFERENCE.earring,
     ...changes,
+    kg: changes.mass ?? REFERENCE.earring.mass,
   });
 
 const bracelet = (changes: Partial<typeof REFERENCE.bracelet> = {}) =>
-  AutoMovieArchetypeJewelrySmall.create({
+  AutoMovieArchetypeJewelrySmall.part({
     kind: "bracelet",
     ...REFERENCE.bracelet,
     ...changes,
+    kg: changes.mass ?? REFERENCE.bracelet.mass,
   });
 
 const hairpin = (changes: Partial<typeof REFERENCE.decorativeHairpin> = {}) =>
-  AutoMovieArchetypeJewelrySmall.create({
+  AutoMovieArchetypeJewelrySmall.part({
     kind: "decorativeHairpin",
     ...REFERENCE.decorativeHairpin,
     ...changes,
+    kg: changes.mass ?? REFERENCE.decorativeHairpin.mass,
   });
 
 /** What the earring, bracelet and decorative hairpin promise. */

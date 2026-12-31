@@ -70,7 +70,7 @@ export function rollAxle(
   if (
     Math.abs(AutoMovieGeometryVector3.dot(axle, normal)) > slack ||
     Math.abs(AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.subtract(hub.at.position, base.at.position), normal) - radius) >
-      staging.staging.tolerance.distance
+      lead.roller.tolerance.distance
   ) return null;
   const tangent = AutoMovieGeometryVector3.cross(axle, normal);
   const along = AutoMovieGeometryVector3.scale(tangent, 1 / AutoMovieGeometryVector3.length(tangent));

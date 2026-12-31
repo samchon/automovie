@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import { chainBounds } from "../path-playing/chainBounds";
 import { trackPiece } from "../path-timing/trackPiece";
@@ -20,6 +21,7 @@ import { turnBetween } from "./turnBetween";
  * @param bends Shares at which the pieces of the eased step meet.
  * @param tolerance Greatest error of the attitude, degrees.
  * @param findings Gets a tolerance that needs too many knots.
+ * @param work Observer of this turn alone.
  * @returns The four numbers over the parameter from `from` to `to`.
  */
 export function turnByStep(
@@ -30,6 +32,7 @@ export function turnByStep(
   bends: readonly [number, number],
   tolerance: number,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): IWayPart {
   if (turnBetween(begin, end) === 0)
     return { times: [from, to], coefficients: begin.flatMap((
@@ -88,6 +91,7 @@ export function turnByStep(
     begin,
     tolerance,
     findings,
+    work,
   );
 }
 

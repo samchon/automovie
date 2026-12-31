@@ -1,9 +1,14 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
+import { upperHypot3 } from "../clearance/upperHypot3";
+import { upperProduct } from "../clearance/upperProduct";
 import type { IFlightBody } from "./IFlightBody";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
+import { SPARE } from "./SPARE";
 import { STATE } from "./STATE";
+import { afterKnot } from "./afterKnot";
+import { boundRoot } from "./boundRoot";
 import { listRateJumps } from "./listRateJumps";
 
 /** Greatest turn of one piece, radians. Beyond it a cubic quaternion loses its length. */
@@ -13,8 +18,8 @@ const WIDEST: number = (2 * Math.PI) / 3;
  * Tell where a movement has to be cut so that one cubic follows each part within an error.
  *
  * A parabola is a cubic itself. What turns by `a` in a piece at a distance `r` is missed by at most
- * `r a⁴ / 384`, and a quaternion of half that turn by an angle of `a⁴ / 3072`. So the number of
- * pieces follows from the turn at once. A body whose parts move is cut at each picture.
+ * `r a⁴ / 384`, and a quaternion of half that turn by an angle of at most `π a⁴ / 6144`. So the number of
+ * pieces follows from the turn at once. With fixed attitude a cubic offset also fits exactly.
  *
  * @param distance Error of the place, metres.
  * @param angle Error of the attitude, radians.
@@ -26,44 +31,89 @@ export function cutWay(
   distance: number,
   angle: number,
   fixed?: Float64Array,
+  uncertain?: () => void,
+  jumps: readonly number[] = listRateJumps(body, way),
 ): readonly number[] {
   const { start, end, step, read } = way;
   const state: Float64Array = new Float64Array(STATE);
   const shape = fixed ?? new Float64Array(15);
-  const marks: readonly number[] = [
+  const marks: number[] = [
     start,
-    ...listRateJumps(body, way).filter((second) => second < end),
+    ...jumps.filter((second) => second < end),
     end,
   ];
+  const knots = body.seconds;
+  if (knots && knots.length > 2) {
+    for (let i = Math.max(1, afterKnot(knots, start)); i < knots.length - 1 && knots[i]! < end; ++i)
+      marks.push(knots[i]!);
+    marks.sort((a, b) => a - b);
+  }
   return marks.flatMap((to, index) => {
     if (index === 0) return [to];
     const from: number = marks[index - 1];
+    if (from === to) return [];
     const seconds: number = to - from;
     const [speed, lever]: readonly number[] = [from, to].reduce<readonly number[]>(
       ([fast, far], second) => {
-        read(second, state);
-        if (!fixed) body.read(second, shape);
+        const side = second === from ? "right" : "left";
+        read(second, state, side);
+        if (!fixed) body.read(second, shape, side);
         return [
           Math.max(
             fast,
-            Math.sqrt(state[10] * state[10] + state[11] * state[11] + state[12] * state[12]),
+            upperHypot3(state[10], state[11], state[12]),
           ),
           Math.max(
             far,
-            Math.sqrt(shape[0] * shape[0] + shape[1] * shape[1] + shape[2] * shape[2]),
+            upperHypot3(shape[0], shape[1], shape[2]),
           ),
         ];
       },
       [0, 0],
     );
-    const turn: number = speed * seconds;
+    const pace = way.pace?.(from, to);
+    const turn = upperProduct(Math.max(speed, pace && pace.turning < Infinity ? pace.turning : 0), seconds);
+    // For a second derivative bounded by M the curve leaves its
+    // chord by M h²/8. Each endpoint slope differs from the secant
+    // by M h/2, so the Hermite correction costs another M h²/8.
+    let fit = 0;
+    if (!pace || !(pace.turning < Infinity && pace.twist < Infinity)) uncertain?.();
+    const still = body.stands(from, to);
+    const cubic = way.cubicCentre || way.pull !== undefined;
+    // Between two shape knots a fixed rotation is a constant linear
+    // map of the cubic offset. Subtract it from the cubic centre once.
+    if (cubic && body.cubicCentre && speed === 0 && pace?.turning === 0 && pace.twist === 0 &&
+        step >= seconds) return [to];
+    if (pace && (!still || pace.twist > 0 || !cubic)) {
+      // A cubic centre cancels exactly from the interpolation error.
+      // The stated rate of an exponential rotation can differ from
+      // its derivative by E. The endpoint weights add at most E h/4
+      // times the lever for position, or E h/8 for the quaternion.
+      const error = pace.rateError ?? 0;
+      if (!cubic || lever > 0 || !still) {
+        const root = boundRoot(body, cubic ? { ...pace, acceleration: 0 } : pace, from, to);
+        const rate = upperProduct(error, lever);
+        if (root.acceleration < Infinity && rate < Infinity)
+          fit = seconds * (Math.sqrt(root.acceleration / (4 * distance)) + rate / (4 * distance));
+        else uncertain?.();
+      }
+      // A unit quaternion has |q''| <= |angular acceleration|/2 + |angular speed|²/4.
+      // Normalising a vector within e of q costs at most pi e radians of rotation.
+      const bend = pace.twist / 2 + pace.turning * pace.turning / 4;
+      if (pace.twist > 0) {
+        if (bend < Infinity && error < Infinity)
+          fit = Math.max(fit, seconds * (Math.sqrt(Math.PI * bend / (4 * angle)) + Math.PI * error / (8 * angle)));
+        else uncertain?.();
+      }
+    }
     const count: number = Math.ceil(
       Math.max(
         1,
+        fit * (1 + SPARE),
         turn / WIDEST,
-        turn * AutoMovieGeometryMath.pow(1 / (3072 * angle), 1 / 4),
+        turn * AutoMovieGeometryMath.pow(Math.PI / (6144 * angle), 1 / 4),
         turn * AutoMovieGeometryMath.pow(lever / (384 * distance), 1 / 4),
-        body.stands(from, to) ? 0 : seconds / PICTURE,
+        still ? 0 : seconds / PICTURE,
         seconds / step,
       ),
     );

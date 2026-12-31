@@ -1,12 +1,12 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { INHALER_BUILD } from "../../internal/templates/props-equipment/legacy/inhaler/INHALER_BUILD";
-import { INHALER_COLORS } from "../../internal/templates/props-equipment/legacy/inhaler/INHALER_COLORS";
+import { INHALER_BUILD } from "../../internal/templates/inhaler/inhaler/INHALER_BUILD";
+import { INHALER_COLORS } from "../../internal/templates/inhaler/inhaler/INHALER_COLORS";
 
-import { INHALER_REFERENCE } from "../../internal/templates/props-equipment/legacy/inhaler/INHALER_REFERENCE";
-import { INHALER_UNITS } from "../../internal/templates/props-equipment/legacy/inhaler/INHALER_UNITS";
+import { INHALER_REFERENCE } from "../../internal/templates/inhaler/inhaler/INHALER_REFERENCE";
+import { INHALER_UNITS } from "../../internal/templates/inhaler/inhaler/INHALER_UNITS";
 
-import { declareInhalerPart } from "../../internal/templates/props-equipment/legacy/inhaler/declareInhalerPart";
+import { declareInhalerPart } from "../../internal/templates/inhaler/inhaler/declareInhalerPart";
 
 
 export namespace AutoMovieArchetypeInhaler {

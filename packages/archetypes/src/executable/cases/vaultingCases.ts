@@ -1,46 +1,42 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
-import { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
-import { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
-import { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
+import { AutoMovieArchetypeLandingMat } from "../../templates/sport/equipment/AutoMovieArchetypeLandingMat";
+import { AutoMovieArchetypeVaultingPole } from "../../templates/sport/equipment/AutoMovieArchetypeVaultingPole";
+import * as OriginalVaultingPole from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
+import { AutoMovieArchetypeVaultingTable } from "../../templates/sport/AutoMovieArchetypeVaultingTable";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 
 /** One inch, metres. */
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 const highJumpMat = (
-  change: Partial<AutoMovieArchetypeLandingMat.IParams>,
+  change: Partial<AutoMovieArchetypeLandingMat.IPartParams>,
 ) =>
-  AutoMovieArchetypeLandingMat.create(
-    { ...SPORT_INPUTS.landingMat, kind: "highJump", ...change },
-    2,
-  );
+  asPartCase("case", AutoMovieArchetypeLandingMat.part(
+    { ...SPORT_INPUTS.landingMat, kind: "highJump", ...change }), { seed: 2 });
 
-const paddedMat = (change: Partial<AutoMovieArchetypeLandingMat.IParams>) =>
-  AutoMovieArchetypeLandingMat.create(
+const paddedMat = (change: Partial<AutoMovieArchetypeLandingMat.IPartParams>) =>
+  asPartCase("case", AutoMovieArchetypeLandingMat.part(
     {
       ...SPORT_INPUTS.landingMat,
       kind: "poleVault",
       frontPads: true,
       ...change,
-    },
-    2,
-  );
+    }), { seed: 2 });
 
-const menTable = (change: Partial<AutoMovieArchetypeVaultingTable.IParams>) =>
-  AutoMovieArchetypeVaultingTable.create(
-    { ...SPORT_INPUTS.vaultingTable, kind: "men", height: 1.35, length: 1.2, width: 0.9, ...change },
-    1,
-  );
+const menTable = (change: Partial<AutoMovieArchetypeVaultingTable.IPartParams>) =>
+  asPartCase("case", AutoMovieArchetypeVaultingTable.part(
+    { ...SPORT_INPUTS.vaultingTable, massKg: SPORT_INPUTS.vaultingTable.mass, kind: "men", height: 1.35, length: 1.2, width: 0.9, ...change }), { seed: 1 });
 
 /** The pole, the table and the mat of the vaults and jumps. */
 export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
   "vaulting-landing-mat-high-jump": {
-    create: () => AutoMovieArchetypeLandingMat.create({ ...SPORT_INPUTS.landingMat, kind: "highJump" }, 2),
+    create: () => asPartCase("case", AutoMovieArchetypeLandingMat.part({ ...SPORT_INPUTS.landingMat, kind: "highJump" }), { seed: 2 }),
     promises: [
       {
         name: "the bed is the rule's 4 m long",
@@ -69,9 +65,7 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vaulting-landing-mat-pole-vault": {
     create: () =>
-      AutoMovieArchetypeLandingMat.create({ ...SPORT_INPUTS.landingMat, kind: "poleVault", frontPads: true },
-        2,
-      ),
+      asPartCase("case", AutoMovieArchetypeLandingMat.part({ ...SPORT_INPUTS.landingMat, kind: "poleVault", frontPads: true }), { seed: 2 }),
     promises: [
       {
         name: "the mat with its front pads is 8 m long",
@@ -160,7 +154,7 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "vaulting-pole-235-own-bend": {
     create: () =>
-      AutoMovieArchetypeVaultingPole.create(
+      OriginalVaultingPole.AutoMovieArchetypeVaultingPole.create(
         {
           ...SPORT_INPUTS.vaultingPole,
           series: "235",
@@ -180,14 +174,12 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "vaulting-pole-of-an-own-length": {
     create: () =>
-      AutoMovieArchetypeVaultingPole.create(
-        { ...SPORT_INPUTS.vaultingPole, length: 3.9 },
-        1,
-      ),
+      asPartCase("case", AutoMovieArchetypeVaultingPole.part(
+        { ...SPORT_INPUTS.vaultingPole, length: 3.9 }), { seed: 1 }),
     promises: [RESTING_PROMISE, partReaches("link", "y", "max", 3.9)],
   },
   "vaulting-pole-305": {
-    create: () => AutoMovieArchetypeVaultingPole.create({ ...SPORT_INPUTS.vaultingPole, series: "305" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeVaultingPole.part({ ...SPORT_INPUTS.vaultingPole, series: "305" }), { seed: 1 }),
     promises: [
       {
         name: "the pole is the series' 10 ft long",
@@ -254,16 +246,16 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "vaulting-table-of-its-author": {
     create: () =>
-      AutoMovieArchetypeVaultingTable.create({ ...SPORT_INPUTS.vaultingTable, height: 1.1, length: 1, width: 0.8 }),
+      AutoMovieArchetypeVaultingTable.part({ ...SPORT_INPUTS.vaultingTable, massKg: SPORT_INPUTS.vaultingTable.mass, height: 1.1, length: 1, width: 0.8 }),
     promises: [RESTING_PROMISE, partReaches("top", "y", "max", 1.1)],
   },
   "vaulting-table-women-at-men-height": {
     create: () =>
-      AutoMovieArchetypeVaultingTable.create({ ...SPORT_INPUTS.vaultingTable, kind: "women", height: 1.35 }, 1),
+      asPartCase("case", AutoMovieArchetypeVaultingTable.part({ ...SPORT_INPUTS.vaultingTable, massKg: SPORT_INPUTS.vaultingTable.mass, kind: "women", height: 1.35 }), { seed: 1 }),
     promises: [RESTING_PROMISE, partReaches("top", "y", "max", 1.35)],
   },
   "vaulting-table-women": {
-    create: () => AutoMovieArchetypeVaultingTable.create({ ...SPORT_INPUTS.vaultingTable, kind: "women" }, 2),
+    create: () => asPartCase("case", AutoMovieArchetypeVaultingTable.part({ ...SPORT_INPUTS.vaultingTable, massKg: SPORT_INPUTS.vaultingTable.mass, kind: "women" }), { seed: 2 }),
     promises: [
       {
         name: "the column carries the top without a gap",

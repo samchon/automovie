@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
+import { assertPieceColors } from "../../internal/test/archetypes/assertPieceColors";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { AutoMovieArchetypeRowingMachine } from "./AutoMovieArchetypeRowingMachine";
 
@@ -25,10 +26,13 @@ test("sets both leg choices, fan, finish and joint travel on the public model", 
         const colors = Object.values(product.looks!).map(({ color }) => color);
         assert.ok(colors.includes("#328149") && colors.includes("#192827"));
         assert.equal(colors.includes("#ac2244"), open);
-        assert.equal(product.looks!.seat?.color, "#328149");
-        assert.equal(product.looks!.handle?.color, "#192827");
-        assert.equal(Object.hasOwn(product.looks!, "fan"), open);
-        assert.equal(product.looks!.fan?.color, open ? "#ac2244" : undefined);
+        assertPieceColors(product, {
+          "seat/seat": "#328149",
+          "handle/handle": "#192827",
+        });
+        const fanLooks = Object.entries(product.looks!).filter(([id]) => id.includes("fan/fan"));
+        assert.equal(fanLooks.length > 0, open);
+        for (const [, look] of fanLooks) assert.equal(look.color, open ? "#ac2244" : undefined);
         assert.equal(product.joints!.some(({ id }) => id === "fan"), open);
         for (const [name, limit] of [["seatTravel", 0.72], ["handleTravel", 0.98]] as const) {
           const joint = product.joints!.find(({ id }) => id === name)!;

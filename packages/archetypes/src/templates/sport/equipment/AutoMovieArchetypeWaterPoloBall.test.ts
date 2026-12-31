@@ -30,3 +30,11 @@ test("water polo ball honors the women's circumference and authored mass and col
   assert.ok(Object.values(product.solids ?? {}).flat().some(({ material }) => material === "leather"));
   assert.equal(Object.values(product.looks ?? {})[0]?.color, "#124563");
 });
+
+test("water polo ball reports invalid negative mass and circumference", () => {
+  const product = readPartProducts(compiler, AutoMovieArchetypeWaterPoloBall.part({
+    circumference: -0.5,
+    massKg: -0.1,
+  }));
+  assert.ok(product.errors.length > 0);
+});

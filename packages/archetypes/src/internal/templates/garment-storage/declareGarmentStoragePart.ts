@@ -1,106 +1,352 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartPort,
+  IAutoMoviePartRef,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarmentStorage } from "../../../templates/furniture/AutoMovieArchetypeGarmentStorage";
-import type { M } from "./M";
-import { assemble } from "./assemble";
-import { facing } from "./facing";
-import { grip } from "./grip";
-import { pad } from "./pad";
-import { rod } from "./rod";
-import { share } from "./share";
-import { tube } from "./tube";
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBar } from "../../../primitives/shapes/AutoMovieArchetypeBar";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import { AutoMovieArchetypeGarmentStorage } from "../../../templates/furniture/AutoMovieArchetypeGarmentStorage";
 
-interface Params {
-  readonly kind?: "clothesHanger" | "garmentRack";
-  readonly width?: M;
-  readonly height?: M;
-  readonly thickness?: M;
-  readonly stock?: M;
-  readonly shoulderStock?: M;
-  readonly hookHeight?: M;
-  readonly hookWire?: M;
-  readonly hookRadius?: M;
-  readonly depth?: M;
-  readonly postDiameter?: M;
-  readonly railDiameter?: M;
-  readonly lowerRailHeight?: M;
-  readonly mass?: number;
-  readonly build?: unknown;
+type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+type Point = readonly [Measure, Measure, Measure];
+type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
+
+const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]);
+
+/** Declare a shaped clothes hanger, or a garment rack on two feet. */
+export function declareGarmentStoragePart(
+  params: AutoMovieArchetypeGarmentStorage.IPartParams = {},
+): IAutoMoviePartAssembly {
+  return (params.kind ?? "clothesHanger") === "clothesHanger" ? hanger(params) : rack(params);
 }
-export function declareGarmentStoragePart(params: AutoMovieArchetypeGarmentStorage.IPartParams = {}): IAutoMoviePartAssembly {
-  const p = params as Params;
-  if ((p.kind ?? "clothesHanger") === "clothesHanger") {
-    const width: M = p.width ?? 0.44;
-    const height: M = p.height ?? 0.23;
-    const stock: M = p.stock ?? 0.012;
-    const shoulderStock: M = p.shoulderStock ?? mul(1.7, stock);
-    const hookHeight: M = p.hookHeight ?? 0.1;
-    const hookWire: M = p.hookWire ?? 0.004;
-    const hookRadius: M = p.hookRadius ?? 0.024;
-    const half = mul(0.5, width);
-    const barY = mul(0.5, stock);
-    const wire = mul(0.5, hookWire);
-    const joint = sub(height, hookHeight);
-    const curl = sub(sub(height, hookRadius), wire);
-    const drop = sub(joint, barY);
-    const arm = (side: 1 | -1) =>
-      rod("beech", [mul(0.5, shoulderStock), 0], [mul(side, mul(0.2, half)), sub(joint, mul(0.08, drop)), 0], [mul(side, half), barY, 0], { weight: share(0.01) });
-    return assemble({
-      members: {
-        body: {
-          solids: {
-            trouserBar: tube("beech", [barY, 0], sub(width, mul(2, stock)), [neg(half), barY, 0], { turn: facing("+x"), weight: share(0.03) }),
-            neck: rod("steel", [wire, 0], [0, joint, 0], [hookRadius, curl, 0], { weight: share(0.004) }),
-            armLeft: arm(1),
-            armRight: arm(-1),
-          },
-          sites: {
-            hook: pad([hookWire, hookWire], [0, sub(add(curl, hookRadius), wire), 0], facing("-y")),
-            trouserBar: grip(sub(width, mul(4, stock)), barY, [0, barY, 0], facing("+y", "+x")),
-            leftShoulder: pad([mul(0.2, half), shoulderStock], [mul(0.8, half), sub(joint, mul(0.35, drop)), 0], facing("+y")),
-            rightShoulder: pad([mul(0.2, half), shoulderStock], [mul(-0.8, half), sub(joint, mul(0.35, drop)), 0], facing("+y")),
-          },
+
+function hanger(p: AutoMovieArchetypeGarmentStorage.IPartParams): IAutoMoviePartAssembly {
+  const width: Measure = p.width ?? 0.44;
+  const height: Measure = p.height ?? 0.23;
+  const thickness: Measure = p.thickness ?? 0.014;
+  const stock: Measure = p.stock ?? 0.012;
+  const shoulderStock: Measure = p.shoulderStock ?? AutoMovieArchetypeMeasure.product([1.7, stock]);
+  const hookHeight: Measure = p.hookHeight ?? 0.1;
+  const hookWire: Measure = p.hookWire ?? 0.004;
+  const hookRadius: Measure = p.hookRadius ?? 0.024;
+  const build = { ...AutoMovieArchetypeGarmentStorage.BUILD, ...p.build };
+  const half: Measure = AutoMovieArchetypeMeasure.product([0.5, width]);
+  const barY: Measure = AutoMovieArchetypeMeasure.product([0.5, stock]);
+  const wire: Measure = AutoMovieArchetypeMeasure.product([0.5, hookWire]);
+  const joint: Measure = AutoMovieArchetypeMeasure.difference(height, hookHeight);
+  const curl: Measure = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.difference(height, hookRadius), wire);
+  const drop: Measure = AutoMovieArchetypeMeasure.difference(joint, barY);
+  const beech = AutoMovieArchetypeMatter.weighed("beech");
+  const steel = AutoMovieArchetypeMatter.weighed("steel");
+
+  const uses: Record<string, IAutoMoviePartUse> = {};
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+  const bodyPorts: Record<string, IAutoMoviePartPort> = {
+    base: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base"),
+  };
+  const bodySites: Record<string, Site> = {};
+  const ports: Record<string, IAutoMoviePartRef> = { base: AutoMovieArchetypePart.ref("body", "base") };
+  const sites: Record<string, IAutoMoviePartRef> = {};
+
+  const addLeaf = (key: string, leaf: IAutoMoviePartLeaf, at: Point, out?: readonly [number, number, number]): void => {
+    const id = `body-${key}`;
+    uses[id] = AutoMovieArchetypePart.use(leaf);
+    bodyPorts[`solid-${key}`] = AutoMovieArchetypeLocalFrame.port(
+      out === undefined
+        ? AutoMovieArchetypeLocalFrame.quaternion(at, [0, 0, 0, 1])
+        : AutoMovieArchetypeLocalFrame.facing(at, out, [1, 0, 0]),
+      "support",
+    );
+    joins[id] = AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("body", `solid-${key}`),
+      AutoMovieArchetypePart.ref(id, "origin"),
+    );
+  };
+
+  addLeaf(
+    "trouserBar",
+    AutoMovieArchetypePart.leaf({
+      element: {
+        ...beech,
+        shape: {
+          type: "tube",
+          stations: [
+            { y: 0, outer: barY, inner: 0 },
+            { y: AutoMovieArchetypeMeasure.difference(width, AutoMovieArchetypeMeasure.product([2, stock])), outer: barY, inner: 0 },
+          ],
         },
+        weight: { type: "allocated", share: 0.03 },
       },
-      pairs: [["leftShoulder", "rightShoulder"]],
-      totalKg: p.mass ?? 0.13,
-    });
+      ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
+    }),
+    [AutoMovieArchetypeMeasure.difference(stock, half), barY, 0],
+    [1, 0, 0],
+  );
+  uses["body-neck"] = AutoMovieArchetypePart.use(AutoMovieArchetypeBar.between({
+    matter: { ...steel, weight: { type: "allocated", share: 0.004 } },
+    from: [0, joint, 0],
+    to: [hookRadius, curl, 0],
+    radius: wire,
+  }));
+  bodyPorts["solid-neck"] = AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "support");
+  joins["body-neck"] = AutoMovieArchetypePart.fixed(
+    AutoMovieArchetypePart.ref("body", "solid-neck"),
+    AutoMovieArchetypePart.ref("body-neck", "base"),
+  );
+  addLeaf(
+    "curl",
+    AutoMovieArchetypePart.leaf({
+      element: {
+        ...steel,
+        shape: {
+          type: "ring",
+          profile: [{ center: { x: hookRadius, y: 0 }, radii: { x: wire, y: wire }, from: 0, to: 360, segments: 8 }],
+          arc: { from: 0, to: 180 },
+        },
+        weight: { type: "allocated", share: 0.004 },
+      },
+      ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
+    }),
+    [0, curl, 0],
+    [0, 0, -1],
+  );
+
+  const place = (sign: 1 | -1, out: number, fall: number): Point => [
+    AutoMovieArchetypeMeasure.product([sign, AutoMovieArchetypeMeasure.product([out, half])]),
+    AutoMovieArchetypeMeasure.difference(joint, AutoMovieArchetypeMeasure.product([fall, drop])),
+    0,
+  ];
+  const tall = (share: AutoMovieArchetypeGarmentStorage.IArmSection): Measure =>
+    AutoMovieArchetypeMeasure.sum([
+      AutoMovieArchetypeMeasure.product([share.joint, shoulderStock]),
+      AutoMovieArchetypeMeasure.product([share.tip, stock]),
+    ]);
+  for (let index = 1; index < build.arm.length; index++) {
+    const inner = build.arm[index - 1]!;
+    const outer = build.arm[index]!;
+    const deep: Measure = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([tall(inner), tall(outer)])]);
+    for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+      const from = place(sign, outer.out, outer.fall);
+      const to = place(sign, inner.out, inner.fall);
+      const id = `body-${side}Arm${index - 1}`;
+      uses[id] = AutoMovieArchetypePart.use(AutoMovieArchetypeBar.bent({
+        matter: { ...beech, weight: { type: "allocated", share: 0.01 } },
+        points: [from, to],
+        section: { width: deep, thickness, across: [0, 0, 1] },
+      }));
+      bodyPorts[`solid-${side}Arm${index - 1}`] = AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "support");
+      joins[id] = AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("body", `solid-${side}Arm${index - 1}`),
+        AutoMovieArchetypePart.ref(id, "base"),
+      );
+    }
   }
-  const width: M = p.width ?? 1.2;
-  const height: M = p.height ?? 1.6;
-  const depth: M = p.depth ?? 0.5;
-  const postRadius = mul(0.5, p.postDiameter ?? 0.032);
-  const barRadius = mul(0.5, p.railDiameter ?? 0.025);
-  const x = sub(mul(0.5, width), postRadius);
-  const top = sub(height, postRadius);
-  return assemble({
-    members: {
-      body: {
-        solids: {
-          post: tube("steel", [postRadius, 0], height, [0, 0, 0], {
-            copies: { left: [x, 0, 0], right: [neg(x), 0, 0] },
-            weight: share(1.2),
-          }),
-          foot: tube("steel", [postRadius, 0], depth, [0, 0, 0], {
-            turn: facing("+z"),
-            copies: { left: [x, postRadius, neg(mul(0.5, depth))], right: [neg(x), postRadius, neg(mul(0.5, depth))] },
-            weight: share(0.5),
-          }),
-          rail: tube("steel", [barRadius, 0], mul(2, x), [neg(x), top, 0], { turn: facing("+x"), weight: share(0.8) }),
-          lowerRail: tube("steel", [barRadius, 0], mul(2, x), [neg(x), p.lowerRailHeight ?? 0.15, 0], { turn: facing("+x"), weight: share(0.8) }),
-        },
-        sites: {
-          rail: grip(sub(width, mul(2, p.postDiameter ?? 0.032)), barRadius, [0, top, 0], facing("+y", "+x")),
-          leftPost: grip(sub(height, mul(2, p.postDiameter ?? 0.032)), postRadius, [x, mul(0.5, height), 0], facing("+z", "+y")),
-          rightPost: grip(sub(height, mul(2, p.postDiameter ?? 0.032)), postRadius, [neg(x), mul(0.5, height), 0], facing("+z", "+y")),
-        },
-      },
+
+  const support = build.support;
+  const inner = build.arm[support] ?? build.arm[0]!;
+  const outer = build.arm[support + 1] ?? build.arm[1]!;
+  const run: Measure = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.difference(outer.out, inner.out), half]);
+  const addSite = (key: string, site: Site): void => {
+    bodyPorts[key] = AutoMovieArchetypeLocalFrame.port(site.frame, "support");
+    bodySites[key] = site;
+    const ref = AutoMovieArchetypePart.ref("body", key);
+    ports[key] = ref;
+    sites[key] = ref;
+  };
+  addSite("hook", AutoMovieArchetypeContact.pad({
+    frame: AutoMovieArchetypeLocalFrame.facing(
+      [0, AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.sum([curl, hookRadius]), wire), 0],
+      [0, -1, 0],
+      [1, 0, 0],
+    ),
+    width: hookWire,
+    depth: hookWire,
+  }));
+  addSite("trouserBar", AutoMovieArchetypeContact.grip({
+    frame: AutoMovieArchetypeLocalFrame.facing([0, barY, 0], [0, 1, 0], [1, 0, 0]),
+    length: AutoMovieArchetypeMeasure.difference(width, AutoMovieArchetypeMeasure.product([4, stock])),
+    radius: barY,
+  }));
+  const shoulderAt = (sign: 1 | -1): Point =>
+    place(sign, 0.5 * (inner.out + outer.out), 0.5 * (inner.fall + outer.fall));
+  addSite("leftShoulder", AutoMovieArchetypeContact.pad({
+    frame: AutoMovieArchetypeLocalFrame.facing(shoulderAt(1), [0, 1, 0], [1, 0, 0]),
+    width: run,
+    depth: thickness,
+  }));
+  addSite("rightShoulder", AutoMovieArchetypeContact.pad({
+    frame: AutoMovieArchetypeLocalFrame.facing(shoulderAt(-1), [0, 1, 0], [1, 0, 0]),
+    width: run,
+    depth: thickness,
+  }));
+
+  uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts, bodySites));
+  return AutoMovieArchetypePart.assemble({
+    base: "body",
+    uses,
+    joins,
+    ports,
+    sites,
+    totalKg: p.mass ?? 0.13,
+    rig: {
+      symmetries: [AutoMovieArchetypeLocalFrame.mirrorSides({
+        id: "mirror",
+        across: "x",
+        pairs: [["leftShoulder", "rightShoulder"]],
+      })],
     },
-    pairs: [["leftPost", "rightPost"]],
-    totalKg: p.mass ?? 5,
   });
 }
-function add(a: M, b: M): M { return { operator: "+", left: a, right: b }; }
-function sub(a: M, b: M): M { return { operator: "-", left: a, right: b }; }
-function mul(a: M, b: M): M { return { operator: "*", left: a, right: b }; }
-function neg(a: M): M { return mul(-1, a); }
+
+function rack(p: AutoMovieArchetypeGarmentStorage.IPartParams): IAutoMoviePartAssembly {
+  const width: Measure = p.width ?? 1.2;
+  const height: Measure = p.height ?? 1.6;
+  const depth: Measure = p.depth ?? 0.5;
+  const postDiameter: Measure = p.postDiameter ?? 0.032;
+  const railDiameter: Measure = p.railDiameter ?? 0.025;
+  const lowerRailHeight: Measure = p.lowerRailHeight ?? 0.15;
+  const radius: Measure = AutoMovieArchetypeMeasure.product([0.5, postDiameter]);
+  const bar: Measure = AutoMovieArchetypeMeasure.product([0.5, railDiameter]);
+  const x: Measure = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([0.5, width]), radius);
+  const top: Measure = AutoMovieArchetypeMeasure.difference(height, radius);
+  const steel = AutoMovieArchetypeMatter.weighed("steel");
+
+  const uses: Record<string, IAutoMoviePartUse> = {};
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+  const bodyPorts: Record<string, IAutoMoviePartPort> = {
+    base: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base"),
+  };
+  const bodySites: Record<string, Site> = {};
+  const ports: Record<string, IAutoMoviePartRef> = { base: AutoMovieArchetypePart.ref("body", "base") };
+  const sites: Record<string, IAutoMoviePartRef> = {};
+
+  const addRepeated = (
+    key: string,
+    leaf: IAutoMoviePartLeaf,
+    copies: readonly { readonly key: string; readonly at: Point; readonly out?: readonly [number, number, number] }[],
+  ): void => {
+    const id = `body-${key}`;
+    uses[id] = AutoMovieArchetypePart.repeat(AutoMovieArchetypePart.use(leaf), copies.map((copy) => ({ key: copy.key })));
+    for (const copy of copies) {
+      bodyPorts[`solid-${key}-${copy.key}`] = AutoMovieArchetypeLocalFrame.port(
+        copy.out === undefined
+          ? AutoMovieArchetypeLocalFrame.quaternion(copy.at, [0, 0, 0, 1])
+          : AutoMovieArchetypeLocalFrame.facing(copy.at, copy.out, [0, 1, 0]),
+        "support",
+      );
+      joins[`${id}-${copy.key}`] = AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("body", `solid-${key}-${copy.key}`),
+        AutoMovieArchetypePart.ref(id, "origin", copy.key),
+      );
+    }
+  };
+  addRepeated(
+    "post",
+    AutoMovieArchetypePart.leaf({
+      element: {
+        ...steel,
+        shape: { type: "tube", stations: [{ y: 0, outer: radius, inner: 0 }, { y: height, outer: radius, inner: 0 }] },
+        weight: { type: "allocated", share: 1.2 },
+      },
+      ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
+    }),
+    [
+      { key: "left", at: [x, 0, 0] },
+      { key: "right", at: [AutoMovieArchetypeMeasure.product([-1, x]), 0, 0] },
+    ],
+  );
+  addRepeated(
+    "foot",
+    AutoMovieArchetypePart.leaf({
+      element: {
+        ...steel,
+        shape: { type: "tube", stations: [{ y: 0, outer: radius, inner: 0 }, { y: depth, outer: radius, inner: 0 }] },
+        weight: { type: "allocated", share: 0.5 },
+      },
+      ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
+    }),
+    [
+      { key: "left", at: [x, radius, AutoMovieArchetypeMeasure.product([-0.5, depth])], out: [0, 0, 1] },
+      { key: "right", at: [AutoMovieArchetypeMeasure.product([-1, x]), radius, AutoMovieArchetypeMeasure.product([-0.5, depth])], out: [0, 0, 1] },
+    ],
+  );
+  const addRail = (key: string, y: Measure): void => {
+    const id = `body-${key}`;
+    uses[id] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+      element: {
+        ...steel,
+        shape: {
+          type: "tube",
+          stations: [
+            { y: 0, outer: bar, inner: 0 },
+            { y: AutoMovieArchetypeMeasure.product([2, x]), outer: bar, inner: 0 },
+          ],
+        },
+        weight: { type: "allocated", share: 0.8 },
+      },
+      ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
+    }));
+    bodyPorts[`solid-${key}`] = AutoMovieArchetypeLocalFrame.port(
+      AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([-1, x]), y, 0], [1, 0, 0], [0, 1, 0]),
+      "support",
+    );
+    joins[id] = AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("body", `solid-${key}`),
+      AutoMovieArchetypePart.ref(id, "origin"),
+    );
+  };
+  addRail("rail", top);
+  addRail("lowerRail", lowerRailHeight);
+
+  const addSite = (key: string, site: Site): void => {
+    bodyPorts[key] = AutoMovieArchetypeLocalFrame.port(site.frame, "support");
+    bodySites[key] = site;
+    const ref = AutoMovieArchetypePart.ref("body", key);
+    ports[key] = ref;
+    sites[key] = ref;
+  };
+  addSite("rail", AutoMovieArchetypeContact.grip({
+    frame: AutoMovieArchetypeLocalFrame.facing([0, top, 0], [0, 1, 0], [1, 0, 0]),
+    length: AutoMovieArchetypeMeasure.difference(width, AutoMovieArchetypeMeasure.product([2, postDiameter])),
+    radius: bar,
+  }));
+  addSite("leftPost", AutoMovieArchetypeContact.grip({
+    frame: AutoMovieArchetypeLocalFrame.facing([x, AutoMovieArchetypeMeasure.product([0.5, height]), 0], [0, 0, 1], [0, 1, 0]),
+    length: AutoMovieArchetypeMeasure.difference(height, AutoMovieArchetypeMeasure.product([2, postDiameter])),
+    radius,
+  }));
+  addSite("rightPost", AutoMovieArchetypeContact.grip({
+    frame: AutoMovieArchetypeLocalFrame.facing(
+      [AutoMovieArchetypeMeasure.product([-1, x]), AutoMovieArchetypeMeasure.product([0.5, height]), 0],
+      [0, 0, 1],
+      [0, 1, 0],
+    ),
+    length: AutoMovieArchetypeMeasure.difference(height, AutoMovieArchetypeMeasure.product([2, postDiameter])),
+    radius,
+  }));
+
+  uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts, bodySites));
+  return AutoMovieArchetypePart.assemble({
+    base: "body",
+    uses,
+    joins,
+    ports,
+    sites,
+    totalKg: p.mass ?? 5,
+    rig: {
+      symmetries: [AutoMovieArchetypeLocalFrame.mirrorSides({
+        id: "mirror",
+        across: "x",
+        pairs: [["leftPost", "rightPost"]],
+      })],
+    },
+  });
+}

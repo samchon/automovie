@@ -6,27 +6,28 @@ import { LONG_TOOL_INPUTS } from "./internal/LONG_TOOL_INPUTS";
 import { OWN_CRAFT_TOOL_INPUTS } from "./internal/OWN_CRAFT_TOOL_INPUTS";
 import { OWN_LONG_TOOL_INPUTS } from "./internal/OWN_LONG_TOOL_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
-import { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
-import { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
-import { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
+import { AutoMovieArchetypeHat } from "../../templates/props/AutoMovieArchetypeHat";
+import { AutoMovieArchetypeInfant } from "../../templates/props/AutoMovieArchetypeInfant";
+import { AutoMovieArchetypeStageWeaponProp } from "../../templates/props/AutoMovieArchetypeStageWeaponProp";
 import { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
 import { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
-import { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
-import { AutoMovieArchetypeForestAxe } from "../../models/props/tool/AutoMovieArchetypeForestAxe";
-import { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
-import { AutoMovieArchetypeHandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
-import { AutoMovieArchetypeBroom } from "../../models/props/tool/AutoMovieArchetypeBroom";
-import { AutoMovieArchetypeMop } from "../../models/props/tool/AutoMovieArchetypeMop";
+import { AutoMovieArchetypeFoldingKnife } from "../../templates/props/tool/AutoMovieArchetypeFoldingKnife";
+import { AutoMovieArchetypeForestAxe } from "../../templates/props/tool/AutoMovieArchetypeForestAxe";
+import { AutoMovieArchetypeHammer } from "../../templates/props/tool/AutoMovieArchetypeHammer";
+import { AutoMovieArchetypeHandSaw } from "../../templates/props/tool/AutoMovieArchetypeHandSaw";
+import { AutoMovieArchetypeBroom } from "../../templates/props/tool/AutoMovieArchetypeBroom";
+import { AutoMovieArchetypeMop } from "../../templates/props/tool/AutoMovieArchetypeMop";
 import { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
-import { AutoMovieArchetypeScrewdriver } from "../../models/props/tool/AutoMovieArchetypeScrewdriver";
+import { AutoMovieArchetypeScrewdriver } from "../../templates/props/tool/AutoMovieArchetypeScrewdriver";
 import { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
-import { AutoMovieArchetypeSpinningRod } from "../../models/props/tool/AutoMovieArchetypeSpinningRod";
-import { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
+import { AutoMovieArchetypeSpinningRod } from "../../templates/props/tool/AutoMovieArchetypeSpinningRod";
+import { AutoMovieArchetypeTableKnife } from "../../templates/props/tool/AutoMovieArchetypeTableKnife";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** A five-bladed razor no maker's record lists. */
 function ownRazor(change: Partial<AutoMovieArchetypeShavingRazor.IParams>) {
@@ -44,7 +45,7 @@ function ownRazor(change: Partial<AutoMovieArchetypeShavingRazor.IParams>) {
 
 /** A long surf rod of an author's own build, with no bound on its length. */
 function ownRod(change: Partial<AutoMovieArchetypeSpinningRod.IParams>) {
-  return AutoMovieArchetypeSpinningRod.create({
+  return AutoMovieArchetypeSpinningRod.part({
     length: 3.6,
     mass: 0.62,
     gripDiameter: 0.03,
@@ -69,11 +70,11 @@ function ownRod(change: Partial<AutoMovieArchetypeSpinningRod.IParams>) {
 }
 
 /** An engineer's hammer with a ball peen, of an author's sizes. */
-function ownHammer(change: Partial<AutoMovieArchetypeHammer.IParams>) {
-  return AutoMovieArchetypeHammer.create({
+function ownHammer(change: Partial<AutoMovieArchetypeHammer.IPartParams>) {
+  return AutoMovieArchetypeHammer.part({
     length: 0.36,
     gripDiameter: 0.032,
-    mass: 0.95,
+    kg: 0.95,
     headMass: 0.68,
     headHeight: 0.036,
     headWidth: 0.034,
@@ -86,8 +87,8 @@ function ownHammer(change: Partial<AutoMovieArchetypeHammer.IParams>) {
 }
 
 /** A mop, a rake, a hoe and an axe of an author's own sizes throughout. */
-function ownMop(change: Partial<AutoMovieArchetypeMop.IParams>) {
-  return AutoMovieArchetypeMop.create({ ...OWN_LONG_TOOL_INPUTS.mop, ...change });
+function ownMop(change: Partial<AutoMovieArchetypeMop.IPartParams>) {
+  return AutoMovieArchetypeMop.part({ ...OWN_LONG_TOOL_INPUTS.mop, kg: OWN_LONG_TOOL_INPUTS.mop.mass, ...change });
 }
 function ownRake(change: Partial<AutoMovieArchetypeRake.INamedParams>) {
   return AutoMovieArchetypeRake.create({ ...OWN_LONG_TOOL_INPUTS.rake, ...change });
@@ -95,8 +96,8 @@ function ownRake(change: Partial<AutoMovieArchetypeRake.INamedParams>) {
 function ownHoe(change: Partial<AutoMovieArchetypeRake.INamedParams>) {
   return AutoMovieArchetypeRake.create({ ...OWN_LONG_TOOL_INPUTS.hoe, ...change });
 }
-function ownAxe(change: Partial<AutoMovieArchetypeForestAxe.IParams>) {
-  return AutoMovieArchetypeForestAxe.create({ ...OWN_LONG_TOOL_INPUTS.forestAxe, ...change });
+function ownAxe(change: Partial<AutoMovieArchetypeForestAxe.IPartParams>) {
+  return AutoMovieArchetypeForestAxe.part({ ...OWN_LONG_TOOL_INPUTS.forestAxe, kg: OWN_LONG_TOOL_INPUTS.forestAxe.mass, ...change });
 }
 
 /** A craft tool of an author's own sizes throughout. */
@@ -130,8 +131,8 @@ function craftTool(
 }
 
 /** A long narrow folding knife of an author's own sizes throughout. */
-function ownKnife(change: Partial<AutoMovieArchetypeFoldingKnife.IParams>) {
-  return AutoMovieArchetypeFoldingKnife.create({
+function ownKnife(change: Partial<AutoMovieArchetypeFoldingKnife.IPartParams>) {
+  return AutoMovieArchetypeFoldingKnife.part({
     blade: 0.095,
     handle: 0.12,
     width: 0.026,
@@ -140,7 +141,7 @@ function ownKnife(change: Partial<AutoMovieArchetypeFoldingKnife.IParams>) {
     setback: 0.01,
     stud: 0.016,
     studRadius: 0.0025,
-    mass: 0.13,
+    kg: 0.13,
     ...change,
   });
 }
@@ -167,7 +168,7 @@ function clearBlade(degrees: number): IArchetypeCase {
 
 /** A larger infant whose head falls back past its nape. */
 function ownInfant(change: Partial<AutoMovieArchetypeInfant.IParams>) {
-  return AutoMovieArchetypeInfant.create({
+  return AutoMovieArchetypeInfant.part({
     length: 0.55,
     head: 0.14,
     width: 0.17,
@@ -272,7 +273,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-mop": {
-    create: () => AutoMovieArchetypeMop.create(LONG_TOOL_INPUTS.mop, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeMop.part({ ...LONG_TOOL_INPUTS.mop, kg: LONG_TOOL_INPUTS.mop.mass }), { seed: 1 }),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -358,7 +359,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "workshop-screwdriver": {
-    create: () => AutoMovieArchetypeScrewdriver.create({ ...TOOL_INPUTS.screwdriver }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeScrewdriver.part({ ...TOOL_INPUTS.screwdriver }), { seed: 1 }),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -395,12 +396,12 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   "workshop-slotted-screwdriver": {
     // A long driver with a flat point, of an author's sizes.
     create: () =>
-      AutoMovieArchetypeScrewdriver.create({
+      AutoMovieArchetypeScrewdriver.part({
         gripDiameter: 0.035,
         tip: "slot",
         length: 0.3,
         blade: 0.2,
-        mass: 0.18,
+        kg: 0.18,
         shankDiameter: 0.008,
         tipLength: 0.01,
         tipThickness: 0.0016,
@@ -414,7 +415,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "workshop-screwdriver-all-shank-faulty": {
     create: () =>
-      AutoMovieArchetypeScrewdriver.create({
+      AutoMovieArchetypeScrewdriver.part({
         gripDiameter: 0.035,
         blade: 0.3,
       }),
@@ -440,13 +441,13 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "workshop-dinner-knife-of-its-author": {
     create: () =>
-      AutoMovieArchetypeTableKnife.create({
+      AutoMovieArchetypeTableKnife.part({
         gripDiameter: 0.0095,
         length: 0.21,
         blade: 0.11,
         bladeWidth: 0.02,
         bladeThickness: 0.0015,
-        mass: 0.07,
+        kg: 0.07,
       }),
     promises: [
       RESTING,
@@ -458,7 +459,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "workshop-table-knife-all-tip-faulty": {
     create: () =>
-      AutoMovieArchetypeTableKnife.create({
+      AutoMovieArchetypeTableKnife.part({
         gripDiameter: 0.0095,
         model: "eichenlaub",
         blade: 0.015,
@@ -468,8 +469,8 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   "workshop-rip-saw-of-its-author": {
     // A short saw with 40 coarse teeth.
     create: () =>
-      AutoMovieArchetypeHandSaw.create({
-        ...TOOL_INPUTS.saw,
+      AutoMovieArchetypeHandSaw.part({
+        ...TOOL_INPUTS.saw, kg: TOOL_INPUTS.saw.mass,
         teeth: 40,
         toothDepth: 0.006,
         sheet: 0.0015,
@@ -486,14 +487,14 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "workshop-saw-teeth-as-deep-as-its-blade-faulty": {
     create: () =>
-      AutoMovieArchetypeHandSaw.create({
-        ...TOOL_INPUTS.saw,
+      AutoMovieArchetypeHandSaw.part({
+        ...TOOL_INPUTS.saw, kg: TOOL_INPUTS.saw.mass,
         toothDepth: TOOL_INPUTS.saw.bladeWidth,
       }),
     faults: "cut into the blade",
   },
   "workshop-hand-saw": {
-    create: () => AutoMovieArchetypeHandSaw.create({ ...TOOL_INPUTS.saw }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHandSaw.part({ ...TOOL_INPUTS.saw, kg: TOOL_INPUTS.saw.mass }), { seed: 1 }),
     promises: [
       tops("blade", "length"),
       spans("y", "blade", ["blade"]),
@@ -557,7 +558,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-hat": {
-    create: () => AutoMovieArchetypeHat.create({ ...WEARABLE_INPUTS.hat }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHat.part({ ...WEARABLE_INPUTS.hat }), { seed: 1 }),
     promises: [
       RESTING,
       spans("y", "height"),
@@ -737,7 +738,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "workshop-folding-knife": {
     create: () =>
-      AutoMovieArchetypeFoldingKnife.create({
+      AutoMovieArchetypeFoldingKnife.part({
       }),
     promises: [
       {
@@ -858,7 +859,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "workshop-forest-axe": {
-    create: () => AutoMovieArchetypeForestAxe.create({ pollInset: 0.02 }, 2),
+    create: () => asPartCase("case", AutoMovieArchetypeForestAxe.part({ pollInset: 0.02 }), { seed: 2 }),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -871,7 +872,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-long-tool-broom": {
-    create: () => AutoMovieArchetypeBroom.create(LONG_TOOL_INPUTS.broom, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBroom.part({ ...LONG_TOOL_INPUTS.broom, kg: LONG_TOOL_INPUTS.broom.mass }), { seed: 1 }),
     promises: [RESTING, spans("y", "length")],
   },
   "workshop-shaving-razor-of-an-own-size-tilted": {
@@ -935,7 +936,7 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-spinning-rod": {
-    create: () => AutoMovieArchetypeSpinningRod.create(FISHING_INPUTS.rod, 2),
+    create: () => asPartCase("case", AutoMovieArchetypeSpinningRod.part({ ...FISHING_INPUTS.rod, kg: FISHING_INPUTS.rod.mass }), { seed: 2 }),
     promises: [
       RESTING,
       spans("y", "length"),
@@ -1024,10 +1025,10 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "workshop-stage-hammer-prop": {
-    create: () => AutoMovieArchetypeStageWeaponProp.create({
+    create: () => asPartCase("case", AutoMovieArchetypeStageWeaponProp.part({
       kind: "offsetHammer",
-      height: 1.2, mass: 0.2,
-    }, 1),
+      height: 1.2, kg: 0.2,
+    }), { seed: 1 }),
     promises: [
       RESTING,
       spans("y", "height"),
@@ -1040,11 +1041,11 @@ export const workshopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "workshop-tool-dispatch-hammer": {
-    create: () => AutoMovieArchetypeHammer.create({ ...TOOL_INPUTS.hammer }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHammer.part({ ...TOOL_INPUTS.hammer, kg: TOOL_INPUTS.hammer.mass }), { seed: 1 }),
     promises: [RESTING, spans("y", "length")],
   },
   "workshop-swaddled-infant": {
-    create: () => AutoMovieArchetypeInfant.create({ length: 0.46, head: 0.12, width: 0.14, depth: 0.12, mass: 4, headMass: 1 }),
+    create: () => AutoMovieArchetypeInfant.part({ length: 0.46, head: 0.12, width: 0.14, depth: 0.12, kg: 4, headMass: 1 }),
     promises: [
       RESTING,
       spans("y", "length"),

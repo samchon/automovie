@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
+import { AutoMovieArchetypeHandhold } from "../../templates/architecture/AutoMovieArchetypeHandhold";
 import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
+import { asPartCase } from "./internal/asPartCase";
 
 // HAPPICH's six straps: each loop's drop below the rail, metres, with the mass
 // of its own clamping piece, kilograms.
@@ -22,10 +23,7 @@ test("draws each hanging strap as one of HAPPICH's six, and every one of them", 
   for (let seed: number = 0; seed < 200; ++seed) {
     const strap = requireArchetypeFixture(
       archetypeFamilyCompiler.model.compile(
-        AutoMovieArchetypeHandhold.create(
-          { ...BUILDING_INPUTS.strap },
-          seed,
-        ),
+        asPartCase("case", AutoMovieArchetypeHandhold.part({ ...BUILDING_INPUTS.strap }), { seed }),
       ),
     ).model;
     const rail = strap.affordances.find(({ id }) => id === "rail")!;

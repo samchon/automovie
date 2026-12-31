@@ -147,17 +147,25 @@ export function planRoute(
   if (unreached !== null) told.push(tell("goal", stated, unreached, ended));
   const arrival: IRouteStand = ended === null ? stated : ended.stand;
   const goal: IAim = { x: arrival.pose.x, z: arrival.pose.z, heading: facing };
-  const heuristic2d: IHeuristic2D | null = ended === null
-    ? null
-    : buildHeuristic2D(
-        scene,
-        props.body,
-        start,
-        arrival,
-        spacing,
-        clearance,
-        rounding,
-      );
+  let heuristicBuilt: boolean = false;
+  let heuristic2d: IHeuristic2D | null = null;
+  function readHeuristic2D(): IHeuristic2D | null {
+    if (!heuristicBuilt) {
+      heuristicBuilt = true;
+      heuristic2d = ended === null
+        ? null
+        : buildHeuristic2D(
+            scene,
+            props.body,
+            start,
+            arrival,
+            spacing,
+            clearance,
+            rounding,
+          );
+    }
+    return heuristic2d;
+  }
 
   const strict: ISearch = search(null);
   if (strict.end !== null) {
@@ -280,10 +288,7 @@ export function planRoute(
         if (relaxed) {
           const pieces: readonly IRoutePiece[] = aim(pose, goal);
           extend(node, index, pieces, true);
-        } else if (
-          heuristic2d === null ||
-          heuristic2d.lower(pose.x, pose.z) !== Infinity
-        ) {
+        } else {
           const pieces: readonly IRoutePiece[] = aim(pose, goal);
           // Its cost alone gives its turn, so only a way that would win is tried.
           const cost: number = node.cost + costOf(pieces);
@@ -296,14 +301,17 @@ export function planRoute(
             goal: "untried",
           };
           // The first goal wins ties over every neighbour. If none can
-          // precede it, try it before doing their ground and solid queries.
+          // precede it, try it before building the 2D heuristic or doing neighbour queries.
           if (index === 0 && firstGoalWins(cost)) {
             const stand: IRouteStand | null = arrive(direct);
             if (stand !== null)
               return { end: { ...direct, stand }, nodes, nearest, whole: true, closed, walked };
           } else {
-            nodes.push(direct);
-            strictQueue!.push(cost, nodes.length - 1);
+            const h2dMap: IHeuristic2D | null = readHeuristic2D();
+            if (h2dMap === null || h2dMap.lower(pose.x, pose.z) !== Infinity) {
+              nodes.push(direct);
+              strictQueue!.push(cost, nodes.length - 1);
+            }
           }
         }
       }
@@ -411,8 +419,9 @@ export function planRoute(
   function ahead(stand: IRouteStand, use2d: boolean): number {
     const { heading } = goal;
     let planWay: number = away(stand);
-    if (use2d && heuristic2d !== null) {
-      const h2d: number = heuristic2d.lower(stand.pose.x, stand.pose.z);
+    const h2dMap: IHeuristic2D | null = use2d ? readHeuristic2D() : null;
+    if (h2dMap !== null) {
+      const h2d: number = h2dMap.lower(stand.pose.x, stand.pose.z);
       if (h2d < Infinity && h2d > planWay) planWay = h2d;
     }
     if (body.round || heading === null) return planWay;
@@ -940,44 +949,72 @@ function buildHeuristic2D(
   if (wallBoxes.length === 0) return null;
 
   const blocked: Uint8Array = new Uint8Array(total);
+  blocked.fill(1);
   const groundMargin: number = contactArm + bodyProps.gap + halfDiag;
+  for (let g: number = 0; g < groundBoxes.length; g += 4) {
+    const gx0: number = groundBoxes[g]! - groundMargin;
+    const gz0: number = groundBoxes[g + 1]! - groundMargin;
+    const gx1: number = groundBoxes[g + 2]! + groundMargin;
+    const gz1: number = groundBoxes[g + 3]! + groundMargin;
+    const r0: number = Math.max(
+      0,
+      Math.floor((gz0 - originZ) / spacing) - minRow - 1,
+    );
+    const r1: number = Math.min(
+      rows - 1,
+      Math.ceil((gz1 - originZ) / spacing) - minRow + 1,
+    );
+    const c0: number = Math.max(
+      0,
+      Math.floor((gx0 - originX) / spacing) - minCol - 1,
+    );
+    const c1: number = Math.min(
+      cols - 1,
+      Math.ceil((gx1 - originX) / spacing) - minCol + 1,
+    );
+    for (let r: number = r0; r <= r1; ++r) {
+      const cz: number = originZ + (minRow + r) * spacing;
+      if (cz < gz0 || cz > gz1) continue;
+      const rowOff: number = r * cols;
+      for (let c: number = c0; c <= c1; ++c) {
+        const cx: number = originX + (minCol + c) * spacing;
+        if (cx >= gx0 && cx <= gx1) blocked[rowOff + c] = 0;
+      }
+    }
+  }
   const blockRadiusSq: number = blockRadius * blockRadius;
-  for (let r: number = 0; r < rows; ++r) {
-    const cz: number = originZ + (minRow + r) * spacing;
-    const rowOff: number = r * cols;
-    for (let c: number = 0; c < cols; ++c) {
-      const cx: number = originX + (minCol + c) * spacing;
-      let onGround: boolean = false;
-      for (let g: number = 0; g < groundBoxes.length; g += 4) {
-        if (
-          cx >= groundBoxes[g]! - groundMargin &&
-          cx <= groundBoxes[g + 2]! + groundMargin &&
-          cz >= groundBoxes[g + 1]! - groundMargin &&
-          cz <= groundBoxes[g + 3]! + groundMargin
-        ) {
-          onGround = true;
-          break;
-        }
-      }
-      if (!onGround) {
-        blocked[rowOff + c] = 1;
-        continue;
-      }
-      for (let w: number = 0; w < wallBoxes.length; w += 4) {
-        const dx: number = cx < wallBoxes[w]!
-          ? wallBoxes[w]! - cx
-          : cx > wallBoxes[w + 2]!
-            ? cx - wallBoxes[w + 2]!
-            : 0;
-        const dz: number = cz < wallBoxes[w + 1]!
-          ? wallBoxes[w + 1]! - cz
-          : cz > wallBoxes[w + 3]!
-            ? cz - wallBoxes[w + 3]!
-            : 0;
-        if (dx * dx + dz * dz < blockRadiusSq) {
-          blocked[rowOff + c] = 1;
-          break;
-        }
+  for (let w: number = 0; w < wallBoxes.length; w += 4) {
+    const wx0: number = wallBoxes[w]!;
+    const wz0: number = wallBoxes[w + 1]!;
+    const wx1: number = wallBoxes[w + 2]!;
+    const wz1: number = wallBoxes[w + 3]!;
+    const r0: number = Math.max(
+      0,
+      Math.floor((wz0 - blockRadius - originZ) / spacing) - minRow - 1,
+    );
+    const r1: number = Math.min(
+      rows - 1,
+      Math.ceil((wz1 + blockRadius - originZ) / spacing) - minRow + 1,
+    );
+    const c0: number = Math.max(
+      0,
+      Math.floor((wx0 - blockRadius - originX) / spacing) - minCol - 1,
+    );
+    const c1: number = Math.min(
+      cols - 1,
+      Math.ceil((wx1 + blockRadius - originX) / spacing) - minCol + 1,
+    );
+    for (let r: number = r0; r <= r1; ++r) {
+      const cz: number = originZ + (minRow + r) * spacing;
+      const dz: number = cz < wz0 ? wz0 - cz : cz > wz1 ? cz - wz1 : 0;
+      const dz2: number = dz * dz;
+      if (dz2 >= blockRadiusSq) continue;
+      const rowOff: number = r * cols;
+      for (let c: number = c0; c <= c1; ++c) {
+        if (blocked[rowOff + c] !== 0) continue;
+        const cx: number = originX + (minCol + c) * spacing;
+        const dx: number = cx < wx0 ? wx0 - cx : cx > wx1 ? cx - wx1 : 0;
+        if (dx * dx + dz2 < blockRadiusSq) blocked[rowOff + c] = 1;
       }
     }
   }

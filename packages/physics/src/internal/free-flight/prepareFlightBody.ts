@@ -86,6 +86,7 @@ export function prepareFlightBody(
   const [diagonal, products]: readonly [IAutoMovieStagedCurve, IAutoMovieStagedCurve] = [take(3), take(6)];
   return {
     firm,
+    cubicCentre: true,
     stands: () => firm,
     seconds: last === 0 ? [] : [...times],
     boundCentre: (from, to) => {
@@ -116,10 +117,17 @@ export function prepareFlightBody(
         ],
       };
     },
-    read: (second, out): void => {
-      // At the first entry the movement behind it counts already.
-      if (last === 0 || second < times[0]!) return still(rows[0]!, out);
-      if (second >= times[last]!) return still(rows[last]!, out);
+    read: (second, out, side = "right"): void => {
+      if (last === 0 || second < times[0]! || (side === "left" && second === times[0]))
+        return still(rows[0]!, out);
+      if (second >= times[last]!) {
+        // Both sides have exactly the stated position. Evaluating the
+        // last cubic at its far end can lose that value to cancellation.
+        still(rows[last]!, out);
+        if (side === "left" && second === times[last])
+          for (let axis = 0; axis < 3; ++axis) out[axis + 3] = slope(last - 1, axis);
+        return;
+      }
       const piece = pieceAt(second);
       const seconds: number = second - times[piece]!;
       const coeffs: Float64Array = pieces[piece]!;

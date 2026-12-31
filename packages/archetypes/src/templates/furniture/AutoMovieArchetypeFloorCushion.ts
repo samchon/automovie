@@ -1,16 +1,43 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
 
 import { declareFloorCushionPart } from "../../internal/templates/floor-cushion/declareFloorCushionPart";
 
 /** Floor cushions, poufs and bean bags with a back bolster. */
 export namespace AutoMovieArchetypeFloorCushion {
+  type Measure = IAutoMovieModelDeclaration.IExpression<string>;
   export type Kind = "zabuton" | "pouf" | "beanBag";
   export type Dimension = "width" | "length" | "thickness" | "seam" | "diameter" | "height" | "edgeRadius" | "handleSpan" | "handleReach" | "handleThickness" | "bolsterHeight" | "bolsterDepth" | "mass";
   export type Affordance = "seat" | "edgeGrip" | "backBolster";
   export interface ISlump { readonly up: number; readonly out: number; }
   export interface IProfile { readonly below: readonly ISlump[]; readonly seam: ISlump; readonly above: readonly ISlump[]; }
-  export type IPartParams = Record<string, unknown>;
-  export type IParams = Record<string, unknown>;
+  export interface IPartParams {
+    readonly kind?: Kind;
+    readonly width?: Measure;
+    readonly length?: Measure;
+    readonly thickness?: Measure;
+    readonly diameter?: Measure;
+    readonly height?: Measure;
+    readonly edgeRadius?: Measure;
+    readonly handleSpan?: Measure;
+    readonly handleReach?: Measure;
+    readonly handleThickness?: Measure;
+    readonly bolsterHeight?: Measure;
+    readonly bolsterDepth?: Measure;
+    readonly seam?: Measure;
+    readonly sink?: Measure;
+    readonly laden?: readonly ISlump[];
+    readonly mass?: number;
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+    readonly slump?: IProfile;
+    readonly colors?: Readonly<Partial<Record<"cover" | "handle", string>>>;
+    readonly build?: Partial<typeof BUILD>;
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
   export const PROFILE: Readonly<IProfile> = {
     below: [{ up: 0, out: 0.8 }],
     seam: { up: 0.42, out: 0.96 },

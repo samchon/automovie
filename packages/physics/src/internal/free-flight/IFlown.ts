@@ -11,6 +11,9 @@ export interface IFlown extends Pick<
   /** The root over the time. */
   readonly move: AutoMoviePhysicsInfluencePreparing.IMove;
 
+  /** Set by the movement writer when only a sampled fit is available. */
+  readonly uncertainFit?: boolean;
+
   /** Movements of the centre of mass, each up to where it is followed. */
   readonly ways: readonly IFlightWay[];
 
@@ -25,6 +28,9 @@ export interface IFlown extends Pick<
 
   /** Uncut incoming arc for bracketing a stop without applying an impulse. */
   readonly incoming?: IFlightWay | undefined;
+
+  /** Latest requested second for the free continuation used to bracket a stop. */
+  readonly until?: number | undefined;
 
   /** Least gap in metres outside the approaches adjoining the recorded contacts. */
   readonly missed?: number | undefined;

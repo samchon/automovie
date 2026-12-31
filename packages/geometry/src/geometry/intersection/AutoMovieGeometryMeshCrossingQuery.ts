@@ -47,9 +47,15 @@ export class AutoMovieGeometryMeshCrossingQuery {
    *
    * The search hierarchy is built once over the mesh's own positions, and each
    * measurement refits it to the posed positions instead of building it again.
+   * Successive complete measurements can retain pairs between unchanged
+   * triangles when the margin, tolerance and rounding decisions agree. Each
+   * result owns its witness records. Streaming and first-hit requests always
+   * follow the original traversal.
    * Triangle pairs sharing a vertex, or a physical vertex as
    * `physicalVertices` declares or position welding identifies it, are
-   * neighbours by construction and never reported. Every other pair is tested
+   * neighbours by construction and never reported, except when two faces list
+   * the same three distinct physical vertices, which is reported as a coplanar
+   * crossing. Every other pair is tested
    * by the strict crossing predicate `measure` uses; within `margin`, a pair
    * whose faces point against each other is reported as facing with its least
    * distance. Faces at a right angle within the rounding of their corners can be

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareLongGunPart } from "../../../internal/templates/weapons/declareLongGunPart";
+import { declareLongGunPart } from "../../internal/templates/weapons/declareLongGunPart";
 
 /** A carbine, shotgun, musket, rifle or lever-action long gun. */
 export namespace AutoMovieArchetypeLongGun {

@@ -11,6 +11,7 @@ import type {
   IAutoMovieProductionSoundPlan,
   IAutoMovieResult,
   IAutoMovieVideoEncodingError,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { ProductionReader } from "../reader/ProductionReader";
@@ -38,6 +39,7 @@ import { readFilmSoundEvents } from "./readFilmSoundEvents";
  */
 export function mixFilm(
   props: IMixFilmProps,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieResult<
   IMixedFilm,
   IAutoMovieVideoEncodingError | IAutoMovieConstraintError
@@ -407,26 +409,37 @@ export function mixFilm(
   // The mix levels each line to the dialogue target. The master stage then
   // meets the integrated target under the true-peak ceiling without analyzing
   // the intermediate mix twice.
-  const mix: ReturnType<typeof mixProductionSound> = mixProductionSound(
-    {
+  const observer = work ?? ProductionReader.soundWork(props.production);
+  let master: ReturnType<typeof masterMixedSound>;
+  let releaseMix: (() => void) | undefined;
+  try {
+    const mix: ReturnType<typeof mixProductionSound> = mixProductionSound(
+      {
+        plan,
+        dialogue: new Map(
+          lines.map(({ line, samples }): [string, Float32Array] => [line.id, samples]),
+        ),
+        assets,
+        ...(props.loudness === undefined ? {} : { loudness: props.loudness }),
+      },
+      undefined,
+      undefined,
+      effectiveSources,
+      observer,
+      observer && ((bytes): void => {
+        releaseMix = observer.reserve(bytes);
+      }),
+    );
+    take(mix);
+    master = masterMixedSound(
       plan,
-      dialogue: new Map(
-        lines.map(({ line, samples }): [string, Float32Array] => [line.id, samples]),
-      ),
-      assets,
-      ...(props.loudness === undefined ? {} : { loudness: props.loudness }),
-    },
-    undefined,
-    undefined,
-    effectiveSources,
-    ProductionReader.soundWork(props.production),
-  );
-  take(mix);
-  const master: ReturnType<typeof masterMixedSound> = masterMixedSound(
-    plan,
-    mix.value.pcm,
-    mix.value.loudness,
-  );
+      mix.value.pcm,
+      mix.value.loudness,
+      observer,
+    );
+  } finally {
+    releaseMix?.();
+  }
   take(master);
   const { pcm, analysis, loudness }: typeof master.value = master.value;
   const adopted: ReadonlySet<string> = new Set(

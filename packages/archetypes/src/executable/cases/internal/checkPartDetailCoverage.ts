@@ -12,7 +12,7 @@ import type {
 } from "@automovie/interface";
 import { types } from "node:util";
 
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import type { IPartDetailCheck } from "./IPartDetailCheck";
 import { compareDrawnDetail } from "./compareDrawnDetail";
 import { comparePartPhysics } from "./comparePartPhysics";

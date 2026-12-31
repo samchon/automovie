@@ -1,4 +1,4 @@
-import { IBlock } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import type { AutoMovieArchetypeGarmentPiece } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMovieGarmentSolid } from "@automovie/interface";
 import { declareCoat } from "../../internal/templates/garments/AutoMovieArchetypeCoat/garment-coat/declareCoat";
 import { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
@@ -70,9 +70,11 @@ export namespace AutoMovieArchetypeCoat {
   }
 
   /** A belt that a loop holds on each side of the back. */
-  export interface IBelt {
+  export interface IBelt<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > {
     /** Height of its lower edge above the hem. */
-    readonly level: number;
+    readonly level: Measure;
     readonly width: number;
     /** Length around the coat between both ends, which meet at the centre front. */
     readonly girth: number;
@@ -95,8 +97,10 @@ export namespace AutoMovieArchetypeCoat {
    * Dimensions every kind has. The torso's length decides between a coat to the
    * hip, the thigh and the knee, and `stations` are its buttons or teeth.
    */
-  export interface IBase extends Omit<
-    AutoMovieArchetypeShirt.IParams,
+  export interface IBase<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > extends Omit<
+    AutoMovieArchetypeShirt.IParams<Measure>,
     "collar" | "breastPocket"
   > {
     /** Omit for uninterrupted fronts without pocket slits or bags. */
@@ -116,25 +120,31 @@ export namespace AutoMovieArchetypeCoat {
      * Absent: the coat has no belt. Its dressing fastens the upper corners of both ends
      * as the closure `belt` and the lower ones as `belt.lower`.
      */
-    readonly belt?: IBelt;
+    readonly belt?: IBelt<Measure>;
   }
 
   /** A coat with notched lapels. */
-  export interface ITailored extends IBase {
+  export interface ITailored<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > extends IBase<Measure> {
     readonly kind?: Tailored;
     /** Depth below the sides of the neck at which the lapels break. */
-    readonly frontDrop: number;
+    readonly frontDrop: Measure;
     readonly collar: ILapel;
   }
 
   /** A coat with a shawl collar, such as a knitted or light one. */
-  export interface ICardigan extends IBase {
+  export interface ICardigan<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > extends IBase<Measure> {
     readonly kind?: "cardigan";
     readonly collar: IShawl;
   }
 
   /** A jacket with a shirt's collar. */
-  export interface ICasualJacket extends IBase {
+  export interface ICasualJacket<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > extends IBase<Measure> {
     readonly kind?: "casualJacket";
     readonly collar: AutoMovieArchetypeShirt.ICollar;
   }
@@ -143,14 +153,16 @@ export namespace AutoMovieArchetypeCoat {
    * Positive cut dimensions. Without a right side it mirrors the left. The measures of
    * the collar say which collar it is.
    */
-  export type IParams = ITailored | ICardigan | ICasualJacket;
+  export type IParams<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > = ITailored<Measure> | ICardigan<Measure> | ICasualJacket<Measure>;
 
   /**
    * Expose the same hem or waist ports as {@link AutoMovieArchetypeShirt.block}.
    * An attached waist leaves the hem sites to the lower part.
    */
   export function block(
-    params: IParams,
+    params: IParams<IAutoMovieGarmentDeclaration.Formula>,
     options?: AutoMovieArchetypeShirt.IBlockOptions,
   ): AutoMovieArchetypeGarmentPiece.IBlock {
     const [cut, style] = declareCoat(params, options?.attachedWaist);
@@ -180,7 +192,7 @@ export namespace AutoMovieArchetypeCoat {
    */
   export function draft(
     location: IAutoMovieCompilerLocation | undefined,
-    params: IParams,
+    params: IParams<IAutoMovieGarmentDeclaration.Formula>,
   ): IAutoMovieGarmentDeclaration {
     return AutoMovieArchetypeShirt.draft(location, ...declareCoat(params));
   }

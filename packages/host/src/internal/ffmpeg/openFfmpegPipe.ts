@@ -1,9 +1,9 @@
 import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { IFfmpegInput } from "./IFfmpegInput";
 import type { IFfmpegPipe } from "./IFfmpegPipe";
-import type { IFfmpegPipeLog } from "./IFfmpegPipeLog";
+import type { ILineReader } from "./ILineReader";
 import { createFfmpegInput } from "./createFfmpegInput";
-import { createFfmpegPipeLog } from "./createFfmpegPipeLog";
+import { createLineReader } from "./createLineReader";
 import { runFfmpeg } from "./runFfmpeg";
 
 /**
@@ -21,7 +21,7 @@ export function openFfmpegPipe(
 ): IFfmpegPipe {
   const input: IFfmpegInput = createFfmpegInput();
   const stop: AbortController = new AbortController();
-  const log: IFfmpegPipeLog = createFfmpegPipeLog(read);
+  const lines: ILineReader | undefined = read && createLineReader(read);
   let consumerFailure: Error | undefined;
   function consume<T>(operation: () => T): T {
     try {
@@ -35,12 +35,17 @@ export function openFfmpegPipe(
   }
 
   async function execute(): Promise<string> {
+    let log: string;
     try {
-      await run(binary, args, undefined, {
+      // Supplying a consumer keeps the runner's diagnostic suffix bounded.
+      log = await run(binary, args, undefined, {
         stdin: input,
-        stderr: (chunk: string): void => consume((): void => log.push(chunk)),
+        stderr: (chunk: string): void => {
+          if (lines) consume((): void => lines.push(chunk));
+        },
         signal: stop.signal,
       });
+      if (lines) consume((): void => lines.finish());
     } catch (error) {
       const failure: Error =
         consumerFailure ??
@@ -52,7 +57,7 @@ export function openFfmpegPipe(
     input.fail(
       new Error(`FFmpeg ${binary} closed before receiving all frames`),
     );
-    return consume((): string => log.finish());
+    return log;
   }
   const done: Promise<string> = execute();
   // The child may exit before `finish()` is called; `write()` and `finish()`

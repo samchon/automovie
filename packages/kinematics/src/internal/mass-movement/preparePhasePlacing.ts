@@ -19,6 +19,7 @@ import type {
 
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
+import { indexPiecesByBody } from "../least-work/indexPiecesByBody";
 import { partedAt } from "../least-work/partedAt";
 import { prepareScalarCurveGroupReader } from "../least-work/prepareScalarCurveGroupReader";
 import { readCurveFrame } from "../least-work/readCurveFrame";
@@ -53,6 +54,7 @@ export function preparePhasePlacing(
   linksByBody?: ReadonlyMap<number, Int32Array | null>,
   knots?: ReadonlySet<number>,
   single?: IAutoMovieMotionInterval,
+  piecesByBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> = indexPiecesByBody(pieces),
 ): (
   interval: IAutoMovieMotionInterval,
   second: number,
@@ -62,12 +64,6 @@ export function preparePhasePlacing(
   let begunCache: Map<number, IBegunEntry> | undefined;
   // A placement may change inside a phase without changing its relations.
   // Keep their original order, as the played body's placement reader does.
-  const placements: Map<number, IAutoMovieResolvedPieces[]> | null = single ? null : new Map();
-  if (placements) for (const one of pieces) {
-    const own = placements.get(one.body);
-    if (own) own.push(one);
-    else placements.set(one.body, [one]);
-  }
   const sweepCache: Record<
     AutoMovieCompilerSide,
     ISideSweepCache
@@ -283,8 +279,8 @@ export function preparePhasePlacing(
       begunWith(body, effectiveSpeeds, second, side);
 
     function piece(body: number): IAutoMovieResolvedPieces | undefined {
-      if (single) return findBodyPieces(pieces, body, single);
-      return placements!.get(body)?.find((one) => holdsAt(one.interval, second, side));
+      if (single) return findBodyPieces(pieces, body, single, piecesByBody);
+      return piecesByBody.get(body)?.find((one) => holdsAt(one.interval, second, side));
     }
 
     function now(body: number): IAutoMovieStagingResult<Sweep> {

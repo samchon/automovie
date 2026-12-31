@@ -119,6 +119,39 @@ describe("planAudioPlayback", (): void => {
     );
   });
 
+  test("sounds after every seek what the delivered timeline holds, from zero through cuts and gaps", (): void => {
+    // Two cues that meet at second 1, a second of silence, and a last one.
+    const timeline = [
+      { asset: "opening", from: 0, to: 1 },
+      { asset: "next", from: 1, to: 2 },
+      { asset: "last", from: 3, to: 4 },
+    ];
+    const sample: number = 1 / 48_000;
+    /** The sounds of the film at an instant, each with the second of its file. */
+    const delivered = (second: number): [string, number][] =>
+      timeline
+        .filter(({ from, to }): boolean => from <= second && second < to)
+        .map(({ asset, from }): [string, number] => [asset, Math.floor((second - from) / sample)]);
+    for (const seek of [0, sample, 1 - sample, 1, 2 - sample, 2, 2.5, 3, 4 - sample, 4, 0]) {
+      const planned = planAudioPlayback(requestOf({
+        cues: timeline.map(({ asset, from, to }) => ({ asset, seconds: from, durationSeconds: to - from, gain: 1 })),
+        seconds: seek,
+        rate: 1,
+        lengths: { opening: 1, next: 1, last: 1 },
+      }));
+      assert(planned.success);
+      for (let step: number = 0; step <= 8; ++step) {
+        // Instants in the middle of a sample, so that no rounding decides a side.
+        const second: number = seek + (step / 2) + sample / 2;
+        const wait: number = second - seek;
+        const played: [string, number][] = planned.value
+          .filter(({ delay, duration }): boolean => delay <= wait && wait < delay + duration)
+          .map(({ asset, delay, offset }): [string, number] => [asset, Math.floor((offset + wait - delay) / sample)]);
+        assert.deepEqual(played, delivered(second), `seek ${seek} at ${second}`);
+      }
+    }
+  });
+
   test("refuses zero transport speed without any cues", (): void => {
     const refused = planAudioPlayback(requestOf({
       cues: [], seconds: 0, rate: 0, lengths: {},

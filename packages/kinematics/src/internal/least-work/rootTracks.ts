@@ -17,6 +17,7 @@ import type { IPlaceState } from "./IPlaceState";
  * which it is laid.
  *
  * @param begins That state, or `null` when nobody states it.
+ * @param instants Seconds at which every fit reads its law.
  */
 export function rootTracks(
   staging: IAutoMovieResolvedStaging,
@@ -24,6 +25,7 @@ export function rootTracks(
   life: IAutoMovieMotionInterval,
   begins: IPlaceState | null,
   { place, attitude }: IBodyBases,
+  instants: readonly number[] = [],
 ): readonly [IBaseTrack, IBaseTrack] {
   const { id, start } = staging.bodies[body]!;
   const { distance, angle, time } = staging.staging.tolerance;
@@ -44,6 +46,7 @@ export function rootTracks(
       limits: { speed: null, acceleration: null },
       tolerance: distance,
       time,
+      instants,
       uses: place,
     },
     {
@@ -57,6 +60,7 @@ export function rootTracks(
       // The four numbers of two attitudes are half of the angle between them apart.
       tolerance: half * angle,
       time,
+      instants,
       uses: attitude,
     },
   ];

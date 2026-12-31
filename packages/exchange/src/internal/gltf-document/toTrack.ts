@@ -23,15 +23,15 @@ import { accessorValues } from "./accessorValues";
 /**
  * Lower a single glTF animation channel to a flat SDK track.
  *
- * @param clocks Key times by their accessor, shared by the tracks of the clip. A channel
- *   adds its own.
+ * @param clocks Key times, or the refusal of them, by their accessor, shared by the
+ *   tracks of the clip. A channel adds its own.
  * @param at Place of the channel in the document.
  * @param findings Receives what was read in another way than written.
  */
 export function toTrack(
   channel: AnimationChannel,
   idByNode: Map<Node, string>,
-  clocks: Map<Accessor, number[]>,
+  clocks: Map<Accessor, number[] | string>,
   at: string,
   findings: IAutoMovieGltfInspection.IFinding[],
 ): IAutoMovieTrack {
@@ -56,11 +56,14 @@ export function toTrack(
   const sampler: AnimationSampler | null = channel.getSampler();
   if (sampler === null) return fail("The channel has no sampler.");
   const input: Accessor | null = sampler.getInput();
-  const times: number[] | null =
-    input === null ? null : (clocks.get(input) ?? accessorValues(input));
-  if (input !== null && times !== null) clocks.set(input, times);
-  if (times === null || times.length === 0)
-    return fail("Its sampler has no key times.");
+  if (input === null) return fail("Its sampler has no key times.");
+  // One accessor is read and judged once, and a refusal stays its refusal.
+  let times: number[] | string | undefined = clocks.get(input);
+  if (times === undefined) {
+    times = readClock(input);
+    clocks.set(input, times);
+  }
+  if (typeof times === "string") return fail(times);
   const output: Accessor | null = sampler.getOutput();
   const values: number[] | null = output === null
     ? null
@@ -68,11 +71,6 @@ export function toTrack(
   if (values === null || values.length === 0)
     return fail("Its sampler has no values.");
 
-  const unordered: number = findUnorderedGltfKeyframe(times);
-  if (unordered !== -1)
-    return fail(
-      `Key ${unordered} is at ${times[unordered]}, but key times must start from zero on and rise.`,
-    );
   const interpolation: AutoMovieInterpolation = motionInterpolation(
     sampler.getInterpolation(),
     at,
@@ -102,4 +100,15 @@ export function toTrack(
     values,
     interpolation,
   };
+}
+
+/** The key times of an accessor, or why it is no clock. */
+function readClock(input: Accessor): number[] | string {
+  const times: number[] | null = accessorValues(input);
+  if (times === null || times.length === 0)
+    return "Its sampler has no key times.";
+  const unordered: number = findUnorderedGltfKeyframe(times);
+  return unordered === -1
+    ? times
+    : `Key ${unordered} is at ${times[unordered]}, but key times must start from zero on and rise.`;
 }

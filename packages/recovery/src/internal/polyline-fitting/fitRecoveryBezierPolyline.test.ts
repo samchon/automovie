@@ -182,6 +182,21 @@ describe("fitRecoveryBezierPolyline", (): void => {
     }
   });
 
+  test("encloses the observed residual at every shared chord endpoint", (): void => {
+    const wave: AutoMovieVector3Tuple[] = Array.from(
+      { length: 25 },
+      (_, i: number): AutoMovieVector3Tuple => {
+        const x: number = (2000 * i) / 24;
+        return [x, 0, 2 * Math.sin((Math.PI * x) / 1000)];
+      },
+    );
+    const fit: IAutoMoviePolylineFit = requireRecoveryValue(fitRecoveryBezierPolyline(
+      path(wave, { toleranceMm: 0.07, maxSpans: wave.length - 1 }),
+    ));
+    assert.ok(fit.toleranceMet);
+    assert.ok(fit.polylineUpperEstimateMm >= fit.sampleMaximumMm);
+  });
+
   test("bounds each part of the curve by its own cut and chord, evenly observed or not", (): void => {
     for (const power of [1, 2]) {
       const points: AutoMovieVector3Tuple[] = Array.from({ length: 33 }, (_, i: number): AutoMovieVector3Tuple => {

@@ -1,8 +1,9 @@
-import { AutoMovieArchetypeHandkerchief } from "../../models/props/household/AutoMovieArchetypeHandkerchief";
+import { AutoMovieArchetypeHandkerchief } from "../../templates/props/AutoMovieArchetypeHandkerchief";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
+import { asPartCase } from "./internal/asPartCase";
 
 const R = AutoMovieArchetypeHandkerchief.REFERENCE;
 
@@ -28,7 +29,7 @@ const CLOTH_MASS: IArchetypePromise = {
 /** What a hand needs of a handkerchief, folded or opened. */
 export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
   "handkerchief-folded": {
-    create: () => AutoMovieArchetypeHandkerchief.create({ ...R }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHandkerchief.part({ ...R }), { seed: 1 }),
     promises: [
       RESTING_PROMISE, CLOTH_MASS,
       facingPromise("centerDab", "y", 0), facingPromise("grip", "z", 0), facingPromise("cornerPinch", "x", 45), facingPromise("pocketFold", "z", 180),
@@ -39,7 +40,7 @@ export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handkerchief-unfolded": {
-    create: () => AutoMovieArchetypeHandkerchief.create({ ...R }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHandkerchief.part({ ...R }), { seed: 1 }),
     state: { opened: 1 },
     promises: [
       { name: "the opened cloth is its whole side wide", read: { type: "extent", along: "x" }, equals: { read: { type: "dimension", id: "width" } }, within: 1e-9 },
@@ -48,7 +49,7 @@ export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handkerchief-own-sizes": {
-    create: () => AutoMovieArchetypeHandkerchief.create({ ...OWN }),
+    create: () => AutoMovieArchetypeHandkerchief.part({ ...OWN }),
     promises: [
       RESTING_PROMISE,
       OWN_MASS,
@@ -58,11 +59,11 @@ export const handkerchiefCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "handkerchief-folds-thicker-than-cloth": {
-    create: () => AutoMovieArchetypeHandkerchief.create({ ...R, thickness: 0.013 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHandkerchief.part({ ...R, thickness: 0.013 }), { seed: 1 }),
     promises: [RESTING_PROMISE, CLOTH_MASS],
   },
   "handkerchief-zero-thickness-faulty": {
-    create: () => AutoMovieArchetypeHandkerchief.create({ ...R, thickness: 0 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeHandkerchief.part({ ...R, thickness: 0 }), { seed: 1 }),
     faults: true,
   },
 };

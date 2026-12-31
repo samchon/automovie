@@ -34,17 +34,20 @@ export function markFormations() {
           tick("boundSpheres") + ";\n" + bound + "\n}");
     } else if (kind === "arrangement") {
       const fast = "if (translateOnly && array !== undefined) {";
-      const full = "else mesh.setMatrixAt(index, matrix(slot, designed, point, mirrored));";
-      assert(!code.has(write) || (!code.has(fast) && !code.has(full)), "Mixed arrangement writes");
+      const variants = ["standing.turn", "designed"].map((turn) =>
+        "else mesh.setMatrixAt(index, matrix(slot, " + turn + ", point, mirrored));").filter(code.has);
+      assert(!code.has(write) || (!code.has(fast) && !variants.length), "Mixed arrangement writes");
       if (code.has(write))
         mark(write, "if (mesh !== undefined) " + tick("arrangementMatrixWrites") + ";\n" + write);
       else {
+        assert.equal(variants.length, 1, "Missing or repeated formation site for a full transform");
+        const full = variants[0]!;
         mark(fast, fast + "\n" + tick("arrangementMatrixWrites") + ";");
         mark(
           full,
           "else {\n" +
             tick("arrangementMatrixWrites") +
-            ";\nmesh.setMatrixAt(index, matrix(slot, designed, point, mirrored));\n}",
+            ";\n" + full.slice("else ".length) + "\n}",
         );
       }
     } else mark(write, tick(kind + "MatrixWrites") + ";\n" + write);
@@ -76,8 +79,8 @@ export function markFormations() {
         tick("tierBoundsInvalidations") + ";\ntier.boundingSphere = null;");
     }
     files.add(file);
-    return code.finish() + '\nimport { channel as frameChannel } from "node:diagnostics_channel";\n' +
-      'const frameProbe = frameChannel("automovie.benchmark.owner");\n';
+    return code.finish() + '\nimport * as frameChannel from "node:diagnostics_channel";\n' +
+      'const frameProbe = frameChannel.channel("automovie.benchmark.owner");\n';
   }
   return {
     instrument,

@@ -39,6 +39,46 @@ test("Stop mesh limiting when a pass changes no position", () => {
   assert.deepEqual(visits, [8, 8, 16, 16, 8, 16, 16, 32, 32, 16]);
 });
 
+test("reads a pair again only after one of its points has moved", () => {
+  // Gap 40 makes the limit 2 * 17/40 * 40 = 34 exact. Pair A closes by 36 and pair B stays still.
+  const before = Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+  const places = Float64Array.of(0, -36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+  const lightness = Float64Array.of(1, 1, 1, 1);
+  const pair = (first: number): ILooseClose => ({
+    points: [first, first + 1], shares: [1, -1], own: 1, up: [0, 1, 0], gap: 40, need: 1,
+    still: null, cross: null as never,
+  });
+  let read = 0;
+  const workspace = { work: { debit: () => { ++read; } } } as never;
+  const result = limitMoves({ places, before, lightness, workspace }, [pair(0), pair(2)]);
+  // Both pairs, then only the moved pair again.
+  assert.equal(read, 3);
+  assert.deepEqual(result, { closes: 34 / 40, cut: 1 });
+  assert.deepEqual(places, Float64Array.of(0, -35, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0));
+});
+
+test("goes on past three passes while a possible crossing still shrinks", () => {
+  // Seven points over each other, one gap of 1 between neighbours. The lowest is held, the highest goes 3 down.
+  // Six gaps admit 6 * 0.85 = 5.1 of closing, so all of it can be taken in without any pair crossing.
+  const count = 7;
+  const before = new Float64Array(3 * count);
+  const places = new Float64Array(3 * count);
+  const lightness = new Float64Array(count).fill(1);
+  lightness[0] = 0;
+  lightness[count - 1] = 0;
+  places[3 * (count - 1) + 1] = -3;
+  const close: ILooseClose[] = Array.from({ length: count - 1 }, (_, low) => ({
+    points: [low + 1, low], shares: [1, -1], own: 1, up: [0, 1, 0], gap: 1, need: 0,
+    still: null, cross: null as never,
+  }));
+  const { closes } = limitMoves({ places, before, lightness }, close);
+  assert.ok(closes <= 1, `closes=${closes}`);
+  for (let low = 0; low + 1 < count; ++low)
+    assert.ok(places[3 * low + 1]! - places[3 * (low + 1) + 1]! <= 1, `pair ${low} may have crossed`);
+  assert.equal(places[1], 0);
+  assert.equal(places[3 * (count - 1) + 1], -3);
+});
+
 describe("limitMoves momentum, angular momentum, and passive non-pumping invariants", (): void => {
   test("Establish whether a residual mesh crossing survives a production step", () => {
     const interval = { start: 0, end: 1 / 1024 };

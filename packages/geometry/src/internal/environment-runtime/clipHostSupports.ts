@@ -40,7 +40,14 @@ export function clipHostSupports(
     replacements.get(id)?.map((p) => p.support.surfaceId) ?? [id]);
   for (const [i, space] of spaces.entries())
     if (openings.has(space.id)) spaces[i] = { ...space, surfaces: update(space.surfaces) };
-  for (const layer of state.layers) for (const space of layer.spaces) {
-    if (space.surfaces?.some((id) => replacements.has(id))) space.surfaces = update(space.surfaces);
+  // The uncut layer can belong to a retained record too, so a cut one is another object.
+  for (const [i, layer] of state.layers.entries()) {
+    let cut: boolean = false;
+    const parts = layer.spaces.map((space) => {
+      if (!space.surfaces?.some((id) => replacements.has(id))) return space;
+      cut = true;
+      return { ...space, surfaces: update(space.surfaces) };
+    });
+    if (cut) state.layers[i] = { ...layer, spaces: parts };
   }
 }

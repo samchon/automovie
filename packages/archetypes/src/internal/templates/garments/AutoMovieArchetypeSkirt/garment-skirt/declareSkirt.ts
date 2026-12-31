@@ -1,5 +1,5 @@
-import { block, pocket, IBlock } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
-import { sew } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import { AutoMovieArchetypeGarmentPiece } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import { pocketOpening } from "../garment-pattern/pocketOpening";
 import type {
   IAutoMovieGarmentDeclaration,

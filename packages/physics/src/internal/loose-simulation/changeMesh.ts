@@ -14,8 +14,8 @@ import { traceSwept } from "./traceSwept";
 /**
  * Go on with other meshes of some parts.
  *
- * It is the one change for a cut along a line, a cut by an edge and a tear. The request is prepared anew
- * with these meshes, so masses, bends and all that is fixed fit them. A new point has the weighted
+ * It is the one change for a cut along a line, a cut by an edge and a tear. Untouched parts retain their
+ * local preparation. Global numbering, bends and constraints follow the new layout. A new point has the weighted
  * numbers of those between which it is born, which keeps mass, momentum and centre, because all of
  * these are linear within a cell. A point that is there twice has everything twice.
  *
@@ -30,12 +30,24 @@ export function changeMesh(
   second: number,
 ): IChanged {
   const fresh: ILooseCase = {
-    ...prepareLoose(given.report.open(), given.props, given.matters.map((
-      { part, mesh },
-      matter,
-    ) => ({ body: part.body, loose: part.loose!, mesh: changes[matter]?.mesh ?? mesh }))),
+    ...prepareLoose(given.report.open(), given.sourceLaws ? { ...given.props, laws: given.sourceLaws } : given.props, given.matters.map((matter, index) => {
+      const { part, first, count, mesh } = matter;
+      return {
+        body: part.body,
+        loose: part.loose!,
+        mesh: changes[index]?.mesh ?? mesh,
+        ...(!changes[index] && { previous: {
+          matter,
+          masses: given.masses.subarray(first, first + count),
+          radii: given.radii.subarray(first, first + count),
+          loads: given.loads.subarray(first, first + count),
+          displaced: given.displaced[index],
+        } }),
+      };
+    }), "rest", given.storage),
     report: given.report,
     ...(given.work ? { work: given.work } : {}),
+    ...(given.storage ? { storage: given.storage } : {}),
   };
   // What came off its joint stays off.
   const one: ILooseCase = given.joints.reduce(
@@ -121,11 +133,9 @@ function traceGrowth(
         weights.push(1, 0, 0);
       }
   }
-  const pieces: readonly number[] = one.cords.flatMap((
-    { part, pieces: own },
-    cord,
-  ) => {
-    const change: IMeshChange | null = changes[one.matters.findIndex((matter) => matter.part.body === part.body && matter.part.loose === part.loose)];
+  // Cords occupy the first matter slots in both layouts.
+  const pieces: readonly number[] = one.cords.flatMap(({ pieces: own }, cord) => {
+    const change = changes[cord];
     return Array.from({ length: own }, (_, piece) => given.cords[cord].start + (change ? change.cells[piece] : piece));
   });
   return {

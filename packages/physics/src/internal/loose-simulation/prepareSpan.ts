@@ -61,7 +61,7 @@ export function prepareSpan(
       solids.entries()
     ) {
       if (one.links?.links[solid]?.solids.length === 0) continue;
-        one.work?.debit("operations");
+      one.work?.debit("operations");
       const rule: ILooseRule = readLooseRule(
         contacts,
         part,

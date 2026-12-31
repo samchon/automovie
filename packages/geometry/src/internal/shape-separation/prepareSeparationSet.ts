@@ -272,9 +272,13 @@ export function prepareSeparationSet(
         const x: number = centres[3 * i]! - centres[3 * j]!;
         const y: number = centres[3 * i + 1]! - centres[3 * j + 1]!;
         const z: number = centres[3 * i + 2]! - centres[3 * j + 2]!;
+        const threshold: number = bound + errors[i]! + errors[j]!;
         if (
-          hypotBinary64(x, y, z) - first.around - second.around >
-            bound + errors[i]! + errors[j]!
+          Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) -
+            first.around -
+            second.around >
+            threshold ||
+          hypotBinary64(x, y, z) - first.around - second.around > threshold
         )
           continue;
         if (excludes?.(pairs[pair]!)) continue;

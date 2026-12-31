@@ -59,6 +59,31 @@ describe("maskRoots", (): void => {
     );
   });
 
+  test("indexes a mask's entries once however often it is applied", (): void => {
+    const counts: number[][] = [8, 16].map((size: number): number[] => {
+      let reads: number = 0;
+      const masked: IAutoMovieSemanticMask = mask(
+        Array.from({ length: size }, (_, at): IAutoMovieSemanticMaskEntry => ({
+          ...entry(`e${at}`, "element", []),
+          get nodes(): string[] {
+            ++reads;
+            return [`n${at}`];
+          },
+        })),
+      );
+      const scene: THREE.Scene = new THREE.Scene();
+      const leaf: THREE.Mesh = new THREE.Mesh();
+      leaf.name = `n${size - 1}`;
+      scene.add(leaf);
+      assert.equal(maskRoots({ scene, mask: masked }).get(leaf)?.id, `e${size - 1}`);
+      const first: number = reads;
+      reads = 0;
+      assert.equal(maskRoots({ scene, mask: masked }).get(leaf)?.id, `e${size - 1}`);
+      return [first > 0 ? 1 : 0, reads];
+    });
+    assert.deepEqual(counts, [[1, 0], [1, 0]]);
+  });
+
   test("also finds any descendant by its name", (): void => {
     const scene: THREE.Scene = new THREE.Scene();
     const crowd: THREE.Group = new THREE.Group();

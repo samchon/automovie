@@ -11,6 +11,7 @@ function current(): AutoMovieCompiler {
 export const environmentCompiler = {
   get environment() { return current().environment; },
   get model() { return current().model; },
+  get parts() { return current().parts; },
   close(): void {
     active?.close();
     active = undefined;

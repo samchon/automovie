@@ -59,6 +59,9 @@ export function markSessions() {
       return indexed;
     };
     const imports = (path: string) => contents.includes(path) && sitesOf().imports.has(path);
+    if (file === compiler + "digestSelection.ts" ||
+        (file === compiler + "inputHolds.ts" && imports("./digestSelection")))
+      expected.set(compiler + "digestSelection.ts", 2);
     if (file === compiler + "recordHolds.ts" ||
         (file === compiler + "keepOwned.ts" && !imports("./recordHolds")))
       expected.set(file, 1);
@@ -157,6 +160,13 @@ export function markSessions() {
         // Borrowing and retention share this walk. Count even the first rejecting edge.
         const visit = "record.edges.every((edge) => ";
         const probe = count("records.edgesVisited");
+        const debit = 'trial?.debit("dependencies");';
+        if (file === compiler + "recordHolds.ts" && code.has(debit)) {
+          assert(!code.has(visit) && code.has("const edge = current.record.edges[current.index++];"),
+            "Unexpected site in " + file + ": iterative dependency walk");
+          tally(debit, "records.edgesVisited");
+          break;
+        }
         assert.equal(code.find(visit).length, 1, "Unexpected site in " + file + ": " + visit);
         if (file === compiler + "recordHolds.ts" && code.has(visit + "{"))
           replace(visit + "{", visit + "{\n" + probe + ";");
@@ -170,12 +180,25 @@ export function markSessions() {
         tally("const group: ICollection | undefined = forest.collections.get(", "records.inputsVisited");
         tally("const key: PropertyKey | undefined = selectChild(item, step, request);", "records.pathSteps");
         const digest = "Plain.digestPlainContent(item)";
+        if (imports("./digestSelection")) {
+          assert(!code.has(digest) && code.find("digestSelection(request, node, read.path, item)").length === 1,
+            "Unexpected site in " + file + ": nested digest");
+          expected.set(file, 2);
+          break;
+        }
         const starts = code.has("function nestedDigest(")
           ? ["if (!request.digests) return ", "const digest = "]
           : ["? "];
         expected.set(file, 2 + starts.length);
         assert.equal(code.find(digest).length, starts.length, "Unexpected site in " + file + ": " + digest);
         for (const start of starts)
+          replace(start + digest, start + "(" + count("records.inputDigests") + ", " + digest + ")");
+        break;
+      }
+      case compiler + "digestSelection.ts": {
+        const digest = "AutoMovieGeometryPlainContentOperations.digestPlainContent(item)";
+        assert.equal(code.find(digest).length, 2, "Unexpected site in " + file + ": " + digest);
+        for (const start of ["if (!selection.digests) return ", "const digest = "])
           replace(start + digest, start + "(" + count("records.inputDigests") + ", " + digest + ")");
         break;
       }
@@ -479,6 +502,7 @@ export function markSessions() {
           prefix + ",).place;",
           prefix + ").place;",
           'const there = readWay(way, second, "left", firstPiece, afterPiece).place;',
+          'const there = readMassWay(way, second, "left", firstPiece, afterPiece).place;',
         ].filter(code.has);
         assert.equal(variants.length, 1, "Unexpected mass target site");
         const site = variants[0]!;
@@ -492,8 +516,13 @@ export function markSessions() {
           "mass-shifts",
           "moving, gains, shifts",
         );
-        before(
+        const loads = [
           "if (aimed) way = followLoads(own, aimed);",
+          "way = tightenTurning(own, aimed, way, protectedRanges ? transfers : undefined, meets);",
+        ].filter(code.has);
+        assert.equal(loads.length, 1, "Unexpected mass loads site");
+        before(
+          loads[0]!,
           "mass-loads",
           "own, laid, aimed, rising: rising?.seconds",
         );
@@ -521,19 +550,25 @@ export function markSessions() {
           "opening", "isMoved, isAsked, isLedAnew, pairs: pairs.grown, previous: lists.grown, grown, " +
           "larger: larger.map(one => one.interval), prior: lists.masses, asked: tipped.asked, violations: tipped.violations");
         break;
-      case movement + "leg-solving/runRounds.ts":
+      case movement + "leg-solving/runRounds.ts": {
         before(
           "let best: Round = first.value;",
           "initial-round",
           "score: first.value.score, open: first.value.open, renewed: first.value.isRenewed",
         );
-        before(
+        const comparison = [
           "if (compareScores(next.value.score, best.score) >= 0)",
+          "const order = compareScores(next.value.score, best.score);",
+        ].filter(code.has);
+        assert.equal(comparison.length, 1, "Unexpected repair comparison site");
+        before(
+          comparison[0]!,
           "repair",
           "rounds, score: next.value.score, open: next.value.open, renewed: next.value.isRenewed",
         );
         before("if (!isNearer &&", "accepted", "rounds, isNearer");
         break;
+      }
       default:
         throw new Error("Missing session transformation for " + file);
     }
@@ -541,7 +576,7 @@ export function markSessions() {
     assert(!code.has("sessionProbe") && !code.has("ownerProbe"), `Already marked ${file}`);
     files.add(file);
     return code.finish() + extra +
-      `\nimport { channel as openProbe } from "node:diagnostics_channel";\nconst sessionProbe = openProbe("${SESSION_CHANNEL}");\nconst ownerProbe = openProbe("automovie.benchmark.owner");\n`;
+      `\nimport * as openProbe from "node:diagnostics_channel";\nconst sessionProbe = openProbe.channel("${SESSION_CHANNEL}");\nconst ownerProbe = openProbe.channel("automovie.benchmark.owner");\n`;
   }
   return {
     instrument,

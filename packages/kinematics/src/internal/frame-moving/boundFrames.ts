@@ -17,8 +17,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
 import type { RateBound } from "../mass-movement/RateBound";
 import { listBoundChain } from "../mass-movement/listBoundChain";
-import { linkChain } from "../motion-measuring/linkChain";
-import { groupPieces } from "../piece-joining/groupPieces";
+import { findPieces } from "../pose-joining/findPieces";
 import type { IBoundChain } from "../staged-motion/IBoundChain";
 import type { ILinkRates } from "../staged-motion/ILinkRates";
 import { boundLinks } from "../staged-motion/boundLinks";
@@ -27,6 +26,9 @@ import { cutAtPartings } from "./cutAtPartings";
 
 /** Bounds of some frames of one movement. */
 interface IBoundFrames {
+  /** Select the original placement for a sided reading of this movement. */
+  readonly framePieces: ReturnType<typeof findPieces.prepare>["at"];
+
   /** Seconds at which a curve behind a frame that a rule makes has a knot. Those behind links are left to `frameBends`. */
   readonly knots: readonly number[];
 
@@ -66,11 +68,22 @@ export function boundFrames(
   loose?: Pick<ILooseFollowed, "bound">,
 ): IBoundFrames {
   const { staging } = timed;
-  const byBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> = groupPieces(cutAtPartings(pieces));
+  const cut = cutAtPartings(pieces);
+  const indexOf = findPieces.prepare(cut);
+  const { byBody } = indexOf;
   const placement = (body: number, second: number): IAutoMovieResolvedPieces | undefined =>
-    byBody.get(body)?.filter(({ interval }) => interval.start <= second && second <= interval.end).at(-1);
+    indexOf.at(body, second, "right") ?? undefined;
   const asked: readonly IAutoMovieResolvedFrame[] = within === null ? frames : [...frames, within];
-  const stands: readonly (IAutoMovieRigidTransform | null)[] = asked.map((one) => standingFrame(staging, one));
+  const roots = new Map<number, boolean>();
+  const written = (body: number): boolean => {
+    let found = roots.get(body);
+    if (found === undefined) {
+      found = byBody.get(body)?.some((one) => one.place !== null && one.attitude !== null) ?? false;
+      roots.set(body, found);
+    }
+    return found;
+  };
+  const stands: readonly (IAutoMovieRigidTransform | null)[] = asked.map((one) => standingFrame(staging, one, written));
   const ruled: readonly (ReturnType<typeof boundMotion>)[] = asked.map((one, index) =>
     one.type === "derived" && stands[index] === null ? boundMotion(timed, pieces, one) : null);
 
@@ -96,11 +109,31 @@ export function boundFrames(
   ): RateBound => rows === null || rows === "shorter"
     ? rows
     : shiftRates(rows[link]!, Float64Array.of(AutoMovieGeometryVector3.length(transform.position), 0, 0, 0, 0));
-  /** Fixed frames of a body from one number on. */
-  const fixedFrom = (index: number, body: number): readonly IAutoMovieResolvedFrameFixed[] =>
-    asked.slice(index).flatMap((one) => (one.type === "fixed" && one.body === body ? [one] : []));
+  // Several sites can use one link. The paths depend on the rig alone,
+  // while a parting can change which of them still lie below the observer.
+  const targets = new Map<number, Set<number>>();
+  for (const frame of asked) {
+    if (frame.type !== "fixed" || frame.body < 0) continue;
+    const links = targets.get(frame.body);
+    if (links) links.add(frame.link);
+    else targets.set(frame.body, new Set([frame.link]));
+  }
+  const worldLinks = new Map<number, readonly number[]>();
+  const linksOf = (body: number): readonly number[] => {
+    let links = worldLinks.get(body);
+    if (!links) {
+      const { rig } = staging.bodies[body]!;
+      const visited = new Set<number>();
+      for (const target of targets.get(body)!)
+        for (let at = target; at >= 0 && !visited.has(at); at = rig.links[at]!.parent)
+          visited.add(at);
+      links = [...visited].sort((a, b) => a - b);
+      worldLinks.set(body, links);
+    }
+    return links;
+  };
 
-  const inWorld = (index: number, part: IAutoMovieMotionInterval, from: number = index): RateBound => {
+  const inWorld = (index: number, part: IAutoMovieMotionInterval): RateBound => {
     const still: IAutoMovieRigidTransform | null | undefined = stands[index];
     if (still) return standRates(AutoMovieGeometryVector3.length(still.position));
     const frame: IAutoMovieResolvedFrame = asked[index]!;
@@ -113,7 +146,7 @@ export function boundFrames(
         return chain && last
           ? [...chain.slice(0, -1), {
               ...last,
-              links: rising(fixedFrom(from, body).flatMap(({ link }) => linkChain(last.rig, link))),
+              links: linksOf(body),
             }]
           : null;
       }),
@@ -121,6 +154,7 @@ export function boundFrames(
     );
   };
 
+  const attached = new Map<IAutoMovieResolvedPieces, ReadonlySet<number>>();
   /** Bounds of a frame below the link that sees it, or `undefined` where the way between them is not in one body. */
   const below = (
     index: number,
@@ -133,21 +167,26 @@ export function boundFrames(
     const { rig } = staging.bodies[body]!;
     const own: IAutoMovieResolvedPieces | undefined = placement(body, part.start);
     if (own === undefined || own.interval.end < part.end) return null;
-    /** The links from below the seeing one to a frame. A link on the way that came off follows the world. */
-    const wayTo = (one: IAutoMovieResolvedFrameFixed): readonly number[] | null => {
-      const chain: readonly number[] = linkChain(rig, one.link);
-      const at: number = chain.indexOf(link);
-      const way: readonly number[] = chain.slice(0, at);
-      return at < 0 || own.parted?.some((off) => way.includes(off.link)) ? null : way;
-    };
-    if (wayTo(frame) === null) return undefined;
+    // An entry has the same detached links throughout. Visit parents before
+    // children and stop at every detached branch below the observer.
+    let relative = attached.get(own);
+    if (!relative) {
+      const off = new Set(own.parted?.map((one) => one.link));
+      const belowLink = new Set([link]);
+      for (const target of linksOf(body))
+        if (!off.has(target) && belowLink.has(rig.links[target]!.parent)) belowLink.add(target);
+      attached.set(own, belowLink);
+      relative = belowLink;
+    }
+    if (!relative.has(frame.link)) return undefined;
+    const branch = relative;
     return rowOf(
       passOf(`below ${body}`, part, () => {
         const place = standCurve("place", [0, 0, 0], part);
         const attitude = standCurve("attitude", [0, 0, 0, 1], part);
         return [{
           rig,
-          links: rising([link, ...fixedFrom(index, body).flatMap((one) => wayTo(one) ?? [])]),
+          links: [...branch],
           // The seeing link stands in its own axes, as one that came off stands in the world.
           curves: { ...own, holder: -1, place, attitude, carrier: -1, link: -1, parted: [{ link, place, attitude }] },
         }];
@@ -157,6 +196,7 @@ export function boundFrames(
   };
 
   return {
+    framePieces: cut === pieces ? indexOf.at : findPieces.reader(pieces),
     knots: ruled.flatMap((one) => one?.knots ?? []),
     rates: (index, start, end) => inWorld(index, { start, end }),
     bound: (index, kind, start, end, apart) => {
@@ -165,7 +205,7 @@ export function boundFrames(
       if (frame.type === "loose") return within === null && loose ? loose.bound(frame, kind, start, end) : null;
       let rates: RateBound | undefined = within === null ? inWorld(index, part) : below(index, part);
       if (rates === undefined) {
-        const around: RateBound = inWorld(frames.length, part, index);
+        const around: RateBound = inWorld(frames.length, part);
         const there: RateBound = inWorld(index, part);
         if (around === null || there === null || (kind === "place" && apart === undefined)) return null;
         rates = around === "shorter" || there === "shorter"
@@ -179,7 +219,3 @@ export function boundFrames(
   };
 }
 
-/** Numbers of links, each once and a parent before its children. */
-function rising(links: readonly number[]): readonly number[] {
-  return [...new Set(links)].sort((a, b) => a - b);
-}

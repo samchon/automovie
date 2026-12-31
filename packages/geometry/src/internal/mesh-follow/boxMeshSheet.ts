@@ -6,7 +6,7 @@ import type { IMeshSheetEntry } from "./IMeshSheetEntry";
 
 /** Sort the faces of a sheet into boxes. */
 export function boxMeshSheet(
-  { indices }: IMeshSheet,
+  { indices }: Pick<IMeshSheet, "indices">,
   positions: ArrayLike<number>,
 ): IAutoMovieMeshQueryHierarchy<boxMeshSheet.IEntry> {
   const count: number = indices.length / 3;

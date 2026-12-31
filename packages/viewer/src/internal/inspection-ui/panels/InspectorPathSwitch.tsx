@@ -30,7 +30,7 @@ export function InspectorPathSwitch(
   const patterns: string[] =
     prepared !== undefined
       ? prepared.patterns
-      : readInspectorField(request, field);
+      : readInspectorField(request!, field);
   const own: string[] =
     prepared !== undefined
       ? (prepared.byPath.get(node.path) ?? [])
@@ -78,8 +78,8 @@ interface IInspectorPathSwitchProps {
   /** The path. */
   readonly node: IAutoMovieViewerInspectorPathNode;
 
-  /** The request shown. */
-  readonly request: IAutoMovieCapturePlanRequest;
+  /** The request shown (optional when `prepared` supplies the list). */
+  readonly request?: IAutoMovieCapturePlanRequest;
 
   /** Precomputed pattern ownership for this switch operation, when held by the panel. */
   readonly prepared?: {

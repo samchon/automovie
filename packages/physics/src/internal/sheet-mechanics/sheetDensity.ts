@@ -10,7 +10,10 @@ export function sheetDensity(
 ): IAutoMovieStagingResult<number> {
   const area: number = AutoMovieGeometrySheetMeshOperations.measureSheetArea(points, triangles);
   const load: number = mass + spread;
-  const value: number = load / area;
+  // Two finite masses can overflow before the area brings their sum back in range.
+  const value: number = load === Infinity && mass < Infinity && spread < Infinity
+    ? (mass / 2 + spread / 2) / (area / 2)
+    : load / area;
   if (mass >= 0 && spread >= 0 && area > 0 && (value > 0 || load === 0) && value < Infinity)
     return { success: true, value };
   return measureProperty(

@@ -23,13 +23,11 @@ The public form adds the admission of a radius to that law. The wind path admits
 - Approximation: Reviewed and not applied. The formula is exact. Its roundings add up to less than 3 ε of a normal result.
 - Total cost: Reviewed and applied. The bound is one evaluation for each request, refused or not. An earlier version evaluated a refused radius twice and exceeds it. The factor `π / 4` precedes the last multiplication, which keeps a radius of 1e77 in range without an exponent split.
 
-In `src/services/AutoMoviePhysicsBeamMechanics.test.ts`, `rescales second moment, hinge stiffness, inertia, and critical damping by physical units` compares a rescaled section and a radius of 1e77 within 1e-12. `refuses a positive property that rounds to zero` has a radius of 1e-100, whose fourth power rounds to zero.
-
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Three multiplications cost less than any key, so direct calculation is right and nothing is prepared or stored. The files hold constants alone, so equal radii give equal answers after any edit or undo. The refused path passes the value already calculated to `measureProperty`. `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work` changes the radius and restores it. The edit and restore case passed locally.
+Three multiplications cost less than constructing a key. Only constants survive the call. The refused path passes the computed value to `measureProperty`, and each edit or undo uses the current radius.
 
 - satisfied: true
 
@@ -56,13 +54,11 @@ Invalid inputs give one `range` error each, in declared order. A stiffness that 
 - Approximation: Reviewed and applied by the declared model. With `r(x) = t + (r - t) x / L` measured from the tip, the unit deflection is the integral of `4 x² / (π E r(x)⁴)`. Its antiderivative is `4 x³ / (3 π E t r(x)³)`, which gives `4 L³ / (3 π E t r³)` over the beam. The hinge deflects `L² / k`, so `k` keeps the tip deflection of the Euler-Bernoulli beam exactly. It does not keep the bent shape, and the operation promises none. The roundings add up to less than 4 ε of a normal result on both paths.
 - Total cost: Reviewed and applied. The bound is one evaluation for each beam, refused or not. A numerical integral of n steps evaluates n sections, and an earlier version evaluated a refused beam twice.
 
-In `src/services/AutoMoviePhysicsBeamMechanics.test.ts`, `matches numerical tip deflection integration of a tapered round cantilever` compares the hinge with 20,000 steps within 0.001. `balances large and small radii without forming a fourth power` covers the exponent split. `refuses a positive property that rounds to zero` covers a finite beam whose stiffness does.
-
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`prepareBeamHinges.ts` calculates the stiffness of a beam once and passes it to the damping. The refused path passes the value already calculated to `measureProperty`. The files hold constants alone, so equal beams give equal answers after any edit or undo, and a key would cost more than the product. `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work` changes the radius, compares with a cloned input and restores it. The edit and restore case passed locally.
+`prepareBeamHinges.ts` computes each stiffness once and passes it to the damping calculation. A refusal passes the computed value to `measureProperty`. No input survives the call, so editing and restoring the beam also restores its findings.
 
 - satisfied: true
 
@@ -87,13 +83,11 @@ Physics owns the viscous damping `c = 2 ζ √(k J)` of a hinge with a spring an
 - Approximation: Reviewed and not applied. The law is exact. Both roots are taken before the product, and the smallest factor meets the largest first, so no step leaves the range before the result does. The roundings add up to at most 2 ε of a normal result from normal inputs.
 - Total cost: Reviewed and applied. The bound is two roots for each hinge. An earlier version took four for a refused one. One root of the product `k J` would save a root and lose the range that two roots keep.
 
-In `src/services/AutoMoviePhysicsBeamMechanics.test.ts`, `rescales second moment, hinge stiffness, inertia, and critical damping by physical units` compares stiffness and inertia of 1e200 and of 1e-200 within 1e-12. `refuses a positive property that rounds to zero` covers a positive ratio whose damping does.
-
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-A hinge calls the law at most once, with the stiffness and inertia already measured. The refused path passes the value already calculated to `measureProperty`. The file holds no state, so equal inputs give equal answers after any edit or undo. `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work` sets the ratio to zero and restores it. The edit and restore case passed locally.
+Each hinge uses the already measured stiffness and inertia at most once for damping. A refusal passes its computed value to `measureProperty`. Changing a ratio or restoring it evaluates the current arguments directly.
 
 - satisfied: true
 
@@ -122,15 +116,11 @@ An unusable axis and an unusable mass give `range` errors, and an unstated mass 
 - Approximation: Reviewed and applied to admission alone. Rods and flat plates lie on the boundary of the condition, so an exact decision could refuse them for a rounding. A violation of 256 ε of the largest entry is admitted. An entry that was rotated and shifted has about 16 roundings, 8 ε. An entry of the tested matrix then has at most 14 ε, and each of two eliminations enlarges that at most four times, which is 224 ε. The derivation covers a tensor whose entries err by no more than that. One further off is refused with a finding. The projection of an admitted tensor on its null axis can round below zero and is read as zero.
 - Total cost: Reviewed and applied. For J joints, L links and C carried links the bound is one visit of each joint and link for the index, C - 1 placements and joins, and one listing of each fault. An earlier version copied the faults of every subtree into the one above it, which takes about C² / 2 copies on a chain without masses and exceeds the bound. The pivoted factorization replaces exact integer arithmetic.
 
-In `src/services/AutoMoviePhysicsBeamMechanics.test.ts`, `reads only carried masses among %i link declarations` counts one mass read among 8 and among 16 links. `projects rotated link inertia tensors with nonzero moments and off-diagonal products` compares a rotated and shifted tensor with a hand calculation. `refuses a negative principal minor or triangle-inequality violation even when the selected axis has positive inertia` keeps clear violations refused and exact boundaries admitted. `terminates cleanly on cyclic joint graphs and counts each carried link once` covers one cycle.
-
-`admits a rod and a plate that a rotation or a sum of links has rounded` takes both from `AutoMoviePhysicsLinkInertia.combine` and turns the rod about its own axis. `counts a link with two parents once for each beam that reaches it` covers a graph that is no tree. `lists each unusable mass once, a link before the links it carries, in joint order` covers a chain beside a sibling.
-
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One call indexes the rig once, weighs each carried link once and ends with its store. Nothing outlives it, so an edit or undo is calculated afresh from the inputs. Callers with several beams of one rig use `beamHinges`, which shares the index and the composed masses. `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work` changes and restores a mass through `beamHinge`. The edit and restore case passed locally.
+`subtreeTurningInertia.ts` requests one root. `prepareCarriedMass.ts` omits the child ownership set and the maps for sharing between roots. It still indexes joints and links once, follows each reachable link once and lists faults in joint order. No state survives the call, so edits and restoration cannot reuse an old mass or an old finding.
 
 - satisfied: true
 
@@ -157,13 +147,11 @@ A refused stiffness is `null`, as an unknown inertia is, and leaves the damping 
 - Approximation: Reviewed and applied as in `hingeStiffness`, whose tip deflection the hinge keeps, and as in `subtreeTurningInertia` for admission of a tensor.
 - Total cost: Reviewed and applied. The bound is one stiffness, one index of the rig, one join for each carried link below the first and at most one damping. A caller that repeats this for many beams of one rig repeats the index, which `beamHinges` avoids.
 
-In `src/services/AutoMoviePhysicsBeamMechanics.test.ts`, `reports a missing warning and leaves damping null when any carried link has no mass` keeps the stiffness of a partial result. `reports range errors and returns null inertia on a zero axis or invalid beam inputs` requires six independent errors and a stiffness of `null`. `distinguishes an undamped hinge from invalid section, elastic and damping inputs` gives a beam without end a positive inertia and requires zero stiffness and damping.
-
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Stiffness and inertia are measured once and passed to the damping. Nothing is kept after the call, so an edit or undo is calculated afresh. `restores beam section, stiffness, damping, inertia and hinge after edits and skips uncarried work` changes a carried mass, restores it and compares with fresh inputs for 8 and 16 links. The edit and restore case passed locally.
+The one-beam path in `prepareBeamHinges.ts` skips all cross-root storage. It passes the once-computed stiffness and inertia to damping. A different mass, axis or damping ratio takes effect immediately on the next call, including after undo.
 
 - satisfied: true
 
@@ -185,17 +173,15 @@ Physics owns the hinges of all elastic beams of one rig. `src/internal/beam-mech
 - Collision pruning: Reviewed and not applicable. No pair exists.
 - Continuous clearance: Reviewed and not applicable. The results describe the rest pose.
 - Contact and convergence: Reviewed and not applicable. No solver runs.
-- Approximation: Reviewed and not applied. No value is interpolated or fitted. Composing from the leaves up rounds differently from one flat sum. To first order an entry gains about 22 roundings for each link joined into it, 11 ε of S, where S is the carried mass times the squared distances plus the traces. So C carried links err by at most about 11 C ε S. This count comes from reading and has not been compared with a run.
-- Total cost: Reviewed and applied. For B beams in a tree of J joints and L links the bound is one index of J joints and L links and at most L placements for all beams together. One `beamHinge` call for each beam takes B indexes and joins nested subtrees again, so B nested beams on a chain take about B² / 2 joins and exceed it. Listing the faults costs their number in the answers. In a graph that is no tree each beam walks its own links. `modelSprings.ts` always passes a tree.
-
-In `src/services/AutoMoviePhysicsBeamMechanics.test.ts`, `gives every beam of a rig the answer of a single call and reads each carried mass once` passes nested, repeated and refused beams on chains of 8 and 16 links. It compares results and findings with single calls and with a hand sum. It counts one mass read for each link, and requires more than twice as many from the single calls. It also requires no read of a joint without a beam. `counts a link with two parents once for each beam that reaches it` covers a graph that is no tree. No case passes several beams on a cyclic graph. In `packages/kinematics/src/internal/rig-making/modelSprings.test.ts`, `gives way at its tip as the beam does and dies out by its damping ratio` and `has no damping while a mass that it carries is unknown` pass one beam. `keeps the declared motion of a joint whose beam has invalid dimensions, and names the joint` expects a refused joint to stay as declared and out of the loose set.
+- Approximation: Reviewed and not applied. No value is interpolated or fitted. A leaf-first composition rounds differently from a flat sum. To first order an entry gains about 22 roundings per link joined, or 11 ε of S, where S includes the translated mass times squared distances and the traces. Sharing preserves the child order of each composition and adds no rounding.
+- Total cost: Reviewed and applied. B beams in a tree with J joints and L links need one index of J joints and L links and at most L placements. B separate calls build B indexes and can require B(B−1)/2 joins for a chain of B links. For a graph with cycles or multiple parents, each distinct successful root and each refused request can require a separate walk. Each carried link has at most one mass admission across the batch, where previously every walk repeated it. Two roots reaching N common links now admit those N masses once instead of twice. The walk retains at most one admitted record per reached link and one successful aggregate per requested root. An individual projection and its findings remain specific to the requested axis.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`src/internal/beam-mechanics/prepareCarriedMass.ts` indexes the rig before the first beam and keeps each composed subtree for the beams above it. A subtree is shared only where every link has one parent and the walk met no cycle, since only then does it hold for any beam. The faults of a subtree are referred to and not copied.
+`src/internal/beam-mechanics/prepareCarriedMass.ts` indexes the rig before the first beam. A subtree is shared with ancestors only when each link has at most one parent and the walk found no cycle. In a general graph, the first path in breadth-first joint order fixes the frame for each reachable link. The per-link admission depends only on that link. A successful aggregate can be reused for the same root, never as the child of a different walk. Failed walks share individual findings and reconstruct their ordered fault trees without retaining a separate tree per root.
 
-The store belongs to the call and ends with it, so an edit or undo is calculated afresh. `packages/kinematics/src/internal/rig-making/modelRig.ts` calls `modelSprings` once for each rig that it makes, and neither keeps anything between rigs. `gives every beam of a rig the answer of a single call and reads each carried mass once` covers the sharing. No test covers an edit or an undo of several beams.
+`packages/kinematics/src/internal/rig-making/modelRig.ts` calls `modelSprings` once per rig. Each invocation of `prepareBeamHinges` creates its own reader, with shared storage only for multiple beams. Edited or restored declarations therefore cannot observe the preceding rig's masses or findings.
 
 - satisfied: true

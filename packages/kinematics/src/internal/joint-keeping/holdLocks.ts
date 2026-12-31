@@ -26,12 +26,17 @@ import { tiedToLocked } from "./tiedToLocked";
  * @param settled The movement that is played, settled up to the begin of every lock that is asked
  *   for. Never one of which a single pose is known, since a later knot would move the value.
  */
+const EMPTY_LOCKS: readonly ILocked[] = [];
+
 export function holdLocks(
   timed: Pick<ITimed, "staging" | "schedule" | "opened" | "jointIndex">,
   settled: readonly IAutoMovieResolvedPieces[],
 ): readonly ILocked[] {
+  const lockStatements = jointRows(timed).locks;
+  if (lockStatements.length === 0) return EMPTY_LOCKS;
   const { staging, schedule, opened } = timed;
-  const asked = jointRows(timed).locks.flatMap((statement) => {
+
+  const asked = lockStatements.flatMap((statement) => {
     const resolved = staging.statements[statement]!;
     if (resolved.statement.type !== "lock") return [];
     const whole: IAutoMovieMotionInterval = statementInterval(

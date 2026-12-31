@@ -133,6 +133,29 @@ describe("A raised movement between its solved seconds", (): void => {
     }
   });
 
+  test("the error through three places covers a lift before a split for endpoint drift", () => {
+    const { check, staging } = turnBack(0);
+    const limit = staging.staging.tolerance.distance;
+    const height = limit * 0.7;
+    const inside: number[] = [];
+    const open = check((part) => ({
+      bounds: { knots: [], rates: () => [{
+        place: Float64Array.of(10, height, height, 0, Infinity),
+        turn: Float64Array.of(1, 0, 0, 0, 0),
+      }] },
+      moved: (second, side) => {
+        if (second > 0 && second < 4) inside.push(second);
+        return part.moved(second, side).map((one) => ({
+          ...one,
+          at: { ...one.at, position: { ...one.at.position, x: one.at.position.x + height * second * (4 - second) / 4 } },
+          velocity: { linear: { x: height * (1 - second / 2), y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
+        }));
+      },
+    }));
+    assert.deepEqual(open, []);
+    assert.deepEqual(inside, [2]);
+  });
+
   test("endpoint drifts and jerk bound an addition without a fourth derivative", () => {
     const { check } = turnBack(0);
     const withJerk = (jerk: number) => check((part) => ({

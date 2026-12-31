@@ -1,4 +1,4 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
@@ -8,7 +8,7 @@ import { buildAssembly } from "./buildAssembly";
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Part = Parameters<typeof buildAssembly>[0]["parts"][string];
 
-/** Declare a holster, scabbard, sheath, quiver or cartridge pouch. */
+/** Declare a holster, scabbard, sheath, quiver or cartridge pouch with ride offset, lining and exposed clearance. */
 export function declareHolsterPart(input: {
   readonly kind?: "holster" | "scabbard" | "sheath" | "quiver" | "pouch";
   readonly ride?: Measure;
@@ -39,62 +39,77 @@ export function declareHolsterPart(input: {
   const depth = input.depth ?? defaults.depth;
   const thickness = input.thickness ?? defaults.thickness;
   const wall = input.wall ?? 0.004;
+  const ride = input.ride ?? 0;
+  const exposed = input.exposed ?? 0;
+  const shellLength = AutoMovieArchetypeMeasure.difference(length, exposed);
+  const twiceWall = AutoMovieArchetypeMeasure.product([2, wall]);
   const colors = {
     body: input.colors?.body ?? "#4a3324",
     throat: input.colors?.throat ?? "#5b4230",
     lining: input.colors?.lining ?? "#2c2118",
   };
+  const halfWidth = AutoMovieArchetypeMeasure.product([0.5, width]);
   const parts: Record<string, Part> = {
     body: {
-      shape: { type: "box", width, height: length, depth },
-      at: [0, AutoMovieArchetypeMeasure.product([0.5, length]), 0],
+      shape: { type: "box", width, height: shellLength, depth },
+      at: [0, AutoMovieArchetypeMeasure.product([0.5, shellLength]), 0],
       material: "leather", color: colors.body, hollow: wall, weight: { type: "allocated" },
+    },
+    lining: {
+      shape: {
+        type: "box",
+        width: AutoMovieArchetypeMeasure.difference(width, twiceWall),
+        height: AutoMovieArchetypeMeasure.difference(shellLength, wall),
+        depth: AutoMovieArchetypeMeasure.difference(thickness, twiceWall),
+      },
+      at: [0, AutoMovieArchetypeMeasure.product([0.5, shellLength]), 0],
+      material: "fabric", color: colors.lining, weight: { type: "drawing" },
     },
     loop: {
       shape: { type: "box", width: input.loopThickness ?? 0.012, height: input.loopHeight ?? 0.07, depth: input.loopWidth ?? 0.045 },
-      at: [AutoMovieArchetypeMeasure.product([0.5, width]), 0, 0],
+      at: [halfWidth, ride, 0],
       material: "leather", color: colors.body, weight: { type: "allocated" },
     },
   };
-  const sites: Record<string, IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.ISurface, string>> = {
+  const sites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>> = {
     belt: AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([0.5, width]), 0, 0], [-1, 0, 0], [0, 1, 0]),
+      frame: AutoMovieArchetypeLocalFrame.facing([halfWidth, ride, 0], [-1, 0, 0], [0, 1, 0]),
     }),
     mount: AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.turns([AutoMovieArchetypeMeasure.product([0.5, width]), -0.07, 0], []),
+      frame: AutoMovieArchetypeLocalFrame.turns([halfWidth, AutoMovieArchetypeMeasure.difference(ride, 0.07), 0], []),
     }),
   };
   if (kind === "holster") {
     parts.flap = {
       shape: { type: "box", width, height: 0.06, depth: 0.01 },
-      at: [0, AutoMovieArchetypeMeasure.sum([length, 0.02]), 0],
+      at: [0, AutoMovieArchetypeMeasure.sum([shellLength, 0.02]), 0],
       material: "leather", color: colors.throat, weight: { type: "allocated" },
     };
     if (input.strap !== undefined) {
       parts.strap = {
         shape: { type: "box", width: 0.025, height: 0.02, depth: 0.02 },
-        at: [0, length, 0],
+        at: [0, shellLength, 0],
         material: "leather", color: colors.body, weight: { type: "allocated" },
         motion: { type: "hinge", range: [0, 150], control: "snap" },
       };
       sites.snap = AutoMovieArchetypeContact.point({
-        frame: AutoMovieArchetypeLocalFrame.turns([0, length, 0], []),
+        frame: AutoMovieArchetypeLocalFrame.turns([0, shellLength, 0], []),
       });
     }
   }
   if (kind === "scabbard" || kind === "sheath") {
     parts.throat = {
       shape: { type: "box", width: AutoMovieArchetypeMeasure.product([1.1, width]), height: 0.05, depth: AutoMovieArchetypeMeasure.product([1.1, depth]) },
-      at: [0, AutoMovieArchetypeMeasure.sum([length, 0.025]), 0],
+      at: [0, AutoMovieArchetypeMeasure.sum([shellLength, 0.025]), 0],
       material: "leather", color: colors.throat, hollow: wall, weight: { type: "allocated" },
     };
     sites.mouth = AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.sum([length, 0.05]), 0], [0, 1, 0], [1, 0, 0]),
+      frame: AutoMovieArchetypeLocalFrame.facing([0, AutoMovieArchetypeMeasure.sum([shellLength, 0.05]), 0], [0, 1, 0], [1, 0, 0]),
     });
   }
   if (kind === "quiver") {
     sites.mount = AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.turns([0, length, 0], []),
+      frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.sum([shellLength, ride]), 0], []),
     });
     const count = input.slots ?? 12;
     for (let index = 0; index < count; index += 1) {
@@ -112,7 +127,7 @@ export function declareHolsterPart(input: {
   if (kind === "pouch") {
     parts.lid = {
       shape: { type: "box", width: AutoMovieArchetypeMeasure.product([1.05, width]), height: 0.045, depth: AutoMovieArchetypeMeasure.product([1.05, depth]) },
-      at: [0, AutoMovieArchetypeMeasure.product([0.85, length]), 0],
+      at: [0, AutoMovieArchetypeMeasure.product([0.85, shellLength]), 0],
       material: "leather", color: colors.throat, weight: { type: "allocated" },
       motion: { type: "hinge", range: [0, 115], control: "lid" },
     };

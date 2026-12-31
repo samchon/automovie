@@ -40,7 +40,7 @@ export namespace AutoMovieArchetypeDressing {
   }
 
   /** Declare one garment occurrence on a dressing wearer without resolving the referenced cut. */
-  export function layer(params: IAutoMovieDressing.ILayer): IAutoMovieDressing.ILayer {
+  export function layer<Layer extends IAutoMovieDressing.ILayer>(params: Layer): Layer {
     return declareLayer(params);
   }
 

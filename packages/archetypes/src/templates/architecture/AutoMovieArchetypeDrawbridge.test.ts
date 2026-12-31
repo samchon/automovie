@@ -21,3 +21,19 @@ test("Hinged timber drawbridge deck with heel, toe and corner contacts preserves
   const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypeDrawbridge.part(), { mirror: "x" });
   assert.equal(mirrored.mirror, "x");
 });
+
+test("Drawbridge way joins authored ends over the leaf with default name and joint", () => {
+  const way = AutoMovieArchetypeDrawbridge.way({ from: ["gate"], to: ["far"], height: 2.2, direction: "from-to" });
+  assert.equal(way.id, "top");
+  assert.deepEqual(way.from, ["gate"]);
+  assert.deepEqual(way.to, ["far"]);
+  assert.deepEqual(way.points, ["heel", "top", "toe"]);
+  assert.deepEqual(way.joints, ["leaf"]);
+  assert.equal(way.height, 2.2);
+  assert.equal(way.direction, "from-to");
+  const named = AutoMovieArchetypeDrawbridge.way({ id: "bridge", from: ["a"], to: ["b", "upper"] });
+  assert.equal(named.id, "bridge");
+  assert.equal(named.height, undefined);
+  const faulty = AutoMovieArchetypeDrawbridge.way({ from: ["a"], to: ["b"], height: -1 });
+  assert.equal(faulty.height, -1, "invalid height is not repaired");
+});

@@ -2,6 +2,8 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieArchetypeKayak.part` delegates once to `src/internal/templates/kayak/declareKayakPart.ts#declareKayakPart`, which composes only shared `@automovie/interface` values, public `src/primitives/` builders and, where the form is a variant, the public `src/templates/vehicles/` base template. Sizes, symbolic bindings, colors, drawings, slot fillings and faulty numbers pass to the emitted declaration unchanged; only symbolic `AutoMovieArchetypeMeasure` expressions and declared joints, sites, bands and controls are authored, while the compiler and engine owners evaluate geometry, placement, mass, motion, clearance and findings. `src/templates/vehicles/AutoMovieArchetypeKayak.part.test.ts` exercises the default declaration, a size change, a symbolic binding through an enclosing draw and a faulty value. Execution, independent review and CI proof remain separate and are not claimed here.
+`AutoMovieArchetypeKayak.part` delegates once (no parameter initializer) to `src/internal/templates/kayak/declareKayakPart.ts#declareKayakPart`, composing only `@automovie/interface` types and public primitives `AutoMovieArchetypePart`, `AutoMovieArchetypeDraw`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypeContact` and `AutoMovieArchetypeMatter`. Zero imports from `models/`, `internal/part-templates/` or other builders.
+
+It restores Wilderness Systems Pungo 120 `BANDS`, `BUILD`, `COLORS`, `UNITS`, `REFERENCE`, closed lofted hull wall and decks, cockpit coaming path, seat pan/backrest, sliding `leftFootSlide`/`rightFootSlide` footbraces on rails with tilted plates, `seat`/`leftFoot`/`rightFoot` sites, `mirrorSides` symmetry and `totalKg`. All geometry, mass and findings evaluation belongs to the compiler and engines.
 
 - satisfied: true

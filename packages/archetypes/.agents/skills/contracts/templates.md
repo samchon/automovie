@@ -2,7 +2,7 @@
 
 ## No hidden calculation
 
-Adjudicate this clause strictly from actual source and all private helpers, tracing every parameter, slot, choice, variant, control, joint, coupling, site, garment piece, closure, layer, table, callback and fallback to the emitted declaration without requiring tests, runtime runs or visual checks.
+Trace every parameter, slot, choice, variant, control, joint, coupling, site, garment piece, closure, layer, table, callback and fallback through the template's source and all private helpers to the emitted declaration.
 
 Verify that templates and their helpers in `src/internal/templates/` compose only shared `@automovie/interface` declarations, public primitives and other public templates without cycles, never calling another builder's private implementation.
 

@@ -12,7 +12,7 @@ import { readGaps } from "./readGaps";
  * @returns The pairs whose distance can be read.
  */
 export function readMeetGaps(
-  one: Pick<ILooseCase, "links" | "trees" | "clearance" | "report" | "work">,
+  one: Pick<ILooseCase, "links" | "trees" | "clearance" | "report" | "work" | "storage">,
   meets: readonly ILooseMeet[],
   poses: Float64Array,
   near?: number,
@@ -34,7 +34,7 @@ export function readMeetGaps(
     const { a, b } = meets[index]!;
     const previous = cache?.get(a * width + b);
     if (previous && previous.reader === clearance && Object.is(previous.near, near) &&
-      unchanged(previous.poses, poses, a, b)) {
+      unchanged(previous.poses, poses, a, b, one.work)) {
       if (!saved) {
         saved = [];
         indices = pairs.map((_, i) => i);
@@ -60,7 +60,10 @@ export function readMeetGaps(
     if (cache && !previous && reading.exact && Math.abs(reading.distance) < Infinity) {
       const { a, b } = meet;
       const key: number = a * width + b;
-      const copy: Float64Array = cache.get(key)?.poses ?? new Float64Array(14);
+      const retained = cache.get(key)?.poses;
+      if (!retained) one.storage?.doubles(14);
+      const copy = retained ?? new Float64Array(14);
+      one.work?.debit("traversed", 2 * copy.byteLength);
       for (let i: number = 0; i < 7; ++i) {
         copy[i] = poses[7 * a + i];
         copy[7 + i] = poses[7 * b + i];
@@ -74,8 +77,12 @@ export function readMeetGaps(
 }
 
 /** Compare both complete transforms, even when the caller rewrites the same array. */
-function unchanged(copy: Float64Array, poses: Float64Array, a: number, b: number): boolean {
-  for (let i: number = 0; i < 7; ++i)
-    if (!Object.is(copy[i], poses[7 * a + i]) || !Object.is(copy[7 + i], poses[7 * b + i])) return false;
+function unchanged(copy: Float64Array, poses: Float64Array, a: number, b: number, work: ILooseCase["work"]): boolean {
+  for (let i: number = 0; i < 7; ++i) {
+    work?.debit("traversed", 2 * Float64Array.BYTES_PER_ELEMENT);
+    if (!Object.is(copy[i], poses[7 * a + i])) return false;
+    work?.debit("traversed", 2 * Float64Array.BYTES_PER_ELEMENT);
+    if (!Object.is(copy[7 + i], poses[7 * b + i])) return false;
+  }
   return true;
 }

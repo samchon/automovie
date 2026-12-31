@@ -1,10 +1,10 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { LACE_UP_SHOE_COLORS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/LACE_UP_SHOE_COLORS";
-import { LACE_UP_SHOE_REFERENCE } from "../../internal/templates/props-equipment/legacy/wearable-geometry/LACE_UP_SHOE_REFERENCE";
-import { LACE_UP_SHOE_UNITS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/LACE_UP_SHOE_UNITS";
+import { LACE_UP_SHOE_COLORS } from "../../internal/templates/lace-up-shoe/wearable-geometry/LACE_UP_SHOE_COLORS";
+import { LACE_UP_SHOE_REFERENCE } from "../../internal/templates/lace-up-shoe/wearable-geometry/LACE_UP_SHOE_REFERENCE";
+import { LACE_UP_SHOE_UNITS } from "../../internal/templates/lace-up-shoe/wearable-geometry/LACE_UP_SHOE_UNITS";
 
-import { declareLaceUpShoePart } from "../../internal/templates/props-equipment/legacy/wearable-geometry/declareLaceUpShoePart";
+import { declareLaceUpShoePart } from "../../internal/templates/lace-up-shoe/wearable-geometry/declareLaceUpShoePart";
 
 
 export namespace AutoMovieArchetypeLaceUpShoe {

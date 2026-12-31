@@ -1,15 +1,16 @@
-﻿import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
-import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
+import { SPORT_DRAWINGS } from "./sportDrawings";
 
-type Measure = import("@automovie/interface").IAutoMovieModelDeclaration.IExpression<string>;
+type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 
-/** Declare a shot as one ball resting on the floor with grip and top sites. */
+/** Declare a shot as one ball resting on the floor with fill-plug finish, grip and top sites. */
 export function declareShotPart(input: {
   readonly kind?: "men" | "women";
   readonly diameter?: Measure;
@@ -30,7 +31,7 @@ export function declareShotPart(input: {
     }),
     radius,
     by: "bottom",
-    ...(input.drawing === undefined ? {} : { drawing: input.drawing }),
+    drawing: input.drawing ?? SPORT_DRAWINGS.shot,
   });
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const grip = AutoMovieArchetypeContact.grip({
@@ -43,10 +44,10 @@ export function declareShotPart(input: {
   });
   const frame = AutoMovieArchetypePart.frame(
     {
-      base: { frame: identity, accepts: "both" },
-      mount: { frame: identity, accepts: "base" },
-      grip: { frame: grip.frame, accepts: "support" },
-      top: { frame: top.frame, accepts: "support" },
+      base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
+      mount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+      grip: AutoMovieArchetypeLocalFrame.port(grip.frame, "support"),
+      top: AutoMovieArchetypeLocalFrame.port(top.frame, "support"),
     },
     { grip, top },
   );
@@ -73,4 +74,3 @@ export function declareShotPart(input: {
     },
   });
 }
-

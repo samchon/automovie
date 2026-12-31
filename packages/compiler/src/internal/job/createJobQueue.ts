@@ -14,6 +14,7 @@ import { requestTrial } from "../records/requestTrial";
 import { sampleSession } from "../records/sampleSession";
 import type { IJobOffer } from "./IJobOffer";
 import type { IPendingJob } from "./IPendingJob";
+import { TrialExhausted } from "./TrialExhausted";
 import { jobAddress } from "./jobAddress";
 
 /** Join equal jobs of a session, bound aggregate admission, and put a forced one behind the work before it. */
@@ -62,6 +63,7 @@ export function createJobQueue(
     const size = bytes.length;
     trial?.dispatch("verifications");
     trial?.debit("traversed", size);
+    trial?.checkpoint?.("verification", size);
     const release = trial?.reserve(size);
     verifyingBytes += size;
     try {
@@ -184,11 +186,17 @@ export function createJobQueue(
         ...beside(),
       };
     }
+    // Observe the request for the current generation, including a failed
+    // lookup. A host's private identity calculation is outside the queue.
+    function generationOf(name: string): IForest | undefined {
+      trial?.debit("dependencies");
+      return database.snapshot(name);
+    }
     function sessionClosed(): boolean {
-      return sessionSignal.aborted || !database.snapshot(entry);
+      return sessionSignal.aborted || !generationOf(entry);
     }
 
-    const source: IForest | undefined = database.snapshot(entry);
+    const source: IForest | undefined = generationOf(entry);
     if (!source || sessionSignal.aborted) return failure("stale", "The session is closed.");
     if (signal?.aborted || viewSignal?.aborted) return failure("stale", "The request was aborted.");
     if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 0)
@@ -214,6 +222,7 @@ export function createJobQueue(
     const prior: IPendingJob | undefined = queue.get(address);
     const share: IPendingJob | undefined =
       prior &&
+      prior.checkpoint === trial?.checkpoint &&
       !prior.cohort.controller.signal.aborted &&
       (!replace || prior.replace) &&
       prior.limit === maximumBytes
@@ -252,7 +261,7 @@ export function createJobQueue(
       // A host identity read can disconnect an entry. Another entry may
       // still require these same bytes after the producer's caller left.
       for (const name of cohort.entries.keys())
-        if (!database.snapshot(name)) return true;
+        if (!generationOf(name)) return true;
       return cohort.controller.signal.aborted;
     }
 
@@ -298,7 +307,7 @@ export function createJobQueue(
         let settled: boolean = false;
         const detach = (): void => {
           callerSignal.removeEventListener("abort", onAbort);
-          sessionSignal.removeEventListener("abort", onAbort);
+          cohort.controller.signal.removeEventListener("abort", onAbort);
           detachCaller();
         };
         function onAbort(): void {
@@ -310,7 +319,9 @@ export function createJobQueue(
             generation.aborted ? "The entry changed while the job was running." : "The request was aborted."));
         }
         callerSignal.addEventListener("abort", onAbort, { once: true });
-        sessionSignal.addEventListener("abort", onAbort, { once: true });
+        // The cohort already forwards session closure. A new caller only
+        // subscribes to that fan-out and its own entry generation.
+        cohort.controller.signal.addEventListener("abort", onAbort, { once: true });
         void (async (): Promise<void> => {
           try {
             const result = await sharedWork;
@@ -327,7 +338,8 @@ export function createJobQueue(
             if (settled) return;
             settled = true;
             detach();
-            reject(error);
+            if (error instanceof TrialExhausted) resolve(failure("result", error.message));
+            else reject(error);
           }
         })();
       });
@@ -342,6 +354,7 @@ export function createJobQueue(
       trial.debit("traversed", bytes.length);
       const release = trial.reserve(bytes.length);
       try {
+        trial.checkpoint?.("compacting a job payload");
         return new Uint8Array(bytes);
       } finally {
         release();
@@ -363,8 +376,9 @@ export function createJobQueue(
       if (trial) cohort.releaseAdmission = trial.reserve(cohort.reserveBytes, "admission");
       if (cohortStale()) return failure("stale", "The session closed or the request was aborted.");
       let stored: IAutoMovieCompilerStorage.IReadResult | null;
+      trial?.dispatch("reads");
+      trial?.checkpoint?.("reading a stored job");
       try {
-        trial?.dispatch("reads");
         stored = storage.readBounded
           ? await storage.readBounded(address, {
               maximumBytes,
@@ -389,6 +403,7 @@ export function createJobQueue(
       }
       if (!replace && stored) {
         trial?.debit("attempts");
+        trial?.checkpoint?.("restoring a stored job");
         let bytes: Uint8Array | null;
         let size: number;
         try {
@@ -435,12 +450,16 @@ export function createJobQueue(
     ): ReturnType<AutoMovieCompiler["runJob"]> {
       if (cohortStale()) return failure("stale", "The request was aborted before the job ran.");
       let result: IAutoMovieCompilerJobRequest.IResult | IAutoMovieCompilerJobRequest.IFailure;
+      if (fallback) trial?.dispatch("fallbacks");
+      trial?.debit("attempts");
+      trial?.dispatch("builds");
+      trial?.checkpoint?.("building a job");
       try {
-        if (fallback) trial?.dispatch("fallbacks");
-        trial?.debit("attempts");
-        trial?.dispatch("builds");
         result = await run.call(request, cohort.controller.signal);
+        trial?.checkpoint?.("accepting a job result");
       } catch (error) {
+        // A nested request can stop the same trial. That is no fault of the job.
+        if (error instanceof TrialExhausted && !cohortStale()) throw error;
         return failure(cohortStale() ? "stale" : "run", String(error));
       }
       if (cohortStale())
@@ -512,6 +531,7 @@ export function createJobQueue(
         );
       }
       if (!demand.callers) return failure("stale", "The request was aborted.");
+      trial?.checkpoint?.("accepting a verified job");
       if (refused !== null) {
         if (candidate.source !== "stored") return failure("result", refused);
         warnStorage(
@@ -532,6 +552,7 @@ export function createJobQueue(
       offered = undefined;
       trial?.dispatch("publications");
       trial?.debit("traversed", product.bytes.length);
+      trial?.checkpoint?.("publishing a job", product.bytes.length);
       const release = trial?.reserve(product.bytes.length);
       try {
         const accepted: boolean = await storage.store({
@@ -591,6 +612,7 @@ export function createJobQueue(
     cohort.verdicts.set(verify, { work, demand });
     queue.set(address, {
       work,
+      ...(trial?.checkpoint && { checkpoint: trial.checkpoint }),
       limit: maximumBytes,
       replace: share?.replace ?? !!replace,
       verify,
@@ -623,6 +645,7 @@ function handOut(
   const { value, warnings } = result;
   trial?.dispatch("handouts");
   trial?.debit("traversed", value.bytes.length);
+  trial?.checkpoint?.("delivering a job", value.bytes.length);
   const release = trial?.reserve(value.bytes.length);
   try {
     return {

@@ -33,3 +33,24 @@ test("weighs an authored tray by its shell", () =>
       if (Math.abs(weigh("own").mass - kg) > 1e-9) throw new Error(`tray mass ${weigh("own").mass}`);
     },
   ));
+
+test("accepts specimen model with explicit dimensions and material density", () =>
+  readObjects(
+    {
+      specimen: AutoMovieArchetypeServingTray.part({
+        model: "specimen",
+        matter: "steel",
+        width: 0.5,
+        depth: 0.4,
+        height: 0.05,
+        wall: 0.006,
+      }),
+    },
+    ({ weigh, extent }) => {
+      const kg = 7850 * (0.5 * 0.4 * 0.05 - 0.488 * 0.388 * 0.044);
+      if (Math.abs(weigh("specimen").mass - kg) > 1e-9) throw new Error(`specimen mass ${weigh("specimen").mass}`);
+      const size = extent("specimen");
+      if (Math.abs(size.max.x - size.min.x - 0.5) > 1e-9) throw new Error("specimen width");
+      if (Math.abs(size.max.z - size.min.z - 0.4) > 1e-9) throw new Error("specimen depth");
+    },
+  ));

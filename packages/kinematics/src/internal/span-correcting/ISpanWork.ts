@@ -19,6 +19,15 @@ export interface ISpanWork {
    */
   readonly between: readonly number[];
 
+  /**
+   * Seconds of the span that were the worst one of a smaller span or of an earlier check. One that nothing names is
+   * solved only where the way through the others misses it.
+   */
+  readonly spared?: readonly number[];
+
+  /** Seconds of the span that the last solve left to the way through the others, which met them. */
+  readonly omitted?: readonly number[];
+
   /** Requested splits that failed to settle on the surrounding contact branch. */
   readonly unjoined?: readonly number[];
 

@@ -16,6 +16,12 @@ export interface IPageArchivePreparationProps extends IPageArchiveRequest {
 
     /** Hears the bytes that a child kept, or infinity when it ended without saying. */
     readonly wrote: (bytes: number) => void;
+
+    /**
+     * The digest of the whole script of an entry that lists no stage of its own,
+     * so that its stages are kept while the script stays the same.
+     */
+    readonly whole?: string;
   };
 
   /** The production's esbuild, bundling the entry for the child. */

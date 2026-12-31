@@ -1,4 +1,3 @@
-import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type { IAutoMovieCompilerDependency } from "@automovie/interface";
 
 import type { IEdge } from "./IEdge";
@@ -6,6 +5,7 @@ import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
 import { LOCAL_EDITION } from "./LOCAL_EDITION";
 import { chargeEdges } from "./chargeEdges";
+import { digestContent } from "./digestContent";
 import { digestLoans } from "./digestLoans";
 import type { IRoot } from "./inputs/IRoot";
 import { traceProjection } from "./traceProjection";
@@ -97,17 +97,17 @@ export function dependencyOfRecord(
       }
       // Sealing itself is work, even if the version or digest cannot be read.
       trial?.debit("dependencies");
-      if (step.loans) current.loanTrace = digestLoans(step.loans);
+      if (step.loans) current.loanTrace = digestLoans(step.loans, trial);
       let version: string = current.version;
       if (current.query.key && LOCAL_EDITION in current.query.key) {
         const key = current.key.input;
         if (!Array.isArray(key)) return INCOMPLETE;
         version = versionOf(key[1]);
       }
-      const digest: string = AutoMovieGeometryPlainContentOperations.digestPlainContent([
+      const digest: string = digestContent([
         current.query.name, current.installation, version,
         current.edges.length > 0 ? 1 : 0, step.tokens, current.loanTrace ?? [],
-      ]);
+      ], trial);
       current.depCache = {
         stamp: store.graphVersion, trace: current.trace, invariant: current.edges.length === 0,
         complete: true, digest,

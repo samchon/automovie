@@ -14,6 +14,7 @@ import { joinKnots } from "../curve-writing/joinKnots";
 import { frameBends } from "../frame-owners/frameBends";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
 import type { IMoving } from "./IMoving";
 import { WORLD } from "./WORLD";
@@ -52,6 +53,7 @@ export function trackFrames(props: {
     ? frames
     : [...frames, within];
   const bounds: ReturnType<typeof boundFrames> = boundFrames(timed, pieces, frames, within, loose);
+  const timeline = { ...timed, framePieces: bounds.framePieces };
   const bends = [
     ...frameBends(
       staging,
@@ -63,6 +65,7 @@ export function trackFrames(props: {
       loose && [...loose.bends, ...loose.knots()],
     ),
     ...bounds.knots,
+    ...requestedInstants(timed.passes),
   ];
   // fitMotion shares each reading between place and attitude. Keep only the
   // other frames that can still use it, for this call and this side alone.
@@ -98,7 +101,7 @@ export function trackFrames(props: {
           if (index + 1 === frames.length) pending.delete(key);
           return { success: true, value: seen(prior.origin, moving, second, side) };
         }
-        const read = frameMotion(timed, pieces, asked, second, side, loose?.placeAt);
+        const read = frameMotion(timeline, pieces, asked, second, side, loose?.placeAt);
         if (!read.success) return read;
         for (const warning of read.warnings ?? []) tell(warning, second);
         const origin = within === null ? WORLD : read.value.at(-1)!;

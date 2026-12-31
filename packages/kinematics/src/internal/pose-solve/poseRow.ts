@@ -22,8 +22,8 @@ export function poseRow(
     const key = upper ? "far" : "near";
     const residual = reading.near === reading.far ? undefined : reading.residual;
     return residual
-      ? -boundDifference(value, limit, residual[key], upper)
-      : -boundDifference(reading[key], limit, 0, upper);
+      ? 0 - boundDifference(value, limit, residual[key], upper)
+      : 0 - boundDifference(reading[key], limit, 0, upper);
   };
   const lower = difference(least, false) / tolerance;
   const upper = difference(most, true) / tolerance;

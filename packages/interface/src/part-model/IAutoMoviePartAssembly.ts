@@ -254,9 +254,26 @@ export namespace IAutoMoviePartAssembly {
       | "outputs"
       | "bends"
       | "childDrawings"
+      | "fits"
+      | "relations"
     >> {
     /** Inner sequences that can refer to this index. */
     readonly groups?: readonly IGroup[];
+
+    /**
+     * Append paths to `things` in group order, after the original entries.
+     * Indices start at zero in the assembly's own `relations`, excluding
+     * relations contributed by groups. A missing index gives a finding.
+     * An initial empty list takes all its paths from groups.
+     */
+    readonly relationThings?: Readonly<Record<number, readonly string[]>>;
+
+    /**
+     * Append paths to `from` in the same order and at the same indices as
+     * `relationThings`. A missing index or a relation other than `apart`
+     * gives a finding. Naming each copy in both keeps the copies apart.
+     */
+    readonly relationFrom?: Readonly<Record<number, readonly string[]>>;
 
     /** New rig entries for the expanded children. */
     readonly rig?: Pick<IRig, "channels" | "couplings" | "symmetries" | "restPairs">;

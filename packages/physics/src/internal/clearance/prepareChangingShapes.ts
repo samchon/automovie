@@ -11,6 +11,7 @@ import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearancePose } from "./IClearancePose";
 import type { IResolvedLink } from "./IResolvedLink";
+import type { IRoundForm } from "./IRoundForm";
 import { boundPartTravel } from "./boundPartTravel";
 import { clearanceFault } from "./clearanceFault";
 import { prepareClearancePart } from "./prepareClearancePart";
@@ -53,6 +54,7 @@ export function prepareChangingShapes(
   let byLinkPart: Map<number, Map<readonly IAutoMovieRigSolid[], IResolvedLink>> | undefined;
   const staticLinks: (IResolvedLink | undefined)[] = new Array(links.length);
   const owner = Symbol();
+  const forms: Map<number, IRoundForm> = new Map();
   const staticPairCache: Map<IClearancePair, IResolvedPair> = new Map();
   // A common carrier may demand the root shape before either endpoint
   // is placed. Transfer that exact query to the walk, including null.
@@ -133,7 +135,7 @@ export function prepareChangingShapes(
             ? prepErrors.map((e) => e.reason).join(" ")
             : null);
         entry = {
-          base: prepareClearancePart(prepared.value, 0, slack),
+          base: prepareClearancePart(prepared.value, 0, slack, forms),
           solids: prepared.value.links[0]!.solids,
           fault: prepFault,
           errors: prepErrors,

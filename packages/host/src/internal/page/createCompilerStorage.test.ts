@@ -132,6 +132,36 @@ test("a torn generation can be replaced and failed publication keeps the last by
   });
 });
 
+test("publication reads the standing generation once, after the new bytes are staged", async () => {
+  await withObject(async (storage, file) => {
+    const { generation } = (await storage.read(address))!;
+    const order: string[] = [];
+    let retire: boolean = false;
+    const writeFile = fs.writeFile;
+    vi.spyOn(fs, "writeFile").mockImplementation(async (...args: Parameters<typeof writeFile>) => {
+      await writeFile(...args);
+      if (path.basename(String(args[0])) !== "object") return;
+      order.push("staged");
+      // As a trim does, between the start of a publication and its end.
+      if (retire) await fs.rm(file);
+    });
+    const open = fs.open;
+    vi.spyOn(fs, "open").mockImplementation(async (...args: Parameters<typeof open>) => {
+      if (args[0] === file) order.push("read");
+      return open(...args);
+    });
+    syncBuiltinESMExports();
+
+    assert.ok(await storage.store({ address, expected: generation, bytes }));
+    assert.deepEqual(order, ["staged", "read"]);
+
+    const published = (await storage.read(address))!;
+    retire = true;
+    assert.equal(await storage.store({ address, expected: published.generation, bytes }), false);
+    assert.equal(await storage.read(address), null);
+  });
+});
+
 test("aborting during the payload read closes the object without returning bytes", async () => {
   await withObject(async (storage, file) => {
     const abort = new AbortController();

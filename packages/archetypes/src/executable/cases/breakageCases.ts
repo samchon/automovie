@@ -1,8 +1,9 @@
 import { impactBottle } from "./internal/impactBottle";
 import { MUG_INPUTS } from "./internal/MUG_INPUTS";
-import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
-import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeDoor } from "../../templates/architecture/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeDrinkware } from "../../templates/props/AutoMovieArchetypeDrinkware";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 
 /**
  * The models that break at a calibrated energy. `modelReaders.test.ts` holds
@@ -11,7 +12,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
   "breakage-beer-bottle-empty": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({ ...impactBottle(0) }),
+      AutoMovieArchetypeDrinkware.part({ ...impactBottle(0) }),
     promises: [
       {
         name: "an empty bottle holds at 39 J",
@@ -27,7 +28,7 @@ export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "breakage-beer-bottle-full": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({ ...impactBottle(1) }),
+      AutoMovieArchetypeDrinkware.part({ ...impactBottle(1) }),
     promises: [
       {
         name: "a full bottle holds at 29 J",
@@ -43,7 +44,7 @@ export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "breakage-beer-bottle-undeclared-fill": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({ ...impactBottle(0.5) }),
+      AutoMovieArchetypeDrinkware.part({ ...impactBottle(0.5) }),
     promises: [
       {
         name: "a fill with no calibrated energy never breaks",
@@ -53,7 +54,7 @@ export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "breakage-mug": {
-    create: () => AutoMovieArchetypeDrinkware.create({ ...MUG_INPUTS }),
+    create: () => AutoMovieArchetypeDrinkware.part({ ...MUG_INPUTS }),
     promises: [
       {
         name: "a mug declares no break and never breaks",
@@ -63,7 +64,7 @@ export const breakageCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "breakage-door-hinged": {
-    create: () => AutoMovieArchetypeDoor.create({ hinge: "right", hardware: "lever", kind: "hinged" }, 31),
+    create: () => asPartCase("case", AutoMovieArchetypeDoor.part({ hinge: "right", hardware: "lever", kind: "hinged" }), { seed: 31 }),
     promises: [
       {
         name: "the hinged door holds at 79 J",

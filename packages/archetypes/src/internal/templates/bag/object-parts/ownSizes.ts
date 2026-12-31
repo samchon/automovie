@@ -27,7 +27,7 @@ export function ownSizes<
   let same: boolean = changes.every((change) => change === undefined);
   for (const key of Object.keys(reference) as (keyof Reference)[]) {
     const own: IObjectPart.Measure | undefined = params[key];
-    if (own !== undefined) same = false;
+    if (own !== undefined && own !== reference[key]) same = false;
     size[key] = own ?? reference[key];
   }
   return {

@@ -20,9 +20,14 @@ export function prepareLatticeCrossing(
     x: number,
     z: number,
   ) => number,
-): (from: IAutoMovieVector3, along: IAutoMovieVector3) => readonly number[] {
+): (
+  from: IAutoMovieVector3,
+  along: IAutoMovieVector3,
+  minimum?: number,
+  stop?: (distance: number) => boolean,
+) => readonly number[] {
   let known: IGroundBox | null = null;
-  return (from, along) => {
+  return (from, along, minimum = -Infinity, stop) => {
     if (known === null) known = readBox();
     const { x, y, z, reach }: IGroundBox = known;
     const [begin, end]: Range = clip([
@@ -31,21 +36,40 @@ export function prepareLatticeCrossing(
       [y, from.y, along.y],
     ], WIDER * reach);
     if (!(begin <= end)) return [];
-    const knots: number[] = [begin, end];
-    if (rule.kind === "heightfield") {
-      const { originX, spacingX, columns, originZ, spacingZ, rows } = rule;
-      cut(originX, spacingX, columns, from.x, along.x);
-      cut(originZ, spacingZ, rows, from.z, along.z);
-      knots.sort((a, b) => a - b);
-    }
     const found: number[] = [];
-    let a: number = over(begin);
-    for (let at: number = 0; at + 1 < knots.length; ++at) {
-      const [first, last]: Range = [knots[at]!, knots[at + 1]!];
-      const b: number = over((first + last) / 2);
-      const c: number = over(last);
-      cross(first, last, a, b, c);
-      a = c;
+    const nextX = rule.kind === "heightfield"
+      ? cut(rule.originX, rule.spacingX, rule.columns, from.x, along.x)
+      : () => end;
+    const nextZ = rule.kind === "heightfield"
+      ? cut(rule.originZ, rule.spacingZ, rule.rows, from.z, along.z)
+      : () => end;
+    let xCut = nextX();
+    let zCut = nextZ();
+    let first = begin;
+    let a: number | undefined;
+    // Merge the two ordered sets of borders, including duplicate corners.
+    // Preserve the original endpoints even in the cell containing minimum.
+    for (;;) {
+      const last = Math.min(xCut, zCut);
+      if (first + (last - first) >= minimum) {
+        const before = found.length;
+        a ??= over(first);
+        const b = over((first + last) / 2);
+        const c = over(last);
+        cross(first, last, a, b, c);
+        a = c;
+        // Process both quadratic roots. All later cells start at last.
+        if (stop) {
+          let done = false;
+          for (let i = before; i < found.length; ++i)
+            if (stop(found[i]!) && found[i]! <= last) done = true;
+          if (done) break;
+        }
+      } else a = undefined;
+      if (last === end) break;
+      if (xCut <= zCut) xCut = nextX();
+      else zCut = nextZ();
+      first = last;
     }
     return found;
 
@@ -86,22 +110,25 @@ export function prepareLatticeCrossing(
       count: number,
       start: number,
       rate: number,
-    ): void {
-      if (rate === 0) return;
+    ): () => number {
+      if (rate === 0) return () => end;
       const [one, two]: Range = [
         (start + begin * rate - origin) / spacing,
         (start + end * rate - origin) / spacing,
       ];
       // One border more to both sides, so that rounding leaves none out.
       const last: number = Math.min(count - 1, Math.ceil(Math.max(one, two)) + 1);
-      for (
-        let index: number = Math.max(0, Math.floor(Math.min(one, two)) - 1);
-        index <= last;
-        ++index
-      ) {
-        const distance: number = (origin + index * spacing - start) / rate;
-        if (distance > begin && distance < end) knots.push(distance);
-      }
+      const first = Math.max(0, Math.floor(Math.min(one, two)) - 1);
+      const step = rate > 0 ? 1 : -1;
+      let index = step > 0 ? first : last;
+      return () => {
+        while (index >= first && index <= last) {
+          const distance = (origin + index * spacing - start) / rate;
+          index += step;
+          if (distance > begin && distance < end) return distance;
+        }
+        return end;
+      };
     }
   };
 

@@ -30,7 +30,8 @@ import { visitMeshSelfPairs } from "./visitMeshSelfPairs";
  * measurement refits its boxes to the posed positions bottom-up, as FCL refits
  * a moved model, and walks the tree against itself. From the third measurement
  * on, only the boxes over vertices that differ from the pose before are
- * refitted. A pair sharing a vertex or
+ * refitted. For successive complete lists with unchanged predicates the
+ * walk visits only pairs incident on changed triangles. A pair sharing a vertex or
  * a physical vertex (`resolveMeshPhysicalVertices`) is skipped, except that a
  * face listed twice, on the same three of them, overlaps itself. Every other
  * pair whose boxes meet is tested by the crossing query's strict predicate,
@@ -107,19 +108,29 @@ export function prepareMeshSelfContact(
   let places: Float64Array | undefined;
   let moved: Uint8Array | undefined;
   let measured: boolean = false;
+  let changedFaces: Uint8Array | undefined;
+  let changedNodes: Uint8Array | undefined;
+  let census: {
+    readonly tolerance: number;
+    readonly margin: number;
+    readonly rounding: number;
+    readonly rescaled: boolean;
+    readonly crossings: readonly IAutoMovieMeshCrossing[];
+    readonly facing: readonly IAutoMovieMeshFacingPair[];
+  } | undefined;
 
   /**
    * Move the shared boxes to a pose. A reader asked once copies and compares
    * nothing. Later poses are compared with the one before, and only the leaves
    * of the vertices that differ are read again.
    */
-  function refitShared(positions: ArrayLike<number>): void {
+  function refitShared(positions: ArrayLike<number>, retain: boolean): number {
     // With more coordinates than the corners of its faces, comparing would
     // read more than a whole refit does.
-    if (!measured || length > 3 * indexCount) {
+    if ((!measured && !retain) || length > 3 * indexCount) {
       measured = true;
       refitRayHierarchyBoxes(tree, positions, triPos, sharedBounds, sharedBox, undefined, 1);
-      return;
+      return length / 3;
     }
     // A pose that fails while it is read leaves nothing to compare with.
     const known: Float64Array | undefined = places;
@@ -138,7 +149,9 @@ export function prepareMeshSelfContact(
         1,
         known === undefined || count === moved.length ? undefined : moved,
       );
+    measured = true;
     places = next;
+    return known === undefined ? moved.length : count;
   }
 
   return (
@@ -160,7 +173,13 @@ export function prepareMeshSelfContact(
     const margin2: number = margin * margin;
 
     const reentrant: boolean = inUse;
-    if (!reentrant) inUse = true;
+    const prior = reentrant ? undefined : census;
+    if (!reentrant) {
+      inUse = true;
+      // Until this measurement completes, a failed read or callback can
+      // leave either the coordinates or the boxes ahead of the old list.
+      census = undefined;
+    }
     try {
       const bounds: Float64Array = reentrant
         ? new Float64Array(triBoxLen)
@@ -168,7 +187,20 @@ export function prepareMeshSelfContact(
       const box: Float64Array = reentrant
         ? refitRayHierarchyBoxes(tree, positions, triPos, bounds, undefined, undefined, 1)
         : sharedBox;
-      if (!reentrant) refitShared(positions);
+      const count = reentrant ? length / 3 : refitShared(positions, options?.retain === true);
+      const complete = !reentrant && !stopAtFirst && onFacing === undefined && places !== undefined;
+      const previous = complete && prior && prior.margin === margin && prior.tolerance === tolerance
+        ? prior : undefined;
+      if (previous && count === 0) {
+        census = previous;
+        return {
+          crossings: previous.crossings.map((pair) => ({ ...pair })),
+          facing: previous.facing.map((pair) => ({ ...pair })),
+        };
+      }
+      // A retained list must describe the same pose that set the moved flags.
+      // Streaming and first-hit requests continue to read the supplied buffer.
+      const current: ArrayLike<number> = complete ? places! : positions;
       // The root box holds the largest coordinate that entered the pose.
       let reach: number = 0;
       if (triCount > 0)
@@ -199,15 +231,15 @@ export function prepareMeshSelfContact(
           const a: number = triPos[i]!;
           const b: number = triPos[i + 1]!;
           const c: number = triPos[i + 2]!;
-          const x: number = positions[a]!;
-          const y: number = positions[a + 1]!;
-          const z: number = positions[a + 2]!;
-          let ux: number = positions[b]! - x;
-          let uy: number = positions[b + 1]! - y;
-          let uz: number = positions[b + 2]! - z;
-          let vx: number = positions[c]! - x;
-          let vy: number = positions[c + 1]! - y;
-          let vz: number = positions[c + 2]! - z;
+          const x: number = current[a]!;
+          const y: number = current[a + 1]!;
+          const z: number = current[a + 2]!;
+          let ux: number = current[b]! - x;
+          let uy: number = current[b + 1]! - y;
+          let uz: number = current[b + 2]! - z;
+          let vx: number = current[c]! - x;
+          let vy: number = current[c + 1]! - y;
+          let vz: number = current[c + 2]! - z;
           let longest: number = Math.max(
             Math.abs(ux), Math.abs(uy), Math.abs(uz),
             Math.abs(vx), Math.abs(vy), Math.abs(vz),
@@ -218,12 +250,12 @@ export function prepareMeshSelfContact(
             rescaled = true;
             // Detects a difference of far corners beyond binary64.
             if (longest === Infinity) {
-              ux = positions[b]! / 4 - x / 4;
-              uy = positions[b + 1]! / 4 - y / 4;
-              uz = positions[b + 2]! / 4 - z / 4;
-              vx = positions[c]! / 4 - x / 4;
-              vy = positions[c + 1]! / 4 - y / 4;
-              vz = positions[c + 2]! / 4 - z / 4;
+              ux = current[b]! / 4 - x / 4;
+              uy = current[b + 1]! / 4 - y / 4;
+              uz = current[b + 2]! / 4 - z / 4;
+              vx = current[c]! / 4 - x / 4;
+              vy = current[c + 1]! / 4 - y / 4;
+              vz = current[c + 2]! / 4 - z / 4;
               longest = Math.max(
                 Math.abs(ux), Math.abs(uy), Math.abs(uz),
                 Math.abs(vx), Math.abs(vy), Math.abs(vz),
@@ -265,21 +297,38 @@ export function prepareMeshSelfContact(
       const hasNormals: boolean = margin > 0;
       const crossings: IAutoMovieMeshCrossing[] = [];
       const facing: IAutoMovieMeshFacingPair[] = [];
+      let changed: Uint8Array | undefined;
+      // A remote edit can change the coplanarity allowance or disable the
+      // separating-plane filter for every pair. Both are global inputs.
+      if (previous && previous.rounding === rounding && previous.rescaled === rescaled &&
+        moved && count < moved.length) {
+        changed = changedFaces ??= new Uint8Array(triCount);
+        changedNodes ??= new Uint8Array(tree.leftChild.length);
+        for (let t = 0; t < triCount; ++t) {
+          const i = 3 * t;
+          changed[t] = moved[triPos[i]! / 3]! | moved[triPos[i + 1]! / 3]! |
+            moved[triPos[i + 2]! / 3]!;
+        }
+        for (const pair of previous.crossings)
+          if (!changed[pair.triangle] && !changed[pair.other]) crossings.push({ ...pair });
+        for (const pair of previous.facing)
+          if (!changed[pair.triangle] && !changed[pair.other]) facing.push({ ...pair });
+      }
 
       function loadFlat(triangle: number, flat: Float64Array): void {
         const ti: number = 3 * triangle;
         const p0: number = triPos[ti]!;
         const p1: number = triPos[ti + 1]!;
         const p2: number = triPos[ti + 2]!;
-        flat[0] = positions[p0]!;
-        flat[1] = positions[p0 + 1]!;
-        flat[2] = positions[p0 + 2]!;
-        flat[3] = positions[p1]!;
-        flat[4] = positions[p1 + 1]!;
-        flat[5] = positions[p1 + 2]!;
-        flat[6] = positions[p2]!;
-        flat[7] = positions[p2 + 1]!;
-        flat[8] = positions[p2 + 2]!;
+        flat[0] = current[p0]!;
+        flat[1] = current[p0 + 1]!;
+        flat[2] = current[p0 + 2]!;
+        flat[3] = current[p1]!;
+        flat[4] = current[p1 + 1]!;
+        flat[5] = current[p1 + 2]!;
+        flat[6] = current[p2]!;
+        flat[7] = current[p2 + 1]!;
+        flat[8] = current[p2 + 2]!;
       }
 
       function copyFlatToNested(flat: Float64Array, nested: number[][]): void {
@@ -530,7 +579,7 @@ export function prepareMeshSelfContact(
           facing.push({ triangle, other, distance });
         else onFacing(triangle, other, distance);
         return false;
-      }, normals, normalBounds);
+      }, normals, normalBounds, changed, changedNodes);
 
       function byPair(
         a: Pick<IAutoMovieMeshCrossing, "triangle" | "other">,
@@ -540,6 +589,14 @@ export function prepareMeshSelfContact(
       }
       crossings.sort(byPair);
       facing.sort(byPair);
+      // Keep at most linear private storage. The returned arrays and their
+      // records remain independent of the reader even when edited in place.
+      if (complete && crossings.length + facing.length <= triCount)
+        census = {
+          tolerance, margin, rounding, rescaled,
+          crossings: crossings.map((pair) => ({ ...pair })),
+          facing: facing.map((pair) => ({ ...pair })),
+        };
       return { crossings, facing };
     } finally {
       if (!reentrant) inUse = false;

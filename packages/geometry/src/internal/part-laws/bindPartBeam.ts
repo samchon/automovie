@@ -23,7 +23,7 @@ const fields = {
 
 type Beam = IAutoMovieModelShapePattern.IStem & Partial<Pick<IAutoMovieMotionBranch, "leaves" | "drag">>;
 
-type Scope = Pick<AutoMovieGeometryPartLaws.IScope, "values" | "units" | "beamScale">;
+type Scope = Pick<AutoMovieGeometryPartLaws.IScope, "values" | "units" | "scale">;
 type Path = readonly (string | number)[];
 
 /** A bad measurement leaves the other fields readable and the drawing independent. */
@@ -41,7 +41,7 @@ export function bindPartBeam(
   path: Path,
   issues: ModelIssues,
 ): Beam | undefined {
-  const scale = scope.beamScale ?? 1;
+  const scale = scope.scale ?? 1;
   let measures: Map<object, IModelMeasure> | undefined;
   const result: Partial<Record<keyof Beam, number>> = {};
   const before = issues.errors.length;

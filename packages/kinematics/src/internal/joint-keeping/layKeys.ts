@@ -232,6 +232,7 @@ export function layKeys(
         { second },
       ) => second)), phases: [], missed: [] },
       carried: [],
+      ...(passes.requestedSecond === undefined ? {} : { instants: [passes.requestedSecond] }),
     },
   );
   // The base was made here, so no place in it is one of the author.

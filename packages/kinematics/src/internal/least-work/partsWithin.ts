@@ -34,7 +34,7 @@ export function partsWithin(
     const from: number = Math.max(one.start, start);
     const to: number = Math.min(one.end, end);
     if (from < to && !isOneSecond(from, to))
-      found.push({ start: from, end: to, still: one.still });
+      found.push({ start: from, end: to, still: one.still, ...(one.fitted && { fitted: one.fitted }) });
   }
   return found;
 }

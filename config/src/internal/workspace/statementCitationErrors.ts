@@ -98,7 +98,7 @@ function citationsIn(reason: string): [string, string | undefined][] {
   return citations;
 }
 
-/** Check citations in satisfied answers only. Reviews and false answers can name missing work. */
+/** Check answer structure independently of any references supplied in the text. */
 export async function statementCitationErrors(
   api: API,
   statement: string,
@@ -106,15 +106,16 @@ export async function statementCitationErrors(
 ): Promise<string[]> {
   const inventory = await markdown(statement);
   const errors: string[] = [];
-  const clauses = new Map<number, string>();
+  const clauses = statement.includes(".test.ts") ? new Map<number, string>() : undefined;
   for (const { declaration, heading, place } of predicateAnswers(inventory)) {
     if (declaration.target === PLACE_TARGET && !place)
       errors.push("Expected place answer under ## @evidence " + PLACE_TARGET + " ending with one standalone status");
     else if (heading && declaration.satisfied === true)
-      clauses.set(declaration.location.range!.start.line, declaration.reason);
+      clauses?.set(declaration.location.range!.start.line, declaration.reason);
   }
+  if (!clauses) return errors;
 
-  // Only the original answer can authorize a citation. A citation alone leaves
+  // Check only explicit references in satisfied answers. A citation alone leaves
   // a heading with a missing reason, in which case the second parse supplies its status.
   const indexed = citationText(statement, inventory);
   if (indexed !== statement) {

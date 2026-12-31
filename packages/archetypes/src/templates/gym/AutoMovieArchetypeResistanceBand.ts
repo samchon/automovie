@@ -145,12 +145,14 @@ export namespace AutoMovieArchetypeResistanceBand {
     pull: 289,
   } as const;
 
-  /** A resistance band as one part (flat loop or handled tube), metres and kilograms. */
+  /** A resistance band as one part (flat loop or handled tube), metres, kilograms and newtons. */
   export interface IPartParams {
     readonly kind?: "loop" | "tube";
     readonly length?: PartMeasure;
     readonly stretch?: PartMeasure;
     readonly massKg?: PartMeasure;
+    /** Newtons that draw the band to twice its length; absent leaves stretch stiffness unknown. */
+    readonly pull?: PartMeasure;
     readonly width?: PartMeasure;
     readonly thickness?: PartMeasure;
     readonly opening?: PartMeasure;

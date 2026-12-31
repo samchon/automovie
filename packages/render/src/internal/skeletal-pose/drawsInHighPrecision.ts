@@ -11,11 +11,11 @@ import type * as THREE from "three";
 export function drawsInHighPrecision(
   material: THREE.Material | THREE.Material[],
 ): boolean {
-  const materials: readonly THREE.Material[] = Array.isArray(material)
-    ? material
-    : [material];
-  return materials.every(
-    ({ precision }: THREE.Material): boolean =>
-      precision === null || precision === "highp",
-  );
+  return Array.isArray(material)
+    ? material.every(isHighPrecision)
+    : isHighPrecision(material);
+}
+
+function isHighPrecision({ precision }: THREE.Material): boolean {
+  return precision === null || precision === "highp";
 }

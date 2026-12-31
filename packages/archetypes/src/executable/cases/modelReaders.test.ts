@@ -1,21 +1,22 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMoviePartModel } from "@automovie/interface";
 import { impactBottle } from "./internal/impactBottle";
 import { MUG_INPUTS } from "./internal/MUG_INPUTS";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
-import { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
-import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
-import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { AutoMovieArchetypeDoor } from "../../templates/architecture/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeJerseyBarrier } from "../../templates/architecture/AutoMovieArchetypeJerseyBarrier";
+import { AutoMovieArchetypeDrinkware } from "../../templates/props/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeBow } from "../../templates/weapons/AutoMovieArchetypeBow";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
+import { asPartCase } from "./internal/asPartCase";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
 
-function impact(declaration: IAutoMovieModelDeclaration) {
+function impact(declaration: IAutoMoviePartModel) {
   const publication = requireArchetypeFixture(compiler.model.compile(declaration));
   const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
     tables: ["broken"], sites: [],
@@ -24,11 +25,11 @@ function impact(declaration: IAutoMovieModelDeclaration) {
 }
 
 function bottle(fill: number) {
-  return impact(AutoMovieArchetypeDrinkware.create({ ...impactBottle(fill) }));
+  return impact(asPartCase("bottle", AutoMovieArchetypeDrinkware.part(impactBottle(fill))));
 }
 
 function door() {
-  return impact(AutoMovieArchetypeDoor.create({ hinge: "right", hardware: "lever", kind: "hinged" }, 31));
+  return impact(asPartCase("case", AutoMovieArchetypeDoor.part({ hinge: "right", hardware: "lever", kind: "hinged" }), { seed: 31 }));
 }
 
 function strike({ reader }: ReturnType<typeof impact>, energy: number, z = 2) {
@@ -72,19 +73,19 @@ test("breaks a bottle and a door only from their declared energy up", (): void =
   // the fracture energy of a full half-litre specimen.
   for (const subject of [
     bottle(0.5),
-    impact(AutoMovieArchetypeDrinkware.create({ ...MUG_INPUTS })),
-    impact(AutoMovieArchetypeDrinkware.create({
+    impact(asPartCase("mug", AutoMovieArchetypeDrinkware.part(MUG_INPUTS))),
+    impact(asPartCase("bottle", AutoMovieArchetypeDrinkware.part({
       kind: "beerBottle", model: "oi30416", wall: 0.0025, neckHeight: 0.06,
       fill: 1, fullContents: 0.33,
-    })),
+    }))),
   ]) assert.equal(requireArchetypeFixture(strike(subject, 1000)).split, null, subject.model.id);
 });
 
 function stockBow() {
   return requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeBow.create({
+    asPartCase("case", AutoMovieArchetypeBow.part({
       kind: "crossbow", triggerTravel: 0.004, spanning: "cranequin",
-    }, 7),
+    }), { seed: 7 }),
   ));
 }
 
@@ -139,7 +140,7 @@ test("both string spans keep their rest lengths as the crank drives the display"
 /** A barrier: one top surface of a stated size and a stated mass. */
 function barrier() {
   return requireArchetypeFixture(
-    compiler.model.compile(AutoMovieArchetypeJerseyBarrier.create({ length: 3 }, 4)),
+    compiler.model.compile(asPartCase("case", AutoMovieArchetypeJerseyBarrier.part({ length: 3 }), { seed: 4 })),
   );
 }
 

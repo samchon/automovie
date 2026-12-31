@@ -1,12 +1,15 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import * as THREE from "three";
 
+import { SCENE_CARTOONS } from "../cartoon-drawing/SCENE_CARTOONS";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 import { matchesStockDisplayShader } from "../displayed-geometry/matchesStockDisplayShader";
+import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import type { IConservativeVisibilityPlan } from "./IConservativeVisibilityPlan";
+import { certifyBoxOcclusion } from "./certifyBoxOcclusion";
 import { collectPopulationVisibilityOverrides } from "./collectPopulationVisibilityOverrides";
 import { planConservativeVisibility } from "./planConservativeVisibility";
 
@@ -26,12 +29,16 @@ import { planConservativeVisibility } from "./planConservativeVisibility";
  * - Never mutates caller-owned `geometry.boundingSphere`.
  * - Preserves all occurrences and populations for `probe`, `reflection`,
  *   `shadow` and `PanoramaCamera` passes (`pass-requires-all`).
+ * - In a `beauty` pass also skips a non-caster that {@link certifyBoxOcclusion}
+ *   proves hidden, unless the caller turns `occlusion` off or the scene draws
+ *   with an override material or a cartoon outline that reaches past a surface.
  */
 export function collectSceneVisibilityOverrides(
   scene: THREE.Object3D,
   camera: THREE.Camera,
   pass: IConservativeVisibilityPlan.PassKind,
   unboundedByMaterial?: ReadonlySet<THREE.Object3D>,
+  occlusion: boolean = true,
 ): readonly {
   readonly object: THREE.Object3D;
   readonly visible: boolean;
@@ -43,6 +50,9 @@ export function collectSceneVisibilityOverrides(
     pass,
   );
   const candidates: IConservativeVisibilityPlan.ICandidate[] = [];
+  // Every drawn ordinary mesh may hide another; only bounded stock ones hide.
+  const meshes: THREE.Mesh[] = [];
+  const bounded: THREE.Mesh[] = [];
   const scratchBox: THREE.Box3 = new THREE.Box3();
   const scratchSphere: THREE.Sphere = new THREE.Sphere();
   let ordinaryIndex: number = 0;
@@ -57,6 +67,7 @@ export function collectSceneVisibilityOverrides(
       return;
     // Skip hidden/managed image proxy quads.
     if (object.name.endsWith(":image-proxy")) return;
+    meshes.push(object);
 
     const id: string =
       typeof object.userData.automovieInstancePath === "string"
@@ -182,6 +193,7 @@ export function collectSceneVisibilityOverrides(
       localSphere.radius * stretch,
     );
 
+    bounded.push(object);
     candidates.push({
       id,
       object,
@@ -194,10 +206,33 @@ export function collectSceneVisibilityOverrides(
 
   if (candidates.length === 0) return populationOverrides;
 
+  const hidden: ReadonlySet<THREE.Object3D> =
+    occlusion &&
+    pass === "beauty" &&
+    !(camera instanceof PanoramaCamera) &&
+    !(
+      scene instanceof THREE.Scene &&
+      (scene.overrideMaterial !== null || SCENE_CARTOONS.has(scene))
+    )
+      ? certifyBoxOcclusion(camera, meshes, bounded)
+      : new Set();
   const plan: IConservativeVisibilityPlan = planConservativeVisibility(
     camera,
     pass,
-    candidates,
+    candidates.map(
+      (
+        candidate: IConservativeVisibilityPlan.ICandidate,
+      ): IConservativeVisibilityPlan.ICandidate =>
+        candidate.object !== undefined && hidden.has(candidate.object)
+          ? {
+              ...candidate,
+              opaqueOcclusion: {
+                completeCoverage: true,
+                conservativeDepth: true,
+              },
+            }
+          : candidate,
+    ),
   );
   const overrides: {
     readonly object: THREE.Object3D;

@@ -482,10 +482,15 @@ describe("Round 2 P1 #11-#12 motion-measuring cycle, dead-preparation, and bound
     );
 
     // 4. sourceEffort samples 15 timestamps on an active actuated coordinate. Each AutoMovieKinematicsContactReading.read
-    // prepares the phase anew, so one preparation in all leaves no room for any.
+    // prepares the phase anew, so one preparation in all leaves no room for any. The questions of one context share
+    // what they prepared, so a context that nobody has asked yet shows that one.
+    const unasked = createContext(
+      { staging, schedule: played.schedule, motion: played.motion },
+      null,
+    );
     prepared = 0;
     const effortSrc = sourceEffort(
-      context,
+      unasked,
       { body: 1, coordinates: Int32Array.of(0), shares: Float64Array.of(1) },
       { start: 0, end: 1 },
     );

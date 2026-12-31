@@ -74,7 +74,7 @@ test("local frame turns, facing, aim and quaternion place and orient ports", () 
       ),
       target: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0.5, 0, 0], [0, 0, 0, 1]), "support"),
       aimed: AutoMovieArchetypeLocalFrame.port(
-        AutoMovieArchetypeLocalFrame.facing([0.2, 0, 0], AutoMovieArchetypeLocalFrame.aim("target")),
+        AutoMovieArchetypeLocalFrame.facing([0.2, 0, 0], AutoMovieArchetypeLocalFrame.aim("target"), [0, 0, 1]),
         "support",
       ),
       rolled: AutoMovieArchetypeLocalFrame.port(

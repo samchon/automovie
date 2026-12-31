@@ -140,6 +140,21 @@ export function nestStatedRig(
   function symmetry(row: IAutoMovieRigSymmetry): IAutoMovieRigSymmetry {
     const image = ({ of }: IAutoMovieRigSymmetry.IPart): (id: string) => string =>
       of === "end" ? endName : name;
+    // Index the pairs by each end once, and only when a preference asks for one.
+    let pairsByEnd: Map<string, IAutoMovieRigSymmetry.IPart[]> | undefined;
+    const pairsOf = (id: string): readonly IAutoMovieRigSymmetry.IPart[] => {
+      if (pairsByEnd === undefined) {
+        pairsByEnd = new Map();
+        for (const part of row.parts) {
+          for (const end of part.from === part.to ? [part.from] : [part.from, part.to]) {
+            const known: IAutoMovieRigSymmetry.IPart[] | undefined = pairsByEnd.get(end);
+            if (known === undefined) pairsByEnd.set(end, [part]);
+            else known.push(part);
+          }
+        }
+      }
+      return pairsByEnd.get(id) ?? [];
+    };
     return {
       ...row,
       id: rename(row.id, "row"),
@@ -156,8 +171,7 @@ export function nestStatedRig(
       // A preferred id stands for whatever the pairs with it name.
       ...(row.preferred && {
         preferred: row.preferred.flatMap((id) => {
-          const pairs: readonly IAutoMovieRigSymmetry.IPart[] =
-            row.parts.filter(({ from, to }) => from === id || to === id);
+          const pairs: readonly IAutoMovieRigSymmetry.IPart[] = pairsOf(id);
           return pairs.length === 0
             ? [name(id)]
             : [...new Set(pairs.map((part) => image(part)(id)))];

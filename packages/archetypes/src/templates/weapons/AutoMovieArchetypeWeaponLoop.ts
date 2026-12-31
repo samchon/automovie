@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareWeaponLoopPart } from "../../../internal/templates/weapons/declareWeaponLoopPart";
+import { declareWeaponLoopPart } from "../../internal/templates/weapons/declareWeaponLoopPart";
 
 /** A leather belt loop or back sleeve for carrying a weapon. */
 export namespace AutoMovieArchetypeWeaponLoop {

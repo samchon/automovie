@@ -3,13 +3,14 @@ import { BAG_HANDLE } from "../../internal/container-geometry/BAG_HANDLE";
 import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
 import { LIGHT_INPUTS } from "./internal/LIGHT_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
-import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
-import { AutoMovieArchetypeAshtray } from "../../models/props/household/AutoMovieArchetypeAshtray";
-import { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
-import { AutoMovieArchetypeCandle } from "../../models/props/household/AutoMovieArchetypeCandle";
-import { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
+import { AutoMovieArchetypeBag } from "../../templates/props/AutoMovieArchetypeBag";
+import { AutoMovieArchetypeAshtray } from "../../templates/props/AutoMovieArchetypeAshtray";
+import { AutoMovieArchetypeBook } from "../../templates/props/AutoMovieArchetypeBook";
+import { AutoMovieArchetypeCandle } from "../../templates/props/AutoMovieArchetypeCandle";
+import { AutoMovieArchetypeStandingLamp } from "../../templates/props/AutoMovieArchetypeStandingLamp";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The model's lowest point is on the floor it is placed on. */
 const ON_FLOOR: IArchetypePromise = {
@@ -50,10 +51,11 @@ const LAMP: readonly IArchetypePromise[] = [
 export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   "household-suitcase-cabin": {
     create: () =>
-      AutoMovieArchetypeBag.create({
+      AutoMovieArchetypeBag.part({
         ...CONTAINER_INPUTS.bag.suitcase,
         model: "lufthansa",
         pull: "pull100",
+        kg: CONTAINER_INPUTS.bag.suitcase.mass,
       }),
     promises: [
       ON_FLOOR,
@@ -100,10 +102,11 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "household-suitcase-drawn-out": {
     create: () =>
-      AutoMovieArchetypeBag.create({
+      AutoMovieArchetypeBag.part({
         ...CONTAINER_INPUTS.bag.suitcase,
         model: "lufthansa",
         pull: "pull100",
+        kg: CONTAINER_INPUTS.bag.suitcase.mass,
       }),
     // The pull height less the 55 cm case and the retracted bar's 2 cm, held a
     // picometre inside the range so that rounding cannot put it past the end.
@@ -124,11 +127,11 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "household-suitcase-overloaded-faulty": {
     create: () =>
-      AutoMovieArchetypeBag.create({
+      AutoMovieArchetypeBag.part({
         ...CONTAINER_INPUTS.bag.suitcase,
         model: "lufthansa",
         pull: "pull100",
-        mass: 3,
+        kg: 3,
         load: 29.1,
         grossLimit: AutoMovieArchetypeBag.GROSS_LIMITS.iataPiece,
       }),
@@ -136,9 +139,9 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "household-tote-overloaded-faulty": {
     create: () =>
-      AutoMovieArchetypeBag.create({
+      AutoMovieArchetypeBag.part({
         ...CONTAINER_INPUTS.bag.tote,
-        mass: 0.4,
+        kg: 0.4,
         load: 16.1,
         grossLimit: 16.4,
       }),
@@ -146,9 +149,9 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "household-rucksack-heavy": {
     create: () =>
-      AutoMovieArchetypeBag.create({
+      AutoMovieArchetypeBag.part({
         ...CONTAINER_INPUTS.bag.backpack,
-        mass: 1.5,
+        kg: 1.5,
         load: 20,
         handleLength: 0.1,
         handleClearance: 0.04,
@@ -170,12 +173,10 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "household-ashtray": {
     create: () =>
-      AutoMovieArchetypeAshtray.create(
+      asPartCase("case", AutoMovieArchetypeAshtray.part(
         {
           model: "harris",
-        },
-        2,
-      ),
+        }), { seed: 2 }),
     promises: [
       ON_FLOOR,
       {
@@ -216,10 +217,10 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "household-candle": {
     create: () =>
-      AutoMovieArchetypeCandle.create({
+      AutoMovieArchetypeCandle.part({
         length: LIGHT_INPUTS.candle.length,
         diameter: LIGHT_INPUTS.candle.diameter,
-        mass: LIGHT_INPUTS.candle.mass,
+        kg: LIGHT_INPUTS.candle.mass,
       }),
     promises: [
       ON_FLOOR,
@@ -254,7 +255,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "household-book": {
-    create: () => AutoMovieArchetypeBook.create({ ...STATIONERY_INPUTS.book }),
+    create: () => AutoMovieArchetypeBook.part({ ...STATIONERY_INPUTS.book, kg: STATIONERY_INPUTS.book.mass }),
     promises: [
       ON_FLOOR,
       {
@@ -278,7 +279,7 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "household-hardcover-with-its-cover-open": {
-    create: () => AutoMovieArchetypeBook.create({ width: 0.17, length: 0.24, thickness: 0.04, leaf: 0.00012, cover: 0.003, mass: 0.9 }),
+    create: () => AutoMovieArchetypeBook.part({ width: 0.17, length: 0.24, thickness: 0.04, leaf: 0.00012, cover: 0.003, kg: 0.9 }),
     state: { cover: 180 },
     promises: [
       ON_FLOOR,
@@ -297,24 +298,25 @@ export const householdCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "household-book-of-covers-alone-faulty": {
-    create: () => AutoMovieArchetypeBook.create({ ...STATIONERY_INPUTS.book, cover: 0.013 }),
+    create: () => AutoMovieArchetypeBook.part({ ...STATIONERY_INPUTS.book, kg: STATIONERY_INPUTS.book.mass, cover: 0.013 }),
     faults: "Pages lie between the two covers.",
   },
   "household-book-overopened-faulty": {
-    create: () => AutoMovieArchetypeBook.create({ ...STATIONERY_INPUTS.book }),
+    create: () => AutoMovieArchetypeBook.part({ ...STATIONERY_INPUTS.book, kg: STATIONERY_INPUTS.book.mass }),
     state: { hinge: 181 },
     faults: "Coordinate outside travel on hinge",
   },
   "household-table-lamp": {
     create: () =>
-      AutoMovieArchetypeStandingLamp.create({
+      AutoMovieArchetypeStandingLamp.part({
         ...LIGHT_INPUTS.tableLamp,
+        kg: LIGHT_INPUTS.tableLamp.mass,
       }),
     promises: LAMP,
   },
   "household-floor-lamp": {
     create: () =>
-      AutoMovieArchetypeStandingLamp.create({
+      AutoMovieArchetypeStandingLamp.part({
         ...LIGHT_INPUTS.floorLamp,
       }),
     promises: LAMP,

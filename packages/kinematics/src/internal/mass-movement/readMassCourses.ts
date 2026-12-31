@@ -85,6 +85,11 @@ export function readMassCourses(
       };
     });
 
+    const wantSeconds: Float64Array = Float64Array.from(
+      wants,
+      ({ second }) => second,
+    ).sort();
+    let wantCursor: number = 0;
     const { borders } = connections[number]!;
     let cursor = 0;
     const stretches: IMassStretch[] = [];
@@ -125,9 +130,10 @@ export function readMassCourses(
       for (const [part, begin] of cuts.slice(0, -1).entries()) {
         const end: number = cuts[part + 1]!;
         const holders: readonly number[] = holdersDuring(number, begin, end);
-        const wanted: boolean = (group.end !== null && end === to) || wants.some(
-          ({ second }) => begin <= second && second <= end,
-        );
+        while (wantCursor < wantSeconds.length && wantSeconds[wantCursor]! < begin)
+          ++wantCursor;
+        const wanted: boolean = (group.end !== null && end === to) ||
+          (wantCursor < wantSeconds.length && wantSeconds[wantCursor]! <= end);
         stretches.push({
           source,
           begin,

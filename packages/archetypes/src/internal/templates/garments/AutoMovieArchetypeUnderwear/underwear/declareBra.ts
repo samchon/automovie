@@ -1,4 +1,4 @@
-import { sew } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import type {
   IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
@@ -315,7 +315,7 @@ function figures(
     ]),
     { id: "strapEnd", value: { type: "sum", values: [cut.strapFrom, cut.strapWidth] } },
     { id: "pitch", value: { type: "product", values: ["shoulder", block.pitch] } },
-    ...widths(measures, cut, quarters.length > 1),
+    ...widths(measures, cut, quarters.length > 1, slope !== undefined),
     // A share of the bust level, or the whole way to the underarm where that is
     // longer. A side that tapers to the hem ends there, so its handle is a share of
     // the way to it.
@@ -416,11 +416,17 @@ function widths(
   measures: AutoMovieArchetypeUnderwear.IMeasures,
   cut: AutoMovieArchetypeUnderwear.IBraCut,
   measured: boolean,
+  projected: boolean = false,
 ): IAutoMovieGarmentDeclaration.IFigure[] {
   type Formula = IAutoMovieGarmentDeclaration.Formula;
   const result: IAutoMovieGarmentDeclaration.IFigure[] = [];
   function finish(key: string, waist: Formula): void {
     const width: string = key + "chestWidth";
+    if (projected)
+      result.push({
+        id: key + "chestReach",
+        value: { type: "product", values: [width, { type: "sqrt", of: 2 }] },
+      });
     result.push({ id: key + "waistWidth", value: waist });
     if (cut.taper !== "block")
       result.push({
@@ -519,7 +525,7 @@ function pieces(
         // At 45 degrees the outer seam comes inward by a quarter's
         // diagonal projection. Leave the same reach clear for the wearer.
         z: around === undefined && projected
-          ? of({ [key + "chestWidth"]: face === "front" ? Math.SQRT2 : -Math.SQRT2 })
+          ? of({ [key + "chestReach"]: face === "front" ? 1 : -1 })
           : GARMENT_STAND.bodice[face],
       },
       // A ring reads the cloth from the centre line. On a flat stand, drawing

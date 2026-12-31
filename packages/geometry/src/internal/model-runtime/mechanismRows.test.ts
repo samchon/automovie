@@ -109,6 +109,25 @@ test("two cranks on one slider take the same stroke from it", (): void => {
   assert.equal(down!.at(-1)!.follower, -90);
 });
 
+test("a hinge that keeps a point is turned to the angle that closes its loop", (): void => {
+  // The two cranks of a parallelogram, 0.05 m over pivots 0.2 m apart, always turn alike.
+  const pair: IModelRecord = linkage({ pin: [0, 0.05], tip: [0.2, 0.05] }, [
+    hinge("arm", [0, 0], ["pin"], { travel: 60 }),
+    hinge("rocker", [0.2, 0], ["tip"]),
+  ], [loop("rocker", "arm", "tip", "pin")]);
+  for (const { leader, follower } of rowsOf(pair, "rocker"))
+    assert.ok(nclose(follower, leader, 1e-9), `${follower} beside ${leader}`);
+  // A pin 0.1 m above its pivot keeps its place along X from a slider, so it turns by asin(s / 0.1).
+  const yoke: IModelRecord = linkage({ pin: [0, 0.1], block: [0, -0.05] }, [
+    { id: "stroke", kind: "slider", at: { part: null }, carries: ["block"], rides: null, travel: 0.05 },
+    hinge("turn", [0, 0], ["pin"]),
+  ], [loop("turn", "stroke", "pin", "block", { along: { x: 1, y: 0, z: 0 } })]);
+  const rows = rowsOf(yoke, "turn");
+  assert.equal(rows.at(-1)!.leader, 0.05);
+  for (const { leader, follower } of rows)
+    assert.ok(nclose(Math.abs(follower), Math.asin(leader / 0.1) * 180 / Math.PI, 1e-9), `${follower} at ${leader}`);
+});
+
 test("the shortest link of a four-bar linkage turns the whole way round with every loop closed", (): void => {
   // Crank 0.1, coupler 0.3, rocker 0.25 and ground 0.3 m, with the crank along the ground at rest.
   const across: number = (0.3 ** 2 - 0.25 ** 2 + 0.2 ** 2) / (2 * 0.2);

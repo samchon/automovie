@@ -20,6 +20,7 @@ export function raisingSeconds(
   keys: readonly number[],
   held: readonly AutoMovieKinematicsMotionAddition.IHeldLink[],
   ramp: number,
+  changes: readonly number[] = [],
 ): readonly number[] {
   let least = Infinity;
   let most = -Infinity;
@@ -96,6 +97,9 @@ export function raisingSeconds(
     ...borders.map(({ second }) => second),
     ...fades.map(({ second, toward, width }) => second + toward * width),
     ...keys.filter((key) => !isFading(key)),
+    // Input cuts affect which law is in force. They cannot change the
+    // declared pace used to blend out of a hold.
+    ...changes.filter((key) => !isFading(key)),
   ].filter((second) => start + LEAST < second && second < end - LEAST).sort((
     a,
     b,

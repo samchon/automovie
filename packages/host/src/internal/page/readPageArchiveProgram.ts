@@ -23,6 +23,7 @@ import { resolvePrepareEsbuild } from "./resolvePrepareEsbuild";
  * @param sdk The present SDK identity.
  * @param bundles The programs of that SDK, bundled and identified once for each entry.
  * @param replace Whether nothing that was bundled before may answer.
+ * @param resolve The server's entry-specific build root and esbuild installation.
  */
 export async function readPageArchiveProgram(
   root: string,
@@ -30,10 +31,11 @@ export async function readPageArchiveProgram(
   sdk: string,
   bundles: ReturnType<IBundleStore<IPageArchiveProgram>["open"]>,
   replace: boolean,
+  resolve: typeof resolvePrepareEsbuild = resolvePrepareEsbuild,
 ): Promise<IPageArchiveProgram> {
   try {
     return await bundles(entry, async (): Promise<IPageArchiveProgram> => {
-      const resolved = await resolvePrepareEsbuild(root, entry);
+      const resolved = await resolve(root, entry);
       if (!resolved.success) throw new Error(resolved.message);
       const { esbuild, buildRoot } = resolved;
       const key: string = `${buildRoot}\0${entry}`;

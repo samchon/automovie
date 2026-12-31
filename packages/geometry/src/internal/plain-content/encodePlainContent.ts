@@ -1,3 +1,5 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 import { IS_LITTLE_ENDIAN } from "../array-archive/IS_LITTLE_ENDIAN";
 import { digestSha256Bytes } from "../picture-encoding/digestSha256Bytes";
 import type { IKnownPart } from "./IKnownPart";
@@ -37,10 +39,12 @@ export function encodePlainContent(
   value: unknown,
   handles?: WeakSet<object>,
   kept?: { get(item: object): IKnownPart | undefined },
+  work?: IAutoMovieWorkObserver,
 ): IPlainEncoding {
   // A start and no limit: the buffer doubles whenever it is full.
-  let bytes: Uint8Array = new Uint8Array(256);
-  let view: DataView = new DataView(bytes.buffer);
+  let release: (() => void) | undefined;
+  let bytes: Uint8Array;
+  let view: DataView;
   let offset: number = 0;
   const owners: Map<object, number> = new Map();
   const active: Set<object> = new Set();
@@ -51,15 +55,25 @@ export function encodePlainContent(
 
   /** Make room for a number of bytes and give the place where they begin. */
   function reserve(count: number): number {
+    work?.debit("operations", count);
+    work?.debit("traversed", count);
     const start: number = offset;
     offset += count;
     if (offset > bytes.length) {
       let size: number = bytes.length * 2;
       while (size < offset) size *= 2;
-      const next: Uint8Array = new Uint8Array(size);
-      next.set(bytes);
-      bytes = next;
-      view = new DataView(bytes.buffer);
+      const prior = release;
+      release = work?.reserve(size);
+      try {
+        work?.debit("operations", bytes.length);
+        work?.debit("traversed", 2 * bytes.length);
+        const next = new Uint8Array(size);
+        next.set(bytes);
+        bytes = next;
+        view = new DataView(bytes.buffer);
+      } finally {
+        prior?.();
+      }
     }
     return start;
   }
@@ -112,6 +126,7 @@ export function encodePlainContent(
     string(name);
     length(size / width);
     const at: number = reserve(size);
+    work?.debit("traversed", size);
     const raw: Uint8Array = new Uint8Array(owner, start, size);
     if (width === 1 || IS_LITTLE_ENDIAN) bytes.set(raw, at);
     else for (let i: number = 0; i < size; ++i)
@@ -148,7 +163,11 @@ export function encodePlainContent(
   function map(entries: ReadonlyMap<unknown, unknown>): void {
     tag(PLAIN_KINDS.map);
     length(entries.size);
-    const keys: unknown[] = [...entries.keys()].sort(comparePlainKeys);
+    work?.debit("dependencies", entries.size);
+    const keys: unknown[] = [...entries.keys()].sort(work ? (a, b) => {
+      work.debit("operations");
+      return comparePlainKeys(a, b);
+    } : comparePlainKeys);
     for (let i: number = 0; i < keys.length; ++i) {
       if (i > 0 && comparePlainKeys(keys[i - 1], keys[i]) === 0)
         throw new TypeError("Duplicate structural map key");
@@ -165,7 +184,8 @@ export function encodePlainContent(
       );
     tag(PLAIN_KINDS.record);
     const names: string[] = Object.keys(item);
-    order(names);
+    work?.debit("dependencies", names.length);
+    order(names, work);
     length(names.length);
     for (const name of names) {
       string(name);
@@ -226,6 +246,8 @@ export function encodePlainContent(
       repeats.set(item, { start, end: offset });
       return;
     }
+    work?.debit("traversed", offset - start);
+    work?.debit("operations", offset - start);
     const made: string = digestSha256Bytes(bytes.subarray(start, offset));
     digests.set(item, made);
     offset = start;
@@ -257,8 +279,15 @@ export function encodePlainContent(
     active.delete(item);
   }
 
-  write(value);
-  return { bytes: bytes.subarray(0, offset), owners, parts };
+  release = work?.reserve(256);
+  try {
+    bytes = new Uint8Array(256);
+    view = new DataView(bytes.buffer);
+    write(value);
+    return { bytes: bytes.subarray(0, offset), owners, parts };
+  } finally {
+    release?.();
+  }
 }
 
 /** Where the bytes of an object stand. */
@@ -271,15 +300,22 @@ interface IWritten {
 const WHOLE: number = 0x10000000;
 
 /** Order names by their code units. Those of a record are unlike each other and mostly few, so each is put in at its place. */
-function order(names: string[]): void {
+function order(names: string[], work?: IAutoMovieWorkObserver): void {
   if (names.length > FEW) {
-    names.sort((a: string, b: string): number => (a < b ? -1 : 1));
+    names.sort((a: string, b: string): number => {
+      work?.debit("operations");
+      return a < b ? -1 : 1;
+    });
     return;
   }
   for (let index: number = 1; index < names.length; ++index) {
     const name: string = names[index]!;
     let at: number = index;
-    for (; at > 0 && names[at - 1]! > name; --at) names[at] = names[at - 1]!;
+    for (; at > 0; --at) {
+      work?.debit("operations");
+      if (names[at - 1]! <= name) break;
+      names[at] = names[at - 1]!;
+    }
     names[at] = name;
   }
 }

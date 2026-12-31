@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerNode } from "../../compiler/IAutoMovieCompilerNode";
+import type { AutoMovieStagingRank } from "../term/AutoMovieStagingRank";
 import type { IAutoMovieBodySet } from "../term/IAutoMovieBodySet";
 import type { IAutoMovieStagingInterval } from "../term/IAutoMovieStagingInterval";
 import type { IAutoMovieStagingMeetingLaw } from "./IAutoMovieStagingMeetingLaw";
@@ -13,7 +14,10 @@ import type { IAutoMovieStagingMeetingLaw } from "./IAutoMovieStagingMeetingLaw"
  * that nobody stated is a finding.
  *
  * It moves nothing by itself. Where two of these statements name the same two
- * solids at the same time, the later one in the staging counts. Without any, a
+ * solids at the same time, one with a `rank` counts over one without, and the
+ * smaller rank over the greater. Two of one rank contradict each other, which is
+ * a finding, and the law that restricts more counts. Of two without a rank the
+ * later one in the staging counts. Without any, a
  * pair keeps the shared clearance, two parts of one body keep what their rig states,
  * a loose thing meets others as `solid`, and surfaces that a relation joins may touch
  * where it joins them. A stated law counts there too, so the depth of a hold is tested
@@ -34,4 +38,7 @@ export interface IAutoMovieStagingMeeting extends IAutoMovieCompilerNode {
 
   /** What happens. */
   readonly law: IAutoMovieStagingMeetingLaw;
+
+  /** Its rank among meetings of the same solids. Absent, the author's order decides. */
+  readonly rank?: AutoMovieStagingRank;
 }

@@ -1,7 +1,9 @@
-import { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
-import { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
-import { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
-import { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
+import { AutoMovieArchetypeCargoPod } from "../../templates/props/AutoMovieArchetypeCargoPod";
+import { AutoMovieArchetypeMoldedCrate } from "../../templates/props/AutoMovieArchetypeMoldedCrate";
+import * as OriginalMoldedCrate from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
+import { AutoMovieArchetypePlankCoffer } from "../../templates/props/AutoMovieArchetypePlankCoffer";
+import * as OriginalPlankCoffer from "../../models/props/container/AutoMovieArchetypePlankCoffer";
+import { AutoMovieArchetypeScenicBasket } from "../../templates/props/AutoMovieArchetypeScenicBasket";
 import type { ArchetypePoint } from "./ArchetypePoint";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -47,7 +49,7 @@ const over = (y: number, x = 0, z = 0): ArchetypePoint => ({
 const crate = (
   change: Partial<AutoMovieArchetypeMoldedCrate.IParams>,
 ) =>
-  AutoMovieArchetypeMoldedCrate.create({
+  OriginalMoldedCrate.AutoMovieArchetypeMoldedCrate.create({
     sizes: "specimen",
     width: 0.6,
     height: 0.4,
@@ -60,7 +62,7 @@ const crate = (
 export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
   "scenic-coil-basket-shut": {
     create: () =>
-      AutoMovieArchetypeScenicBasket.create({ ...SMALL, kind: "coilBasket" }),
+      AutoMovieArchetypeScenicBasket.part({ ...SMALL, kind: "coilBasket" }),
     promises: [
       ...SIZED,
       crosses("the basket is hollow up into its lid", over(0.005), { site: "lidGrip" }, true),
@@ -71,7 +73,7 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "scenic-coil-basket-lid-up": {
     create: () =>
-      AutoMovieArchetypeScenicBasket.create({ ...LARGE, kind: "coilBasket" }),
+      AutoMovieArchetypeScenicBasket.part({ ...LARGE, kind: "coilBasket" }),
     state: travelEndState("lid"),
     promises: [
       travelPromise("lid"),
@@ -89,7 +91,7 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "scenic-coil-basket-own-build": {
     create: () =>
-      AutoMovieArchetypeScenicBasket.create({
+      AutoMovieArchetypeScenicBasket.part({
         ...LARGE,
         kind: "coilBasket",
         build: { lid: 0.1, foot: 0.3, coils: 5, wall: 0.1 },
@@ -105,7 +107,7 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "scenic-fish-basket-own-build": {
     create: () =>
-      AutoMovieArchetypeScenicBasket.create({
+      AutoMovieArchetypeScenicBasket.part({
         ...LARGE,
         kind: "woodenFishBasket",
         build: { floorWidth: 0.8, floor: 0.05 },
@@ -121,7 +123,7 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "scenic-plank-coffer-shut": {
-    create: () => AutoMovieArchetypePlankCoffer.create(LARGE),
+    create: () => AutoMovieArchetypePlankCoffer.part(LARGE),
     promises: [
       ...SIZED,
       crosses("the shut lid covers the hollow", over(0.005), over(1), false),
@@ -130,7 +132,7 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "scenic-plank-coffer-open": {
-    create: () => AutoMovieArchetypePlankCoffer.create(SMALL),
+    create: () => AutoMovieArchetypePlankCoffer.part(SMALL),
     state: travelEndState("lid"),
     promises: [
       travelPromise("lid"),
@@ -149,7 +151,7 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "scenic-plank-coffer-own-build": {
     create: () =>
-      AutoMovieArchetypePlankCoffer.create({
+      OriginalPlankCoffer.AutoMovieArchetypePlankCoffer.create({
         ...SMALL,
         build: { courses: 2, lid: 0.08, opening: 90 },
       }),
@@ -163,7 +165,7 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "scenic-cargo-pod-shut": {
-    create: () => AutoMovieArchetypeCargoPod.create(LARGE),
+    create: () => AutoMovieArchetypeCargoPod.part(LARGE),
     promises: [
       ...SIZED,
       crosses("the hold is empty up to its roof", over(0.005), over(0.4), true),
@@ -172,7 +174,7 @@ export const scenicContainerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "scenic-cargo-pod-open": {
-    create: () => AutoMovieArchetypeCargoPod.create(SMALL),
+    create: () => AutoMovieArchetypeCargoPod.part(SMALL),
     state: travelEndState("hatch"),
     promises: [
       travelPromise("hatch"),

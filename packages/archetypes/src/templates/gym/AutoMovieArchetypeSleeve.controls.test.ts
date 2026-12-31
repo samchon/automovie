@@ -23,7 +23,7 @@ test("fits a labelled plate stack to two independently made limited sleeves", ()
     ]), closed: true },
   });
   const keyed = { ...plate, ports: { bore: plate.ports.base!, next: plate.ports.next! } };
-  const sleeve = (outer = plate) => AutoMovieArchetypeSleeve.create({
+  const sleeve = (outer = plate) => AutoMovieArchetypeSleeve.part({
     ...fit, diameter: 0.04, collarWidth: 0.03, length: 0.36, kg: 3,
     spinRange: [-45, 90], material: "iron", color: "#785624",
     plates: [{ key: "inner", part: keyed, port: "bore" }, { key: "outer", part: outer }],

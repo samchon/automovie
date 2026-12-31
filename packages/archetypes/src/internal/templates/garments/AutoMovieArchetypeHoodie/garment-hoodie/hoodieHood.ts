@@ -1,4 +1,6 @@
-import { join, sew } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+
+import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import type { AutoMovieArchetypeHoodie } from "../../../../../templates/garments/AutoMovieArchetypeHoodie";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
@@ -16,7 +18,9 @@ const SIDES = ["left", "right"] as const;
  * together from the nape over the crown. Over a front without a zipper it is sewn up
  * below the rim, and a zipper closes it there.
  */
-export function hoodieHood(params: AutoMovieArchetypeHoodie.IParams): IGarmentPart {
+export function hoodieHood(
+  params: AutoMovieArchetypeHoodie.IParams<IAutoMovieGarmentDeclaration.Formula>,
+): IGarmentPart {
   const closed: boolean = params.stations === undefined;
   const neck: readonly string[] = ["placket", "front", "back"];
   const up: boolean = params.hoodUp;
@@ -33,7 +37,7 @@ export function hoodieHood(params: AutoMovieArchetypeHoodie.IParams): IGarmentPa
     ],
     unknowns: SIDES.map((side) => ({
       id: `${side}.hoodBase`,
-      from: params.halfNeck,
+      from: typeof params.halfNeck === "number" ? params.halfNeck : "halfNeck",
       below: `${side}.neckReach`,
     })),
     solve: SIDES.map((side) => ({

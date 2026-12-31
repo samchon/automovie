@@ -13,7 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
-import { AutoMovieArchetypeDrive } from "../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeCoupling } from "../../primitives/physics/AutoMovieArchetypeCoupling";
 import { CURTAIN_BUILD } from "./CURTAIN_BUILD";
 import { WINDOW_COVERING_COLORS } from "./WINDOW_COVERING_COLORS";
 import { drawWindowCovering } from "./drawWindowCovering";
@@ -284,7 +284,7 @@ export function createCurtainArchetype(
     connections,
     joints,
     repeats: rings,
-    rig: { couplings: [AutoMovieArchetypeDrive.follow({ id: "trackRightGear", leader: "track", follower: "trackRight" })] },
+    rig: { couplings: [AutoMovieArchetypeCoupling.follow({ id: "trackRightGear", leader: "track", follower: "trackRight" })] },
     sites: touching([
       ...sites,
       {

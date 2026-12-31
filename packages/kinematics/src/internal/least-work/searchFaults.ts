@@ -25,13 +25,14 @@ import { testParts } from "./testParts";
  * A proof of an interval is asked first, and what it covers needs no reading. The rest is read as above. A proof
  * between two readings is asked behind them. Where neither covers the time between two readings that hold, it is halved
  * further, down to `finest` and with at most as many readings again. A narrow excursion that misses all readings can
- * still escape the search. Retain those passing gaps for each non-rolling relation.
+ * still escape the search. Retain those passing gaps for each non-rolling relation, and with `retains` those that
+ * `within` left open.
  *
  * Where something is missing the search goes on with the next part, and what was found is
  * kept.
  */
 export function searchFaults(
-  { parts, side, read, time, held, within, between, finest = Infinity, kept = () => null }: ISearch,
+  { parts, side, read, time, held, within, retains = false, between, finest = Infinity, kept = () => null }: ISearch,
 ): IFaults {
   const searched: readonly IPartFaults[] = testParts(parts, kept, searchPart);
   const faults: IFault[] = searched.flatMap(
@@ -94,9 +95,15 @@ export function searchFaults(
       samples.push(found);
     };
     if (start < end && !still && !held && within) {
-      const opened: IOpenedPart = openPart(part, within, finest, read);
+      const left: Set<ISampled> = new Set();
+      const opened: IOpenedPart = openPart(part, within, finest, read, left);
       opened.samples.forEach(add);
-      return { faults: gatherFaults(samples), missing: missing ?? opened.missing };
+      const unproved = retains && !part.fitted && left.size > 0 ? passingGaps(samples, left) : [];
+      return {
+        faults: gatherFaults(samples),
+        missing: missing ?? opened.missing,
+        ...(unproved.length > 0 && { unproved }),
+      };
     }
     const looks: ISampled[] = [];
     let lost: string | null = null;
@@ -150,6 +157,7 @@ export function searchFaults(
  * for as many of the ordinary steps as it covers: half of them after a failure and twice as many after a success. Both
  * ends of a step without a proof are read, so a reading that misses always has the ones beside it.
  *
+ * @param left Gets the reading at the begin of each gap between two that hold which no proof covers.
  * @returns The readings, rising, and what was missing at the last one, if anything.
  */
 function openPart(
@@ -157,6 +165,7 @@ function openPart(
   within: NonNullable<ISearch["within"]>,
   finest: number,
   read: ISearch["read"],
+  left: Set<ISampled>,
 ): IOpenedPart {
   const seconds: readonly number[] = seenSeconds(part, []);
   const last: number = seconds.length - 1;
@@ -205,11 +214,19 @@ function openPart(
     const from: ISampled | null = look(seconds[index]!);
     const to: ISampled | null = from && look(seconds[++index]!);
     if (!from || !to) return answer();
-    if (proves && from.weight <= 1 && to.weight <= 1) open.push([from, to]);
+    if (from.weight > 1 || to.weight > 1) continue;
+    left.add(from);
+    if (proves) open.push([from, to]);
   }
 
-  // Without a proof more readings would only be other samples.
-  halveGaps(open, seconds.length, finest, look, (from, to) => isProved(from.second, to.second));
+  // Without a proof more readings would only be other samples. A gap is replaced by its left half at the
+  // same reading and a right half at a new one.
+  halveGaps(open, seconds.length, finest, look, (from, to) => {
+    const proved: boolean = isProved(from.second, to.second);
+    if (proved) left.delete(from);
+    else left.add(from);
+    return proved;
+  });
   return answer();
 }
 
@@ -477,6 +494,9 @@ interface ISearch {
    * holds. Absent, everything is read.
    */
   readonly within?: (interval: IAutoMovieMotionInterval, first: ISampled) => boolean | null;
+
+  /** Whether the answer keeps the gaps between passing readings that `within` left open. */
+  readonly retains?: boolean;
 
   /**
    * Prove that what is held stays within its tolerance between two readings of a part that both hold. It answers

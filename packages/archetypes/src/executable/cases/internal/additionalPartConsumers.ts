@@ -44,7 +44,7 @@ export function additionalPartConsumers(): Readonly<Record<string, IAutoMoviePar
   const slot = { ...unit, at };
   const link = { ...unit, joint: { type: "hinge", range: [-45, 45] }, tip: "tip" } as const;
   const load = AutoMovieArchetypeLoadMount.loadBox({ length: 0.45, height: 0.35, thickness: 0.2, kg: 12 });
-  const sleeve = AutoMovieArchetypeSleeve.create({ length: 0.415, diameter: 0.05, collarWidth: 0.03, kg: 3.5 });
+  const sleeve = AutoMovieArchetypeSleeve.part({ length: 0.415, diameter: 0.05, collarWidth: 0.03, kg: 3.5 });
   const blade = {
     bladeLength: 0.09, bladeWidth: 0.016, thickness: 0.003, shankLength: 0.06, handleOffset: 0.03,
   };
@@ -73,7 +73,7 @@ export function additionalPartConsumers(): Readonly<Record<string, IAutoMoviePar
       ...base, limb: link, places: { leg: { at, side: "left" } },
     }).part,
     "LoadMount.loadBox": load,
-    "LoadMount.create": AutoMovieArchetypeLoadMount.create({ halfSpan: 0.28, padLength: 0.55, leftLoad: load }),
+    "LoadMount.part": AutoMovieArchetypeLoadMount.part({ halfSpan: 0.28, padLength: 0.55, leftLoad: load }),
     "Panel.leaf": AutoMovieArchetypePanel.leaf(),
     "Panel.pivot": AutoMovieArchetypePanel.pivot(),
     "Panel.slide": AutoMovieArchetypePanel.slide(),
@@ -94,6 +94,6 @@ export function additionalPartConsumers(): Readonly<Record<string, IAutoMoviePar
     "WheelModule.helm": AutoMovieArchetypeWheelModule.helm(),
     "WheelModule.caster": AutoMovieArchetypeWheelModule.caster(),
     "WheelModule.pairedAxle": AutoMovieArchetypeWheelModule.pairedAxle(),
-    "StageCarriage.wheel": AutoMovieArchetypeStageCarriage.wheel({ radius: 0.45, boreRadius: 0.02, width: 0.06 }),
+    "StageCarriage.wheel": AutoMovieArchetypeStageCarriage.wheel({ radius: 0.45, boreRadius: 0.02, width: 0.06, kg: 40 }),
   };
 }

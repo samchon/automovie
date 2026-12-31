@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { WATER_POLO_GOAL_BANDS } from "../../internal/field-and-court/WATER_POLO_GOAL_BANDS";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { FIELD_GOAL_BANDS } from "../../internal/field-and-court/FIELD_GOAL_BANDS";
 import { PUTTING_GREEN_HOLE } from "../../internal/field-and-court/PUTTING_GREEN_HOLE";
 import { TENNIS_NET_BANDS } from "../../internal/field-and-court/TENNIS_NET_BANDS";
@@ -9,13 +9,13 @@ import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
 import { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
-import { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
-import { AutoMovieArchetypeIcePatch } from "../../models/sport/field/AutoMovieArchetypeIcePatch";
-import { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
-import { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
+import { AutoMovieArchetypeFieldGoal } from "../../templates/sport/field/AutoMovieArchetypeFieldGoal";
+import { AutoMovieArchetypeIcePatch } from "../../templates/sport/field/AutoMovieArchetypeIcePatch";
+import { AutoMovieArchetypePoolEdge } from "../../templates/sport/field/AutoMovieArchetypePoolEdge";
+import { AutoMovieArchetypePuttingGreen } from "../../templates/sport/field/AutoMovieArchetypePuttingGreen";
 import { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
-import { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
-import { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
+import { AutoMovieArchetypeThrowingCircle } from "../../templates/sport/field/AutoMovieArchetypeThrowingCircle";
+import { AutoMovieArchetypeWaterPoloGoal } from "../../templates/sport/field/AutoMovieArchetypeWaterPoloGoal";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -26,6 +26,7 @@ import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
+import { asPartCase } from "./internal/asPartCase";
 
 /** One inch, metres. */
 const INCH: number = AutoMovieArchetypeUnits.INCH;
@@ -63,11 +64,11 @@ const ownBlock = (
 
 /** A practice circle for the shot with a wider sector and a deeper board. */
 const shotCircle = (
-  changes: Partial<AutoMovieArchetypeThrowingCircle.IParams> = {},
+  changes: Partial<AutoMovieArchetypeThrowingCircle.IPartParams> = {},
 ) =>
-  AutoMovieArchetypeThrowingCircle.create({
+  AutoMovieArchetypeThrowingCircle.part({
     event: "shot",
-    mass: 90,
+    massKg: 90,
     lineHeight: 0.01,
     diameter: 2.14,
     sunk: 0.015,
@@ -86,11 +87,11 @@ const shotCircle = (
 
 /** A narrower runway with a tighter arc. */
 const javelinRunway = (
-  changes: Partial<AutoMovieArchetypeThrowingCircle.IParams> = {},
+  changes: Partial<AutoMovieArchetypeThrowingCircle.IPartParams> = {},
 ) =>
-  AutoMovieArchetypeThrowingCircle.create({
+  AutoMovieArchetypeThrowingCircle.part({
     event: "javelin",
-    mass: 600,
+    massKg: 600,
     lineHeight: 0.01,
     length: 32,
     width: 3,
@@ -105,11 +106,11 @@ const javelinRunway = (
 /** The goals, nets, pool edges and greens the games are played at. */
 export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   "ice-hockey-goal-zero-pipe": {
-    create: () => AutoMovieArchetypeFieldGoal.create({
-      ...SPORT_INPUTS.iceHockeyGoal,
+    create: () => asPartCase("case", AutoMovieArchetypeFieldGoal.part({
+      ...SPORT_INPUTS.iceHockeyGoal, massKg: SPORT_INPUTS.iceHockeyGoal.mass,
       kind: "iceHockeyGoal",
       bar: 0,
-    }, 1),
+    }), { seed: 1 }),
     faults: "Value outside The posts and the crossbar have a thickness.",
   },
   "field-basketball-hoop": {
@@ -143,7 +144,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ]),
   ),
   "field-football-goal": {
-    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, kind: "footballGoal" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFieldGoal.part({ massKg: SPORT_INPUTS.footballGoal.mass, kind: "footballGoal" }), { seed: 1 }),
     promises: [
       {
         name: "the mouth is 7.32 m between the posts",
@@ -170,7 +171,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-football-goal-net": {
-    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, kind: "footballGoal" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFieldGoal.part({ massKg: SPORT_INPUTS.footballGoal.mass, kind: "footballGoal" }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
@@ -189,8 +190,8 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-street-goal": {
-    create: () => AutoMovieArchetypeFieldGoal.create({
-      section: "round", colors: { frame: "#e3702a" }, width: 1.8, height: 1.2, bar: 0.05, mass: 9,
+    create: () => AutoMovieArchetypeFieldGoal.part({
+      section: "round", colors: { frame: "#e3702a" }, width: 1.8, height: 1.2, bar: 0.05, massKg: 9,
       pocket: { base: 0.7, crest: 0.7, pitch: 0.1, stay: 0.012 },
     }),
     promises: [
@@ -203,11 +204,11 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-goal-without-a-net": {
-    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.iceHockeyGoal, kind: "iceHockeyGoal", pocket: null }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFieldGoal.part({ ...SPORT_INPUTS.iceHockeyGoal, massKg: SPORT_INPUTS.iceHockeyGoal.mass, kind: "iceHockeyGoal", pocket: null }), { seed: 1 }),
     promises: [partReaches("post-left", "z", "min", -0.025), MASS_PROMISE],
   },
   "field-goal-net-that-leans-forward": {
-    create: () => AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, kind: "footballGoal", pocket: { base: 0.5, crest: 0.9 } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeFieldGoal.part({ massKg: SPORT_INPUTS.footballGoal.mass, kind: "footballGoal", pocket: { base: 0.5, crest: 0.9 } }), { seed: 1 }),
     faults: "Value outside The rear net comes no farther forward at the ground than at the crossbar.",
   },
   "field-yard-hoop-on-its-pole": {
@@ -238,7 +239,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: true,
   },
   "field-pool-edge-deck": {
-    create: () => AutoMovieArchetypePoolEdge.create({ ...SPORT_INPUTS.poolEdge }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypePoolEdge.part({ ...SPORT_INPUTS.poolEdge, massKg: SPORT_INPUTS.poolEdge.mass }), { seed: 1 }),
     promises: [
       {
         name: "the water line is 0.3 m below the deck",
@@ -265,7 +266,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-putting-green": {
-    create: () => AutoMovieArchetypePuttingGreen.create({ ...SPORT_INPUTS.puttingGreen }, 4),
+    create: () => asPartCase("case", AutoMovieArchetypePuttingGreen.part({ ...SPORT_INPUTS.puttingGreen, massKg: SPORT_INPUTS.puttingGreen.mass }), { seed: 4 }),
     promises: [
       {
         name: "the cup bottoms 4 in below the green",
@@ -287,8 +288,8 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-miniature-golf-hole": {
-    create: () => AutoMovieArchetypePuttingGreen.create({
-      side: 2, mass: 60, hole: { diameter: 0.14, depth: 0.08, floor: 0.01 },
+    create: () => AutoMovieArchetypePuttingGreen.part({
+      side: 2, massKg: 60, hole: { diameter: 0.14, depth: 0.08, floor: 0.01 },
     }),
     promises: [
       partReaches("cupBottom", "y", "max", -0.08),
@@ -533,7 +534,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "field-ice-patch": {
-    create: () => AutoMovieArchetypeIcePatch.create({ width: 2.4, length: 4, thickness: 0.025 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeIcePatch.part({ width: 2.4, length: 4, thickness: 0.025 }), { seed: 1 }),
     promises: [
       {
         name: "the ice surface lies at local Y zero",
@@ -572,15 +573,15 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-ice-patch-zero-width-faulty": {
-    create: () => AutoMovieArchetypeIcePatch.create({ width: 0, length: 4, thickness: 0.025 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeIcePatch.part({ width: 0, length: 4, thickness: 0.025 }), { seed: 1 }),
     faults: true,
   },
   "field-putting-green-zero-side-faulty": {
-    create: () => AutoMovieArchetypePuttingGreen.create({ ...SPORT_INPUTS.puttingGreen, side: 0 }, 4),
+    create: () => asPartCase("case", AutoMovieArchetypePuttingGreen.part({ ...SPORT_INPUTS.puttingGreen, massKg: SPORT_INPUTS.puttingGreen.mass, side: 0 }), { seed: 4 }),
     faults: true,
   },
   "field-throwing-circle-shot": {
-    create: () => AutoMovieArchetypeThrowingCircle.create({ ...SPORT_INPUTS.throwingCircle, event: "shot" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeThrowingCircle.part({ ...SPORT_INPUTS.throwingCircle, massKg: SPORT_INPUTS.throwingCircle.mass, event: "shot" }), { seed: 1 }),
     promises: [
       {
         name: "the thrower stands on the circle's top, its line above the floor",
@@ -636,7 +637,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "field-throwing-circle-of-its-author": {
     create: () =>
-      AutoMovieArchetypeThrowingCircle.create({ mass: 70, lineHeight: 0.01, diameter: 1.8 }),
+      AutoMovieArchetypeThrowingCircle.part({ massKg: 70, lineHeight: 0.01, diameter: 1.8 }),
     promises: [
       RESTING_PROMISE,
       partReaches("rim", "x", "max", 0.906),
@@ -698,7 +699,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "field-throwing-circle-javelin": {
-    create: () => AutoMovieArchetypeThrowingCircle.create({ ...SPORT_INPUTS.throwingCircle, event: "javelin" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeThrowingCircle.part({ ...SPORT_INPUTS.throwingCircle, massKg: SPORT_INPUTS.throwingCircle.mass, event: "javelin" }), { seed: 1 }),
     promises: [
       {
         name: "the javelin runway ends over the origin on the arc's middle",
@@ -737,7 +738,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-water-polo-goal": {
-    create: () => AutoMovieArchetypeWaterPoloGoal.create({ ...SPORT_INPUTS.waterPoloGoal }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeWaterPoloGoal.part({ ...SPORT_INPUTS.waterPoloGoal, massKg: SPORT_INPUTS.waterPoloGoal.mass }), { seed: 1 }),
     promises: [
       {
         name: "the mouth is 3 m between the posts",

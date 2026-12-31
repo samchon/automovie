@@ -3,6 +3,7 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieTolerance,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
@@ -38,10 +39,13 @@ const TURNING = 1 / 4;
  * Lay a way in space over its own parameter from 0 to 1, with its attitude and its metres.
  *
  * What contradicts itself or cannot be met is told, and the nearest way is laid.
+ *
+ * @param work Handed to each part of the way, and charged the numbers that are read or written between them.
  */
 export function layWay(
   props: AutoMovieKinematicsPathLaying.IProps,
-): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid | null> {
+  work?: IAutoMovieWorkObserver,
+):IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid | null> {
   const { way } = props;
   const findings: StagedFinding[] = [];
   const tolerance: IAutoMovieTolerance = settleTolerance(
@@ -50,7 +54,7 @@ export function layWay(
     findings,
   );
   if (way.type === "free") {
-    const laid = layFreeEnd(way, tolerance.angle, findings);
+    const laid = layFreeEnd(way, tolerance.angle, findings, work);
     if (!laid.success) return laid;
     return complete(
       { place: laid.value.place, passes: [], corners: [], farthest: 0 },
@@ -75,7 +79,7 @@ export function layWay(
   const even: boolean = course.type === "points" && seconds !== null;
   // A deck without a rest gives no ground and is told. Without any ground the way keeps its own rise.
   const grounds: AutoMovieKinematicsPathLaying.IHeights["grounds"] = heights
-    ? [...heights.grounds, ...(heights.decks ?? []).flatMap((deck) => settleDeck(deck, tolerance.distance, findings))]
+    ? [...heights.grounds, ...(heights.decks ?? []).flatMap((deck) => settleDeck(deck, tolerance.distance, findings, work))]
     : [];
   const shape: Shape = heights && grounds.length > 0
     ? {
@@ -86,6 +90,7 @@ export function layWay(
           laid.value.corners,
           findings,
           tolerance.distance,
+          work,
         ),
       }
     : laid.value;
@@ -109,16 +114,22 @@ export function layWay(
           duration: null,
         },
         findings,
+        work,
       ),
       even,
     );
   }
 
+  work?.debit("operations", shape.place.coefficients.length);
   const turns: readonly ICornerTurn[] = findCorners(
     curveOf(shape.place),
     shape.backward,
     tolerance.angle,
   );
+  // Each knot, pass and corner is moved past every turn before it.
+  if (turns.length)
+    work?.debit("operations", shape.place.coefficients.length +
+      (shape.place.times.length + shape.passes.length + shape.corners.length + turns.length) * turns.length);
   const opened: Shape = turns.length === 0
     ? shape
     : openCorners(shape, turns);
@@ -129,6 +140,7 @@ export function layWay(
     { backward: opened.backward, up: opened.up ?? null },
     tolerance.angle,
     findings,
+    work,
   );
   if (!turned.success) return turned;
   if (!even || turns.length === 0) return complete(opened, turned.value, even);
@@ -158,7 +170,7 @@ export function layWay(
         fix: "State the way by places on the surface.",
       }, ["course"]));
     if (asked.type === "points")
-      return { success: true, value: layPoints(asked, request, tolerance.distance, findings) };
+      return { success: true, value: layPoints(asked, request, tolerance.distance, findings, work) };
     if (asked.type === "route") {
       if (asked.onto && !heights)
         findings.push(tellWay({
@@ -170,11 +182,11 @@ export function layWay(
         }, ["course", "onto"]));
       return {
         success: true,
-        value: layRoute(asked, start, tolerance.distance, findings),
+        value: layRoute(asked, start, tolerance.distance, findings, work),
       };
     }
     if (surface)
-      return laySurface(asked, start, surface, solid, tolerance.distance, findings);
+      return laySurface(asked, start, surface, solid, tolerance.distance, findings, work);
     findings.push(tellWay({
       kind: "missing",
       value: null,
@@ -182,7 +194,7 @@ export function layWay(
       reason: "The way lies on a surface, and none is given. It passes its places in the plane of the site.",
       fix: "Name a site with a surface.",
     }, ["course", "on"]));
-    return laySurface(asked, start, null, solid, tolerance.distance, findings);
+    return laySurface(asked, start, null, solid, tolerance.distance, findings, work);
   }
 
   /**
@@ -234,6 +246,8 @@ export function layWay(
       );
     });
     borders.push([1, 1]);
+    // Each border can cut one more piece.
+    work?.debit("operations", attitude.coefficients.length + 16 * borders.length);
     const { times, coefficients } = remapPart(
       attitude,
       4,
@@ -261,7 +275,7 @@ export function layWay(
     { place, passes, corners, farthest }: Omit<IWayShape, "backward">, turning: IAutoMovieStagedCurve | null, timed: boolean,
   ): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid | null> {
     const curve: IAutoMovieStagedCurve = curveOf(place);
-    const { metres, difference }: IWayMetres = measureWay(curve, tolerance.distance);
+    const { metres, difference }: IWayMetres = measureWay(curve, tolerance.distance, work);
     if (difference === Infinity)
       return refuseWay(PRODUCER, {
         kind: "undecided", value: null, expected: "A way of finite length",

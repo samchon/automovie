@@ -6,6 +6,7 @@ import type {
 import type { Object3D } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import type { ISweptCollisionCell } from "../collision-inspection/ISweptCollisionCell";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
@@ -57,6 +58,9 @@ export interface IInspectFilmProductionProps {
     root: Object3D,
     localSeconds?: number,
     offset?: number,
+    sweeps?: readonly ISweptCollisionCell[],
+    through?: number,
+    stagedOnly?: boolean,
   ) => readonly IAutoMovieSceneCollision.IAllowance[];
 
   /** How far a drawn surface strays between two placed seconds. Absent, nothing is known of any. */

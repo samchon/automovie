@@ -15,7 +15,7 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 export function shirtArmhole(props: {
   side: "left" | "right";
   face: "front" | "back";
-  depth: number;
+  depth: IAutoMovieGarmentDeclaration.Formula;
 }): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const { side, face, depth } = props;
   const figure = (
@@ -52,7 +52,7 @@ export function shirtArmhole(props: {
       id: "hollowRay",
       from: "hollowCorner",
       degrees: 45,
-      length: depth,
+      length: typeof depth === "number" ? depth : figure({ depth: 1 }),
     },
     {
       type: "meet",

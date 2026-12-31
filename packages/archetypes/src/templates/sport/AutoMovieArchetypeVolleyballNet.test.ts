@@ -8,6 +8,16 @@ import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeVolleyballNet } from "./AutoMovieArchetypeVolleyballNet";
 
+function nearValues(actual: readonly number[], expected: readonly number[], tolerance = 1e-6): void {
+  assert.equal(actual.length, expected.length);
+  for (let i = 0; i < actual.length; ++i) {
+    assert.ok(
+      Math.abs(actual[i]! - expected[i]!) <= tolerance,
+      `index ${i}: ${actual[i]} is not within ${tolerance} of ${expected[i]}`,
+    );
+  }
+}
+
 test("declares a volleyball net at its class height with top and post sites", () => {
   readPart(AutoMovieArchetypeVolleyballNet.part({ net: "women", hemEdges: true }), (net) => {
     assert.ok(Math.abs(net.weigh().mass - 40) <= 1e-6);
@@ -37,10 +47,10 @@ test("sizes class height, posts, antennae, band and string mesh from stated valu
     fixture.close();
   }
   readPartPieces(part, (extent, points) => {
-    assert.deepEqual([extent("postLeft").x.size], [0.08]);
+    nearValues([extent("postLeft").x.size], [0.08]);
     assert.ok(Math.abs(extent("antennaLeft").y.high - 3.05) <= 1e-4);
-    assert.deepEqual([extent("antennaRight").x.size], [0.012]);
-    assert.deepEqual([extent("netBand").x.size, extent("netBand").y.size, extent("netBand").z.size], [9, 0.065, 0.01]);
+    nearValues([extent("antennaRight").x.size], [0.012]);
+    nearValues([extent("netBand").x.size, extent("netBand").y.size, extent("netBand").z.size], [9, 0.065, 0.01]);
     const z = points("twine").map(([, , value]) => value);
     assert.ok(Math.abs(Math.max(...z) - Math.min(...z) - 0.003) <= 1e-4);
     assert.ok(points("twine").length > 0);

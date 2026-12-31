@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IExactCurve } from "./IExactCurve";
@@ -17,6 +18,7 @@ import { tellWay } from "./tellWay";
  * @param former The attitude from which this stretch goes on, or `null`.
  * @param tolerance Greatest angle to the exact attitude, degrees.
  * @param findings Gets a tolerance that needs too many knots, with the angle that is proven.
+ * @param work Observer of this spline alone.
  *
  * @reference [K. Shoemake, Animating Rotation with Quaternion Curves, SIGGRAPH 1985, pp. 245–254](https://doi.org/10.1145/325334.325242): antipode-aligned quaternion spline interpolation on `S³`.
  */
@@ -27,11 +29,12 @@ export function fitTurns(
   former: readonly number[] | null,
   tolerance: number,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): IWayPart {
   const allowed: number = AutoMovieGeometryMath.sin(
     AutoMovieGeometryMath.radians(Math.min(180, tolerance)) / 2,
   );
-  const { part, missed } = fitExact(exact, knots, { rests, bend: null }, { former }, allowed);
+  const { part, missed } = fitExact(exact, knots, { rests, bend: null }, { former }, allowed, work);
   if (missed > allowed) {
     const angle: number = 2 *
       AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.asin(Math.min(1, missed)));

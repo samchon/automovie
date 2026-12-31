@@ -741,13 +741,30 @@ export namespace AutoMovieArchetypeBag {
           | "handleClearance"
           | "handleDrop"
           | "strapDrop"
-          | "pullHeight",
+          | "pullHeight"
+          | "load"
+          | "grossLimit",
           PartMeasure
         >
       >
     > {
     /** The kind; a suitcase when absent. */
     readonly kind?: Kind;
+
+    /** Explicit bag part form overriding {@link FORMS}[kind] for custom bags. */
+    readonly form?: IForm;
+
+    /**
+     * Whose sizes these are. `published` takes cited model/band figures. `specimen`
+     * uses authored `width`, `height` and `depth` directly.
+     */
+    readonly sizes?: "published" | "specimen";
+
+    /** What the bag is made to, over {@link BUILDS}[kind]. */
+    readonly build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}[kind], as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** A suitcase's cabin limit; `lufthansa` when absent. */
     readonly model?: Model;

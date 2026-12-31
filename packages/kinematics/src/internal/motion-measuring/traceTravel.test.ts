@@ -77,6 +77,38 @@ describe("The distance covered between readings", (): void => {
     assert.ok(result.warnings?.some(({ kind }) => kind === "undecided"));
   });
 
+  test.each([
+    { speed: 1, acceleration: 0.002, base: 0.5, peak: 0.001 },
+    { speed: 0.0008, acceleration: Infinity, base: 0, peak: 0.0008 },
+  ])("bounds a speed peak of $peak without jerk using the whole interval", ({ speed, acceleration, base, peak }) => {
+    let reads = 0;
+    const distance = (t: number) => base * t + peak * (t <= 0.5 ? t * t : 0.5 - (1 - t) * (1 - t));
+    const track: ITrack = {
+      cuts: [],
+      read: (second) => {
+        ++reads;
+        return {
+          place: Float64Array.of(distance(second), 0, 0),
+          placeRate: Float64Array.of(base + 2 * peak * Math.min(second, 1 - second), 0, 0),
+          axes: new Float64Array(9), axesRate: new Float64Array(9),
+        };
+      },
+    };
+    const traced = traceTravel(track, {
+      knots: [],
+      rates: () => ({ place: Float64Array.of(1, speed, acceleration, Infinity, Infinity), turn: new Float64Array(5) }),
+    }, 0, { start: 0, end: 1 }, 0.001, 0.001);
+    assert.ok(traced);
+    assert.equal(reads, 2);
+    assert.ok(traced.error <= 0.001);
+    const value = new Float64Array(1);
+    for (let i = 0; i <= 256; ++i) {
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(traced.values, i / 256, "right", value);
+      assert.ok(Math.abs(value[0]! - distance(i / 256)) <= traced.error);
+    }
+    assert.equal(reads, 2);
+  });
+
   test.each([8, 16])("reads each side once over %i changes of speed", (end): void => {
     const cuts = Array.from({ length: end }, (_, i) => i + 1);
     const rates = new Float64Array(5);

@@ -13,7 +13,7 @@ import { readVectorCurve } from "../mass-movement/readVectorCurve";
 import { placeFixed } from "../surface-rolling/placeFixed";
 import { readRoller } from "../surface-rolling/readRoller";
 import type { IMassGroup } from "./IMassGroup";
-import type { IMassReader } from "./IMassReader";
+import type { IMassReaders } from "./IMassReaders";
 
 /**
  * A centred rigid rotor on a fixed plane has one unknown travel.
@@ -24,7 +24,7 @@ export function rollingPass(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   { contacts, bodies, interval }: IMassGroup.IPhase,
-  read: IMassReader,
+  massOf: IMassReaders,
   applied: readonly AutoMovieKinematicsMassMovement.IApplied[],
 ): AutoMovieKinematicsMassMovement.IPass | null {
   if (bodies.length !== 1 || contacts.length !== 1) return null;
@@ -40,7 +40,7 @@ export function rollingPass(
     return null;
   const { start, end } = interval;
   const placed = placeFixed(staging, pieces, round, start, "right");
-  const first = read(start, "right");
+  const first = (massOf.turned ?? massOf)(bodies)(start, "right");
   if (typeof placed === "string" || !first.success) return null;
   const { gravity, tolerance } = staging.staging;
   const { mass, centre, turning } = first.value.masses[0]!;
@@ -75,7 +75,7 @@ export function rollingPass(
       force += AutoMovieGeometryVector3.dot(load, along);
       if (one.moment) moment += AutoMovieGeometryVector3.dot(readVectorCurve(one.moment, second, side), axis);
       if (one.at) {
-        const now = read(second, side);
+        const now = (massOf.moved ?? massOf)(bodies)(second, side);
         if (!now.success) return null;
         const lever = AutoMovieGeometryVector3.subtract(readVectorCurve(one.at, second, side), now.value.mass.centre);
         moment += AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(lever, load), axis);

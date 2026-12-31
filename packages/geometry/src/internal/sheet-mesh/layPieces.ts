@@ -33,6 +33,52 @@ export function layPieces(
   const rows: Map<string, number[]> = new Map();
   for (const [row, panel] of panels.entries()) push(rows, panel, row);
   const joins: readonly IJoin[] = listJoins();
+  const incident: Map<string, number[]> = new Map();
+  for (let i: number = 0; i < joins.length; ++i) {
+    const [one, other] = joins[i]!.pieces;
+    push(incident, one, i);
+    push(incident, other, i);
+  }
+  const enqueued: Uint8Array = new Uint8Array(joins.length);
+  const frontier: number[] = [];
+  const higher = (a: number, b: number): boolean => {
+    const la: number = joins[a]!.pairs.length;
+    const lb: number = joins[b]!.pairs.length;
+    return la > lb || (la === lb && a < b);
+  };
+  const pushHeap = (idx: number): void => {
+    let pos: number = frontier.length;
+    frontier.push(idx);
+    while (pos > 0) {
+      const parent: number = (pos - 1) >>> 1;
+      const pIdx: number = frontier[parent]!;
+      if (!higher(idx, pIdx)) break;
+      frontier[pos] = pIdx;
+      pos = parent;
+    }
+    frontier[pos] = idx;
+  };
+  const popHeap = (): number => {
+    const top: number = frontier[0]!;
+    const last: number = frontier.pop()!;
+    if (frontier.length > 0) {
+      let pos: number = 0;
+      const len: number = frontier.length;
+      for (;;) {
+        const left: number = 2 * pos + 1;
+        if (left >= len) break;
+        const right: number = left + 1;
+        let best: number = left;
+        if (right < len && higher(frontier[right]!, frontier[left]!)) best = right;
+        const bIdx: number = frontier[best]!;
+        if (!higher(bIdx, last)) break;
+        frontier[pos] = bIdx;
+        pos = best;
+      }
+      frontier[pos] = last;
+    }
+    return top;
+  };
   const laid: Map<string, ILaid> = new Map();
   const stacks: [number, number] = [0, 0];
   let end: number = 0;
@@ -72,6 +118,18 @@ export function layPieces(
   function lay(piece: string, place: IPlace, level: number): void {
     laid.set(piece, { ...place, level });
     for (const row of rows.get(piece)!) end = Math.max(end, placed(row).x);
+    const list: number[] | undefined = incident.get(piece);
+    if (list !== undefined) {
+      for (let i: number = 0; i < list.length; ++i) {
+        const idx: number = list[i]!;
+        if (enqueued[idx] !== 0) continue;
+        const [one, other] = joins[idx]!.pieces;
+        if (laid.has(one) !== laid.has(other)) {
+          enqueued[idx] = 1;
+          pushHeap(idx);
+        }
+      }
+    }
   }
 
   function faceLevel(
@@ -88,17 +146,16 @@ export function layPieces(
   }
 
   function nextStep(): IStep | null {
-    let best: IStep | null = null;
-    for (const join of joins) {
+    while (frontier.length > 0) {
+      const idx: number = popHeap();
+      const join: IJoin = joins[idx]!;
       const [one, other] = join.pieces;
       if (laid.has(one) === laid.has(other)) continue;
-      if (best !== null && join.pairs.length <= best.join.pairs.length)
-        continue;
-      best = laid.has(one)
+      return laid.has(one)
         ? { from: one, piece: other, join }
         : { from: other, piece: one, join };
     }
-    return best;
+    return null;
   }
 
   function listJoins(): readonly IJoin[] {

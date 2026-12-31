@@ -10,6 +10,7 @@ import { describe, test } from "vitest";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { createFindingReport } from "../findings/createFindingReport";
 import { STATE } from "../free-flight/STATE";
+import type { ILooseStep } from "./ILooseStep";
 import { collectLoads } from "./collectLoads";
 import { createState } from "./createState";
 import { findMeshCrossing } from "./findMeshCrossing";
@@ -28,6 +29,7 @@ import { readMeetGaps } from "./readMeetGaps";
 import { readMomenta } from "./readMomenta";
 import { readMover } from "./readMover";
 import { readPairs } from "./readPairs";
+import { readRigidFrame } from "./readRigidFrame";
 import { searchMeshes } from "./searchMeshes";
 import { stepFrame } from "./stepFrame";
 import { storeStates } from "./storeStates";
@@ -408,6 +410,29 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     assert.ok(surfaces[0] >= 0.01075);
     assert.equal(surfaces[1], 0.00075);
     assert.ok(sweep >= 0.0115);
+
+    const cut = 1 / 4_294_967_296;
+    function pulse(kind: "place" | "attitude", values: readonly number[]): IAutoMovieStagedCurve {
+      const base = stillCurve(kind, kind === "place" ? [0, 0, 0] : [0, 0, 0, 1]);
+      return {
+        ...base, times: Float64Array.of(0, cut, 2 * cut, 1),
+        coefficients: Float64Array.of(...base.coefficients, ...stillCurve(kind, values).coefficients, ...base.coefficients),
+      };
+    }
+    const jump = { ...shifted.shifts[0], move: { ...shifted.shifts[0].move, place: pulse("place", [1, 0, 0]) } };
+    const moved = { ...shifted, shifts: [jump] };
+    assert.ok(prepareNearing(moved, state, 0, 1, items, surfaces)(to) >= 2.0015);
+    assert.ok(surfaces[0] >= 2.00075);
+    assert.ok(prepareNearing(moved, state, cut, 2 * cut, items)(to) < 0.00151);
+    assert.equal(readRigidFrame(moved, state.rigids, 0, cut, 0, "left")[0], 0);
+    assert.equal(readRigidFrame(moved, state.rigids, 0, cut, 0, "right")[0], 1);
+    for (const sign of [false, true]) {
+      const attitude = pulse("attitude", sign ? [0, 0, 0, -1] : [0, 0, 1, 0]);
+      const turn = { ...jump, move: { place: stillCurve("place", [0, 0, 0]), attitude } };
+      const way = prepareNearing({ ...shifted, shifts: [turn] }, state, 0, 1, items)(to);
+      if (sign) assert.ok(way < 0.00151);
+      else assert.ok(way >= 0.4);
+    }
   });
 
   test("the interior turn of either box can cross a gap with equal endpoint poses", (): void => {
@@ -1177,7 +1202,7 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
     assert.deepEqual([meet.a, meet.b], [0, 1]);
     for (const [drift, rate] of [[0, 0], [0.0004, 0], [0, 16]]) {
       const report = createFindingReport("reaction-transport");
-      const rows = [0, -0.5, 0, 1, 2, 3, 4].map((offset, i) => {
+      const rows: ILooseStep[] = [0, -0.5, 0, 1, 2, 3, 4].map((offset, i): ILooseStep => {
         const rigids = initial.slice();
         const shift = Math.min(i, 6 - i) * drift;
         rigids[0] += offset * h;
@@ -1227,7 +1252,7 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
           { ...frame, state, steps: [last], states: [sample(3 * h), sample(4 * h)], start: 3 * h, end: 4 * h },
         ], initial);
         const after = history?.get(last.hits[0]);
-        assert.ok(after !== undefined && Math.abs(after - 0.0004 * (1 + 1 / 1000)) < 1e-12);
+        assert.ok(typeof after === "number" && Math.abs(after - 0.0004 * (1 + 1 / 1000)) < 1e-12);
         assert.deepEqual([...report.findings], []);
 
         // A new friction state after lift-off. A 0.4 mm centre error
@@ -1247,12 +1272,24 @@ describe("stepFrame TR-BDF2 startup weighting, substep gating, and failure guard
           };
         });
         for (const depth of [0.0003, 0.0005]) {
-          const reentry = { ...row, hits: [{ ...hit, meet, depth, turns: true, strikes: false, force: [0, 0, 0] as const }] };
+          const reentry: ILooseStep = { ...row, hits: [{ ...hit, meet, depth, turns: true, strikes: false, force: [0, 0, 0] as const }] };
           const steps = rows.map((step) => step === row ? reentry : step);
           const track = { ...sequence[0], steps };
           const check = createFindingReport("re-entry");
           const errors = tellImpulseDrift({ ...one, report: check }, [track], initial);
           assert.deepEqual([...check.findings], []);
+          if (depth < 0.0004) {
+            // A prescribed support supplied a reaction without the discrete
+            // balance weights. The later re-entry cannot start afresh.
+            const interrupted = createFindingReport("interrupted support");
+            const missing = { ...track, steps: steps.map((step, i) => i === 1 ? { ...step, balance: undefined } : step) };
+            const bounds = tellImpulseDrift({ ...one, report: interrupted }, [missing], initial);
+            assert.equal(bounds?.get(reentry.hits[0]), null);
+            tellContactFit({ ...one, report: interrupted }, [{ ...track, steps: [reentry] }], [], pieces, undefined, bounds);
+            assert.equal(interrupted.findings.length, 1);
+            assert.equal(interrupted.findings[0].kind, "undecided");
+            assert.deepEqual(interrupted.findings[0].value, [5 * h, meet.a, meet.b]);
+          }
           tellContactFit({ ...one, report: check }, [{ ...track, steps: [reentry] }], [], pieces, undefined, errors);
           if (depth < 0.0004) assert.deepEqual(check.findings, []);
           else {

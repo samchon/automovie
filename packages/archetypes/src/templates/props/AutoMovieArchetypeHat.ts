@@ -1,12 +1,12 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { HAT_BUILD } from "../../internal/templates/props-equipment/legacy/hat-style/HAT_BUILD";
-import { HAT_COLORS } from "../../internal/templates/props-equipment/legacy/hat-style/HAT_COLORS";
-import { HAT_STYLES } from "../../internal/templates/props-equipment/legacy/hat-style/HAT_STYLES";
-import { declareHatPart } from "../../internal/templates/props-equipment/legacy/hat-style/declareHatPart";
-import { WORN_PROP_DRAW_BANDS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/WORN_PROP_DRAW_BANDS";
-import { WORN_PROP_DRAW_UNITS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/WORN_PROP_DRAW_UNITS";
-import type { WornPropDrawDimension } from "../../internal/templates/props-equipment/legacy/wearable-geometry/WornPropDrawDimension";
+import { HAT_BUILD } from "../../internal/templates/hat/hat-style/HAT_BUILD";
+import { HAT_COLORS } from "../../internal/templates/hat/hat-style/HAT_COLORS";
+import { HAT_STYLES } from "../../internal/templates/hat/hat-style/HAT_STYLES";
+import { declareHatPart } from "../../internal/templates/hat/hat-style/declareHatPart";
+import { WORN_PROP_DRAW_BANDS } from "../../internal/templates/hat/wearable-geometry/WORN_PROP_DRAW_BANDS";
+import { WORN_PROP_DRAW_UNITS } from "../../internal/templates/hat/wearable-geometry/WORN_PROP_DRAW_UNITS";
+import type { WornPropDrawDimension } from "../../internal/templates/hat/wearable-geometry/WornPropDrawDimension";
 
 
 export namespace AutoMovieArchetypeHat {

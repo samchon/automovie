@@ -21,6 +21,7 @@ import {
   type IAutoMovieResult,
   type IAutoMovieSoundLayout,
   type IAutoMovieVideoEncodingError,
+  type IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import * as joinDialogueVisemesModule from "../internal/dialogue-visemes/joinDialogueVisemes";
@@ -126,11 +127,12 @@ export namespace AutoMovieFilmSound {
    */
   export function masterProductionSound(
     props: IAutoMovieMasterProductionSound.IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieResult<
     IAutoMovieRenderedProductionSound,
     IAutoMovieConstraintError
   > {
-    return masterProductionSoundModule.masterProductionSound(props);
+    return masterProductionSoundModule.masterProductionSound(props, work);
   }
 
   /** Number of frames `seconds` of lag need on each side of a measured span. */
@@ -226,11 +228,12 @@ export namespace AutoMovieFilmSound {
    */
   export function renderProductionSound(
     props: IAutoMovieRenderProductionSound.IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieResult<
     IAutoMovieRenderedProductionSound,
     IAutoMovieConstraintError
   > {
-    return renderProductionSoundModule.renderProductionSound(props);
+    return renderProductionSoundModule.renderProductionSound(props, work);
   }
 
   /**
@@ -302,11 +305,12 @@ export namespace AutoMovieFilmSound {
    */
   export function mixFilm(
     props: IMixFilmProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieResult<
     IMixedFilm,
     IAutoMovieVideoEncodingError | IAutoMovieConstraintError
   > {
-    return mixFilmModule.mixFilm(props);
+    return mixFilmModule.mixFilm(props, work);
   }
 
   /** A film's sound list on its clock, with the recordings it names. */

@@ -3,7 +3,7 @@ import type { IAutoMovieArchetypeError } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeResistanceBand } from "../../../models/gym/AutoMovieArchetypeResistanceBand";
+import { AutoMovieArchetypeResistanceBand } from "../../../templates/gym/AutoMovieArchetypeResistanceBand";
 import { archetypeFamilyCompiler } from "../../cases/internal/archetypeFamilyCompiler";
 import { GYM_INPUTS } from "../../cases/internal/GYM_INPUTS";
 import type { IArchetypeCaptureFault } from "./IArchetypeCaptureFault";
@@ -17,7 +17,7 @@ const finding = (severity: "error" | "warning", path: string): IAutoMovieArchety
 });
 
 const band = {
-  create: () => AutoMovieArchetypeResistanceBand.create({ ...GYM_INPUTS.resistanceBand.loop }),
+  create: () => AutoMovieArchetypeResistanceBand.part({ ...GYM_INPUTS.resistanceBand.loop }),
   state: { stretch: 0.3 },
 };
 

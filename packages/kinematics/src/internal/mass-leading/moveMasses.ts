@@ -22,6 +22,7 @@ import type { IOutside } from "../outside-influence/IOutside";
 import { rootUnderMass } from "../root-carrying/rootUnderMass";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { lookUntil } from "../span-correcting/lookUntil";
+import { sameInput } from "../span-recalling/sameInput";
 import { applyJointImpacts } from "../strike-resolving/applyJointImpacts";
 import { meetOutside } from "../strike-resolving/meetOutside";
 import { prepareIncoming } from "../strike-resolving/prepareIncoming";
@@ -33,8 +34,10 @@ import { askLed } from "./askLed";
 import { beginMass } from "./beginMass";
 import { countSeen } from "./countSeen";
 import { endMass } from "./endMass";
+import { findLed } from "./findLed";
 import { findMassGroups } from "./findMassGroups";
 import { leadInWorld } from "./leadInWorld";
+import { prepareMassInputs } from "./prepareMassInputs";
 import { prepareMassReaders } from "./prepareMassReaders";
 import { wayOfMass } from "./wayOfMass";
 import { weighPhase } from "./weighPhase";
@@ -78,7 +81,8 @@ export function moveMasses(
   const looked: number = targets.length === 0
     ? Infinity
     : lookUntil(timed, targets);
-  const planned: readonly IMassAsked[] = askLed(timed, step);
+  const all = known?.plan?.timed === timed ? known.plan.led : findLed(timed);
+  const planned: readonly IMassAsked[] = askLed(timed, step, all);
   const asked: readonly IMassAsked[] = [
     ...(looked === Infinity ? planned : planned.flatMap((
       one,
@@ -89,8 +93,9 @@ export function moveMasses(
     ...tipped.filter(({ interval: { start, end } }) => start < end),
   ];
   const incoming = prepareIncoming(timed, asked);
+  const arrivals = incoming.advance === null ? undefined : new Map<string, IArrival>();
   const move = (now: ITimed, name: string) => moveFrom(
-    now, movement, pieces, step, targets, asked, name, incoming, corrections, known,
+    now, movement, pieces, step, targets, asked, all, name, incoming, arrivals, corrections, known,
   );
   if (incoming.advance === null) return move(timed, part);
   // Each renewal settles at least one more impact second. Start from the
@@ -105,6 +110,12 @@ export function moveMasses(
   }
 }
 
+/** The last movement of one connected set during this step's arrivals. */
+interface IArrival {
+  readonly input: Parameters<ITimed["passes"]["moveMass"]>[1];
+  readonly answer: ReturnType<ITimed["passes"]["moveMass"]>;
+}
+
 /** Lay one set of outside pushes and its joint changes on the unchanged first way. */
 function moveFrom(
   timed: ITimed,
@@ -113,8 +124,10 @@ function moveFrom(
   step: number,
   targets: readonly IPosedTarget[],
   asked: readonly IMassAsked[],
+  all: readonly IMovement.ILed[],
   part: string,
   incoming: ReturnType<typeof prepareIncoming>,
+  arrivals: Map<string, IArrival> | undefined,
   corrections?: readonly IAutoMovieResolvedPieces[],
   known?: IMassFound,
 ): IAutoMovieStagingResult<IMassed> {
@@ -147,7 +160,7 @@ function moveFrom(
     known.asked.every((one, index) => isSameAsked(one, asked[index]!));
   const found: ReturnType<typeof findMassGroups> = isKnown
     ? { success: true, value: known! }
-    : findMassGroups(timed, pieces, step, asked, outside);
+    : findMassGroups(timed, pieces, step, asked, outside, all);
   if (!found.success) return found;
   const { groups, holds } = found.value;
   const holdsByGroup: Map<number, IMassGroup.IHold[]> = new Map();
@@ -168,9 +181,11 @@ function moveFrom(
     }
   }
   // Every group reads the same movement, and what one of its answers changes is laid on another one.
+  const source = prepareMassInputs(timed, pieces);
   const massOf: ReturnType<typeof prepareMassReaders> = prepareMassReaders(
     timed,
     pieces,
+    source.framePieces,
   );
 
   const simulated = simulatedIn(timed);
@@ -246,10 +261,16 @@ function moveFrom(
     const names: string = members.map((index) => staging.bodies[groups[index]!.body]!.id).join(
       "+",
     );
-    const moved: ReturnType<typeof passes.moveMass> = passes.moveMass(
-      `${staging.staging.id}/${names}/${first.phases[0]!.phase}${part}`,
-      { gravity, groups: inputs, holds: joined, tolerance: tolerance.distance },
-    );
+    const unit = `${staging.staging.id}/${names}/${first.phases[0]!.phase}`;
+    const input = { gravity, groups: inputs, holds: joined, tolerance: tolerance.distance };
+    // A new impact changes only some sets. Compare the complete prepared
+    // question, including pushes and holds, before reusing an answer.
+    // Findings and root placement still belong to this pass.
+    const prior = arrivals?.get(unit);
+    const moved = prior && sameInput(prior.input, input)
+      ? prior.answer
+      : passes.moveMass(unit + part, input);
+    arrivals?.set(unit, { input, answer: moved });
     for (const finding of findingsOf(moved)) {
       const [part, phase] = finding.segments;
       // The call names a phase by its number in its group. In doubt it is told.
@@ -349,6 +370,7 @@ function moveFrom(
         outside,
         massOf,
         !isAlone,
+        source,
       );
       if (phase.success) phases.push(phase.value);
       return phase;
@@ -364,6 +386,7 @@ function moveFrom(
         hasStartPush: (phases[0]!.pushes?.length ?? 0) > 0,
       },
       massOf,
+      source,
     );
     if (!start.success) return start;
     const end: ReturnType<typeof endMass> = endMass(
@@ -372,10 +395,11 @@ function moveFrom(
       group,
       isHeldAt(group.phases.at(-1)!.interval.end),
       massOf,
+      source,
     );
     if (!end.success) return end;
     const wishes: ReturnType<typeof wishMass> = group.isLed
-      ? wishMass(told, pieces, group, targets, start.value, corrections, groups, massOf)
+      ? wishMass(told, pieces, group, targets, start.value, corrections, groups, massOf, source)
       : { success: true, value: [] };
     if (!wishes.success) return wishes;
     const wanted: readonly AutoMovieKinematicsMassMovement.IWish[] = [
@@ -404,6 +428,7 @@ function moveFrom(
         pieces,
         group,
         massOf,
+        source,
       );
       if (!way.success) return way;
       base = way.value;

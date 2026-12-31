@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSkin } from "../../templates/AutoMovieArchetypeSkin";
+import { AutoMovieArchetypeSkin } from "../../templates/mechanisms/AutoMovieArchetypeSkin";
 import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { standingBodyGroup } from "../part-templates/standingBodyGroup";

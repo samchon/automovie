@@ -1,0 +1,358 @@
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartAxis,
+  IAutoMoviePartFixed,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartPort,
+  IAutoMoviePartRef,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
+
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
+import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeRunner } from "../../../templates/mechanisms/AutoMovieArchetypeRunner";
+import type { AutoMovieArchetypeGurney } from "../../../templates/furniture/AutoMovieArchetypeGurney";
+import { AutoMovieArchetypeWheelModule } from "../../../templates/vehicles/AutoMovieArchetypeWheelModule";
+
+type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+type Point = readonly [Measure, Measure, Measure];
+type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
+
+const INCH: number = AutoMovieArchetypeUnits.INCH;
+const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]);
+const CASTERS = [[1, 1, 1], [2, -1, 1], [3, 1, -1], [4, -1, -1]] as const;
+
+/** Declare a stretcher whose litter lifts, with siderails where its build has them. */
+export function declareGurneyPart(params: AutoMovieArchetypeGurney.IPartParams = {}): IAutoMoviePartAssembly {
+  const { build: own, mass = 100, squeeze, drawings, ...stated } = params;
+  const b = {
+    lowest: own?.lowest ?? 0.527,
+    highest: own?.highest ?? 0.864,
+    caster: own?.caster ?? 0.2,
+    casterWidth: own?.casterWidth ?? 0.04,
+    casterRoom: own?.casterRoom ?? 0.02,
+    casterMount: own?.casterMount ?? 0.5,
+    casterTrail: own?.casterTrail ?? 0.03,
+    casterArm: own?.casterArm ?? 0.008,
+    chassis: own?.chassis ?? 0.06,
+    column: own?.column ?? 0.06,
+    columnPlace: own?.columnPlace ?? 0.25,
+    columnFloor: own?.columnFloor ?? 0.05,
+    columnWall: own?.columnWall ?? 0.009,
+    columnPlay: own?.columnPlay ?? 0.001,
+    deck: own?.deck ?? 0.04,
+    siderail: own?.siderail === undefined ? null : own.siderail,
+  };
+  const width: Measure = stated.width ?? 26 * INCH;
+  const length: Measure = stated.length ?? 75.25 * INCH;
+  const overallLength: Measure = stated.overallLength ?? 85 * INCH;
+  const overallWidth: Measure = stated.overallWidth ?? 26 * INCH;
+  const litter: Measure = stated.litter ?? 0.5 * (0.527 + 0.864);
+  const thickness: Measure = stated.thickness ?? 0.14;
+
+  const track: Measure = AutoMovieArchetypeMeasure.difference(
+    AutoMovieArchetypeMeasure.product([0.5, overallWidth]),
+    0.5 * b.casterWidth + 2 * b.casterArm,
+  );
+  const radius: number = 0.5 * b.caster;
+  const underside: number = b.caster + b.casterRoom;
+  const mountHeight: number = b.casterMount * b.casterRoom;
+  const mountY: number = underside - mountHeight;
+  const arm: number = 0.5 * b.casterWidth + b.casterArm;
+  const plate: number = arm + b.casterArm;
+  const axle: Measure = AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([0.5, overallLength]), radius);
+  const pivot: Measure = AutoMovieArchetypeMeasure.difference(axle, b.casterTrail);
+  const place: Measure = AutoMovieArchetypeMeasure.product([b.columnPlace, overallLength]);
+  const side: Measure = AutoMovieArchetypeMeasure.sum([track, 0.5 * b.casterWidth]);
+  const end: Measure = AutoMovieArchetypeMeasure.sum([pivot, plate]);
+  const inner: Measure = AutoMovieArchetypeMeasure.difference(side, b.chassis);
+  const midChassis: number = underside + 0.5 * b.chassis;
+  const stage: number = b.lowest - b.deck - b.columnFloor;
+  const raised: Measure = AutoMovieArchetypeMeasure.difference(litter, b.lowest);
+  const down: Measure = AutoMovieArchetypeMeasure.product([-1, raised]);
+  const up: Measure = AutoMovieArchetypeMeasure.difference(b.highest, litter);
+  const top: Measure = AutoMovieArchetypeMeasure.sum([litter, thickness]);
+  const steel = AutoMovieArchetypeMatter.weighed("steel");
+  const foam = AutoMovieArchetypeMatter.weighed("polyurethaneFoam");
+  const poly = AutoMovieArchetypeMatter.weighed("polypropylene");
+
+  const uses: Record<string, IAutoMoviePartUse> = {};
+  const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
+  const bodyPorts: Record<string, IAutoMoviePartPort> = { base: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") };
+  const liftPorts: Record<string, IAutoMoviePartPort> = {};
+  const stagePorts: Record<string, IAutoMoviePartPort> = {};
+  const liftSites: Record<string, Site> = {};
+  const ports: Record<string, IAutoMoviePartRef> = { base: AutoMovieArchetypePart.ref("body", "base") };
+  const sites: Record<string, IAutoMoviePartRef> = {};
+  const controls: Record<string, IAutoMoviePartAssembly.Control> = {
+    lift: { joint: "lift" },
+    liftStage: { joint: "liftStage" },
+    brake: { channel: "brake" },
+  };
+  const bands: Record<string, NonNullable<IAutoMoviePartAssembly["bands"]>[string]> = {};
+  const gear: Record<string, NonNullable<AutoMovieArchetypeRunner.IInput["gear"][string]>> = {};
+
+  const addBlock = (member: string, mp: Record<string, IAutoMoviePartPort>, key: string, matter: AutoMovieArchetypeSolidMatter, low: Point, high: Point, share: number, yields?: IAutoMoviePartLeaf["yields"]): void => {
+    const id = `${member}-${key}`;
+    const drawing = drawings?.[id];
+    uses[id] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+      element: {
+        ...matter,
+        shape: {
+          type: "box",
+          width: AutoMovieArchetypeMeasure.difference(high[0], low[0]),
+          height: AutoMovieArchetypeMeasure.difference(high[1], low[1]),
+          depth: AutoMovieArchetypeMeasure.difference(high[2], low[2]),
+        },
+        weight: { type: "allocated", share },
+      },
+      ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
+      ...(drawing === undefined ? {} : { drawing }),
+      ...(yields === undefined ? {} : { yields }),
+    }));
+    mp[`solid-${key}`] = AutoMovieArchetypeLocalFrame.port(
+      AutoMovieArchetypeLocalFrame.quaternion([
+        AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([low[0], high[0]])]),
+        AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([low[1], high[1]])]),
+        AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.sum([low[2], high[2]])]),
+      ], [0, 0, 0, 1]),
+      "support",
+    );
+    joins[id] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(member, `solid-${key}`), AutoMovieArchetypePart.ref(id, "origin"));
+  };
+
+  const addColumnCopies = (member: string, mp: Record<string, IAutoMoviePartPort>, index: 0 | 1 | 2): void => {
+    const id = `${member}-column`;
+    const outer = b.column - index * (b.columnWall + b.columnPlay);
+    const innerR = index === 2 ? 0 : outer - b.columnWall;
+    const foot = AutoMovieArchetypeMeasure.sum([b.columnFloor, AutoMovieArchetypeMeasure.product([0.5 * index, raised])]);
+    const drawing = drawings?.[id];
+    uses[id] = AutoMovieArchetypePart.repeat(
+      AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+        element: {
+          ...steel,
+          shape: { type: "tube", stations: [{ y: 0, outer, inner: innerR }, { y: stage, outer, inner: innerR }] },
+          weight: { type: "allocated", share: 4 },
+        },
+        ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
+        ...(drawing === undefined ? {} : { drawing }),
+      })),
+      [{ key: "head" }, { key: "foot" }],
+    );
+    for (const [copy, z] of [["head", AutoMovieArchetypeMeasure.product([-1, place])], ["foot", place]] as const) {
+      mp[`solid-column-${copy}`] = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([0, foot, z], [0, 0, 0, 1]), "support");
+      joins[`${id}-${copy}`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(member, `solid-column-${copy}`), AutoMovieArchetypePart.ref(id, "origin", copy));
+    }
+  };
+
+  addColumnCopies("body", bodyPorts, 0);
+  addColumnCopies("liftStage", stagePorts, 1);
+  addColumnCopies("lift", liftPorts, 2);
+
+  const beamDrawing = drawings?.["body-beam"];
+  uses["body-beam"] = AutoMovieArchetypePart.repeat(
+    AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+      element: { ...steel, shape: { type: "box", width: b.chassis, height: b.chassis, depth: AutoMovieArchetypeMeasure.product([2, end]) }, weight: { type: "allocated", share: 8 } },
+      ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
+      ...(beamDrawing === undefined ? {} : { drawing: beamDrawing }),
+    })),
+    [{ key: "left" }, { key: "right" }],
+  );
+  for (const [copy, bx] of [
+    ["left", AutoMovieArchetypeMeasure.difference(side, 0.5 * b.chassis)],
+    ["right", AutoMovieArchetypeMeasure.difference(0.5 * b.chassis, side)],
+  ] as const) {
+    bodyPorts[`solid-beam-${copy}`] = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([bx, midChassis, 0], [0, 0, 0, 1]), "support");
+    joins[`body-beam-${copy}`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", `solid-beam-${copy}`), AutoMovieArchetypePart.ref("body-beam", "origin", copy));
+  }
+  for (const at of ["Head", "Foot"] as const) {
+    for (const hand of ["Left", "Right"] as const) {
+      const z = AutoMovieArchetypeMeasure.product([at === "Foot" ? 1 : -1, place]);
+      const lowX: Measure = hand === "Left" ? b.column : AutoMovieArchetypeMeasure.product([-1, inner]);
+      const highX: Measure = hand === "Left" ? inner : -b.column;
+      addBlock("body", bodyPorts, `arm${at}${hand}`, steel, [lowX, underside, AutoMovieArchetypeMeasure.difference(z, 0.5 * b.chassis)], [highX, underside + b.chassis, AutoMovieArchetypeMeasure.sum([z, 0.5 * b.chassis])], 1.5);
+    }
+  }
+
+  const liftFrame = AutoMovieArchetypeLocalFrame.facing([0, underside, 0], [0, 1, 0], [1, 0, 0]);
+  bodyPorts.liftMount = AutoMovieArchetypeLocalFrame.port(liftFrame, "support");
+  bodyPorts.liftStageMount = AutoMovieArchetypeLocalFrame.port(liftFrame, "support");
+  liftPorts.root = AutoMovieArchetypeLocalFrame.port(liftFrame, "base");
+  stagePorts.root = AutoMovieArchetypeLocalFrame.port(liftFrame, "base");
+  joins.lift = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("body", "liftMount"), AutoMovieArchetypePart.ref("lift", "root"), [down, up]);
+  joins.liftStage = AutoMovieArchetypePart.slide(
+    AutoMovieArchetypePart.ref("body", "liftStageMount"),
+    AutoMovieArchetypePart.ref("liftStage", "root"),
+    [AutoMovieArchetypeMeasure.product([0.5, down]), AutoMovieArchetypeMeasure.product([0.5, up])],
+    { drive: "follower" },
+  );
+
+  const halfW = AutoMovieArchetypeMeasure.product([0.5, width]);
+  const halfL = AutoMovieArchetypeMeasure.product([0.5, length]);
+  const halfOL = AutoMovieArchetypeMeasure.product([0.5, overallLength]);
+  addBlock("lift", liftPorts, "base", steel, [AutoMovieArchetypeMeasure.product([-1, halfW]), AutoMovieArchetypeMeasure.difference(litter, b.deck), AutoMovieArchetypeMeasure.product([-1, halfOL])], [halfW, litter, halfOL], 35);
+  addBlock("lift", liftPorts, "mattress", foam, [AutoMovieArchetypeMeasure.product([-1, halfW]), litter, AutoMovieArchetypeMeasure.product([-1, halfL])], [halfW, top, halfL], 8, squeeze);
+  for (const [key, site] of [
+    ["top", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([0, top, 0], [0, 1, 0], [1, 0, 0]), width, depth: length })],
+    ["leftSide", AutoMovieArchetypeContact.seat({ frame: AutoMovieArchetypeLocalFrame.facing([halfW, top, 0], [0, 1, 0], [0, 0, -1]), width: length, depth: halfW })],
+    ["rightSide", AutoMovieArchetypeContact.seat({ frame: AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([-1, halfW]), top, 0], [0, 1, 0], [0, 0, 1]), width: length, depth: halfW })],
+  ] as const) {
+    liftPorts[key] = AutoMovieArchetypeLocalFrame.port(site.frame, "support");
+    liftSites[key] = site;
+    ports[key] = AutoMovieArchetypePart.ref("lift", key);
+    sites[key] = AutoMovieArchetypePart.ref("lift", key);
+  }
+
+  const couplings: NonNullable<NonNullable<IAutoMoviePartAssembly["rig"]>["couplings"]>[number][] = [
+    AutoMovieArchetypeCoupling.follow({ id: "liftStageFollows", leader: "lift", follower: "liftStage" }, 0.5),
+  ];
+  const channels: NonNullable<NonNullable<IAutoMoviePartAssembly["rig"]>["channels"]>[number][] = [
+    { id: "brake", unit: "share", range: { least: 0, most: 1 }, rest: 0 },
+  ];
+  const pairs: (readonly [string, string])[] = [
+    ["caster1Swivel", "caster2Swivel"],
+    ["caster3Swivel", "caster4Swivel"],
+    ["caster1Roll", "caster2Roll"],
+    ["caster3Roll", "caster4Roll"],
+    ["leftSide", "rightSide"],
+  ];
+
+  for (const [key, sx, sz] of CASTERS) {
+    const swivel = `caster${key}Swivel`;
+    const roll = `caster${key}Roll`;
+    const cx = AutoMovieArchetypeMeasure.product([sx, track]);
+    const pz = AutoMovieArchetypeMeasure.product([sz, pivot]);
+    const az = AutoMovieArchetypeMeasure.product([sz, axle]);
+    const inward = AutoMovieArchetypeMeasure.product([sx, AutoMovieArchetypeMeasure.difference(track, arm)]);
+    const swFrame = AutoMovieArchetypeLocalFrame.facing([cx, underside, pz], [0, 1, 0], [0, 0, sz]);
+    bodyPorts[`${swivel}Mount`] = AutoMovieArchetypeLocalFrame.port(swFrame, "support");
+    const sp: Record<string, IAutoMoviePartPort> = { root: AutoMovieArchetypeLocalFrame.port(swFrame, "base") };
+    uses[`${swivel}-mount`] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+      element: { ...steel, shape: { type: "tube", stations: [{ y: 0, outer: plate, inner: 0 }, { y: mountHeight, outer: plate, inner: 0 }] }, weight: { type: "allocated", share: 0.3 } },
+      ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
+    }));
+    sp["solid-mount"] = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([cx, mountY, pz], [0, 0, 0, 1]), "support");
+    joins[`${swivel}-mount`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(swivel, "solid-mount"), AutoMovieArchetypePart.ref(`${swivel}-mount`, "origin"));
+    uses[`${swivel}-fork`] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+      element: {
+        ...steel,
+        shape: {
+          type: "strut",
+          from: { part: null, offset: { x: inward, y: radius, z: az } },
+          to: { part: null, offset: { x: inward, y: mountY, z: pz } },
+          wall: { from: { outer: b.casterArm, inner: 0 }, to: { outer: b.casterArm, inner: 0 } },
+        },
+        weight: { type: "allocated", share: 0.2 },
+      },
+      ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
+    }));
+    sp["solid-fork"] = AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "support");
+    joins[`${swivel}-fork`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(swivel, "solid-fork"), AutoMovieArchetypePart.ref(`${swivel}-fork`, "origin"));
+    const rollMount = AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.difference(cx, 0.5 * b.casterWidth), radius, az], [1, 0, 0], [0, 0, 1]);
+    sp[`${roll}Mount`] = AutoMovieArchetypeLocalFrame.port(rollMount, "support");
+    uses[swivel] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(sp, {}));
+    joins[swivel] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", `${swivel}Mount`), AutoMovieArchetypePart.ref(swivel, "root"), "endless");
+    controls[swivel] = { joint: swivel };
+
+    const tyre = AutoMovieArchetypeWheelModule.tyre({ radius, width: b.casterWidth, material: "rubber", weight: { type: "measured", kg: 0.8 } });
+    gear[roll] = {
+      at: AutoMovieArchetypePart.ref(swivel, `${roll}Mount`),
+      demand: { mount: "seat" },
+      joint: { type: "hinge", range: "endless" },
+      part: AutoMovieArchetypePart.use(tyre),
+    };
+    ports[`${roll}Mark`] = AutoMovieArchetypePart.ref(roll, "mark");
+    bands[`${roll}Road`] = {
+      at: AutoMovieArchetypePart.ref(roll, "tread"),
+      axis: { joint: roll },
+      coaxialGap: 0,
+      coaxialAngle: 0,
+      radius,
+      interval: [0, b.casterWidth],
+      material: "rubber",
+    };
+    couplings.push(
+      AutoMovieArchetypeCoupling.brake({ id: `${swivel}Lock`, leader: "brake", follower: swivel }, { least: 0, most: 0 }),
+      AutoMovieArchetypeCoupling.brake({ id: `${roll}Lock`, leader: "brake", follower: roll }, { least: 0, most: 0 }),
+    );
+  }
+
+  if (b.siderail !== null) {
+    const { rise, thickness: panel } = b.siderail;
+    const outer = AutoMovieArchetypeMeasure.sum([halfW, panel]);
+    const railTop = AutoMovieArchetypeMeasure.sum([litter, thickness, rise]);
+    for (const [sideName, sign] of [["left", 1], ["right", -1]] as const) {
+      const member = `${sideName}RailDrop`;
+      const rel = `${sideName}RailRelease`;
+      const railFrame = AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([sign, halfW]), litter, 0], [0, -1, 0], [0, 0, 1]);
+      liftPorts[`${member}Mount`] = AutoMovieArchetypeLocalFrame.port(railFrame, "support");
+      const mp: Record<string, IAutoMoviePartPort> = { root: AutoMovieArchetypeLocalFrame.port(railFrame, "base") };
+      addBlock(member, mp, "rail", poly, [sign === 1 ? halfW : AutoMovieArchetypeMeasure.product([-1, outer]), litter, AutoMovieArchetypeMeasure.product([-1, halfL])], [sign === 1 ? outer : AutoMovieArchetypeMeasure.product([-1, halfW]), railTop, halfL], 6);
+      const gripName = `${sideName}RailGrip`;
+      const gripSite: Site = AutoMovieArchetypeContact.ledge({
+        frame: AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([sign, AutoMovieArchetypeMeasure.sum([halfW, 0.5 * panel])]), AutoMovieArchetypeMeasure.difference(railTop, 0.5 * panel), 0], [sign, 0, 0], [0, 0, 1]),
+        length,
+        thickness: panel,
+      });
+      mp[gripName] = AutoMovieArchetypeLocalFrame.port(gripSite.frame, "support");
+      uses[member] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(mp, { [gripName]: gripSite }));
+      joins[member] = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("lift", `${member}Mount`), AutoMovieArchetypePart.ref(member, "root"), [0, rise]);
+      controls[member] = { joint: member };
+      controls[rel] = { channel: rel };
+      ports[gripName] = AutoMovieArchetypePart.ref(member, gripName);
+      sites[gripName] = AutoMovieArchetypePart.ref(member, gripName);
+      channels.push({ id: rel, unit: "share", range: { least: 0, most: 1 }, rest: 0 });
+      couplings.push({
+        type: "sum",
+        id: `${member}Catch`,
+        terms: [{ coordinate: { of: member }, factor: 1 }],
+        range: { least: 0, most: 0 },
+        while: [
+          { coordinate: { of: member }, range: { least: 0, most: 0 } },
+          { coordinate: { of: rel }, range: { least: 0, most: 0 } },
+        ],
+      });
+    }
+    pairs.push(["leftRailGrip", "rightRailGrip"], ["leftRailDrop", "rightRailDrop"], ["leftRailRelease", "rightRailRelease"]);
+  }
+
+  uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts, {}));
+  uses.lift = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(liftPorts, liftSites));
+  uses.liftStage = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(stagePorts, {}));
+
+  const running = AutoMovieArchetypeRunner.part({ base: "body", body: uses.body, gear });
+  Object.assign(uses, running.uses);
+  Object.assign(joins, running.joins);
+  Object.assign(controls, running.controls);
+
+  return AutoMovieArchetypePart.assemble({
+    base: "body",
+    uses,
+    joins,
+    ports,
+    sites,
+    controls,
+    bands,
+    rig: {
+      channels,
+      couplings,
+      symmetries: [
+        AutoMovieArchetypeLocalFrame.mirrorSides({
+          id: "mirror",
+          across: "x",
+          pairs,
+          opposed: CASTERS.map(([k]) => `caster${k}Swivel`),
+        }),
+      ],
+    },
+    totalKg: mass,
+  });
+}
+
+type AutoMovieArchetypeSolidMatter = ReturnType<typeof AutoMovieArchetypeMatter.weighed>;

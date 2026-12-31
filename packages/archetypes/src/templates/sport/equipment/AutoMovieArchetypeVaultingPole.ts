@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 import { declareVaultingPolePart } from "../../../internal/templates/sport-equipment/declareVaultingPolePart";
 /** The long pole a pole vaulter runs with, plants and bends. */
 export namespace AutoMovieArchetypeVaultingPole {
@@ -14,7 +14,8 @@ export namespace AutoMovieArchetypeVaultingPole {
   export const CHOICES = { series: ["235", "305", "520"] as const } as const;
   export const REFERENCE = { length: 7 * 0.3048 + 8 * 0.0254, diameter: 0.03, hold: 0.1, spacing: 0.45, handLength: 0.1, mass: 1.5 } as const;
   export interface IPartParams extends Readonly<Partial<Record<"length" | "hold" | "spacing" | "diameter" | "handLength" | "turn" | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
-    readonly series?: Series; readonly links?: number; readonly colors?: Readonly<Partial<Record<"pole", string>>>;
+    readonly series?: Series; readonly links?: number; readonly drawing?: IAutoMoviePartLeaf["drawing"]; readonly colors?: Readonly<Partial<Record<"pole", string>>>;
   }
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly { return declareVaultingPolePart(params); }
 }
+

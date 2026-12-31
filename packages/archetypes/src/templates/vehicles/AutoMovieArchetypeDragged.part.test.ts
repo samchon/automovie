@@ -3,8 +3,8 @@ import type { IAutoMoviePart, IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeDragged } from "./AutoMovieArchetypeDragged";
 
 const compiler = new AutoMovieCompiler();
@@ -18,33 +18,32 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("Dragged declares its default sites and mass", () => {
-  const product = read(AutoMovieArchetypeDragged.part());
-  assert.ok(product.sites?.some(({ id }) => id === "coupling"), "published site");
-  assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
-});
-
-test("Dragged responds to length", () => {
-  const base = read(AutoMovieArchetypeDragged.part());
-  const changed = read(AutoMovieArchetypeDragged.part({ length: 3 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
-});
-
-test("Dragged binds symbolic length from its enclosing draw", () => {
-  const numeric = read(AutoMovieArchetypeDragged.part({ length: 3 }));
-  const symbolic = read(AutoMovieArchetypePart.use(
-    AutoMovieArchetypeDragged.part({ length: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 3 } } },
-  ));
-  for (const axis of ["x", "y", "z"] as const) {
-    assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
+test("Dragged supports plough, harrow, log and sledge with sites and mass", () => {
+  const plough = read(AutoMovieArchetypeDragged.part({ kind: "plough" }));
+  for (const id of ["coupling", "leftGrip", "rightGrip", "share"]) {
+    assert.ok(plough.sites?.some((s) => s.id === id), `plough site: ${id}`);
   }
+  const harrow = read(AutoMovieArchetypeDragged.part({ kind: "harrow", tines: { bars: 3, each: 2 } }));
+  assert.ok(harrow.sites?.some((s) => s.id === "coupling"), "harrow coupling");
+  const log = read(AutoMovieArchetypeDragged.part({ kind: "log" }));
+  assert.ok(log.sites?.some((s) => s.id === "coupling"), "log coupling");
+  const sledge = read(AutoMovieArchetypeDragged.part({ kind: "sledge" }));
+  assert.ok(sledge.sites?.some((s) => s.id === "inside"), "sledge inside");
+});
+
+test("Dragged responds to length and binds symbolic width", () => {
+  const base = read(AutoMovieArchetypeDragged.part({ kind: "sledge" }));
+  const numeric = read(AutoMovieArchetypeDragged.part({ kind: "sledge", length: 2.4 }));
+  assert.ok(Math.abs(numeric.bounds!.size.z - base.bounds!.size.z) > 1e-6, "length changes bounds");
+  const symbolic = read(
+    AutoMovieArchetypePart.use(AutoMovieArchetypeDragged.part({ kind: "sledge", width: { dimension: "outer" } }), {
+      draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.1 } },
+    }),
+  );
+  assert.ok((symbolic.weight?.mass ?? 0) > 0, "symbolic width compiles");
 });
 
 test("Dragged forwards faulty width to the compiler", () => {
-  const product = readPartProducts(compiler, AutoMovieArchetypeDragged.part({ width: -1 }));
+  const product = readPartProducts(compiler, AutoMovieArchetypeDragged.part({ kind: "log", width: -1 }));
   assert.ok(product.errors.length > 0, "compiler finding");
 });

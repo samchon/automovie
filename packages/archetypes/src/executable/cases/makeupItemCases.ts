@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
+import { AutoMovieArchetypeMakeupItem } from "../../templates/props/AutoMovieArchetypeMakeupItem";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { asPartCase } from "./internal/asPartCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -11,7 +11,7 @@ const make = (params: AutoMovieArchetypeMakeupItem.IPartParams) =>
 /** What a face needs of a brush, a mascara tube and a mascara wand. */
 export const makeupItemCases: Readonly<Record<string, IArchetypeCase>> = {
   "makeup-item-brush": {
-    create: () => make({ kind: "makeupBrush", ...R.makeupBrush }),
+    create: () => make({ kind: "makeupBrush", ...R.makeupBrush, kg: R.makeupBrush.mass }),
     promises: [
       RESTING_PROMISE, { name: "the brush weighs its mass", read: { type: "mass" }, equals: 0.0495 },
       { name: "the butt lies on the table", read: { type: "extent", parts: ["handle"], along: "y", end: "min" }, most: 1e-4 },
@@ -21,7 +21,7 @@ export const makeupItemCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "makeup-item-mascara-tube": {
-    create: () => make({ kind: "mascaraTube", ...R.mascaraTube }),
+    create: () => make({ kind: "mascaraTube", ...R.mascaraTube, kg: R.mascaraTube.mass }),
     promises: [
       RESTING_PROMISE, { name: "the tube weighs its mass", read: { type: "mass" }, equals: 0.018 }, facingPromise("wandSeat", "y", 0), { name: "the tube spans its diameter", read: { type: "extent", along: "x", parts: ["tube"] }, equals: 0.018 },
       { name: "the wand's cap lands at the tube's length", read: { type: "distance", from: { at: {} }, to: { site: "wandSeat" }, along: "y" }, equals: 0.0725 },
@@ -29,7 +29,7 @@ export const makeupItemCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "makeup-item-mascara-wand": {
-    create: () => make({ kind: "mascaraWand", ...R.mascaraWand }),
+    create: () => make({ kind: "mascaraWand", ...R.mascaraWand, kg: R.mascaraWand.mass }),
     promises: [
       RESTING_PROMISE, { name: "the wand weighs its mass", read: { type: "mass" }, equals: 0.007 },
       { name: "the cap lies on the table", read: { type: "extent", parts: ["capSkirt"], along: "y", end: "min" }, most: 1e-4 },

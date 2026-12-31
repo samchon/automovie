@@ -56,7 +56,7 @@ export function installModelSkin(
   // mesh belong to the compiler's persistent content store.
   function surface(current: IAutoMovieCompilerQueryContext, input: IPreparation, purpose: "binding" | "surface" = "binding") {
     const { parameters, skeleton, bind, construction } = input;
-    return current.service("human.skinSurface", (measures: prepareHumanSkinSurface.IMeasures) =>
+    const prepare = (measures: prepareHumanSkinSurface.IMeasures) =>
       prepareHumanSkinSurface(
         measures,
         factories,
@@ -66,7 +66,12 @@ export function installModelSkin(
           observe: current.observe,
           purpose,
         },
-      ), { parameters, skeleton, ...(bind && { bind }), construction: { accuracy: construction.accuracy } });
+      );
+    // The stage's name carries the purpose, which the measures do not.
+    return current.service("human.skinSurface",
+      (measures: prepareHumanSkinSurface.IMeasures) =>
+        current.keep ? current.keep(`surface.${purpose}`, prepare, measures) : prepare(measures),
+      { parameters, skeleton, ...(bind && { bind }), construction: { accuracy: construction.accuracy } });
   }
   function bound(
     current: IAutoMovieCompilerQueryContext,
@@ -75,7 +80,7 @@ export function installModelSkin(
   ): IResult<IRegisteredBoundSkin> {
     return current.service("human.boundSkin", (request) => {
       const source = measured ?? surface(current, request);
-      return source.success ? compile(request, source.value, border(current), current.observe) : source;
+      return source.success ? compile(request, source.value, border(current), current.observe, current.keep) : source;
     }, input);
   }
   function archive(
@@ -521,13 +526,19 @@ function compile(
   source: IRegisteredHumanConstruction.IPacked,
   readBorder: typeof shoulderBorder,
   observe: IAutoMovieCompilerQueryContext["observe"],
+  keep: IAutoMovieCompilerQueryContext["keep"],
 ): IResult<IRegisteredBoundSkin> {
   const { identity } = input;
   let binding: ReturnType<typeof bindRegisteredHumanSkin>;
   try {
     binding = bindRegisteredHumanSkin({
       ...source,
-      options: { ...source.options, ...prepareHumanSkinSurface.binding(input), ...(observe && { observe }) },
+      options: {
+        ...source.options,
+        ...prepareHumanSkinSurface.binding(input),
+        ...(observe && { observe }),
+        ...(keep && { keep }),
+      },
     }, identity, readBorder);
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;

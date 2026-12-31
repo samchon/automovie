@@ -99,6 +99,35 @@ test("a play whose shot cannot be drawn leaves its time and its part of a blend 
   assert.deepEqual(layer.errors.map(({ segments }) => segments), [["entryId"]]);
 });
 
+test("a layer's staging reads only the named bodies, by their numbers", (): void => {
+  const sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
+    id: "film", name: null, type: "sequence", rate: { numerator: 24, denominator: 1 },
+    entries: [{ type: "play", id: "a", shot: { type: "reference", target: "shot", id: "s" }, trim: { type: "seconds", start: 1, duration: 1 },
+      playbackRate: 1, transition: null }],
+  };
+  const edit: ReturnType<typeof layoutEdit> =
+    layoutEdit(sequence, new Map([["a", { start: exactSeconds(0), end: exactSeconds(3), events: [] }]]));
+  assert.ok(edit.success);
+  const asked: unknown[][] = [];
+  const motion = { interval: { start: 0, end: 3 }, bodies: [{ id: "post" }, { id: "cart" }, { id: "gate" }] };
+  const played = {
+    staged: { motion, read: (second: number, side?: string, rates?: boolean, bodies?: ReadonlySet<number>) => {
+      asked.push([second, side, rates, bodies === undefined ? undefined : [...bodies]]);
+      return { second };
+    } },
+  } as unknown as IShotReader;
+  const reader: ProductionReader = new ProductionReader({ edit: edit.value, sequence, bindings: new Map() }, new Map([["a", played]]), []);
+  // A name of no body and a repeated name add no number.
+  assert.ok(reader.layerStaged("a", 0.5, ["gate", "ghost", "cart", "gate"]).success);
+  assert.ok(reader.layerStaged("a", 0.5, []).success);
+  assert.ok(reader.layerStaged("a", 0.5, ["post"]).success);
+  assert.deepEqual(asked, [
+    [1.5, undefined, false, [2, 1]],
+    [1.5, undefined, false, []],
+    [1.5, undefined, false, [0]],
+  ]);
+});
+
 test("the bodies of a layer are read without its camera, light and surfaces", (): void => {
   const sequence: IAutoMovieCompilerQueryContext.IData<IAutoMovieSequence> = {
     id: "film", name: null, type: "sequence", rate: { numerator: 24, denominator: 1 },

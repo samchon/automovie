@@ -32,13 +32,11 @@ import { formatInspectorColor } from "../formatInspectorColor";
 export function InspectorPathColor(
   props: IInspectorPathColorProps,
 ): JSX.Element {
-  const { operation, node, request, dispatch }: IInspectorPathColorProps =
+  const { operation, node, request, assigned: givenAssigned, dispatch }: IInspectorPathColorProps =
     props;
   const alone: RefObject<boolean> = useRef<boolean>(false);
-  const assigned: IAutoMovieInspectionColorAssignment[] = readInspectorField(
-    request,
-    operation.field,
-  );
+  const assigned: readonly IAutoMovieInspectionColorAssignment[] =
+    givenAssigned ?? readInspectorField(request!, operation.field);
   // The last pattern that matches is over the earlier ones, as in the picture.
   let given: IAutoMovieInspectionColorAssignment | undefined;
   for (let i: number = assigned.length - 1; i >= 0; --i) {
@@ -97,8 +95,11 @@ interface IInspectorPathColorProps {
   /** The colours the path has by itself, or null without a surface. */
   readonly colors: IAutoMovieViewerInspectorScene.IPathColors | null;
 
-  /** The request shown. */
-  readonly request: IAutoMovieCapturePlanRequest;
+  /** The request shown (optional when `assigned` supplies the colour list). */
+  readonly request?: IAutoMovieCapturePlanRequest;
+
+  /** Direct colour assignments slice so rows do not depend on unrelated request fields. */
+  readonly assigned?: readonly IAutoMovieInspectionColorAssignment[];
 
   /** Where edits go. */
   readonly dispatch: (action: IAutoMovieViewerInspectorAction) => void;

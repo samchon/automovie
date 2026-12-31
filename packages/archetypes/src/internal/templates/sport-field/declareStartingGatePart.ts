@@ -1,14 +1,22 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartPort,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 
-import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
-import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
-import { buildAssembly } from "./buildAssembly";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
+import { SPORT_FIELD_DRAWINGS } from "./fieldDrawings";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+type Point = readonly [Measure, Measure, Measure];
 
-/** Declare a starting gate with paired front leaves and a rear door per stall. */
+/** Declare a horse-racing starting gate with padded partitions, posts, beams, paired front leaves, rear doors and finishes. */
 export function declareStartingGatePart(input: {
   readonly stalls?: number;
   readonly pitch?: Measure;
@@ -22,7 +30,12 @@ export function declareStartingGatePart(input: {
   readonly massKg?: Measure;
   readonly colors?: Readonly<Partial<Record<"frame" | "door" | "partition", string>>>;
 } = {}): IAutoMoviePartAssembly {
-  const stalls = input.stalls ?? 14;
+  const count = {
+    name: "stalls",
+    value: input.stalls ?? 14,
+    least: 1,
+    reason: "The gate starts at least one runner.",
+  };
   const pitch = input.pitch ?? 2.5;
   const depth = input.depth ?? 2.6;
   const height = input.height ?? 2.6;
@@ -36,103 +49,191 @@ export function declareStartingGatePart(input: {
     door: input.colors?.door ?? "#c8102e",
     partition: input.colors?.partition ?? "#2f6b3a",
   };
-  const steel = { material: "steel", color: colors.frame, weight: { type: "allocated" } } as const;
+  const steel = { material: "steel", weight: { type: "allocated" } } as const;
+  const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const clear = AutoMovieArchetypeMeasure.difference(pitch, partition);
   const midDoor = AutoMovieArchetypeMeasure.sum([doorFoot, AutoMovieArchetypeMeasure.product([0.5, doorHeight])]);
+  const thin = AutoMovieArchetypeMeasure.product([0.5, leafThickness]);
   const rear = AutoMovieArchetypeMeasure.product([-1, depth]);
-  const totalWidth = AutoMovieArchetypeMeasure.sum([
-    AutoMovieArchetypeMeasure.product([stalls, pitch]),
-    partition,
+  const halfDepth = AutoMovieArchetypeMeasure.product([-0.5, depth]);
+  const halfPart = AutoMovieArchetypeMeasure.product([0.5, partition]);
+  const stallsDim: Measure = { dimension: "{stall.count}" };
+  const k: Measure = { dimension: "{stall}" };
+  const x = AutoMovieArchetypeMeasure.product([
+    AutoMovieArchetypeMeasure.difference(k, AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.difference(stallsDim, 1)])),
+    pitch,
   ]);
-  const parts: Record<string, {
-    readonly shape: IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.Shape, string>;
-    readonly at?: readonly [Measure, Measure, Measure];
-    readonly frame?: IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartDeclaredFrame, string>;
-    readonly material?: string;
-    readonly color?: string;
-    readonly weight?: IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.Weight, string>;
-    readonly motion?: {
-      readonly type: "slide" | "hinge";
-      readonly range: readonly [Measure, Measure];
-      readonly control?: string;
-    };
-  }> = {
-    frontBeam: {
-      shape: { type: "box", width: totalWidth, height: partition, depth: partition },
-      at: [0, AutoMovieArchetypeMeasure.difference(height, AutoMovieArchetypeMeasure.product([0.5, partition])), 0],
-      ...steel,
-    },
-    rearBeam: {
-      shape: { type: "box", width: totalWidth, height: partition, depth: partition },
-      at: [0, AutoMovieArchetypeMeasure.difference(height, AutoMovieArchetypeMeasure.product([0.5, partition])), rear],
-      ...steel,
-    },
-  };
-  const sites: Record<string, IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.ISurface, string>> = {};
-  for (let k = 0; k <= stalls; k += 1) {
-    const x = AutoMovieArchetypeMeasure.product([
-      k - stalls / 2,
-      pitch,
-    ]);
-    parts[`partition${k}`] = {
-      shape: { type: "box", width: partition, height: doorHeight, depth },
-      at: [x, midDoor, AutoMovieArchetypeMeasure.product([-0.5, depth])],
-      material: "steel", color: colors.partition, weight: { type: "allocated" },
-    };
-  }
-  for (let k = 0; k < stalls; k += 1) {
-    const center = AutoMovieArchetypeMeasure.product([k - stalls / 2 + 0.5, pitch]);
-    sites[`stall${k}`] = AutoMovieArchetypeContact.pad({
-      frame: AutoMovieArchetypeLocalFrame.turns([center, 0, AutoMovieArchetypeMeasure.product([-0.5, depth])], []),
-      width: clear,
-      depth,
-    });
-    const halfLeaf = AutoMovieArchetypeMeasure.product([0.25, clear]);
-    for (const side of [-1, 1] as const) {
-      const leafIndex = k * 2 + (side < 0 ? 0 : 1);
-      const name = `door${leafIndex}Leaf`;
-      const x = AutoMovieArchetypeMeasure.sum([center, AutoMovieArchetypeMeasure.product([side, halfLeaf])]);
-      parts[name] = {
-        shape: { type: "box", width: AutoMovieArchetypeMeasure.product([0.5, clear]), height: doorHeight, depth: leafThickness },
-        at: [x, midDoor, 0],
-        material: "steel", color: colors.door, weight: { type: "allocated" },
-        motion: { type: "hinge", range: [0, swing], control: `door${leafIndex}` },
-      };
-      sites[`door${leafIndex}`] = AutoMovieArchetypeContact.face({
-        frame: AutoMovieArchetypeLocalFrame.facing([x, midDoor, AutoMovieArchetypeMeasure.product([-0.5, leafThickness])], [0, 0, -1], [1, 0, 0]),
-        width: AutoMovieArchetypeMeasure.product([0.5, clear]),
-        depth: doorHeight,
-      });
+  const partX = AutoMovieArchetypeMeasure.product([
+    AutoMovieArchetypeMeasure.difference(k, AutoMovieArchetypeMeasure.product([0.5, stallsDim])),
+    pitch,
+  ]);
+  const ends = [["front", 0], ["rear", rear]] as const;
+
+  const makeLeaf = (
+    shape: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Shape, string>,
+    color: string,
+    drawing?: IAutoMoviePartLeaf["drawing"],
+    baseFrame: IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartDeclaredFrame, string> = identity,
+  ) => AutoMovieArchetypePart.leaf({
+    element: { ...steel, color, shape },
+    ports: { base: { frame: baseFrame, accepts: "both" } },
+    ...(drawing === undefined ? {} : { drawing }),
+  });
+
+  const makeBeams = (total: Measure): { uses: Record<string, IAutoMoviePartUse>; joins: Record<string, IAutoMoviePartAssembly["joins"][string]>; childPorts: Record<string, Record<string, IAutoMoviePartPort>> } => {
+    const beamW = AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([total, pitch]), partition]);
+    const beamY = AutoMovieArchetypeMeasure.difference(height, halfPart);
+    const uses: Record<string, IAutoMoviePartUse> = {};
+    const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+    const gatePorts: Record<string, IAutoMoviePartPort> = {};
+    for (const [end, z] of ends) {
+      const name = `${end}Beam`;
+      gatePorts[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns([0, beamY, z], []), accepts: "base" };
+      uses[name] = AutoMovieArchetypePart.use(makeLeaf({ type: "box", width: beamW, height: partition, depth: partition }, colors.frame, SPORT_FIELD_DRAWINGS.tubeX));
+      joins[name] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("gate", `${name}Mount`), AutoMovieArchetypePart.ref(name, "base"));
     }
-    const rearName = `rear${k}Leaf`;
-    parts[rearName] = {
-      shape: { type: "box", width: clear, height: doorHeight, depth: leafThickness },
-      at: [center, midDoor, rear],
-      material: "steel", color: colors.door, weight: { type: "allocated" },
-      motion: { type: "hinge", range: [0, swing], control: `rear${k}` },
-    };
-    sites[`rear${k}`] = AutoMovieArchetypeContact.face({
-      frame: AutoMovieArchetypeLocalFrame.facing([
-        center,
-        midDoor,
-        AutoMovieArchetypeMeasure.sum([rear, AutoMovieArchetypeMeasure.product([0.5, leafThickness])]),
-      ], [0, 0, 1], [1, 0, 0]),
-      width: clear,
+    return { uses, joins, childPorts: { gate: gatePorts } };
+  };
+
+  const makePartition = (atX: Measure, suffix: string): { uses: Record<string, IAutoMoviePartUse>; joins: Record<string, IAutoMoviePartAssembly["joins"][string]>; childPorts: Record<string, Record<string, IAutoMoviePartPort>> } => {
+    const uses: Record<string, IAutoMoviePartUse> = {};
+    const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+    const gatePorts: Record<string, IAutoMoviePartPort> = {};
+    const pName = `partition${suffix}`;
+    gatePorts[`${pName}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns([atX, midDoor, halfDepth], []), accepts: "base" };
+    uses[pName] = AutoMovieArchetypePart.use(makeLeaf({ type: "box", width: partition, height: doorHeight, depth }, colors.partition, SPORT_FIELD_DRAWINGS.matX));
+    joins[pName] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("gate", `${pName}Mount`), AutoMovieArchetypePart.ref(pName, "base"));
+    for (const [end, z] of ends) {
+      const postName = `${end}Post${suffix}`;
+      gatePorts[`${postName}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns([atX, 0, z], []), accepts: "base" };
+      uses[postName] = AutoMovieArchetypePart.use(makeLeaf({ type: "tube", stations: [{ y: 0, outer: halfPart }, { y: height, outer: halfPart }] }, colors.frame, SPORT_FIELD_DRAWINGS.cappedPost));
+      joins[postName] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("gate", `${postName}Mount`), AutoMovieArchetypePart.ref(postName, "base"));
+    }
+    return { uses, joins, childPorts: { gate: gatePorts } };
+  };
+
+  const hang = (
+    name: string,
+    drawing: IAutoMoviePartLeaf["drawing"],
+    width: Measure,
+    at: Point,
+    side: 1 | -1,
+    face: 1 | -1,
+    drive?: "follower",
+  ): IAutoMoviePartAssembly.IGroupBody => {
+    const leaf = `${name}Leaf`;
+    const port = `joint/${name}`;
+    const hingeTurn: AutoMovieArchetypeLocalFrame.Turn[] = side === face ? [] : [{ axis: "x", degrees: 180 }];
+    const worldHingeFrame = AutoMovieArchetypeLocalFrame.turns([
+      AutoMovieArchetypeMeasure.sum([at[0], AutoMovieArchetypeMeasure.product([0.5 * side, width])]),
+      at[1],
+      AutoMovieArchetypeMeasure.sum([at[2], AutoMovieArchetypeMeasure.product([face, thin])]),
+    ], hingeTurn);
+    const localHingeFrame = AutoMovieArchetypeLocalFrame.turns([
+      AutoMovieArchetypeMeasure.product([0.5 * side, width]),
+      0,
+      AutoMovieArchetypeMeasure.product([face, thin]),
+    ], hingeTurn);
+    const leafSite = AutoMovieArchetypeContact.face({
+      frame: AutoMovieArchetypeLocalFrame.facing([0, 0, AutoMovieArchetypeMeasure.product([-1, thin])], [0, 0, -1], [1, 0, 0]),
+      width,
       depth: doorHeight,
     });
-  }
-  const leafCount = stalls > 0 ? stalls * 2 - 1 : 0;
-  const couplings = Array.from({ length: leafCount }, (_, index) =>
-    AutoMovieArchetypeCoupling.follow({
-      id: `doorFollow${index + 1}`,
-      leader: "door0",
-      follower: `door${index + 1}`,
-    }),
+    const leafPart = AutoMovieArchetypePart.leaf({
+      element: { ...steel, color: colors.door, shape: { type: "box", width, height: doorHeight, depth: leafThickness } },
+      ports: { [port]: { frame: localHingeFrame, accepts: "base" }, base: { frame: identity, accepts: "both" } },
+      sites: { [name]: leafSite },
+      drawing,
+    });
+    return {
+      uses: { [leaf]: AutoMovieArchetypePart.use(leafPart) },
+      childPorts: { gate: { [port]: { frame: worldHingeFrame, accepts: "support" } } },
+      sites: { [name]: AutoMovieArchetypePart.ref(leaf, name) },
+      joins: {
+        [name]: AutoMovieArchetypePart.hinge(
+          AutoMovieArchetypePart.ref("gate", port),
+          AutoMovieArchetypePart.ref(leaf, port),
+          [0, swing],
+          ...(drive === undefined ? [] : [{ drive }]),
+        ),
+      },
+      controls: { [name]: { joint: name } },
+      ...(drive === undefined ? {} : {
+        rig: {
+          couplings: [AutoMovieArchetypeCoupling.follow({ id: `${name}Follow`, leader: "door0", follower: name })],
+        },
+      }),
+    };
+  };
+
+  const door = (side: 1 | -1, drive?: "follower") => hang(
+    "door{leaf.flat}",
+    SPORT_FIELD_DRAWINGS.gateLeafFront,
+    AutoMovieArchetypeMeasure.product([0.5, clear]),
+    [AutoMovieArchetypeMeasure.sum([x, AutoMovieArchetypeMeasure.product([0.25 * side, clear])]), midDoor, 0],
+    side,
+    1,
+    drive,
   );
-  return buildAssembly({
-    parts,
-    sites,
+
+  const pair = (drive?: "follower"): IAutoMoviePartAssembly.IGroup => ({
+    index: "leaf",
+    count: { name: "leaves", value: 2, least: 2, reason: "A stall has two front leaves." },
+    atFirst: door(-1, drive),
+    atLast: door(1, "follower"),
+  });
+
+  const firstBeams = makeBeams(stallsDim);
+  const eachPart = makePartition(partX, "{stall}");
+  const bareBeams = makeBeams(0);
+  const barePart = makePartition(0, "0");
+  const rearDoor = hang("rear{stall}", SPORT_FIELD_DRAWINGS.gateLeafRear, clear, [x, midDoor, rear], 1, -1);
+
+  const gateFrame = AutoMovieArchetypePart.frame({
+    base: { frame: identity, accepts: "both" },
+  });
+
+  return AutoMovieArchetypePart.assemble({
+    base: "gate",
+    uses: { gate: AutoMovieArchetypePart.use(gateFrame) },
+    joins: {},
+    ports: { base: AutoMovieArchetypePart.ref("gate", "base") },
+    groups: [
+      {
+        index: "stall",
+        count,
+        extra: 1,
+        each: eachPart,
+        atFirst: firstBeams,
+      },
+      {
+        index: "stall",
+        count,
+        each: {
+          ...rearDoor,
+          childSites: {
+            gate: {
+              "stall{stall}": AutoMovieArchetypeContact.pad({
+                frame: AutoMovieArchetypeLocalFrame.turns([x, 0, halfDepth], []),
+                width: clear,
+                depth,
+              }),
+            },
+          },
+          sites: {
+            ...rearDoor.sites,
+            "stall{stall}": AutoMovieArchetypePart.ref("gate", "stall{stall}"),
+          },
+        },
+        atFirst: { groups: [pair()] },
+        afterFirst: { groups: [pair("follower")] },
+        empty: {
+          uses: { ...bareBeams.uses, ...barePart.uses },
+          joins: { ...bareBeams.joins, ...barePart.joins },
+          childPorts: { gate: { ...bareBeams.childPorts.gate, ...barePart.childPorts.gate } },
+        },
+      },
+    ],
     totalKg: input.massKg ?? 3500,
-    ...(couplings.length === 0 ? {} : { rig: { couplings } }),
   });
 }

@@ -147,6 +147,20 @@ describe("boundDrift of a body that is no ball about its root", (): void => {
     }
   });
 
+  test("a curved pass separates only after shortening the chord", () => {
+    const { body } = known(still(NONE, EVEN), 0);
+    const state = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    const way = prepareArc({ state, start: 0, end: 1, pull: NONE, twist: NONE });
+    const span = { way, from: 0, to: 1, apart: { place: 0.0001, speed: 0, turn: 0, turning: 0 } };
+    // x = t - 0.5 and y = gap - (t - 0.5)². The chord passes below the target.
+    for (const gap of [0, 0.001, 0.0012]) {
+      const coefficients = Float64Array.of(-0.5, 1, 0, 0, gap - 0.25, 1, -1, 0, 0, 0, 0, 0);
+      assert.equal(boundPass(span, body, {
+        kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients,
+      }, 2, 0.001, 0.001), gap > 0.0011);
+    }
+  });
+
   test("a first pass at a target knot allows for cancellation in the left piece", (): void => {
     const { body } = known(still(NONE, EVEN), 0);
     const state = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);

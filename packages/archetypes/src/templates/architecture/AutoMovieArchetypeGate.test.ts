@@ -21,3 +21,8 @@ test("Turnstile or speed gate cabinets with barrier arm and release channel pres
   const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypeGate.part(), { mirror: "x" });
   assert.equal(mirrored.mirror, "x");
 });
+
+test("Gate declares its release channel", () => {
+  const assembly = AutoMovieArchetypeGate.part();
+  assert.deepEqual(assembly.rig?.channels, [{ id: "release", unit: "share", range: { least: 0, most: 1 }, rest: 0 }]);
+});

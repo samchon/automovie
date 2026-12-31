@@ -1,4 +1,7 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { AutoMovieArchetypeDraw } from "../../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 
 import type { AutoMovieArchetypeBench } from "../../../../templates/gym/AutoMovieArchetypeBench";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
@@ -10,7 +13,6 @@ import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { frontEdgeSeat } from "../part-templates/frontEdgeSeat";
-import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { forwarded } from "../part-templates/mechanism/forwarded";
 import { strutBetween } from "../part-templates/strutBetween";
 import { zeroOrMore } from "../part-templates/zeroOrMore";
@@ -40,9 +42,10 @@ export function declareAdjustableBenchPart(
     padKg: "kg", massKg: "kg", drop: "m", backSweep: "m", seatSweep: "m",
     rollerLength: "m", rollerDiameter: "m", rollerHeight: "m", rollerReach: "m",
   } as const;
-  return declareDrawnPart<keyof typeof units>({
+  const draw = AutoMovieArchetypeDraw.draw<keyof typeof units>({
     family: "adjustableBench",
     units,
+    unseeded: "midpoint",
     choices: {
       [SEAT.axis]: zeroOrMore<keyof typeof units>(
         "tilt", "degrees", { zero: SEAT.fixed, more: SEAT.moving },
@@ -57,19 +60,44 @@ export function declareAdjustableBenchPart(
       backSweep: { type: "distance", offsets: ["backInset", "drop"] },
       seatSweep: { type: "distance", offsets: ["seatInset", "drop"] },
     },
-  }, {
+  });
+  const stated: Readonly<Partial<Record<keyof typeof units, Measure>>> = {
     ...sizes,
     ...(roller && {
       rollerHeight: roller.height, rollerReach: roller.reach,
       rollerLength: roller.length, rollerDiameter: roller.diameter,
     }),
-  }, (size) => buildBench({
+  };
+  const bindings: Record<string, IAutoMovieModelDeclaration.IExpression<string>> = {};
+  for (const name of Object.keys(units) as (keyof typeof units)[]) {
+    const value = stated[name];
+    if (value !== undefined) bindings[name] = value;
+  }
+  const size: Record<keyof typeof units, Measure> = {
+    back: { dimension: "back" }, seat: { dimension: "seat" }, width: { dimension: "width" },
+    height: { dimension: "height" }, pad: { dimension: "pad" }, gap: { dimension: "gap" },
+    axle: { dimension: "axle" }, tube: { dimension: "tube" }, front: { dimension: "front" },
+    rear: { dimension: "rear" }, frontFoot: { dimension: "frontFoot" }, rearFoot: { dimension: "rearFoot" },
+    backInset: { dimension: "backInset" }, seatInset: { dimension: "seatInset" }, incline: { dimension: "incline" },
+    decline: { dimension: "decline" }, tilt: { dimension: "tilt" }, padKg: { dimension: "padKg" },
+    massKg: { dimension: "massKg" }, drop: { dimension: "drop" }, backSweep: { dimension: "backSweep" },
+    seatSweep: { dimension: "seatSweep" }, rollerLength: { dimension: "rollerLength" },
+    rollerDiameter: { dimension: "rollerDiameter" }, rollerHeight: { dimension: "rollerHeight" },
+    rollerReach: { dimension: "rollerReach" },
+  };
+  const built = buildBench({
     ...size, padMaterial, frameMaterial, colors,
     ...(roller && { roller: {
       length: size.rollerLength, diameter: size.rollerDiameter,
       height: size.rollerHeight, reach: size.rollerReach,
     } }),
-  }));
+  });
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: { drawn: AutoMovieArchetypePart.use(built, { draw, bindings }) },
+    joins: {},
+    ...forwarded("drawn", built),
+  });
 }
 
 function buildBench(

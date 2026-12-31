@@ -15,6 +15,7 @@ import type { IStore } from "./IStore";
 import { archiveKey } from "./archiveKey";
 import { createReadTable } from "./createReadTable";
 import { describeSession } from "./describeSession";
+import { digestContent } from "./digestContent";
 import { payloadView } from "./inputs/payloadView";
 import { readArchive } from "./readArchive";
 import { requestTrial } from "./requestTrial";
@@ -114,13 +115,13 @@ export async function keepResult<
     return current === undefined ? program === null :
       current.productionDigest === production && describeSession(current) === program;
   }
-  const address: string = AutoMovieGeometryPlainContentOperations.digestPlainContent([
+  const address: string = digestContent([
     "kept-result:2",
     entry,
     key,
     program,
     ...(store.providerIdentity.digest ? [store.providerIdentity.digest] : []),
-  ]);
+  ], trial);
 
   let expectedGeneration: string | null = null;
   let payload: Uint8Array | undefined;
@@ -191,29 +192,53 @@ export async function keepResult<
     }
     bucket.push(row);
   }
-  // The writer emits at most one answer for an exact set of reads. A
-  // conflicting duplicate has no trustworthy first or last occurrence.
-  for (const [key, bucket] of saved) {
-    if (bucket.length < 2) continue;
+  // Unrequested versions need neither read identities nor payload comparisons.
+  // Cold restoration and warm verification must use the same decision.
+  let checked: WeakMap<IArchiveRow[], ReadonlyMap<IArchiveRow, string>> | undefined;
+  let duplicates = false;
+  let conflict = false;
+  function lookup(key: string): IArchiveRow[] | undefined {
+    const bucket = saved.get(key);
+    if (!bucket || bucket.length < 2 || checked?.has(bucket)) return bucket;
+    const keys = new Map<IArchiveRow, string>();
     const unique = new Map<string, IArchiveRow | null>();
     for (const row of bucket) {
       trial?.debit("dependencies", 1 + row.reads.length);
       const address: string = rowKey(row, table);
       const previous: IArchiveRow | null | undefined = unique.get(address);
-      if (previous === undefined) unique.set(address, row);
+      if (previous === undefined) {
+        unique.set(address, row);
+        keys.set(row, address);
+      }
       else if (previous && (previous.dependency !== row.dependency ||
           !sameBytes(previous.answer, row.answer, trial))) {
         damaged = true;
+        if (trial && !conflict) {
+          trial.debit("attempts");
+          trial.dispatch("fallbacks");
+        }
+        conflict = true;
         warn(`Refused conflicting stored answers for "${row.name}" with identical reads.`);
         unique.set(address, null);
       }
     }
-    saved.set(key, [...unique.values()].filter((row): row is IArchiveRow => row !== null));
+    // No interrupted comparison can certify a partially checked bucket.
+    const accepted = unique.size === bucket.length
+      ? bucket
+      : [...unique.values()].filter((row): row is IArchiveRow => row !== null);
+    if (accepted !== bucket) {
+      duplicates = true;
+      saved.set(key, accepted);
+    }
+    checked ??= new WeakMap();
+    checked.set(accepted, keys);
+    return accepted;
   }
   const archive: IArchive = {
     sources,
     table,
     saved,
+    lookup,
     asked: new Map(),
     noted: new Map(),
     bases: { stamp: 0, known: new Map() },
@@ -251,18 +276,19 @@ export async function keepResult<
     trial?.debit("dependencies", archive.asked.size);
     for (const row of archive.asked.values())
       askedBuckets.add(archiveKey(row.name, row.version));
-    let survivingCount: number = 0;
     let warmMismatch = false;
     const known: Map<string, Uint8Array> = new Map();
     const encoded: Map<string, Uint8Array> = new Map();
-    for (const [bucketKey, bucket] of saved) {
+    for (const bucketKey of askedBuckets) {
       trial?.debit("dependencies");
-      survivingCount += bucket.length;
-      if (!askedBuckets.has(bucketKey)) continue;
+      const bucket = lookup(bucketKey);
+      if (!bucket) continue;
+      const keys = checked?.get(bucket);
       for (let i: number = 0; i < bucket.length; ++i) {
         const row: IArchiveRow = bucket[i]!;
-        trial?.debit("dependencies", 1 + row.reads.length);
-        const key: string = rowKey(row, table);
+        const prior = keys?.get(row);
+        trial?.debit("dependencies", prior === undefined ? 1 + row.reads.length : 1);
+        const key = prior ?? rowKey(row, table);
         const asked = archive.asked.get(key);
         if (!asked || known.has(key)) continue;
         if (asked.dependency !== undefined && asked.dependency !== row.dependency) {
@@ -275,7 +301,7 @@ export async function keepResult<
           trial?.dispatch("verifications");
           let expected: Uint8Array | undefined = encoded.get(key);
           if (expected === undefined) {
-            expected = AutoMovieGeometryPlainContentOperations.encodePlainContent(asked.answer).bytes;
+            expected = AutoMovieGeometryPlainContentOperations.encodePlainContent(asked.answer, undefined, undefined, trial).bytes;
             held?.take(expected);
             encoded.set(key, expected);
           }
@@ -284,7 +310,6 @@ export async function keepResult<
             warn(
               `Refused stored answer row "${row.name}" (${row.answer.byteLength} bytes): payload mismatch on warm verification.`,
             );
-            --survivingCount;
             continue;
           }
           archive.validated.add(row);
@@ -294,7 +319,8 @@ export async function keepResult<
     }
     isRestored =
       !damaged &&
-      survivingCount === rows.length &&
+      !duplicates &&
+      !warmMismatch &&
       archive.refused.length === 0 &&
       known.size === archive.asked.size;
     size = isRestored ? storedSize : 0;
@@ -308,7 +334,7 @@ export async function keepResult<
         [...archive.asked].map(([key, row]) => {
           const prior = known.get(key) ?? encoded.get(key);
           if (prior) return { ...row, answer: prior };
-          const answer = AutoMovieGeometryPlainContentOperations.encodePlainContent(row.answer).bytes;
+          const answer = AutoMovieGeometryPlainContentOperations.encodePlainContent(row.answer, undefined, undefined, trial).bytes;
           held?.take(answer);
           return { ...row, answer };
         }),
@@ -359,11 +385,13 @@ export async function keepResult<
 /** Exact byte-for-byte equality between two Uint8Array payloads. */
 function sameBytes(left: Uint8Array, right: Uint8Array, trial?: IAutoMovieCompilerJobRequest.ITrial): boolean {
   if (left.byteLength !== right.byteLength) return false;
-  trial?.debit("operations", left.byteLength);
-  trial?.debit("traversed", 2 * left.byteLength);
-  for (let i: number = 0; i < left.byteLength; ++i)
-    if (left[i] !== right[i]) return false;
-  return true;
+  let index = 0;
+  while (index < left.byteLength && left[index] === right[index]) ++index;
+  const same = index === left.byteLength;
+  const compared = same ? index : index + 1;
+  trial?.debit("operations", compared);
+  trial?.debit("traversed", 2 * compared);
+  return same;
 }
 
 /** The envelope overlaps its decoded rows. A pending writer can still read the published bytes. */

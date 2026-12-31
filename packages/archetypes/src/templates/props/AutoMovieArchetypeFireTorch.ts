@@ -1,8 +1,8 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareFireTorchPart } from "../../internal/templates/props-equipment/legacy/hand-prop-parts/declareFireTorchPart";
+import { declareFireTorchPart } from "../../internal/templates/fire-torch/hand-prop-parts/declareFireTorchPart";
 
-import { LIGHT_COLORS } from "../../internal/templates/props-equipment/legacy/practical-lighting/LIGHT_COLORS";
+import { LIGHT_COLORS } from "../../internal/templates/fire-torch/practical-lighting/LIGHT_COLORS";
 
 
 export namespace AutoMovieArchetypeFireTorch {

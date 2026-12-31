@@ -90,9 +90,9 @@ export function readLaws(props: {
     const resolved = staging.statements[statement]!;
     const { statement: influence } = resolved;
     if (influence.type !== "influence") continue;
+    if (influence.law.type === "tie" && influence.law.stretch === null) continue;
     const { frames, sets } = resolved;
     const { law } = influence;
-    if (law.type === "tie" && law.stretch === null) continue;
     const whole: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
     // Its moment waits for something that never comes.
     if (whole.start > whole.end) continue;

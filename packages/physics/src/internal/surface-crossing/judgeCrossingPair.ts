@@ -6,7 +6,6 @@ import type { ICrossingSurface } from "./ICrossingSurface";
 import { doCrossingBoxesMeet } from "./doCrossingBoxesMeet";
 import { isCrossingBoxOpen } from "./isCrossingBoxOpen";
 import { isTouchByBoxes } from "./isTouchByBoxes";
-import { poseCrossingPart } from "./poseCrossingPart";
 import { prepareCrossingLaw } from "./prepareCrossingLaw";
 import { readCrossingPair } from "./readCrossingPair";
 
@@ -37,8 +36,8 @@ export function judgeCrossingPair({
   if (whole < 1) return { type: "budget", tests: 0 };
   const budget: ICrossingBudget = { left: whole };
   const answer: ICrossingAnswer | null = readCrossingPair(
-    poseCrossingPart(first),
-    poseCrossingPart(second),
+    first,
+    second,
     prepareCrossingLaw(
       give,
       allowances ?? EMPTY_JUDGED_ALLOWANCES,

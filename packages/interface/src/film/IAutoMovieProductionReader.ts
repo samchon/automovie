@@ -142,10 +142,16 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
    * Read the bodies of a layer without its picture.
    *
    * They are also given where the layer has no picture because its camera has no place.
+   *
+   * @param bodies Ids of the bodies that are read, for a caller that needs only
+   *   a few. Their holders are computed with them, and the sample holds every
+   *   other body as `absent`. An id of no body chooses nothing. Absent, every
+   *   body is read.
    */
   layerStaged(
     entryId: string,
     productionSecond: number,
+    bodies?: readonly string[],
   ): IAutoMovieResult<IAutoMovieFilmView.IStaged, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
    * Sample the selected play for a shutter exposure, independently of the live cut.

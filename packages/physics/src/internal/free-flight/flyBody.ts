@@ -26,11 +26,13 @@ import { judgeDrift } from "./judgeDrift";
 import { keepLaterWishes } from "./keepLaterWishes";
 import { keepSteps } from "./keepSteps";
 import { keepTolerance } from "./keepTolerance";
+import { prepareArc } from "./prepareArc";
 import { prepareFlightCase } from "./prepareFlightCase";
 import { readTop } from "./readTop";
 import { tellEstimate } from "./tellEstimate";
 import { walkFlight } from "./walkFlight";
 import { withFlightScratch } from "./withFlightScratch";
+import { writeFlightPieces } from "./writeFlightPieces";
 import { writeRoot } from "./writeRoot";
 
 /**
@@ -95,6 +97,7 @@ function follow(
   if (last && arrival !== null && begins + arrival > end + tolerance.time)
     report.tell("range", [last.statement, begins + arrival, end], `an arrival up to second ${end}`, `Body ${number} gets to its last place at second ${begins + arrival}, and the flight ends at ${end}, on the way.`, "Let the flight last as long as its timing says, or state the second of the arrival.", [last.statement]);
 
+  let rebound: ReturnType<typeof aimBounce> = null;
   if (touch && last && arrival !== null && start.velocity === null) {
     const bounced = aimBounce(
       given,
@@ -106,6 +109,7 @@ function follow(
       touchFirst,
     );
     if (bounced) {
+      rebound = bounced;
       ({ state } = bounced);
       decides = { ...decides, speed: [...decides.speed, touch.statement] };
       if (bounced.several && !chosen.includes("speed"))
@@ -116,8 +120,17 @@ function follow(
   // A bounce has another begin than the free flight that was aimed.
   const begin: Float64Array = state;
   const followed: readonly IFlightWay[] | null = begin === aimed.state ? aimed.ways : null;
-  const walk = (one: IFlightCase): IFlown =>
-    walkFlight(one, begin, begins, end, one.fineness === given.fineness ? followed : null);
+  const walk = (one: IFlightCase): IFlown => {
+    if (lasts && !one.outside && one.meets.length === 0)
+      return freeMovement(one, begin, begins, end);
+    const trial = rebound?.trial;
+    if (trial && rebound?.state === begin && trial.flight.until === end &&
+        trial.flight.end === end && one.fineness === given.fineness) {
+      one.report.join(trial.report);
+      return trial.flight;
+    }
+    return walkFlight(one, begin, begins, end, one.fineness === given.fineness ? followed : null);
+  };
   // What the steps leave open belongs to the walk that takes them, and is dropped with it.
   const told: IFindingReport = report.open();
   if (followed) {
@@ -156,6 +169,13 @@ function follow(
     1,
   );
   const { move, stretches, touches, exits, parted, stopped, end: until } = flown;
+  if (flown.uncertainFit && report.once("flight-fit"))
+    report.tell(
+      "undecided", [number, begins, until], "a bound on movement between the fitted endpoints",
+      `The rates of body ${number} leave the error between stored poses undecided.`,
+      "Give the body or its carrier a movement with bounded rates.",
+      [], "warning",
+    );
   return answerWith(
     {
       pieces: {
@@ -184,6 +204,41 @@ function follow(
     },
     report.findings,
   );
+}
+
+/** Write one known gravity arc. The usual writer still cuts at shape and attitude boundaries. */
+function freeMovement(
+  { body, gravity, sway, distance, angle, work }: IFlightCase,
+  state: Float64Array,
+  start: number,
+  end: number,
+): IFlown {
+  work?.debit("operations");
+  const arc = prepareArc({
+    state, start, end, sway,
+    pull: [gravity.x, gravity.y, gravity.z],
+    twist: [0, 0, 0],
+  });
+  const ways = [arc];
+  let uncertainFit = false;
+  const move = writeFlightPieces(body, ways, distance, angle, () => { uncertainFit = true; });
+  return {
+    move,
+    uncertainFit,
+    ways,
+    free: ways,
+    marks: [{ outside: null, sway, support: -1, ride: -1, passed: [], holder: -1, event: null }],
+    stretches: [{ kind: "flies", solid: null, interval: { start, end } }],
+    touches: [],
+    exits: [],
+    parted: [],
+    stopped: null,
+    stepped: false,
+    first: -1,
+    deep: 0,
+    until: end,
+    end,
+  };
 }
 
 /** Take the attitude of the rest for one without a length, which turns nothing. */

@@ -3,6 +3,7 @@ import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automo
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypeStream } from "../../../primitives/media/AutoMovieArchetypeStream";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeBlock } from "../../../primitives/shapes/AutoMovieArchetypeBlock";
 import type { AutoMovieArchetypeMixer } from "../../../templates/architecture/AutoMovieArchetypeMixer";
@@ -51,21 +52,39 @@ export function declareMixerCompose(input: AutoMovieArchetypeMixer.IParams = {})
     ports: { ...leverBlock.ports, grip: AutoMovieArchetypeLocalFrame.port(up, "both") },
     sites: { grip: upPoint },
   });
+  const water =
+    input.stream === undefined
+      ? undefined
+      : AutoMovieArchetypeStream.part({
+          flow: input.stream.flow,
+          speed: input.stream.speed,
+          falls: input.stream.falls,
+          look: { material: input.stream.material ?? "water" },
+        });
   return AutoMovieArchetypePart.assemble({
     base: "body",
     uses: {
       body: AutoMovieArchetypePart.use(bodyLeaf),
       liftFrame: AutoMovieArchetypePart.use(liftFrame),
       lever: AutoMovieArchetypePart.use(leverLeaf),
+      ...(water === undefined ? {} : { water: AutoMovieArchetypePart.use(water) }),
     },
     joins: {
       tap: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", "top"), AutoMovieArchetypePart.ref("liftFrame", "base"), [0, leverTurn]),
       lift: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("liftFrame", "top"), AutoMovieArchetypePart.ref("lever", "base"), [0, leverLift]),
+      ...(water === undefined
+        ? {}
+        : {
+            water: AutoMovieArchetypePart.fixed(
+              AutoMovieArchetypePart.ref("body", "mouth"),
+              AutoMovieArchetypePart.ref("water", "base"),
+            ),
+          }),
     },
     controls: {
       tap: { joint: "tap" },
       lift: { joint: "lift" },
-      ...(input.stream === undefined ? {} : { pouring: { channel: "pouring" } }),
+      ...(water === undefined ? {} : { pouring: AutoMovieArchetypePart.ref("water", "pouring") }),
     },
     ports: {
       base: AutoMovieArchetypePart.ref("body", "base"),

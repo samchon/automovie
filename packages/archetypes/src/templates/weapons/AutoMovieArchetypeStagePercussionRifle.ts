@@ -1,6 +1,6 @@
-import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declarePercussionRiflePart } from "../../../internal/templates/weapons/declarePercussionRiflePart";
+import { declarePercussionRiflePart } from "../../internal/templates/weapons/declarePercussionRiflePart";
 
 /** A period percussion rifle with nipple, hammer, ramrod and trigger. */
 export namespace AutoMovieArchetypeStagePercussionRifle {

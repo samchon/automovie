@@ -3,25 +3,26 @@ import { GATE_BUILD } from "../../internal/building-openings/GATE_BUILD";
 import { GATE_BANDS } from "../../internal/building-openings/GATE_BANDS";
 import { WINDOW_BUILD } from "../../internal/building-openings/WINDOW_BUILD";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
-import { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
-import { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
-import { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
-import { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
-import { AutoMovieArchetypeSectionalDoor } from "../../models/architecture/building/AutoMovieArchetypeSectionalDoor";
-import { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
+import { AutoMovieArchetypeDoor } from "../../templates/architecture/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeGate } from "../../templates/architecture/AutoMovieArchetypeGate";
+import { AutoMovieArchetypeHatch } from "../../templates/architecture/AutoMovieArchetypeHatch";
+import { AutoMovieArchetypeSaloonDoor } from "../../templates/architecture/AutoMovieArchetypeSaloonDoor";
+import { AutoMovieArchetypeSectionalDoor } from "../../templates/architecture/AutoMovieArchetypeSectionalDoor";
+import { AutoMovieArchetypeWindow } from "../../templates/architecture/AutoMovieArchetypeWindow";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 
 /** Doors, gates, hatches and windows: what lies clear to pass through. */
 export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   "door-hinged-clear-opening": {
     create: () =>
-      AutoMovieArchetypeDoor.create({
+      asPartCase("case", AutoMovieArchetypeDoor.part({
         hardware: "lever", kind: "hinged",
         hinge: "left",
         nominalWidth: "3ft0in",
         nominalHeight: "6ft8in",
         nominalThickness: "1-3/4in",
-      }, 31),
+      }), { seed: 31 }),
     promises: [
       {
         name: "an opened leaf leaves 34 1/4 in clear of its 3 ft width",
@@ -33,12 +34,10 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gate-turnstile-lane": {
     create: () =>
-      AutoMovieArchetypeGate.create(
+      asPartCase("case", AutoMovieArchetypeGate.part(
         {
           ...BUILDING_INPUTS.turnstile,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the cabinet's inner face stands half the passage from the lane's centre",
@@ -58,12 +57,10 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gate-speed-wings": {
     create: () =>
-      AutoMovieArchetypeGate.create(
+      asPartCase("case", AutoMovieArchetypeGate.part(
         {
           ...BUILDING_INPUTS.speedGate,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the two wings leave their authored gap in the middle of the lane",
@@ -75,13 +72,11 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gate-speed-wings-open": {
     create: () =>
-      AutoMovieArchetypeGate.create(
+      asPartCase("case", AutoMovieArchetypeGate.part(
         {
           ...BUILDING_INPUTS.speedGate,
           lane: "615",
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     state: { leftWing: 90, rightWing: -90 },
     promises: [
       {
@@ -110,12 +105,10 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gate-turnstile-turned-a-third": {
     create: () =>
-      AutoMovieArchetypeGate.create(
+      asPartCase("case", AutoMovieArchetypeGate.part(
         {
           ...BUILDING_INPUTS.turnstile,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     state: { barrierArm: 120 },
     promises: [
       {
@@ -138,7 +131,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gate-turnstile-specimen": {
     create: () =>
-      AutoMovieArchetypeGate.create({
+      AutoMovieArchetypeGate.part({
         kind: "turnstile",
         sizes: "specimen",
         passage: 0.6,
@@ -173,7 +166,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gate-specimen-named-as-a-lane": {
     create: () =>
-      AutoMovieArchetypeGate.create({
+      AutoMovieArchetypeGate.part({
         kind: "speedGate",
         sizes: "specimen",
         lane: "615",
@@ -189,12 +182,10 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "hatch-curbs": {
     create: () =>
-      AutoMovieArchetypeHatch.create(
+      asPartCase("case", AutoMovieArchetypeHatch.part(
         {
           ...BUILDING_INPUTS.hatch,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the curbs leave 30 in clear along the hatch",
@@ -218,7 +209,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "hatch-of-another-size": {
     create: () =>
-      AutoMovieArchetypeHatch.create({
+      AutoMovieArchetypeHatch.part({
         mass: 45,
         build: { width: 0.7, length: 0.6, curb: 0.2, swing: 90 },
       }),
@@ -246,22 +237,18 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "hatch-of-another-size-unweighed": {
     create: () =>
-      AutoMovieArchetypeHatch.create(
+      asPartCase("case", AutoMovieArchetypeHatch.part(
         {
           build: { width: 0.7 },
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     faults: "mass",
   },
   "saloon-door-swings": {
     create: () =>
-      AutoMovieArchetypeSaloonDoor.create(
+      asPartCase("case", AutoMovieArchetypeSaloonDoor.part(
         {
           ...BUILDING_INPUTS.saloonDoor,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     state: { leftLeaf: 90, rightLeaf: 90 },
     promises: [
       {
@@ -288,7 +275,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "saloon-door-specimen": {
     create: () =>
-      AutoMovieArchetypeSaloonDoor.create({
+      AutoMovieArchetypeSaloonDoor.part({
         sizes: "specimen",
         opening: 1.2,
         height: 1.3,
@@ -313,7 +300,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "sectional-door-shut": {
     create: () =>
-      AutoMovieArchetypeSectionalDoor.create({
+      AutoMovieArchetypeSectionalDoor.part({
         ...BUILDING_INPUTS.sectionalDoor,
         build: { panels: 5 },
       }),
@@ -334,12 +321,10 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "window-hung-raised": {
     create: () =>
-      AutoMovieArchetypeWindow.create(
+      asPartCase("case", AutoMovieArchetypeWindow.part(
         {
           ...BUILDING_INPUTS.hung,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     state: { sash: 0.4 },
     promises: [
       {
@@ -378,24 +363,20 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "window-hung-through-its-head": {
     create: () =>
-      AutoMovieArchetypeWindow.create(
+      asPartCase("case", AutoMovieArchetypeWindow.part(
         {
           ...BUILDING_INPUTS.hung,
           travel: 0.6,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     faults: true,
   },
   "window-made-otherwise": {
     create: () =>
-      AutoMovieArchetypeWindow.create(
+      asPartCase("case", AutoMovieArchetypeWindow.part(
         {
           ...BUILDING_INPUTS.sliding,
           build: { rail: 0.05, depth: 0.04, pane: 0.006, wall: 0.2 },
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     state: { sash: 0.25 },
     promises: [
       {
@@ -421,12 +402,10 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   "window-in-the-hole-of-a-wall": {
     create: () => {
       const { sillHeight: _, ...casement } = BUILDING_INPUTS.casement;
-      return AutoMovieArchetypeWindow.create(
+      return asPartCase("case", AutoMovieArchetypeWindow.part(
         {
           ...casement,
-        },
-        1,
-      );
+        }), { seed: 1 });
     },
     promises: [
       {
@@ -451,13 +430,11 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "window-breaks-at-its-energy": {
     create: () =>
-      AutoMovieArchetypeWindow.create(
+      asPartCase("case", AutoMovieArchetypeWindow.part(
         {
           ...BUILDING_INPUTS.casement,
           fractureEnergy: 50,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "a hit under the calibrated energy breaks nothing",
@@ -473,12 +450,10 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "window-uncalibrated": {
     create: () =>
-      AutoMovieArchetypeWindow.create(
+      asPartCase("case", AutoMovieArchetypeWindow.part(
         {
           ...BUILDING_INPUTS.casement,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "a pane with no calibration stays whole under any hit",

@@ -12,6 +12,7 @@ import {
   type AutoMoviePhysicsClearanceProof,
 } from "@automovie/physics";
 
+import { speedRest } from "../curve-writing/speedRest";
 import { distinctFindings } from "../finding-placing/distinctFindings";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { boundFrames } from "../frame-moving/boundFrames";
@@ -29,6 +30,7 @@ import { boundDifference } from "./boundDifference";
 import { carriedBodies } from "./carriedBodies";
 import { carryingTimes } from "./carryingTimes";
 import { cutFrames } from "./cutFrames";
+import { directedSum } from "./directedSum";
 import { linkChain } from "./linkChain";
 import { nearestPairs } from "./nearestPairs";
 import { openMeasure } from "./openMeasure";
@@ -205,7 +207,7 @@ export function sourceSolids(
         covered.add(pair.a);
         covered.add(pair.b);
       }
-      for (const cut of cutFrames(motion, from, to, during)) knots.add(cut);
+      for (const cut of cutFrames(motion, from, to, during, context.eventCuts)) knots.add(cut);
     }
   };
   if (a.carried || b.carried) {
@@ -220,7 +222,7 @@ export function sourceSolids(
   // least or greatest of many gaps preserves their largest speed limit.
   // The nearest pair may change, so no higher derivative follows.
   const translations = new Map<IPairing, ReturnType<typeof boundFrames>>();
-  const speedOf = (pairing: IPairing, start: number, end: number): number | null => {
+  const boundChange = (pairing: IPairing, start: number, end: number, span?: number): number | null => {
     let frames: ReturnType<typeof boundFrames> | undefined = translations.get(pairing);
     if (frames === undefined) {
       if (staging.bodies.some(({ rig }) => isWhole(rig))) return null;
@@ -230,34 +232,42 @@ export function sourceSolids(
       let within: IAutoMovieResolvedFrameFixed | null = null;
       if (pairing.frames.every(({ body }) => body === base.body)) {
         const { rig } = motion.bodies[base.body]!;
-        let common = linkChain(rig, base.link);
-        for (const { link } of pairing.frames) {
-          const chain = linkChain(rig, link);
-          common = common.filter((index) => chain.includes(index));
+        const common = linkChain(rig, base.link);
+        let firstShared = 0;
+        for (let i = 1; i < pairing.frames.length && firstShared + 1 < common.length; ++i) {
+          const chain = linkChain(rig, pairing.frames[i]!.link);
+          let shared = 0;
+          while (shared < chain.length && shared < common.length - firstShared &&
+            common[common.length - 1 - shared] === chain[chain.length - 1 - shared]) ++shared;
+          firstShared = common.length - shared;
         }
-        within = { ...base, link: common[0]! };
+        within = { ...base, link: common[firstShared]! };
       }
       frames = boundFrames(context, context.pieces, pairing.frames, within);
       translations.set(pairing, frames);
     }
-    const speeds: Float64Array = new Float64Array(pairing.frames.length);
-    for (let index: number = 0; index < speeds.length; ++index) {
+    const changes = new Float64Array(pairing.frames.length);
+    for (let index: number = 0; index < changes.length; ++index) {
       const place = frames.bound(index, "place", start, end);
       if (place === null) return null;
-      speeds[index] = place[1]!;
+      changes[index] = span === undefined ? place[1]! : speedRest(place[1]!, span);
       // A sphere turns about its centre without changing the occupied set.
       // Only an offset from the link origin contributes to the travel.
-      const arm = pairing.arms[index]!;
-      if (arm === 0) continue;
       const spin = frames.bound(index, "attitude", start, end)?.[1];
       if (spin === 0) continue;
-      if (spin === undefined || !Number.isFinite(arm)) return null;
-      speeds[index] = (speeds[index]! + spin * arm) * (1 + BOUND_ROUNDING);
+      const arm = pairing.arm(index, span !== undefined);
+      if (arm === 0) continue;
+      if (arm === Infinity) return null;
+      // Every point moves by at most the diameter, even when a turn
+      // cannot be bounded by a rate. The shorter arc can improve this.
+      if (spin === undefined && span === undefined) return null;
+      const turn = span === undefined ? spin! : Math.min(2, speedRest(spin ?? Infinity, span));
+      changes[index] = (changes[index]! + turn * arm) * (1 + BOUND_ROUNDING);
     }
-    let speed: number = 0;
+    let change = 0;
     for (const pair of pairing.pairs)
-      speed = Math.max(speed, speeds[pair.a]! + speeds[pair.b]!);
-    return Number.isFinite(speed) ? speed : null;
+      change = Math.max(change, directedSum(changes[pair.a]!, changes[pair.b]!, true));
+    return change < Infinity ? change : null;
   };
   return {
     unit: "m",
@@ -274,8 +284,13 @@ export function sourceSolids(
         const pairing = a.carried || b.carried ? pairingAt(start, "right") : first;
         if ("type" in pairing) return null;
         if (areStill(context, pairing.frames, { start, end })) return new Float64Array(5);
-        const speed: number | null = speedOf(pairing, start, end);
+        const speed: number | null = boundChange(pairing, start, end);
         return speed === null ? null : Float64Array.of(0, speed, Infinity, Infinity, Infinity);
+      },
+      travel: (start, end, span) => {
+        const pairing = a.carried || b.carried ? pairingAt(start, "right") : first;
+        if ("type" in pairing || !pairing.convex()) return null;
+        return boundChange(pairing, start, end, span);
       },
     },
   };
@@ -287,8 +302,10 @@ interface IPairing {
   readonly choose: ReturnType<typeof nearestPairs> | null;
   readonly pairs: readonly AutoMoviePhysicsClearanceProof.IPair[];
   readonly frames: readonly IAutoMovieResolvedFrameFixed[];
-  /** Farthest sphere centre per link, or infinity where a rotation changes a shape. */
-  readonly arms: Float64Array;
+  /** Whether every pair admits a signed convex separation bound. */
+  readonly convex: () => boolean;
+  /** Farthest sphere centre or, for a displacement bound, farthest point of a bounded solid. */
+  readonly arm: (index: number, displacement: boolean) => number;
   readonly player: IFramePlayer;
 
   /** For containment only, the alternative enclosing links for each inner link. */
@@ -346,6 +363,36 @@ function pairLinks(
     }),
   );
   const bodies = prepared.value;
+  // A passage, point read or pure translation needs no rotational
+  // radius. Compute it only when a trace asks about a spinning link.
+  const arms = new Map<number, number>();
+  const sizes = new Map<number, number>();
+  let convex: boolean | undefined;
+  const arm = (index: number, displacement: boolean): number => {
+    if (displacement && sizes.has(index)) return sizes.get(index)!;
+    const known = arms.get(index);
+    if (known !== undefined && (!displacement || known !== Infinity)) return known;
+    let radius = 0;
+    for (const solid of all[index]!.solids) {
+      if (solid.kind !== "sphere") {
+        if (displacement) {
+          const { balls, cores } = bodies;
+          const at = 4 * index;
+          let allowance = 0;
+          for (const core of cores[index]!) allowance = Math.max(allowance, core!.tolerance);
+          const size = (Math.abs(balls[at]!) + Math.abs(balls[at + 1]!) +
+            Math.abs(balls[at + 2]!) + balls[at + 3]! + allowance) * (1 + BOUND_ROUNDING);
+          sizes.set(index, size);
+          return size;
+        }
+        radius = Infinity;
+        break;
+      }
+      radius = Math.max(radius, AutoMovieGeometryVector3.length(solid.transform.position));
+    }
+    arms.set(index, radius);
+    return radius;
+  };
   return {
     reader: multiple
       ? AutoMoviePhysicsClearance.prepare({ bodies, pairs })
@@ -356,8 +403,12 @@ function pairLinks(
       : null,
     pairs,
     frames,
-    arms: Float64Array.from(all, ({ solids }) => solids.reduce((arm, solid) =>
-      solid.kind === "sphere" ? Math.max(arm, AutoMovieGeometryVector3.length(solid.transform.position)) : Infinity, 0)),
+    convex: () => {
+      convex ??= !inside && bodies.cores.every((row, i) =>
+        !bodies.faults[i] && row.length > 0 && !row.includes(null));
+      return convex;
+    },
+    arm,
     player: prepareFramePlayer(context, frames),
     groups,
   };

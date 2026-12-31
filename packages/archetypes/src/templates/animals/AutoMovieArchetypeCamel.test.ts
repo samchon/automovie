@@ -18,3 +18,8 @@ test("camel carries authored humps over its reference mass and width", () => {
     },
   );
 });
+
+test("camel accepts authored massKg alongside cohort and humps", () => {
+  const custom = AutoMovieArchetypeCamel.part({ massKg: 560, cohort: AutoMovieArchetypeCamel.REFERENCE.cohort });
+  assert.ok(JSON.stringify(custom).includes("560"));
+});

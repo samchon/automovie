@@ -27,3 +27,15 @@ test("table knife selects another model and reports faulty sizes", () => {
   const faulty = readPartProducts(compiler, AutoMovieArchetypeTableKnife.part({ bladeWidth: -0.02 }));
   assert.ok(faulty.errors.length > 0, "negative blade width reports a finding");
 });
+
+test("table knife forwards grip from a supplied handle slot", () => {
+  const custom = AutoMovieArchetypeTableKnife.part({
+    handle: {
+      type: "leaf",
+      element: { shape: { type: "box", width: 0.015, height: 0.11, depth: 0.015 }, material: "wood", weight: { type: "measured", kg: 0.03 } },
+      ports: { base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+      sites: { grip: { frame: { xyz: [0, 0.05, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } },
+    },
+  });
+  assert.equal(custom.sites?.grip?.use, "handle");
+});

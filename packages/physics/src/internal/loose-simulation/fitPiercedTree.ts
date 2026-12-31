@@ -2,6 +2,7 @@ import type { IBoxTree } from "./IBoxTree";
 import type { IPiercedCache } from "./IPiercedCache";
 import { buildBoxTree } from "./buildBoxTree";
 import { refitBoxTree } from "./refitBoxTree";
+import { repairBoxTree } from "./repairBoxTree";
 
 /** Fit the tree over the listed triangles to where their corners are, or build it if there is none yet. */
 export function fitPiercedTree(
@@ -31,6 +32,9 @@ export function fitPiercedTree(
     around[box + 5] = Math.max(az, bz, cz);
   }
   if (cache.tree === null) cache.tree = buildBoxTree(around);
-  else refitBoxTree(cache.tree, around);
+  else {
+    refitBoxTree(cache.tree, around);
+    repairBoxTree(cache.tree, around);
+  }
   return cache.tree;
 }

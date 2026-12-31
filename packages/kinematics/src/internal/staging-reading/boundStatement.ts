@@ -38,7 +38,7 @@ export function boundStatement(
   // A named release can coincide with arrival through a later statement.
   const deferred: boolean = statement.type === "goal" && statement.when.type === "interval" &&
     statement.when.to !== null && statement.when.atCoincidence === "moment";
-  const { node, part } = entry;
+  const { part } = entry;
   if (part !== undefined) boundPart(part);
   else if (!single && !deferred && statement.type !== "replace" && statement.type !== "set") {
     const least: number = Math.max(time, rampOf(statement));
@@ -71,10 +71,11 @@ export function boundStatement(
    * exclusions that meet leave none.
    */
   function boundPart({ whole, from: after, to: before, ordered }: IReadingPart): void {
-    const except = node.type === "relation" ? (node.except ?? []) : [];
+    const except = entry.exclusions ?? [];
     const exclusionEdge = (index: number, field: "from" | "to"): number => {
-      const stated: IAutoMovieInstantReference | null = except[index]![field];
-      return stated === null ? 1 : momentOf(stated, ["except", index, field]);
+      const { origin, value } = except[index]!;
+      const stated: IAutoMovieInstantReference | null = value[field];
+      return stated === null ? 1 : momentOf(stated, ["except", origin, field]);
     };
     const [begin, end] = (["begin", "end"] as const).map((side): number =>
       momentOf({ type: "whole", entry, side }, []),

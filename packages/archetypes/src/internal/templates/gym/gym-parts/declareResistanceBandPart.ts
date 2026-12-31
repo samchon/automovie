@@ -7,8 +7,9 @@ import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { chosenBySize } from "../part-templates/chosenBySize";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { roundRod } from "../part-templates/roundRod";
-import { passedOn } from "../part-templates/mechanism/passedOn";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 import { strutBetween } from "../part-templates/strutBetween";
 import { dressOf } from "../sport-parts/dressOf";
 import { STRENGTH_COLORS } from "../strength-equipment/STRENGTH_COLORS";
@@ -36,6 +37,7 @@ export function declareResistanceBandPart(
     const strap: Measure = input.strap ?? 0.09;
     const strapDiameter: Measure = input.strapDiameter ?? MEASURE.times(0.5, handleDiameter);
     const massKg: Measure = input.massKg ?? 0.35;
+    const pull: Measure | undefined = input.pull;
 
     const radius: Measure = MEASURE.times(0.5, diameter);
     const handleRadius: Measure = MEASURE.times(0.5, handleDiameter);
@@ -163,6 +165,15 @@ export function declareResistanceBandPart(
             ["leftSwing", "rightSwing", "leftTwist", "rightTwist"],
           ),
         ],
+        // At twice the band's length each half is drawn out by its own.
+        ...(pull === undefined
+          ? {}
+          : {
+              coordinates: (["leftStretch", "rightStretch"] as const).map((of) => ({
+                coordinate: { of },
+                stiffness: MEASURE.over(pull, MEASURE.times(0.5, length)),
+              })),
+            }),
       },
     });
   }
@@ -174,6 +185,7 @@ export function declareResistanceBandPart(
   const thickness: Measure = input.thickness ?? 0.004572;
   const opening: Measure = input.opening ?? 0;
   const massKg: Measure = input.massKg ?? 0.4;
+  const pull: Measure | undefined = input.pull;
 
   const inside: Measure = MEASURE.times(0.5, opening);
   const outside: Measure = MEASURE.plus(inside, thickness);
@@ -313,8 +325,19 @@ export function declareResistanceBandPart(
       runUpper: bandRun(1),
     },
     totalKg: massKg,
+    // Twice as long, the band pulls with its measured force.
+    ...(pull === undefined
+      ? {}
+      : {
+          rig: {
+            coordinates: [{
+              coordinate: { of: "stretch" },
+              stiffness: MEASURE.over(pull, length),
+            }],
+          },
+        }),
   });
-  return passedOn(band, checkEquipmentOptions(chosenBySize({
+  const options = checkEquipmentOptions(chosenBySize({
     family: "resistanceBand",
     axis: open.axis,
     zero: "closed",
@@ -325,5 +348,11 @@ export function declareResistanceBandPart(
     source: "The two runs of a flat band lie on each other or stand apart.",
   }), "kind", "loop", { loop: [], tube: ["handleLength", "handleDiameter", "diameter", "strap", "strapDiameter"] },
     { handleLength: input.handleLength, handleDiameter: input.handleDiameter, diameter: input.diameter,
-      strap: input.strap, strapDiameter: input.strapDiameter }));
+      strap: input.strap, strapDiameter: input.strapDiameter });
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: { drawn: AutoMovieArchetypePart.use(band, options) },
+    joins: {},
+    ...forwarded("drawn", band),
+  });
 }

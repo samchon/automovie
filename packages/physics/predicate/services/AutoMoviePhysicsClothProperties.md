@@ -23,13 +23,11 @@ A length of zero gives zero, the rigidity of a limp sheet. Invalid measurements 
 - Approximation: Reviewed and not applied. The law is exact. Ordinary factors round four times, at most 2 ε. Extreme factors are multiplied exactly and rounded once.
 - Total cost: Reviewed and applied. The bound is one evaluation for each request and no decomposition of ordinary factors. An earlier version evaluated a refused fabric twice, and decomposing every input takes three decompositions.
 
-In `src/services/AutoMoviePhysicsClothProperties.test.ts`, `restores rigidity, bending length and prepared sheets after edits and skips unused derivations` requires no decomposition for ordinary factors and three for extreme ones. `preserves rigidity when the weight overflows or loses significant bits` compares extreme products within 1e-12. `distinguishes numerical range loss from a limp sheet` separates a lost value from zero.
-
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Four multiplications cost less than a key, so nothing is prepared or stored. The file holds constants alone, so equal inputs give equal answers after any edit or undo. `prepare` calls the law at most once for a fabric, and the refused path passes the value already calculated to `measureProperty`. `restores rigidity, bending length and prepared sheets after edits and skips unused derivations` edits and restores the length. The edit and restore case passed locally.
+The product uses no retained inputs. `prepareClothProperties` calls the law at most once, and `measureProperty` receives the computed value on refusal. Editing a measurement or restoring it therefore uses only the current values.
 
 - satisfied: true
 
@@ -41,9 +39,9 @@ Physics owns the inverse of Peirce's law, `c = (B / (density * gravity))^(1/3)`,
 
 A rigidity of zero gives zero. Invalid measurements give one `range` error each, and a length outside the binary64 range gives another.
 
-The law serves unrelated matter with different inputs. `AutoMoviePhysicsSheetMechanics.cellLength` reads it with the mass of each square metre and the rigidity of a sheet, and `packages/kinematics/src/internal/rig-making/modelSheets.ts` sizes cells by it. `src/internal/cord-mechanics/elastogravitationalLength.ts` reads it with the mass of each metre and the rigidity of a whole section, and `modelCords.ts` and `partCords.ts` beside `modelSheets.ts` divide cords by it through `AutoMoviePhysicsCordMechanics.pieceLengthForBending`.
+For sheets, `src/internal/sheet-mechanics/sheetCellLength.ts` supplies the combined load and panel area. For rods, `src/internal/cord-mechanics/elastogravitationalLength.ts` supplies mass per metre and rigidity of the whole section. `packages/kinematics/src/internal/rig-making/modelCords.ts` and `partCords.ts` use the latter through `AutoMoviePhysicsCordMechanics.pieceLengthForBending`.
 
-Both paths read the internal law and admit their own measurements, since a sheet must name its loads and panels and a cord its mass for each metre. The public form admits a fabric by its areal density. `modelSheets.ts` asks it whether a part is thin enough to bend as a sheet, by half of the length.
+Both callers admit their original measurements, so a failed sheet identifies the loads and panels and a failed cord identifies its linear density. The public material operation receives areal density. `packages/kinematics/src/internal/rig-making/modelSheets.ts` reads the length from the sizing result for comparison with twice the thickness and requests the separate material finding only if sizing returned a spacing without a representable length.
 
 - satisfied: true
 
@@ -58,13 +56,13 @@ Both paths read the internal law and admit their own measurements, since a sheet
 - Approximation: Reviewed and applied to the exponent. The binary64 value of 1/3 differs from a third by less than 2e-17, which the logarithm of the cube scales. Within `2^±1023` that is a relative error below 2e-14.
 - Total cost: Reviewed and applied. The bound is one power for each request, or two beyond the direct range. An earlier version evaluated a refused fabric twice.
 
-In `src/services/AutoMoviePhysicsClothProperties.test.ts`, `recovers length when weight or the cube loses range or significant bits` compares extreme lengths within 1e-12. `satisfies Peirce's law and its inverse across areal densities and gravities` inverts ordinary fabrics.
+For a combined mass and area, the internal law retains both inputs until it knows that their quotient and the direct cube have adequate range. Otherwise it combines B times area and mass times gravity by exact binary exponents and integer products. Restoring the aggregate scales before taking the cube root preserves a representable length even when density alone overflows. Unit measure needs no additional decomposition for either material density or cord linear density.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-One power costs less than a key, so nothing is prepared or stored. The files hold constants alone, so equal inputs give equal answers after any edit or undo. The refused path passes the value already calculated to `measureProperty`. `restores rigidity, bending length and prepared sheets after edits and skips unused derivations` edits and restores the rigidity. The edit and restore case passed locally.
+The calculation uses only its scalar arguments and fixed direct-range limits. `clothBendingLength` returns the computed value through `measureProperty` on refusal without repeating the root. An edit and its reversal each evaluate the current material afresh.
 
 - satisfied: true
 
@@ -74,7 +72,7 @@ One power costs less than a key, so nothing is prepared or stored. The files hol
 
 Physics owns the resolution of a fabric into the numbers that the sheet solver reads. `src/internal/cloth-properties/prepareClothProperties.ts` takes thickness as stated, else from bulk density, else as that of water of the same mass. It takes rigidity as stated, else by `flexuralRigidity`, else as zero. The caller's inputs alone select each branch, and no fabric is presumed. Each assumed value has a `missing` warning and each invalid one a `range` error, beside a usable sheet.
 
-Where no fabric is specified, `packages/kinematics/src/internal/rig-making/garmentRig.ts` forwards the findings and passes the result to `src/internal/garment-wear/writeGarmentSheet.ts`. Missing warp, weft and shear become null, which fixes both lengths and their included angle. `src/internal/loose-simulation/readFabric.ts` selects the coupled projection of all three constraints in `pullSheet.ts` even with a stated warp. The cut-panel free-fall case in `src/services/AutoMoviePhysicsSheetMechanics.test.ts` reproduced a 6.026 mm residual with separate projections. Both the coupled and the elastic control passed the 5 mm limit over five intervals of 25 ms. An explicitly supplied fabric skips preparation.
+When no fabric is specified, `packages/kinematics/src/internal/rig-making/garmentRig.ts` forwards the findings and passes the result to `src/internal/garment-wear/writeGarmentSheet.ts`. Missing warp, weft and shear become null, which fixes both lengths and their included angle. `src/internal/loose-simulation/readFabric.ts` selects the coupled projection of all three constraints in `pullSheet.ts` even with a stated warp. Explicit fabric bypasses this preparation.
 
 - satisfied: true
 
@@ -89,12 +87,12 @@ Where no fabric is specified, `packages/kinematics/src/internal/rig-making/garme
 - Approximation: Reviewed and not applied. No value is interpolated or fitted. The thickness of water and a rigidity of zero stand for unstated values and are named as assumptions in warnings, not as estimates of the fabric.
 - Total cost: Reviewed and applied. The bound is at most two quotients for the thickness, one evaluation of the rigidity law and one record. Deriving every property regardless of what is stated exceeds it for a fabric that states its thickness and rigidity.
 
-A positive density so small that its water thickness rounds to zero gives a `range` error beside the zero. A bulk density whose thickness leaves the range gives a `range` error that says so. In `src/services/AutoMoviePhysicsClothProperties.test.ts`, `restores rigidity, bending length and prepared sheets after edits and skips unused derivations` counts zero reads of skipped inputs and positive reads of needed ones. `reports unrepresentable thickness and bending before publishing the fallback` covers extreme bulk densities and the tiny density.
+A positive density whose water thickness rounds to zero gives a range error beside the zero. If the bulk density fails, `resolveThickness` computes the replacement once and uses it in both the diagnostic and the returned material. The previous failure path calculated that same quotient twice. The bulk-density finding precedes any finding about the replacement.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-`garmentRig.ts` prepares the fabric once and passes the record to the layout and the sheet. The operation keeps nothing, so an edit or undo is resolved afresh with its findings in the same order. `restores rigidity, bending length and prepared sheets after edits and skips unused derivations` makes the density invalid, restores it and compares the sheets and findings with clones. The edit and restore case passed locally.
+`garmentRig.ts` prepares the fabric once and passes the record to the layout and sheet. The operation retains no material, so an edit or undo resolves thickness, bending, stretch and damping from the current values in that order.
 
 - satisfied: true

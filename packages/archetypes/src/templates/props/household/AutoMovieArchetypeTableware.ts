@@ -4,6 +4,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { declareTablewarePart } from "../../../internal/templates/tableware/declareTablewarePart";
@@ -149,7 +150,7 @@ export namespace AutoMovieArchetypeTableware {
     readonly color?: string;
 
     /** High-detail surface of the piece. */
-    readonly drawing?: import("@automovie/interface").IAutoMoviePartLeaf["drawing"];
+    readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
   /**

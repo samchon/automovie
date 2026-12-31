@@ -39,6 +39,7 @@ import { viewRing } from "./viewRing";
  * @param open Numbers of both, whose values in `still` are those with which the body begins.
  * @param near Greatest difference of two values of each that are one.
  * @param tell Receives both ends of what was written without a proof between the solved seconds.
+ * @param instants Seconds at which the ring is closed by itself, beside the bends of what leads it.
  */
 export function followRing(
   rig: IAutoMovieResolvedRig,
@@ -48,6 +49,7 @@ export function followRing(
   life: IAutoMovieMotionInterval,
   near: { readonly distance: number; readonly time: number; readonly values: readonly [number, number] },
   tell: IFitProof["open"] = (): void => {},
+  instants: readonly number[] = [],
 ): readonly [IAutoMovieStagedCurve | Float64Array, IAutoMovieStagedCurve | Float64Array] | null {
   const ways: readonly [number[], number[]] = [
     wayBeside(rig, loop.a.link, loop.b.link),
@@ -164,7 +166,7 @@ export function followRing(
     if (typeof first === "string") return null;
     if (life.end <= life.start || given.every((curve): boolean => curve === null))
       return [Float64Array.of(first.values[0]), Float64Array.of(first.values[1])];
-    fitSeconds = cutSeconds(given, life, []);
+    fitSeconds = cutSeconds(given, life, instants);
     for (const second of fitSeconds) {
       const state: IRingState | string = solve(
         second,
@@ -185,7 +187,7 @@ export function followRing(
     if (life.end <= life.start || given.every((curve): boolean => curve === null))
       return [Float64Array.of(first.values[0]), Float64Array.of(first.values[1])];
 
-    const rawSeconds: readonly number[] = cutSeconds(given, life, []);
+    const rawSeconds: readonly number[] = cutSeconds(given, life, instants);
     const refined: number[] = [rawSeconds[0]!];
     interface IAnchor {
       readonly second: number;

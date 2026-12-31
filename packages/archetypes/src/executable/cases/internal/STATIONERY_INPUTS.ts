@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeBook } from "../../../models/props/household/AutoMovieArchetypeBook";
+import { AutoMovieArchetypeBook } from "../../../templates/props/AutoMovieArchetypeBook";
 
 /** Authored examples. The clipboard selects a whole catalogue entry. */
 export const STATIONERY_INPUTS = {

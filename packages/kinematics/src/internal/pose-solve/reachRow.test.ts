@@ -22,6 +22,9 @@ const [LEG, ANKLE, HALF]: readonly [number, number, number] = [0.875, 0.125, 0.0
 /** Radians by which the foot stands turned. */
 const TILT: number = Math.PI / 18;
 
+/** Metres from the hip to the ankle with the knee folded to the end of its range, 170 degrees: the law of cosines. */
+const FOLDED: number = Math.sqrt(0.45 * 0.45 + (LEG - 0.45) * (LEG - 0.45) - 2 * 0.45 * (LEG - 0.45) * AutoMovieGeometryMath.cos(Math.PI / 18));
+
 const RIG: IAutoMovieRig = drawChain("leg", [{ length: 0.45 }, { length: LEG - 0.45 }, { length: ANKLE }], {
   sites: [{
     id: "sole", material: "steel", on: { type: "link", id: "link-3", frame: { position: { x: 0, y: ANKLE, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() } },
@@ -70,7 +73,7 @@ describe("The bound that the length of a limb sets to the way of its root", (): 
       const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(joint, hip);
       near(row!.value, AutoMovieGeometryVector3.length(way), 1e-9, name);
       near(row!.upper * row!.tolerance, LEG - AutoMovieGeometryVector3.length(way), 1e-9, name);
-      assert.equal(row!.lower, -Infinity);
+      near(row!.lower * row!.tolerance, FOLDED - AutoMovieGeometryVector3.length(way), 1e-9, name);
       const step: number = 1e-5;
       // The hip stands in the origin of the root, so no turn of the root moves it.
       const slopes: readonly number[] = [way.x, way.y, way.z].map((part) => -part / AutoMovieGeometryVector3.length(way));
@@ -85,6 +88,18 @@ describe("The bound that the length of a limb sets to the way of its root", (): 
 
   test("is not read where the leg is folded by half and more", (): void => {
     assert.equal(read(cases[0]![1], { x: 0.1, y: 0.5, z: 0.2 }).length, 0);
+  });
+
+  test("pushes the root away from a place that is nearer than the folded leg reaches", (): void => {
+    const [, statement, joint] = cases[0]!;
+    const hip: IAutoMovieVector3 = { x: 0.1, y: 0.18, z: 0.2 };
+    const far: number = AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(joint, hip));
+    const [row, ...others] = read(statement, hip);
+    assert.equal(others.length, 0);
+    assert.ok(far < FOLDED);
+    near(row!.value, far, 1e-9, "hip to ankle");
+    near(row!.lower * row!.tolerance, FOLDED - far, 1e-9, "folded reach");
+    near(row!.upper * row!.tolerance, LEG - far, 1e-9, "extended reach");
   });
 
   test("tests distance before computing derivative columns for the limb root", (): void => {

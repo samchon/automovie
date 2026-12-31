@@ -9,9 +9,9 @@ import { createUpright } from "./createUpright";
 import { layArc } from "./layArc";
 import { layJoints } from "./layJoints";
 import { layOver } from "./layOver";
+import { prepareRootReads } from "./prepareRootReads";
 import { readEnd } from "./readEnd";
 import { readOpen } from "./readOpen";
-import { readRootFrame } from "./readRootFrame";
 import { readTies } from "./readTies";
 import { spotEnd } from "./spotEnd";
 import { squared } from "./squared";
@@ -79,6 +79,7 @@ export function layStart(
   layJoints(one, turns, rigids, second);
 
   const places: Float64Array = new Float64Array(3 * masses.length);
+  const rootOf: (index: number) => Float64Array | null = prepareRootReads(one, rigids, second, "right");
   for (const { index, part, declared, first, count, mesh } of matters) {
     const fit = one.props.supports?.find(({ body, part: sheet, during, closes = 0 }) =>
       part.body === body && part.loose === sheet &&
@@ -89,13 +90,7 @@ export function layStart(
       continue;
     }
     const { body } = bodies[index];
-    const root: Float64Array | null = readRootFrame(
-      one,
-      index,
-      rigids,
-      second,
-      "right",
-    );
+    const root: Float64Array | null = rootOf(index);
     if (!root)
       report.tell("missing", body, "the movement of the root in the world", `Loose part "${declared.id}" begins as body ${body} carries it, and the root of that body is not given in the world. It is laid as if that root stood upright at the origin.`, "Give the root in the world, or the state at the begin.");
     const frame: Float64Array = root ?? createUpright();

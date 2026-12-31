@@ -35,21 +35,53 @@ export function playOrnaments(
   };
 
   const played: Map<IScoreDraft, IScoreDraft[]> = new Map();
-  for (const voice of listScoreVoices(notes))
+  for (const voice of listScoreVoices(notes)) {
+    let byOnset: Map<number, IScoreDraft[]> | undefined;
+    let byFloor: Map<number, IScoreDraft[]> | undefined;
+    const ensureIndex = (): void => {
+      if (byOnset !== undefined) return;
+      byOnset = new Map();
+      byFloor = new Map();
+      for (let i: number = 0; i < voice.length; ++i) {
+        const entry: IScoreDraft = voice[i]!;
+        let list = byOnset.get(entry.onset);
+        if (list === undefined) {
+          list = [];
+          byOnset.set(entry.onset, list);
+        }
+        list.push(entry);
+        const bucket: number = Math.floor(entry.onset);
+        let floorList = byFloor.get(bucket);
+        if (floorList === undefined) {
+          floorList = [];
+          byFloor.set(bucket, floorList);
+        }
+        floorList.push(entry);
+      }
+    };
     for (const note of voice) {
       const mark: IAutoMovieScore.IMark | undefined = ornamentsOf(note).find(
         ({ type }): boolean => type === "tremolo",
       );
       if (mark === undefined || played.has(note)) continue;
+      ensureIndex();
       const kind: string = mark.attributes.type ?? "single";
-      const chord: IScoreDraft[] = voice.filter(
-        ({ onset }): boolean => onset === note.onset,
-      );
+      const chord: IScoreDraft[] = byOnset!.get(note.onset) ?? [];
       const end: number = note.onset + note.duration;
       // Ends and onsets meet up to rounding, and written ones are whole ticks.
-      const other: IScoreDraft[] = kind === "start"
-        ? voice.filter(({ onset }): boolean => Math.abs(onset - end) < 0.5)
-        : [];
+      const other: IScoreDraft[] = [];
+      if (kind === "start") {
+        const lowBucket: number = Math.floor(end - 0.5);
+        const highBucket: number = Math.floor(end + 0.5);
+        for (let b: number = lowBucket; b <= highBucket; ++b) {
+          const bucketNotes = byFloor!.get(b);
+          if (bucketNotes === undefined) continue;
+          for (let i: number = 0; i < bucketNotes.length; ++i) {
+            const candidate: IScoreDraft = bucketNotes[i]!;
+            if (Math.abs(candidate.onset - end) < 0.5) other.push(candidate);
+          }
+        }
+      }
       const strokes: number = finiteNumber(mark.text) ?? 0;
       const measured: boolean = kind !== "unmeasured" && strokes >= 1;
       if (!measured)
@@ -79,6 +111,7 @@ export function playOrnaments(
           played.set(member, partsOf(member, slots));
         }
     }
+  }
 
   const out: IScoreDraft[] = notes.flatMap((note): IScoreDraft[] => {
     const repeated: IScoreDraft[] | undefined = played.get(note);

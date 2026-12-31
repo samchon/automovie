@@ -775,6 +775,12 @@ export function prepareShot(
   const pushLinks = clearance.type === "push" ? new Set<ReturnType<IStagedScene["links"]>>() : null;
   if (clearance.type === "push" && pushLinks) {
     const { safe } = clearance;
+    const excluded = new Set<number>();
+    if (safe.type === "frame" && samples.length)
+      for (const id of namedBodies(safe.frame)) {
+        const body = activePlayed.names.bodies.get(id);
+        if (body !== undefined) excluded.add(body);
+      }
     /** Why the push could not hold the camera: the field, the first second and how often. */
     const free: Map<string, { readonly field: string; readonly first: number; count: number }> = new Map();
     function push(second: number): IShotReader["pushes"][number] {
@@ -809,7 +815,7 @@ export function prepareShot(
       sweep = sample.sweep({
         from,
         to: pose.position,
-        excluded: safe.type === "frame" ? namedBodies(safe.frame) : new Set(),
+        excluded,
       });
       const position: IAutoMovieVector3 | null = sweep &&
         pushPosition(from, pose.position, sweep);
@@ -866,6 +872,7 @@ export function prepareShot(
     second: number,
     side?: AutoMovieCompilerSide,
   ): ReturnType<IShotReader["camera"]> {
+    request.work?.()?.debit("operations");
     if (!covers(second))
       return nothing("source", "The requested pose lies outside the source.");
     let sample: ICameraSample = {
@@ -1065,7 +1072,7 @@ export function prepareShot(
     if (
       site.rides !== undefined &&
       body !== null &&
-      !carrySite(played, body, site)
+      !(played.carriedSite ? played.carriedSite(body, site) : carrySite(played, body, site))
     )
       tell("flames", `The rig of the body that stands for "${node}" has no contact "${emitter}". The flame "${id}" burns where that contact is at rest.`);
   }
@@ -1231,6 +1238,7 @@ export function prepareShot(
     second: number,
     side?: AutoMovieCompilerSide,
   ): ReturnType<IShotReader["read"]> {
+    request.work?.()?.debit("operations");
     if (!covers(second))
       return nothing("source", "The requested pose lies outside the source.");
     const sample: ISceneReader.ISample | null = scene.read(second, side);
@@ -1415,6 +1423,23 @@ export function prepareShot(
     second: number,
     side?: AutoMovieCompilerSide,
   ): IFilmResult<true, true | null> {
+    const result = readFocus(second, side);
+    if (result.success) return { ...result, value: true };
+    return { ...result, value: result.value === null ? null : true };
+  }
+  function focusSample(second: number, side?: AutoMovieCompilerSide) {
+    // A display read can also report a failed pose, publication, graphic,
+    // medium or sky. Let inspection collect those occurrences in full.
+    if (canPoseStage || hasSceneMedia || (skyHandle && !skyHandle.constant) ||
+      shot.surfaceGraphics?.length || cameraLayoutAt(second, side).ridingPlaces?.ridingCount)
+      return undefined;
+    return readFocus(second, side);
+  }
+  function readFocus(
+    second: number,
+    side?: AutoMovieCompilerSide,
+  ): IFilmResult<IShotReader.IFocus, IShotReader.IFocus | null> {
+    request.work?.()?.debit("operations");
     if (!covers(second))
       return nothing("source", "The requested pose lies outside the source.");
     let camSample: ICameraSample | null;
@@ -1442,14 +1467,21 @@ export function prepareShot(
       layout,
     );
     if (!pose) return nothing("placement", unresolved);
+    const followed = posedCameraSample(camSample, table, layout);
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
-      focusAt(
-        posedCameraSample(camSample, table, layout),
-        pose,
-        second - start,
-      );
+      focusAt(followed, pose, second - start);
     const sharp: boolean = !focused || focused.depth <= 0;
-    return conclude<true | null>(true, {
+    return conclude<IShotReader.IFocus | null>({
+      camera: pose,
+      followed,
+      projection: at.projection,
+      lens: at.lens,
+      settings: at.settings,
+      ...at.optics,
+      ...(sharp
+        ? { focus: at.projection.far, focusPoint: null, pupilDiameter: 0 }
+        : { focus: focused!.depth, focusPoint: focused!.point }),
+    }, {
       errors: [
         ...at.errors,
         ...(focusAt && sharp
@@ -1460,7 +1492,13 @@ export function prepareShot(
     });
   }
   let contacts: IShotReader["contacts"];
+  let eventDeclarations: Map<string, NonNullable<IBinding["shot"]["events"]>[number]> | undefined;
   if (retainSource) {
+    if (shot.events?.length) {
+      eventDeclarations = new Map();
+      for (const event of shot.events)
+        if (!eventDeclarations.has(event.id)) eventDeclarations.set(event.id, event);
+    }
     const activeDeclaredIds: Set<string> = new Set();
     for (const event of range.events) {
       const active: boolean =
@@ -1616,10 +1654,12 @@ export function prepareShot(
       ...(pushLinks && { pushLinks }),
       pushAt,
       contacts,
+      ...(eventDeclarations && { eventDeclarations }),
       ...(carriedImageIds !== undefined ? { carriedImageIds } : {}),
       read,
       camera,
       follow,
+      focusSample,
       probe,
     },
     found,

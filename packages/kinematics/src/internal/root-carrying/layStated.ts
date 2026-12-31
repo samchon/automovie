@@ -14,6 +14,7 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { overlayAdded } from "../leg-solving/overlayAdded";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import { valueOrBefore } from "../leg-solving/valueOrBefore";
 import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import { sameInput } from "../span-recalling/sameInput";
@@ -73,12 +74,15 @@ function layOver(
   tell: (finding: IPasses.IFinding) => void,
 ): Pick<IMovement, "stated" | "added"> {
   const { passes, staging, schedule, tracks, demand } = timed;
-  const based = passes.layBase(
-    unit,
-    demand === undefined
-      ? { staging, schedule, carried, tracks }
-      : { staging, schedule, carried, tracks, demand },
-  );
+  const instants: readonly number[] = requestedInstants(passes);
+  const based = passes.layBase(unit, {
+    staging,
+    schedule,
+    carried,
+    tracks,
+    ...(demand === undefined ? {} : { demand }),
+    ...(instants.length === 0 ? {} : { instants }),
+  });
   findingsOf(locateFindings(staging, staging.statements, based)).forEach(tell);
   const stated: IAutoMovieResolvedPieces[] = [];
   const needCoords = demand === undefined || timed.rates.length === 0

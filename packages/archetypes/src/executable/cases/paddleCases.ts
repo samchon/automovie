@@ -1,21 +1,22 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { DOUBLE_SCULL_BANDS } from "../../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
-import { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
-import { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
-import { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
+import { AutoMovieArchetypeCanoePaddle } from "../../templates/vehicles/AutoMovieArchetypeCanoePaddle";
+import { AutoMovieArchetypeDoubleScull } from "../../templates/vehicles/AutoMovieArchetypeDoubleScull";
+import { AutoMovieArchetypeKayakPaddle } from "../../templates/vehicles/AutoMovieArchetypeKayakPaddle";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { faultyCases } from "./internal/faultyCases";
+import { asPartCase } from "./internal/asPartCase";
 
 const IN: number = AutoMovieArchetypeUnits.INCH;
 
-const SCULL: AutoMovieArchetypeDoubleScull.IParams = {
+const SCULL: AutoMovieArchetypeDoubleScull.IPartParams = {
 };
 
-const KAYAK_PADDLE: AutoMovieArchetypeKayakPaddle.IParams = {
+const KAYAK_PADDLE: AutoMovieArchetypeKayakPaddle.IPartParams = {
 };
 
-const CANOE_PADDLE: AutoMovieArchetypeCanoePaddle.IParams = {
+const CANOE_PADDLE: AutoMovieArchetypeCanoePaddle.IPartParams = {
 };
 
 /** What follows `;` in a name whose bound stands in for an authored size. */
@@ -44,7 +45,7 @@ function stands(
 /** The paddle and sculls whose sites the deleted tests placed by measure. */
 export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
   "kayak-paddle-2.4-m": {
-    create: () => AutoMovieArchetypeKayakPaddle.create({ length: 2.4, gripSpacing: 0.54 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeKayakPaddle.part({ length: 2.4, gripSpacing: 0.54 }), { seed: 1 }),
     promises: [
       {
         name: "a blade tip ends the 2.4 m paddle at each end",
@@ -67,7 +68,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "canoe-paddle-56-in": {
-    create: () => AutoMovieArchetypeCanoePaddle.create({ gripSetback: 0.24 }),
+    create: () => AutoMovieArchetypeCanoePaddle.part({ gripSetback: 0.24 }),
     promises: [
       stands("the blade tip ends the 56 in paddle", "tip", "x", -28 * IN),
       {
@@ -126,7 +127,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "kayak-paddle-feathered": {
-    create: () => AutoMovieArchetypeKayakPaddle.create({ ...KAYAK_PADDLE, length: 2.3 }),
+    create: () => AutoMovieArchetypeKayakPaddle.part({ ...KAYAK_PADDLE, length: 2.3 }),
     state: { feather: 90 },
     promises: [
       {
@@ -139,7 +140,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "kayak-paddle-of-a-child": {
-    create: () => AutoMovieArchetypeKayakPaddle.create({ ...KAYAK_PADDLE, length: 1.8, bladeLength: 0.38, bladeWidth: 0.13, gripSpacing: 0.4, gripLength: 0.11, shaftDiameter: 0.024, mass: 0.75 }),
+    create: () => AutoMovieArchetypeKayakPaddle.part({ ...KAYAK_PADDLE, length: 1.8, bladeLength: 0.38, bladeWidth: 0.13, gripSpacing: 0.4, gripLength: 0.11, shaftDiameter: 0.024, mass: 0.75 }),
     promises: [
       {
         name: "the hands are the author's 0.4 m apart",
@@ -165,7 +166,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "canoe-paddle-of-its-authors-sizes": {
-    create: () => AutoMovieArchetypeCanoePaddle.create({ ...CANOE_PADDLE, length: 1.6, bladeLength: 0.56, bladeWidth: 0.15, gripSetback: 0.2, topGripLength: 0.09, mass: 0.6 }),
+    create: () => AutoMovieArchetypeCanoePaddle.part({ ...CANOE_PADDLE, length: 1.6, bladeLength: 0.56, bladeWidth: 0.15, gripSetback: 0.2, topGripLength: 0.09, mass: 0.6 }),
     promises: [
       stands("the blade tip ends the author's paddle", "tip", "x", -0.8),
       {
@@ -182,7 +183,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...faultyCases((change) => AutoMovieArchetypeKayakPaddle.create({ ...KAYAK_PADDLE, length: 2.3, ...change }), {
+  ...faultyCases((change) => AutoMovieArchetypeKayakPaddle.part({ ...KAYAK_PADDLE, length: 2.3, ...change }), {
     "kayak-paddle-with-hands-on-its-blades": [
       { gripSpacing: 1.3 },
       "Both hands hold the shaft between the blades.",
@@ -192,14 +193,14 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       "Each hand holds its own half of the shaft beside the ferrule.",
     ],
   }),
-  ...faultyCases((change) => AutoMovieArchetypeCanoePaddle.create({ ...CANOE_PADDLE, ...change }), {
+  ...faultyCases((change) => AutoMovieArchetypeCanoePaddle.part({ ...CANOE_PADDLE, ...change }), {
     "canoe-paddle-with-a-hand-on-its-blade": [
       { gripSetback: 0.05 },
       "The lower hand holds the shaft above the blade.",
     ],
   }),
   "double-scull-fixed-shell": {
-    create: () => AutoMovieArchetypeDoubleScull.create({ }),
+    create: () => AutoMovieArchetypeDoubleScull.part({ }),
     promises: [
       {
         name: `the bow seat is ahead of amidships, inside the hull; its station ${ESTIMATE}`,
@@ -267,7 +268,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "double-scull-of-its-authors-sizes": {
-    create: () => AutoMovieArchetypeDoubleScull.create({ ...SCULL, length: 8.6, beam: 0.36, mass: 40, seatHeight: 0.18, slideTravel: 0.6, oarLength: 2.7, bladeWidth: 0.2 }),
+    create: () => AutoMovieArchetypeDoubleScull.part({ ...SCULL, length: 8.6, beam: 0.36, mass: 40, seatHeight: 0.18, slideTravel: 0.6, oarLength: 2.7, bladeWidth: 0.2 }),
     state: { bowSlide: 0.6, bowRightSweep: 40, bowRightDip: 6, bowRightFeather: 90 },
     promises: [
       {
@@ -306,7 +307,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "double-scull-own-build": {
-    create: () => AutoMovieArchetypeDoubleScull.create({ ...SCULL, build: { cockpit: 0.25, fin: 0.004, section: { rim: 1.2, flat: 0.6, inner: 0.9 } } }),
+    create: () => AutoMovieArchetypeDoubleScull.part({ ...SCULL, build: { cockpit: 0.25, fin: 0.004, section: { rim: 1.2, flat: 0.6, inner: 0.9 } } }),
     promises: [
       { name: "the fin is as thick as its author says", read: { type: "extent", parts: ["fin"], along: "x" }, equals: 0.004, within: 1e-9 },
       {
@@ -317,7 +318,7 @@ export const paddleCases: Readonly<Record<string, IArchetypeCase>> = {
       },
     ],
   },
-  ...faultyCases((change) => AutoMovieArchetypeDoubleScull.create({ ...SCULL, ...change }), {
+  ...faultyCases((change) => AutoMovieArchetypeDoubleScull.part({ ...SCULL, ...change }), {
     "double-scull-handles-through-each-other": [
       { handleStep: 0.03 },
       "Left-",

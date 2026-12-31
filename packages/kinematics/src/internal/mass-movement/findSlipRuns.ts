@@ -150,6 +150,7 @@ export function findSlipRuns(
     after: ISample,
     margin: (one: IAutoMovieVector3) => number,
     holds: (one: IAutoMovieVector3) => boolean,
+    observed?: (sample: ISample) => void,
   ): readonly [ISample, ISample] | null => {
     let low = before;
     let high = after;
@@ -172,14 +173,23 @@ export function findSlipRuns(
           const pad: number = Math.min(span * 0.25, step);
           second = Math.min(high.second - pad, Math.max(low.second + pad, secant));
           sinceMid += 1;
+        } else {
+          fLow = margin(low.slip);
+          fHigh = margin(high.slip);
+          side = 0;
+          sinceMid = 0;
         }
       } else {
+        fLow = margin(low.slip);
+        fHigh = margin(high.slip);
+        side = 0;
         sinceMid = 0;
       }
       if (second <= low.second || second >= high.second) return null;
       const value = slip(before.stretch, second);
       if (!value) return null;
       const found = { stretch: before.stretch, second, slip: value };
+      observed?.(found);
       const fMid: number = margin(value);
       if (holds(value)) {
         low = found;
@@ -198,8 +208,8 @@ export function findSlipRuns(
 
   const runs: (ISlipRun & { readonly way: number })[] = [];
   let run: IOpenRun | null = null;
-  const close = (last: number): void => {
-    const { first, parts }: IOpenRun = run!;
+  const close = (last: number, to: number = last): void => {
+    const { from, first, parts }: IOpenRun = run!;
     let [sum, way]: [IAutoMovieVector3, number] = [{ x: 0, y: 0, z: 0 }, 0];
     for (const [index, one] of parts.slice(1).entries()) {
       const before: ISample = parts[index]!;
@@ -207,11 +217,11 @@ export function findSlipRuns(
         AutoMovieGeometryVector3.addScaled(sum, AutoMovieGeometryVector3.add(before.slip, one.slip), (one.second - before.second) / 2);
       way = Math.max(way, AutoMovieGeometryVector3.length(sum));
     }
-    runs.push({ from: first, to: last, first, last, way });
+    runs.push({ from, to, first, last, way });
     run = null;
   };
   let before: ISample | null = null;
-  for (const sample of samples) {
+  for (const [index, sample] of samples.entries()) {
     const isFast: boolean = AutoMovieGeometryVector3.length(sample.slip) > still;
     const last: ISample | null = before;
     before = sample;
@@ -223,27 +233,44 @@ export function findSlipRuns(
       }
       const ref: IAutoMovieVector3 = last.slip;
       const refLen: number = AutoMovieGeometryVector3.length(ref);
+      if (turns) {
+        // A reversal has one direction boundary. Bracket that zero once
+        // instead of solving two speed thresholds and inserting a rest.
+        let leaving: ISample = last;
+        let returning: ISample = sample;
+        const reversed = part(last, sample,
+          (one) => AutoMovieGeometryVector3.dot(one, ref) / refLen,
+          (one) => AutoMovieGeometryVector3.dot(one, ref) > 0,
+          (seen) => {
+            if (AutoMovieGeometryVector3.length(seen.slip) <= still) return;
+            if (AutoMovieGeometryVector3.dot(seen.slip, ref) > 0) leaving = seen;
+            else returning = seen;
+          },
+        );
+        if (!reversed) return null;
+        const at = reversed[1].second;
+        if (leaving !== last) (run as IOpenRun).parts.push(leaving);
+        close(leaving.second, at);
+        run = {
+          from: at, first: returning.second,
+          parts: returning === sample ? [sample] : [returning, sample],
+        };
+        continue;
+      }
       const split = part(
         last,
         sample,
-        turns && refLen > 0
-          ? (one) => AutoMovieGeometryVector3.dot(one, ref) / refLen - still
-          : (one) => AutoMovieGeometryVector3.length(one) - still,
+        (one) => AutoMovieGeometryVector3.length(one) - still,
         (one) => AutoMovieGeometryVector3.length(one) > still && AutoMovieGeometryVector3.dot(one, ref) > 0,
       );
       if (!split) return null;
       const [low, high] = split;
       if (low !== last) (run as IOpenRun).parts.push(low);
-      close(low.second);
-      if (turns) {
-        // The far side of the first bracket can still be at rest. Find
-        // the first fast sample of the return before fitting its direction.
-        const back = AutoMovieGeometryVector3.length(high.slip) > still
-          ? high
-          : part(high, sample, (one) => still - AutoMovieGeometryVector3.length(one), (one) => AutoMovieGeometryVector3.length(one) <= still)?.[1];
-        if (!back) return null;
-        run = { first: back.second, parts: back === sample ? [sample] : [back, sample] };
-      }
+      const next = samples[index + 1];
+      const reverses = next && AutoMovieGeometryVector3.length(next.slip) > still &&
+        AutoMovieGeometryVector3.dot(next.slip, ref) < 0;
+      const atKnot = sample.second === sample.stretch.end && sample.second - high.second <= time;
+      close(low.second, reverses || atKnot ? sample.second : low.second);
       continue;
     }
     if (!isFast) continue;
@@ -257,8 +284,9 @@ export function findSlipRuns(
       : [sample, sample];
     if (!split) return null;
     const first = split[1]!;
-    run =
-      { first: first.second, parts: first === sample ? [sample] : [first, sample] };
+    const previous = runs.at(-1);
+    const from = last && previous?.to === last.second ? last.second : first.second;
+    run = { from, first: first.second, parts: first === sample ? [sample] : [first, sample] };
   }
   if (run) close(before!.second);
 
@@ -278,17 +306,17 @@ export function findSlipRuns(
       : second;
   };
   const settled: ISlipRun[] = [];
-  for (const [index, { first, last }] of sliding.entries()) {
+  for (const [index, { first, last, from: begin, to: end }] of sliding.entries()) {
     const known: ISlipRun | undefined = settled.at(-1);
     const joins: boolean = known !== undefined &&
-      first - known.last <= time;
+      (begin === known.to || first - known.last <= time);
     const from: number = joins
       ? known!.to
-      : beside(first, (known?.to ?? knots[0])!, first);
-    const next: number | undefined = sliding[index + 1]?.first;
-    const to: number = next !== undefined && next - last <= time
-      ? last
-      : beside(last, last, (next ?? knots.at(-1))!);
+      : beside(begin, (known?.to ?? knots[0])!, begin);
+    const next: number | undefined = sliding[index + 1]?.from;
+    const to: number = next !== undefined && next - end <= time
+      ? end
+      : beside(end, end, (next ?? knots.at(-1))!);
     if (to > from) settled.push({ from, to, first, last });
   }
   return settled;
@@ -303,6 +331,7 @@ interface ISample {
 
 /** A run with the way that it slides, metres. */
 interface IOpenRun {
+  readonly from: number;
   readonly first: number;
   readonly parts: ISample[];
 }

@@ -1,17 +1,17 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
-import { declarePullingBoatPart } from "../../internal/templates/pullingBoat/declarePullingBoatPart";
-import { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
 
-/** A launch rowed by crews on fixed thwarts, built on the open boat template. */
+import { declarePullingBoatPart } from "../../internal/templates/pullingBoat/declarePullingBoatPart";
+import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
+
+/** Declares a pulling boat (launch) rowed by two people on each thwart. */
 export namespace AutoMovieArchetypePullingBoat {
   export type Dimension = AutoMovieArchetypeBoat.Dimension;
   export type Affordance = AutoMovieArchetypeBoat.Affordance;
-  export type Colored = AutoMovieArchetypeBoat.Colored;
-  export type IPartParams = Omit<AutoMovieArchetypeBoat.IPartParams, "kind">;
-  export const COLORS = AutoMovieArchetypeBoat.COLORS;
-  export const UNITS = AutoMovieArchetypeBoat.UNITS;
-  export const REFERENCE = AutoMovieArchetypeBoat.REFERENCE;
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+
+  export interface IPartParams extends Omit<AutoMovieArchetypeBoat.ILaunchPartParams, "kind"> {}
+
+  /** Declare a pulling boat floating at its waterline with its bow toward local `+Z`. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declarePullingBoatPart(params);
   }
 }

@@ -22,6 +22,7 @@ import { rampAt } from "../root-carrying/rampAt";
 import { nextSecond } from "../schedule-setting/nextSecond";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { ITimed } from "./ITimed";
+import { requestedInstants } from "./requestedInstants";
 
 /**
  * Let what is stated of a body go on from where its finished curves have led it.
@@ -244,6 +245,7 @@ export function resumeStated(
           "AutoMovieKinematicsStepPlaying.play",
         ), start);
       },
+      requestedInstants(timed.passes),
     );
     if (!pushed) continue;
     const [follower, curve] = pushed;

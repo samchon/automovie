@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type { IAutoMovieClip, IAutoMovieIngestResult, IAutoMovieNode, IAutoMovieTrack } from "@automovie/interface";
 import {
   Document,
@@ -225,6 +225,32 @@ describe("ingestGltfDocument", (): void => {
     assert.match(findings![0]!.reason, /"BEZIER"/u);
   });
 
+  test("reads a shared clock once and refuses every channel that uses a bad one", (): void => {
+    const { document, time, values, sampler }: IAnimatedDocument = animatedDocument();
+    time.setArray(new Float32Array([1, 0]));
+    const second: AnimationSampler = document.createAnimationSampler().setInput(time).setOutput(values);
+    const scaled: AnimationChannel = document
+      .createAnimationChannel()
+      .setTargetNode(document.getRoot().listNodes()[0]!)
+      .setTargetPath("scale")
+      .setSampler(second);
+    document.getRoot().listAnimations()[0]!.addSampler(second).addChannel(scaled);
+    assert.equal(sampler.getInput(), second.getInput());
+    const reads = vi.spyOn(time, "getArray");
+
+    const { clips, findings }: AutoMovieIngestDocument.IResult =
+      AutoMovieIngestDocument.ingestDocument(document);
+
+    assert.deepEqual(clips[0]!.tracks, []);
+    assert.deepEqual(
+      findings!.map(({ path }): string => path),
+      ["animations[0].channels[0]", "animations[0].channels[1]"],
+    );
+    assert.equal(findings![0]!.reason, findings![1]!.reason);
+    assert.equal(reads.mock.calls.length, 1);
+    reads.mockRestore();
+  });
+
   describe("leaves out a malformed channel with its reason", (): void => {
     const cases: readonly [name: string, mutate: (fixture: IAnimatedDocument) => void, reason: RegExp][] = [
       ["without a target", ({ channel }: IAnimatedDocument): AnimationChannel => channel.setTargetNode(null), /targets no node/u],
@@ -269,6 +295,21 @@ describe("ingestGltfDocument", (): void => {
         "with descending times",
         ({ time }: IAnimatedDocument): Accessor => time.setArray(new Float32Array([1, 0])),
         /Key 1 is at 0/u,
+      ],
+      [
+        "with a first time that is not a number",
+        ({ time }: IAnimatedDocument): Accessor => time.setArray(new Float32Array([NaN, 1])),
+        /Key 0 is at NaN/u,
+      ],
+      [
+        "with a later time that is not a number",
+        ({ time }: IAnimatedDocument): Accessor => time.setArray(new Float32Array([0, NaN])),
+        /Key 1 is at NaN/u,
+      ],
+      [
+        "with an endless time",
+        ({ time }: IAnimatedDocument): Accessor => time.setArray(new Float32Array([0, Infinity])),
+        /Key 1 is at Infinity/u,
       ],
     ];
     for (const [name, mutate, reason] of cases)

@@ -8,6 +8,16 @@ import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePadelCourt } from "./AutoMovieArchetypePadelCourt";
 
+function nearValues(actual: readonly number[], expected: readonly number[], tolerance = 1e-6): void {
+  assert.equal(actual.length, expected.length);
+  for (let i = 0; i < actual.length; ++i) {
+    assert.ok(
+      Math.abs(actual[i]! - expected[i]!) <= tolerance,
+      `index ${i}: ${actual[i]} is not within ${tolerance} of ${expected[i]}`,
+    );
+  }
+}
+
 test("declares a padel court with its net, walls and entry fences", () => {
   readPart(AutoMovieArchetypePadelCourt.part(), (padel) => {
     assert.ok(Math.abs(padel.weigh().mass - 8000) <= 1e-6);
@@ -40,11 +50,11 @@ test("sizes glass, fences, net and density colors from stated values", () => {
   }
   readPartPieces(part, (extent, points) => {
     const wall = extent("nearBackWall");
-    assert.deepEqual([wall.x.size, wall.y.size, wall.z.size], [9, 2.8, 0.014]);
+    nearValues([wall.x.size, wall.y.size, wall.z.size], [9, 2.8, 0.014]);
     const fence = extent("farBackFence");
-    assert.deepEqual([fence.x.size, fence.y.size, fence.z.size], [9, 1.4, 0.008]);
+    nearValues([fence.x.size, fence.y.size, fence.z.size], [9, 1.4, 0.008]);
     const net = extent("netBand");
-    assert.deepEqual([net.x.size, net.y.size, net.z.size], [8.88, 0.14, 0.006]);
+    nearValues([net.x.size, net.y.size, net.z.size], [8.88, 0.14, 0.006]);
     const mesh = points("netMeshLeft");
     const z = mesh.map(([, , value]) => value);
     assert.ok(Math.abs(Math.max(...z) - Math.min(...z) - 0.003) < 1e-6);

@@ -230,6 +230,7 @@ export function departureOf(
     root,
     centre: before.centre,
     carried: [],
+    end: last,
     doubt: (number, finding) => found.push({ statement: input.statements.indexOf(number), finding }),
     tell,
   });

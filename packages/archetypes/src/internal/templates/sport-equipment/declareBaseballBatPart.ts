@@ -1,15 +1,17 @@
 ﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
 
-import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
+import { batBarrelForm, SPORT_DRAWINGS } from "./sportDrawings";
+import { SPORT_FRAMES } from "./sportFrames";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 
-/** Declare a wooden baseball bat as a tapered turned body with grip and striking sites. */
+/** Declare a wooden baseball bat as knob, handle, taper and cupped barrel with grip and face sites. */
 export function declareBaseballBatPart(input: {
   readonly model?: "s154" | "s155" | "t153" | "t156";
   readonly length?: M;
@@ -47,25 +49,47 @@ export function declareBaseballBatPart(input: {
   const massKg = input.massKg ?? model.mass * AutoMovieArchetypeUnits.OUNCE;
   const slim = AutoMovieArchetypeMeasure.product([0.5, handleDiameter]);
   const thick = AutoMovieArchetypeMeasure.product([0.5, diameter]);
-  const barrel = AutoMovieArchetypeMeasure.difference(length, barrelLength);
-  const tipStart = AutoMovieArchetypeMeasure.difference(length, tipLength);
-  const woodColor = input.colors?.wood ?? "#c99a63";
-  const bat = AutoMovieArchetypeTurned.solid({
-    matter: { material: "wood", color: woodColor, weight: { type: "allocated" } },
+  const tip = AutoMovieArchetypeMeasure.product([0.5, tipDiameter]);
+  const barrelStart = AutoMovieArchetypeMeasure.difference(length, barrelLength);
+  const wood = { material: "wood", color: input.colors?.wood ?? "#c99a63", weight: { type: "allocated" as const } };
+
+  const knob = AutoMovieArchetypeTurned.solid({
+    matter: wood,
     stations: [
       { y: 0, radius: AutoMovieArchetypeMeasure.product([0.5, knobDiameter]) },
       { y: knobLength, radius: AutoMovieArchetypeMeasure.product([0.5, knobDiameter]) },
-      { y: handleLength, radius: slim },
-      { y: barrel, radius: thick },
-      { y: tipStart, radius: thick },
-      { y: length, radius: AutoMovieArchetypeMeasure.product([0.5, tipDiameter]) },
+    ],
+    drawing: SPORT_DRAWINGS.baseballBatKnob,
+  });
+  const handle = AutoMovieArchetypeTurned.solid({
+    matter: wood,
+    stations: [
+      { y: 0, radius: slim },
+      { y: AutoMovieArchetypeMeasure.difference(handleLength, knobLength), radius: slim },
+    ],
+    drawing: SPORT_DRAWINGS.baseballBatHandle,
+  });
+  const taper = AutoMovieArchetypeTurned.solid({
+    matter: wood,
+    stations: [
+      { y: 0, radius: slim },
+      { y: AutoMovieArchetypeMeasure.difference(barrelStart, handleLength), radius: thick },
     ],
   });
+  const barrel = AutoMovieArchetypeTurned.solid({
+    matter: wood,
+    stations: [
+      { y: barrelStart, radius: thick },
+      { y: AutoMovieArchetypeMeasure.difference(length, tipLength), radius: thick },
+      { y: length, radius: tip },
+    ],
+    drawing: batBarrelForm({ length, barrelLength, tipLength, thick, tip }),
+  });
+
   const held = (middle: number, share: number) => AutoMovieArchetypeContact.grip({
-    frame: AutoMovieArchetypeLocalFrame.facing(
+    frame: AutoMovieArchetypeLocalFrame.quaternion(
       [0, AutoMovieArchetypeMeasure.sum([knobLength, AutoMovieArchetypeMeasure.product([middle, hands])]), 0],
-      [0, 0, -1],
-      [0, 1, 0],
+      SPORT_FRAMES.OUT_NEG_Z_ALONG_POS_Y,
     ),
     length: AutoMovieArchetypeMeasure.product([share, hands]),
     radius: slim,
@@ -74,26 +98,39 @@ export function declareBaseballBatPart(input: {
   const primaryGrip = held(0.75, 0.5);
   const supportGrip = held(0.25, 0.5);
   const face = AutoMovieArchetypeContact.point({
-    frame: AutoMovieArchetypeLocalFrame.facing(
+    frame: AutoMovieArchetypeLocalFrame.quaternion(
       [0, AutoMovieArchetypeMeasure.difference(length, sweet), thick],
-      [0, 0, 1],
-      [1, 0, 0],
+      SPORT_FRAMES.Y_TO_POS_Z,
     ),
   });
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const ports: Record<string, IAutoMoviePartPort> = {
-    base: { frame: identity, accepts: "both" },
-    mount: { frame: identity, accepts: "base" },
-    grip: { frame: grip.frame, accepts: "support" },
-    primaryGrip: { frame: primaryGrip.frame, accepts: "support" },
-    supportGrip: { frame: supportGrip.frame, accepts: "support" },
-    face: { frame: face.frame, accepts: "support" },
+    base: AutoMovieArchetypeLocalFrame.port(identity, "both"),
+    knobMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+    handleMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, knobLength, 0], []), "base"),
+    taperMount: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns([0, handleLength, 0], []), "base"),
+    barrelMount: AutoMovieArchetypeLocalFrame.port(identity, "base"),
+    grip: AutoMovieArchetypeLocalFrame.port(grip.frame, "support"),
+    primaryGrip: AutoMovieArchetypeLocalFrame.port(primaryGrip.frame, "support"),
+    supportGrip: AutoMovieArchetypeLocalFrame.port(supportGrip.frame, "support"),
+    face: AutoMovieArchetypeLocalFrame.port(face.frame, "support"),
   };
   const frame = AutoMovieArchetypePart.frame(ports, { grip, primaryGrip, supportGrip, face });
   return AutoMovieArchetypePart.assemble({
     base: "frame",
-    uses: { frame: AutoMovieArchetypePart.use(frame), bat: AutoMovieArchetypePart.use(bat) },
-    joins: { bat: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "mount"), AutoMovieArchetypePart.ref("bat", "base")) },
+    uses: {
+      frame: AutoMovieArchetypePart.use(frame),
+      knob: AutoMovieArchetypePart.use(knob),
+      handle: AutoMovieArchetypePart.use(handle),
+      taper: AutoMovieArchetypePart.use(taper),
+      barrel: AutoMovieArchetypePart.use(barrel),
+    },
+    joins: {
+      knob: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "knobMount"), AutoMovieArchetypePart.ref("knob", "base")),
+      handle: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "handleMount"), AutoMovieArchetypePart.ref("handle", "base")),
+      taper: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "taperMount"), AutoMovieArchetypePart.ref("taper", "base")),
+      barrel: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("frame", "barrelMount"), AutoMovieArchetypePart.ref("barrel", "base")),
+    },
     ports: {
       base: AutoMovieArchetypePart.ref("frame", "base"),
       grip: AutoMovieArchetypePart.ref("frame", "grip"),

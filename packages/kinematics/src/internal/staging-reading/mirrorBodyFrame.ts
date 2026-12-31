@@ -77,7 +77,16 @@ export function mirrorBodyFrame(
       kind: "unsupported", segments: [...segments, "at"], expected: "A site whose image has the mirrored normal",
       reason: `The surface of "${image.frame}" is no image of that of "${frame.frame}".`, fix: "State the place for each side.",
     });
-  return { by, image: { ...image, at: { along: place.x, across: place.z } } };
+  // A share counts along one axis of its site, so each axis has to go to one axis of the image.
+  if (at.unit === "share" && [{ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }].some((axis) => {
+    const { x, z } = AutoMovieGeometryQuaternion.rotateVector(by.rotation, mirrorVector(mirror, axis, false));
+    return Math.max(Math.abs(x), Math.abs(z)) < 1 - AutoMovieGeometryRigReadingOperations.UNIT_TOLERANCE;
+  }))
+    AutoMovieGeometryRigReadingOperations.addFinding(reading.report, {
+      kind: "unsupported", segments: [...segments, "at"], expected: "A site whose axes go to axes of its image",
+      reason: `The shares of "${frame.frame}" count along axes that no axis of "${image.frame}" mirrors.`, fix: "State the place for each side.",
+    });
+  return { by, image: { ...image, at: { along: place.x, across: place.z, ...(at.unit !== undefined && { unit: at.unit }) } } };
 
   function placeAtRest(
     ofLink: number,

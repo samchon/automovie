@@ -1,30 +1,54 @@
-import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareMotorcyclePart } from "../../internal/templates/motorcycle/declareMotorcyclePart";
+import {
+  MOTORCYCLE_BUILD,
+  MOTORCYCLE_COLORS,
+  MOTORCYCLE_MODELS,
+  MOTORCYCLE_UNITS,
+  declareMotorcyclePart,
+  type AnyMotorcyclePartInput,
+  type IMotorcycleBuild,
+  type IMotorcyclePartInput,
+  type IScooterPartInput,
+  type MotorcycleAffordance,
+  type MotorcycleColored,
+  type MotorcycleDimension,
+  type MotorcycleFeet,
+  type MotorcycleKind,
+} from "../../internal/templates/motorcycle/declareMotorcyclePart";
 
-/** A motorcycle or scooter with two wheels, a seat and handlebar. */
+/** A motorcycle or step-through scooter with steering fork, spoked wheels, pegs or floorboard/shield, and lamps. */
 export namespace AutoMovieArchetypeMotorcycle {
-  export type Affordance =
-    | "seat" | "leftGrip" | "rightGrip" | "leftFootrest" | "rightFootrest"
-    | "frontSpin" | "rearSpin";
-  export type Dimension =
-    | "seatHeight" | "wheelbase" | "width" | "wheelDiameter" | "frontWheelDiameter" | "mass";
-  export type Colored = "body" | "tyres" | "seat" | "metal";
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    body: "#b23a2e", tyres: "#1f2124", seat: "#2b2724", metal: "#8b9096",
+  export type Kind = MotorcycleKind;
+  export type Feet = MotorcycleFeet;
+  export type MotorcycleModel = keyof typeof MOTORCYCLE_MODELS.motorcycle | "specimen";
+  export type ScooterModel = keyof typeof MOTORCYCLE_MODELS.scooter | "specimen";
+  export type Affordance = MotorcycleAffordance;
+  export type Dimension = MotorcycleDimension;
+  export type Colored = MotorcycleColored;
+  export type IBuild = IMotorcycleBuild;
+  export type IMotorcyclePartParams = IMotorcyclePartInput;
+  export type IScooterPartParams = IScooterPartInput;
+  export type IPartParams = AnyMotorcyclePartInput;
+
+  export const KINDS: readonly Kind[] = ["motorcycle", "scooter"];
+  export const CHOICES = { kind: KINDS, feet: ["pegs", "board"] as const } as const;
+  export const LEAN = 50;
+  export const MODELS = MOTORCYCLE_MODELS;
+  export const BUILD: Readonly<IBuild> = MOTORCYCLE_BUILD;
+  export const COLORS: Readonly<Record<Colored, string>> = MOTORCYCLE_COLORS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = MOTORCYCLE_UNITS;
+  export const REFERENCE: Readonly<Record<"seatHeight" | "wheelbase" | "width" | "wheelDiameter" | "frontWheelDiameter" | "mass", number>> = {
+    seatHeight: 0.785,
+    wheelbase: 1.41,
+    width: 0.8,
+    wheelDiameter: MOTORCYCLE_MODELS.motorcycle.cb500Hornet.wheelDiameter,
+    frontWheelDiameter: MOTORCYCLE_MODELS.motorcycle.cb500Hornet.frontWheelDiameter,
+    mass: 191,
   };
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    seatHeight: "m", wheelbase: "m", width: "m", wheelDiameter: "m", frontWheelDiameter: "m", mass: "kg",
-  };
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    seatHeight: 0.79, wheelbase: 1.42, width: 0.78, wheelDiameter: 0.64, frontWheelDiameter: 0.64, mass: 190,
-  };
-  export interface IPartParams
-    extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
-    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-  }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareMotorcyclePart(params, { colors: COLORS, reference: REFERENCE });
+
+  /** Declare the motorcycle or scooter assembly with steering fork hinge, spoked wheels and rolling bands. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareMotorcyclePart(params);
   }
 }

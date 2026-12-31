@@ -39,11 +39,13 @@ function bind(rig: IAutoMovieResolvedRig, freeze: boolean) {
       assert.deepEqual(visible, ["liquid"]);
       const matrix: number[] = mesh.matrixWorld.toArray();
       assert.ok(matrix.every((entry): boolean => Math.abs(entry) <= 3.4028234663852886e38));
+      // A fill keeps its largest buffers, and the draw range holds the cut it shows.
       const bytes = (name: string): Uint8Array => {
         const attribute = mesh.geometry.getAttribute(name);
-        assert.ok(attribute instanceof THREE.BufferAttribute && attribute.count > 0);
+        const { count } = mesh.geometry.drawRange;
+        assert.ok(attribute instanceof THREE.BufferAttribute && count > 0 && count <= attribute.count);
         const { array } = attribute;
-        return new Uint8Array(array.buffer, array.byteOffset, array.byteLength).slice();
+        return new Uint8Array(array.buffer, array.byteOffset, 3 * count * array.BYTES_PER_ELEMENT).slice();
       };
       return {
         visible, matrix, weights: mesh.morphTargetInfluences?.slice(),

@@ -4,21 +4,23 @@ import type { ILooseCase } from "./ILooseCase";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import { buildBoxTree } from "./buildBoxTree";
 import { refitBoxTree } from "./refitBoxTree";
+import { repairBoxTree } from "./repairBoxTree";
 
 /**
  * Fit the trees over the triangles and edges of each asked matter to where its points are, and build those that are
  * not there yet. {@link bindMatters} lists what they hold.
  *
  * @param slack Metres by which each box is wider than the thickness of what it encloses.
+ * @param asks Which matters to fit. Absent: all that have a partner.
  */
 export function fitMatterTrees(
   { meshes, radii }: Pick<ILooseCase, "meshes" | "radii">,
   cache: ILooseMeshSpan["searchCache"],
   places: Float64Array,
   slack: number,
+  asks: readonly boolean[] = cache.asks!,
 ): void {
   const { facets, edges } = meshes!;
-  const asks: readonly boolean[] = cache.asks!;
   for (let m: number = 0; m < asks.length; ++m) {
     const ids = cache.matterFacetIds[m];
     if (!ids || !asks[m]) continue;
@@ -43,8 +45,10 @@ export function fitMatterTrees(
       around[b + 5] = upperSum(Math.max(places[i0 + 2]!, places[i1 + 2]!, places[i2 + 2]!), w);
     }
     const existing = cache.matterFacetTrees[m];
-    if (existing) refitBoxTree(existing, around);
-    else cache.matterFacetTrees[m] = buildBoxTree(around);
+    if (existing) {
+      refitBoxTree(existing, around);
+      repairBoxTree(existing, around);
+    } else cache.matterFacetTrees[m] = buildBoxTree(around);
   }
 
   for (let m: number = 0; m < asks.length; ++m) {
@@ -75,7 +79,9 @@ export function fitMatterTrees(
       along[boxAt + 5] = upperSum(Math.max(places[ia + 2]!, places[ib + 2]!), w);
     }
     const existing = cache.matterEdgeTrees[m];
-    if (existing) refitBoxTree(existing, along);
-    else cache.matterEdgeTrees[m] = buildBoxTree(along);
+    if (existing) {
+      refitBoxTree(existing, along);
+      repairBoxTree(existing, along);
+    } else cache.matterEdgeTrees[m] = buildBoxTree(along);
   }
 }

@@ -197,9 +197,8 @@ export function resolveImpact(
 
   // Elimination is independent, but the first conflicting row is always the
   // first in the declaration, even when joins of two groups alternate.
-  // Resolve all join conflicts with 1-column elimination first (removing
-  // non-pivoted conflicting rows in O(1) without re-eliminating), and build
-  // the free-row Schur complement once after conflicts are gone.
+  // Keep the responses of each group. A spare row that was never a pivot
+  // has zero response in every column. Only a dropped pivot changes the solve.
   const conflictStates: IJoinConflictState[] = groups.map(
     ({ whole, count, wanted }) => findJoinConflicts(whole, count, wanted),
   );
@@ -236,8 +235,8 @@ export function resolveImpact(
       conflictStates[first] = findJoinConflicts(whole, count, wanted);
     }
   }
-  const projected: IProjectedJoins[] = groups.map(({ whole, count, wanted }) =>
-    projectJoins(whole, count, wanted),
+  const projected: IProjectedJoins[] = groups.map(({ whole, count, wanted }, index) =>
+    projectJoins(whole, count, wanted, conflictStates[index]!),
   );
   const amounts: Float64Array = new Float64Array(rows.length);
   const touched: AutoMoviePhysicsImpact.ITouched[] = [];

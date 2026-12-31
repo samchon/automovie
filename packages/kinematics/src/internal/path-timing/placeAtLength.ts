@@ -56,7 +56,8 @@ export function placeAtLength(
       : (u0 + u1) / 2;
     if (u <= lo || u >= hi) u = (lo + hi) / 2;
     const stopWidth: number = (u1 - u0) * Number.EPSILON * 4;
-    for (let iteration: number = 0; iteration < SCALAR_MAX_ITERATIONS; ++iteration) {
+    // Past the cap of Newton steps only halving is left, so no open bracket is answered.
+    for (let iteration: number = 0; ; ++iteration) {
       const value: number =
         (u - u0) * (c1 + c2 * (u0 + u) + c3 * (u0 * u0 + u0 * u + u * u)) - target;
       if (value === 0 || (residualTolerance > 0 && Math.abs(value) <= residualTolerance))
@@ -64,7 +65,7 @@ export function placeAtLength(
       if (value < 0) lo = u;
       else hi = u;
       if (hi - lo <= stopWidth) break;
-      const slope: number = c1 + u * (2 * c2 + 3 * c3 * u);
+      const slope: number = iteration < SCALAR_MAX_ITERATIONS ? c1 + u * (2 * c2 + 3 * c3 * u) : 0;
       if (slope > 0) {
         const step: number = value / slope;
         const next: number = u - step;
@@ -90,13 +91,13 @@ export function placeAtLength(
   let place: number = low + ((high - low) * target) / partLength;
   if (place <= lo || place >= hi) place = (lo + hi) / 2;
   const stopWidth: number = (high - low) * PLACE_TOLERANCE;
-  for (let iteration: number = 0; iteration < CURVED_MAX_ITERATIONS; ++iteration) {
+  for (let iteration: number = 0; ; ++iteration) {
     const residual: number = wayLength(track, piece, low, place) - target;
     if (residual === 0 || (residualTolerance > 0 && Math.abs(residual) <= residualTolerance))
       return [Math.min(high, Math.max(low, place)), piece];
     if (residual < 0) lo = place;
     else hi = place;
-    const slope: number = firstSlope(track, piece, place);
+    const slope: number = iteration < CURVED_MAX_ITERATIONS ? firstSlope(track, piece, place) : 0;
     if (slope > 0) {
       const step: number = residual / slope;
       const next: number = place - step;
@@ -119,8 +120,8 @@ export function placeAtLength(
 /** Width to which a parameter is found before the final Newton step, a share of its part. */
 const PLACE_TOLERANCE = 1e-8;
 
-/** Iteration cap for safeguarded cubic Newton inversion on scalar tracks. */
+/** Newton steps of the cubic inversion on scalar tracks before only halving is left. */
 const SCALAR_MAX_ITERATIONS = 32;
 
-/** Iteration cap for safeguarded Newton inversion on curved tracks. */
+/** Newton steps of the inversion on curved tracks before only halving is left. */
 const CURVED_MAX_ITERATIONS = 48;

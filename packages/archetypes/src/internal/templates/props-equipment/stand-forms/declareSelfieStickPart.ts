@@ -11,7 +11,8 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
-import { passedOn } from "../part-templates/mechanism/passedOn";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { followingJoint } from "../part-templates/followingJoint";
 import { SELFIE_COLORS } from "../selfie-stick/SELFIE_COLORS";
 import { SELFIE_LAWS } from "../selfie-stick/SELFIE_LAWS";
@@ -205,16 +206,23 @@ export function declareSelfieStickPart(
       },
     },
   });
-  return passedOn(stick, {
-    bindings,
-    draw: {
-      family: "selfieStick",
-      units: SELFIE_UNITS,
-      laws: SELFIE_LAWS,
-      limits: authoredLimits(SELFIE_UNITS, Object.fromEntries(
-        [...Object.keys(main), ...lesser].map((name) => [name, `The object has a ${name}.`]),
-      )),
-      constraints,
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: {
+      drawn: AutoMovieArchetypePart.use(stick, {
+        bindings,
+        draw: {
+          family: "selfieStick",
+          units: SELFIE_UNITS,
+          laws: SELFIE_LAWS,
+          limits: authoredLimits(SELFIE_UNITS, Object.fromEntries(
+            [...Object.keys(main), ...lesser].map((name) => [name, `The object has a ${name}.`]),
+          )),
+          constraints,
+        },
+      }),
     },
+    joins: {},
+    ...forwarded("drawn", stick),
   });
 }

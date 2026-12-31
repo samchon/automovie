@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBernsteinAlgebra64,
+  AutoMovieGeometryBernsteinSubdivision64,
   AutoMovieGeometryCurveMath64,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
@@ -619,19 +620,19 @@ function error(
     split: number = Math.floor(p.length / 2);
   for (let i: number = 0; i < p.length; i++)
     sample = Math.max(sample, distance(p[i]!, places[i]!));
-  // The parameters run from 0 to 1, so their steps divide the whole curve.
-  const parts: AutoMovieBernsteinPolynomial64[] =
-    AutoMovieGeometryCurveMath64.partition(
-      controls,
-      u.slice(1).map((end: number, i: number): number => end - u[i]!),
-      true,
-    );
-  for (let i: number = 0; i < parts.length; i++) {
+  for (let i: number = 0; i + 1 < p.length; i++) {
     const chord: AutoMovieBernsteinPolynomial64 = chords[first + i + 1]!;
+    // Restrict the original cubic at the retained parameters. Cutting
+    // successive remainders accumulates rounding across unrelated chords
+    // and can move the largest residual to a different chart boundary knot.
+    const part: AutoMovieBernsteinPolynomial64 = p.length === 2
+      ? controls
+      : AutoMovieGeometryBernsteinSubdivision64.restrict(controls, u[i]!, u[i + 1]!);
     const estimate: number = Math.max(
-      ...parts[i]!.map((v: AutoMovieVector3Tuple, j: number): number =>
-        distance(v, chord[j]!),
-      ),
+      distance(part[0]!, chord[0]!),
+      distance(part[1]!, chord[1]!),
+      distance(part[2]!, chord[2]!),
+      distance(part[3]!, chord[3]!),
     );
     if (estimate > bound) {
       bound = estimate;
@@ -640,7 +641,8 @@ function error(
   }
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (sample + bound === Infinity) return null;
-  return { sample, bound, split };
+  // Direct endpoint evaluations and restricted controls can round apart.
+  return { sample, bound: Math.max(sample, bound), split };
 }
 
 /**

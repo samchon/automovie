@@ -1,14 +1,14 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { ACCESSORY_UNITS } from "../../internal/templates/props-equipment/legacy/accessory-wearable/ACCESSORY_UNITS";
-import { BELT_BUCKLE } from "../../internal/templates/props-equipment/legacy/accessory-wearable/BELT_BUCKLE";
-import { BELT_COLORS } from "../../internal/templates/props-equipment/legacy/accessory-wearable/BELT_COLORS";
+import { ACCESSORY_UNITS } from "../../internal/templates/accessory-wearable/accessory-wearable/ACCESSORY_UNITS";
+import { BELT_BUCKLE } from "../../internal/templates/accessory-wearable/accessory-wearable/BELT_BUCKLE";
+import { BELT_COLORS } from "../../internal/templates/accessory-wearable/accessory-wearable/BELT_COLORS";
 
-import { BELT_LAP } from "../../internal/templates/props-equipment/legacy/accessory-wearable/BELT_LAP";
-import { BELT_LOOP } from "../../internal/templates/props-equipment/legacy/accessory-wearable/BELT_LOOP";
-import { BELT_TONGUE } from "../../internal/templates/props-equipment/legacy/accessory-wearable/BELT_TONGUE";
+import { BELT_LAP } from "../../internal/templates/accessory-wearable/accessory-wearable/BELT_LAP";
+import { BELT_LOOP } from "../../internal/templates/accessory-wearable/accessory-wearable/BELT_LOOP";
+import { BELT_TONGUE } from "../../internal/templates/accessory-wearable/accessory-wearable/BELT_TONGUE";
 
-import { declareBeltPart } from "../../internal/templates/props-equipment/legacy/accessory-wearable/declareBeltPart";
+import { declareBeltPart } from "../../internal/templates/accessory-wearable/accessory-wearable/declareBeltPart";
 
 
 export namespace AutoMovieArchetypeAccessoryWearable {

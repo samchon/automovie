@@ -9,6 +9,7 @@ import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDe
 import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBox } from "./AutoMovieArchetypeBox";
 
 function near(got: number, wanted: number, label: string): void {
@@ -209,12 +210,14 @@ test("keeps the grips on the mounts and counts the contents once", () => {
 });
 
 test("retains physical panels and flap contacts at both ends and halfway through opening", () => {
-  const params = {
-    ...AutoMovieArchetypeBox.REFERENCE,
-    flaps: { board: 0.005, minorReach: 0.15 },
-  };
+  const { width, height, depth, mass } = AutoMovieArchetypeBox.REFERENCE;
   assertDetailSelection(
-    (options) => AutoMovieArchetypeBox.create({ ...params, ...options }),
+    (options) => AutoMovieArchetypePart.use(
+      AutoMovieArchetypeBox.part({
+        width, height, depth, board: 0.005, minorReach: 0.15, kg: mass,
+      }),
+      options,
+    ),
     "box",
     [0, 90, 180].map((angle) => ({
       frontFlap: [angle], backFlap: [angle], leftFlap: [angle], rightFlap: [angle],

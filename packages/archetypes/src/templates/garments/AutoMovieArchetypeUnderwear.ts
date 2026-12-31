@@ -1,4 +1,4 @@
-import { IBlock } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import type { AutoMovieArchetypeGarmentPiece } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import type { IAutoMovieCompilerLocation, IAutoMovieDressing, IAutoMovieGarmentCoverage, IAutoMovieGarmentDeclaration, IAutoMovieGarmentSupport, IAutoMovieHumanUnderwear } from "@automovie/interface";
 import { UNDERWEAR_BLOCKS } from "../../internal/templates/garments/AutoMovieArchetypeUnderwear/underwear/UNDERWEAR_BLOCKS";
 import { UNDERWEAR_COVERAGE } from "../../internal/templates/garments/AutoMovieArchetypeUnderwear/underwear/UNDERWEAR_COVERAGE";

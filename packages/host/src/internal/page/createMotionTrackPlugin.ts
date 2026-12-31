@@ -62,7 +62,7 @@ export function createMotionTrackPlugin(
     storage,
     production: (entry: string): string => sources.get(entry)!,
   });
-  let realRoot: string | undefined;
+  let realRoot: Promise<string> | undefined;
   let closed: boolean = false;
   let revision: number = 0;
   let pending: Promise<undefined> = Promise.resolve(undefined);
@@ -114,9 +114,12 @@ export function createMotionTrackPlugin(
         return null;
       const requested: number = ++revision;
       const entry: string = await realpath(id);
-      realRoot ??= await realpath(folder);
+      realRoot ??= realpath(folder).catch((error: unknown): never => {
+        realRoot = undefined;
+        throw error;
+      });
       if (
-        !isProductionCheckPathWithin(realRoot, entry) ||
+        !isProductionCheckPathWithin(await realRoot, entry) ||
         (path.basename(path.dirname(id)) !== "motion-tracks" &&
           !(await requestsPreparation(entry)))
       )

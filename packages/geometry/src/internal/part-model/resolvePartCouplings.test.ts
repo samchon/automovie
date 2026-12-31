@@ -420,6 +420,38 @@ test("resolvePartCouplings preserves shared-chain bounds, repeated bounds, cycle
   assert.deepEqual(targetLaws.map(({ slack }) => slack), [[-5, 5], [-2, 2]]);
 });
 
+test("resolvePartCouplings reorders its coordinates before it judges a later bound", async (): Promise<void> => {
+  const { resolvePartCouplings } = await import("./resolvePartCouplings");
+  const { ModelIssues } = await import("../model-runtime/ModelIssues");
+  // `follower` is bounded by `leader`. The third bound goes against the order of the first two,
+  // and the fourth would close the ring b -> a -> d -> c -> b through the restored order.
+  const bound = (id: string, follower: string, leader: string): IAutoMovieModelCoupling => ({
+    type: "sum",
+    id,
+    terms: [{ coordinate: { of: follower }, factor: 1 }, { coordinate: { of: leader }, factor: -1 }],
+    range: { least: -1, most: 1 },
+  });
+  const issues = new ModelIssues();
+  const resolved = resolvePartCouplings(
+    [
+      bound("first", "a", "b"),
+      bound("second", "c", "d"),
+      bound("against", "d", "a"),
+      bound("ring", "b", "c"),
+      bound("after", "e", "c"),
+    ].map((row, i) => ({ row, path: ["c", i] })) as Parameters<typeof resolvePartCouplings>[0],
+    new Map(["a", "b", "c", "d", "e"].map((id) => [id, "independent" as const])),
+    new Map(),
+    new Map(),
+    new Map(),
+    () => null,
+    issues,
+  );
+  assert.equal(issues.errors.length, 0);
+  assert.deepEqual(issues.warnings.map(({ value }) => value), ["ring"]);
+  assert.deepEqual(resolved.laws.map(({ id }) => id), ["a", "d", "c", "e"]);
+});
+
 test("pitched oneWay table couplings advance from the engaged tooth across repeated strokes (#7988)", (): void => {
   const greater = doors([
     {

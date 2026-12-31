@@ -19,6 +19,7 @@ import { weighsAtPlace } from "./weighsAtPlace";
  * weight of a part that has no place.
  *
  * @param pointsAt The points that carry a place of the model.
+ * @param readPlace Rest locations shared with the sizing pass of this model.
  */
 export function carriedParts(
   source: Pick<IModelSource, "features" | "masses" | "moments" | "solids">,
@@ -26,15 +27,16 @@ export function carriedParts(
   pointsAt: (
     place: IAutoMovieVector3,
   ) => readonly IAutoMovieRigSiteOnLoose.IPoint[],
+  readPlace = partPlace.reader(source),
 ): ICarriedParts {
   const carries: IAutoMovieRigLooseMatter.ICarried[] = [];
   let spread: number = 0;
   for (const part of parts) {
-    const place: IAutoMovieVector3 | null = partPlace(source, part);
+    const place: IAutoMovieVector3 | null = readPlace(part);
     const solids: readonly IAutoMoviePhysicalShape[] = source.solids[part] ??
       [];
     const mass: number = source.masses[part] ?? 0;
-    const stiff: boolean = weighsAtPlace(source, part);
+    const stiff: boolean = weighsAtPlace(source, part, place);
     if (!stiff) spread += mass;
     if (place === null) continue;
     const reach: number = Math.max(0, ...solids.map(halfThickness));

@@ -1,12 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
-import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
-import type { ILaidSheetPiece } from "./ILaidSheetPiece";
 import type { ILaidSheetSurface } from "./ILaidSheetSurface";
-import { coordinateReach } from "./coordinateReach";
-import { flatOf } from "./flatOf";
-import { touchedPoints } from "./touchedPoints";
+import { prepareHeldPoints } from "./prepareHeldPoints";
 
 /**
  * List the sorted vertex indices of a laid sheet held by a flat convex shape: the corners of
@@ -24,37 +19,8 @@ import { touchedPoints } from "./touchedPoints";
  * @param shape Corners of the holding convex shape around once, in the sheet's frame.
  */
 export function heldPoints(
-  { points, pieces }: ILaidSheetSurface,
+  sheet: ILaidSheetSurface,
   shape: readonly IAutoMovieVector3[],
 ): readonly number[] {
-  const bent: boolean = pieces.length > 1;
-  const rounding: number = nestedCoordinateRounding(
-    Math.max(coordinateReach(points), coordinateReach(shape)),
-  );
-  const held: Set<number> = new Set(
-    pieces.flatMap((piece: ILaidSheetPiece): readonly number[] => [
-      ...touchedPoints(points, piece, shape, bent, rounding),
-    ]),
-  );
-  if (held.size === 0 && pieces.length > 0)
-    for (const corner of shape) {
-      const { form }: ILaidSheetPiece = pieces[0]!;
-      const distances: readonly number[] = points.map(
-        (point: IAutoMovieVector3): number =>
-          bent
-            ? AutoMovieGeometryVector3.distance(point, corner)
-            : AutoMovieGeometryVector3.distance(
-                flatOf(form, point),
-                flatOf(form, corner),
-              ),
-      );
-      held.add(
-        distances.reduce(
-          (best: number, one: number, index: number): number =>
-            one < distances[best]! ? index : best,
-          0,
-        ),
-      );
-    }
-  return [...held].sort((a: number, b: number): number => a - b);
+  return prepareHeldPoints(sheet, false).held(shape);
 }

@@ -237,6 +237,15 @@ test("exact exposures keep the outgoing pose at a window end on a jump", () => {
   const preview = AutoMovieKinematicsSkinKeys.choose(props);
   assert.ok(preview.success);
   assert.deepEqual(preview.value[0]!.keys.at(-1)!.surface, surfaces[0]);
+  const cut = AutoMovieKinematicsSkinKeys.cut(props);
+  const fromCut = AutoMovieKinematicsSkinKeys.choose({
+    ...props, motion: cut, prepared: { ...prepared, skins: [counted] }, pictures: [0.25, 1],
+  });
+  assert.deepEqual(fromCut, exact);
+  assert.equal(solves, 4);
+  assert.equal(meshReads, 0);
+  assert.deepEqual(AutoMovieKinematicsSkinKeys.choose({ ...props, motion: cut }), preview);
+  assert.deepEqual(AutoMovieKinematicsSkinKeys.cut({ ...props, motion: cut }), cut);
 });
 
 test("exact exposures certify an intervening hold only within one life and without a hidden excursion", () => {

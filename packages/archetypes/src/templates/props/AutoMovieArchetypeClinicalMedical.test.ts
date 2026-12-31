@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { clinicalMedicalCases } from "../../executable/cases/clinicalMedicalCases";
 import { OTHER_KIND_REASON } from "../../executable/cases/internal/OTHER_KIND_REASON";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
@@ -267,15 +266,49 @@ test("carries a measured canvas between four grips and leaves the measured banda
   });
 });
 
-test.each(["clinicalMedical-syringe-rack", "clinicalMedical-syringe-rack-detail-high"])(
-  "%s moves each carriage and thumb pad independently",
-  (name) => {
-    const model = clinicalMedicalCases[name]!.create();
-    assert.ok(model.type === "part-model");
-    const rack = model.root.part;
-    assert.ok(rack.type === "assembly");
+test.each(["low", "high"] as const)(
+  "clinicalMedical-syringe-rack (detail=%s) moves each carriage and thumb pad independently",
+  (detail) => {
+    const rack = AutoMovieArchetypePart.assemble({
+      base: "rack",
+      uses: {
+        rack: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+          rail0: {
+            frame: { xyz: [0, 0, 0], xyzw: [0, 0, Math.SQRT1_2, Math.SQRT1_2] },
+            accepts: "support",
+          },
+          rail1: {
+            frame: { xyz: [0, 0, 0.08], xyzw: [0, 0, Math.SQRT1_2, Math.SQRT1_2] },
+            accepts: "support",
+          },
+        })),
+      },
+      joins: {},
+      groups: [{
+        index: "slot",
+        count: { name: "syringes", value: 2, least: 1, reason: "Each rail holds a syringe." },
+        each: {
+          uses: {
+            "pump{slot}": AutoMovieArchetypePart.use(AutoMovieArchetypeClinicalMedical.part({ kind: "syringe" })),
+          },
+          joins: {
+            "carriage{slot}": AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("rack", "rail{slot}"), AutoMovieArchetypePart.ref("pump{slot}", "base"), [0, 0.1]),
+          },
+          controls: {
+            "shift{slot}": { joint: "carriage{slot}" },
+            "draw{slot}": AutoMovieArchetypePart.ref("pump{slot}", "plunger"),
+          },
+          ports: { "seat{slot}": AutoMovieArchetypePart.ref("pump{slot}", "base") },
+          sites: {
+            "pad{slot}": AutoMovieArchetypePart.ref("pump{slot}", "plungerPad"),
+            "tip{slot}": AutoMovieArchetypePart.ref("pump{slot}", "needleTip"),
+          },
+        },
+      }],
+    });
+    const root = AutoMovieArchetypePart.use(rack, { detail });
     const state = { shift0: 0.05, draw0: 0.025, shift1: 0.1, draw1: 0.05 };
-    readPart(model.root, (reader) => {
+    readPart(root, (reader) => {
       assertTriple(reader.port("seat0", state).at, [-0.05, 0, 0], "near rail");
       assertTriple(reader.port("seat1", state).at, [-0.1, 0, 0.08], "far rail");
       reader.refuses({ shift0: 0.101 }, { draw1: 0.051 });

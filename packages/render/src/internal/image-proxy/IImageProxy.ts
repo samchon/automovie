@@ -120,6 +120,8 @@ export namespace IImageProxy {
   export interface IAtlasSpec {
     readonly width: number;
     readonly height: number;
+    /** RGB encoding of the baked bytes. Alpha is always linear. */
+    readonly colorSpace?: "srgb" | "srgb-linear";
     readonly bytesPerPixel?: number;
     /** Triangle-equivalent work of baking the source once into the atlas (defaults to fullTriangles). */
     readonly bakeWork?: number;

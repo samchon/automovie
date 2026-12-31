@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
+import { AutoMovieArchetypeBlanket } from "../../templates/props/AutoMovieArchetypeBlanket";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
@@ -10,7 +10,7 @@ const blanket = (
   kind: AutoMovieArchetypeBlanket.Kind,
   changes: Partial<Record<AutoMovieArchetypeBlanket.Dimension, number>> = {},
 ) =>
-  AutoMovieArchetypeBlanket.create({
+  AutoMovieArchetypeBlanket.part({
     kind,
     ...REFERENCE[kind],
     ...changes,
@@ -100,7 +100,7 @@ export const blanketCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "blanket-throw-with-square-edges": {
     create: () =>
-      AutoMovieArchetypeBlanket.create({
+      AutoMovieArchetypeBlanket.part({
         kind: "throw",
         width: 0.9,
         length: 1.2,

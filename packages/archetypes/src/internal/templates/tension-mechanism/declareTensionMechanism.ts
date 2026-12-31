@@ -11,14 +11,13 @@ import type {
 
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
-import { AutoMovieArchetypeFlex } from "../../../templates/AutoMovieArchetypeFlex";
-import type { AutoMovieArchetypeTensionMechanism } from "../../../templates/AutoMovieArchetypeTensionMechanism";
+import { AutoMovieArchetypeFlex } from "../../../templates/mechanisms/AutoMovieArchetypeFlex";
+import type { AutoMovieArchetypeTensionMechanism } from "../../../templates/mechanisms/AutoMovieArchetypeTensionMechanism";
 
 type RefMap = Record<string, IAutoMoviePartAssembly.IRef | IAutoMoviePartAssembly.ICourseRef>;
 type BandMap = NonNullable<NonNullable<AutoMovieArchetypeTensionMechanism.Publish>["bands"]>;
 type ControlMap = Record<string, IAutoMoviePartAssembly.Control>;
 type LineMap = Record<string, NonNullable<IAutoMoviePartAssembly["lines"]>[string]>;
-type RigChannels = NonNullable<NonNullable<AutoMovieArchetypeTensionMechanism.Publish["rig"]>["channels"]>;
 
 function asUse(part: IAutoMoviePart | IAutoMoviePartUse): IAutoMoviePartUse {
   return "part" in part ? part : AutoMovieArchetypePart.use(part);
@@ -62,12 +61,9 @@ function axisOf(
   };
   return joint.type === "hinge"
     ? AutoMovieArchetypePart.hinge(from, to, joint.range, options)
-    : AutoMovieArchetypePart.slide(
-        from,
-        to,
-        joint.range as Exclude<IAutoMoviePartAxis["range"], "endless">,
-        options,
-      );
+    : joint.range === "endless"
+      ? { ...options, type: "slide", from, to, range: "endless" }
+      : AutoMovieArchetypePart.slide(from, to, joint.range, options);
 }
 
 function couplingOf(
@@ -102,52 +98,94 @@ export function declareTensionMechanism(
   const couplings: IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>[] = [
     ...(flex.rig?.couplings ?? []),
   ];
-  const channels: RigChannels[number][] = [];
-  for (const channel of flex.rig?.channels ?? [])
-    channels.push(channel as unknown as RigChannels[number]);
-  for (const channel of input.channels ?? [])
-    channels.push(channel as unknown as RigChannels[number]);
+  const channels: AutoMovieArchetypeCoupling.IChannel[] = [
+    ...(flex.rig?.channels ?? []),
+    ...(input.channels ?? []),
+  ];
 
-  const add = <Map extends object>(
-    map: Map,
-    field: "ports" | "sites" | "controls" | "bands" | "lines" | "uses" | "joins",
-    name: string,
-    value: unknown,
-  ): void => {
-    const record = map as Record<string, unknown>;
-    if (Object.hasOwn(record, name)) {
-      variants.push({ when: [], [field]: { [name]: value } } as IAutoMoviePartAssembly.IVariant);
+  const addUse = (name: string, value: IAutoMoviePartUse): void => {
+    if (Object.hasOwn(uses, name)) {
+      variants.push({ when: [], uses: { [name]: value } });
     } else {
-      Object.defineProperty(record, name, { value, enumerable: true, writable: true, configurable: true });
+      Object.defineProperty(uses, name, { value, enumerable: true, writable: true, configurable: true });
+    }
+  };
+
+  const addJoin = (name: string, value: IAutoMoviePartAssembly["joins"][string]): void => {
+    if (Object.hasOwn(joins, name)) {
+      variants.push({ when: [], joins: { [name]: value } });
+    } else {
+      Object.defineProperty(joins, name, { value, enumerable: true, writable: true, configurable: true });
+    }
+  };
+
+  const addRef = (
+    map: RefMap,
+    field: "ports" | "sites",
+    name: string,
+    value: RefMap[string],
+  ): void => {
+    if (Object.hasOwn(map, name)) {
+      variants.push(
+        field === "ports"
+          ? { when: [], ports: { [name]: value } }
+          : { when: [], sites: { [name]: value } },
+      );
+    } else {
+      Object.defineProperty(map, name, { value, enumerable: true, writable: true, configurable: true });
+    }
+  };
+
+  const addControl = (name: string, value: ControlMap[string]): void => {
+    if (Object.hasOwn(controls, name)) {
+      variants.push({ when: [], controls: { [name]: value } });
+    } else {
+      Object.defineProperty(controls, name, { value, enumerable: true, writable: true, configurable: true });
+    }
+  };
+
+  const addBand = (name: string, value: BandMap[string]): void => {
+    if (Object.hasOwn(bands, name)) {
+      variants.push({ when: [], bands: { [name]: value } });
+    } else {
+      Object.defineProperty(bands, name, { value, enumerable: true, writable: true, configurable: true });
+    }
+  };
+
+  const addLine = (name: string, value: LineMap[string]): void => {
+    if (Object.hasOwn(lines, name)) {
+      variants.push({ when: [], lines: { [name]: value } });
+    } else {
+      Object.defineProperty(lines, name, { value, enumerable: true, writable: true, configurable: true });
     }
   };
 
   const mount = (name: string, slot: AutoMovieArchetypeTensionMechanism.ILink): void => {
-    add(uses, "uses", name, withDemand(slot.part, slot.demand));
+    addUse(name, withDemand(slot.part, slot.demand));
     const joinName = slot.joinName ?? name;
-    add(joins, "joins", joinName, axisOf(
+    addJoin(joinName, axisOf(
       slot.joint,
       slot.at,
       AutoMovieArchetypePart.ref(name, slot.joinPort ?? slot.demand.mount),
       slot.follows,
     ));
-    add(controls, "controls", joinName, { joint: joinName });
+    addControl(joinName, { joint: joinName });
     if (slot.follows !== undefined) couplings.push(couplingOf(joinName, slot.follows));
     for (const [out, own] of Object.entries(slot.publish?.ports ?? {}))
-      add(ports, "ports", out, AutoMovieArchetypePart.ref(name, own));
+      addRef(ports, "ports", out, AutoMovieArchetypePart.ref(name, own));
     for (const [out, own] of Object.entries(slot.publish?.sites ?? {}))
-      add(sites, "sites", out, AutoMovieArchetypePart.ref(name, own));
+      addRef(sites, "sites", out, AutoMovieArchetypePart.ref(name, own));
     for (const [out, own] of Object.entries(slot.publish?.controls ?? {}))
-      add(controls, "controls", out, AutoMovieArchetypePart.ref(name, own));
+      addControl(out, AutoMovieArchetypePart.ref(name, own));
     for (const [out, own] of Object.entries(slot.publish?.bands ?? {}))
-      add(bands, "bands", out, AutoMovieArchetypePart.ref(name, own));
+      addBand(out, AutoMovieArchetypePart.ref(name, own));
   };
 
   for (const [name, slot] of Object.entries(input.catches ?? {})) mount(name, slot);
   for (const [name, slot] of Object.entries(input.triggers ?? {})) mount(name, slot);
   for (const [name, slot] of Object.entries(input.cranks ?? {})) mount(name, slot);
   for (const [name, line] of Object.entries(input.lines ?? {})) {
-    add(lines, "lines", name, line);
+    addLine(name, line);
   }
   couplings.push(...(input.couplings ?? []));
 

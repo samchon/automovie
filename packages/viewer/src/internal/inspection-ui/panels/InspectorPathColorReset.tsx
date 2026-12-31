@@ -13,10 +13,10 @@ import { ownInspectorPatterns } from "../../inspection/ownInspectorPatterns";
 export function InspectorPathColorReset(
   props: IInspectorPathColorResetProps,
 ): JSX.Element | null {
-  const { node, request, dispatch, ownPatterns }: IInspectorPathColorResetProps =
+  const { node, request, colors: givenColors, dispatch, ownPatterns }: IInspectorPathColorResetProps =
     props;
   const colors: readonly IAutoMovieInspectionColorAssignment[] =
-    request.inspection.color;
+    givenColors ?? request!.inspection.color;
   const given: boolean =
     ownPatterns !== undefined
       ? ownPatterns.has(node.path)
@@ -56,8 +56,11 @@ interface IInspectorPathColorResetProps {
   /** The path. */
   readonly node: IAutoMovieViewerInspectorPathNode;
 
-  /** The request shown. */
-  readonly request: IAutoMovieCapturePlanRequest;
+  /** The request shown (optional when `colors` supplies the colour list). */
+  readonly request?: IAutoMovieCapturePlanRequest;
+
+  /** Direct colour assignments slice so rows do not depend on unrelated request fields. */
+  readonly colors?: readonly IAutoMovieInspectionColorAssignment[];
 
   /** Precomputed set of paths with direct color overrides in `request`. */
   readonly ownPatterns?: ReadonlySet<string>;

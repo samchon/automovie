@@ -39,16 +39,22 @@ export function declareServingTrayPart(
   defaultColor: string,
 ): IAutoMoviePartAssembly {
   const model = params.model ?? "smorling";
-  const figures = models[model];
+  const isSpecimen = model === "specimen";
+  const figures: AutoMovieArchetypeServingTray.Figures = isSpecimen ? {} : models[model];
   const width: Measure = params.width ?? figures.width ?? 0.36;
   const depth: Measure = params.depth ?? figures.depth ?? 0.2;
   const height: Measure = params.height ?? figures.height ?? 0.03;
   const wall: Measure = params.wall ?? reference.wall;
-  const authored = params.width !== undefined || params.depth !== undefined ||
+  const authored = isSpecimen || params.width !== undefined || params.depth !== undefined ||
     params.height !== undefined || params.wall !== undefined;
-  const matter = params.matter ?? MATERIALS[model];
+  const defaultMaterial = isSpecimen ? "wood" : MATERIALS[model];
+  const matter = params.matter ?? defaultMaterial;
   const material: string = typeof matter === "string" ? matter : matter.id;
-  const density = DENSITIES[MATERIALS[model]];
+  const density = DENSITIES[
+    typeof matter === "string" && matter in DENSITIES
+      ? (matter as keyof typeof DENSITIES)
+      : defaultMaterial
+  ];
   const outer = AutoMovieArchetypeMeasure.product([width, height, depth]);
   const inner = AutoMovieArchetypeMeasure.product([
     AutoMovieArchetypeMeasure.difference(width, AutoMovieArchetypeMeasure.product([2, wall])),
@@ -61,7 +67,6 @@ export function declareServingTrayPart(
     : reference.mass);
   const color = params.color ?? defaultColor;
   const halfWidth = AutoMovieArchetypeMeasure.product([0.5, width]);
-  const halfDepth = AutoMovieArchetypeMeasure.product([0.5, depth]);
   const halfHeight = AutoMovieArchetypeMeasure.product([0.5, height]);
   const floorY = AutoMovieArchetypeMeasure.difference(wall, halfHeight);
   const topY = halfHeight;
@@ -89,7 +94,6 @@ export function declareServingTrayPart(
       rightGrip: bodySite([AutoMovieArchetypeMeasure.product([-1, halfWidth]), 0, 0], [-1, 0, 0], [0, 0, 1], { type: "rectangle", width: AutoMovieArchetypeMeasure.product([0.6, depth]), depth: height }, material),
     },
   };
-  void halfDepth;
   const rig = AutoMovieArchetypePart.frame({
     floor: { accepts: "support", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 1, 0], along: [1, 0, 0] } },
   });

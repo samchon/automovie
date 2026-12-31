@@ -4,7 +4,7 @@ import { sumTriangleDipoles } from "./sumTriangleDipoles";
 
 /** A section line needs only the grid hierarchy. Prepare distance tables at the first search. */
 export function prepareLoftSearch(grid: Omit<ILoftSolid, "dipoles">): ILoftSolid {
-  const build = (): Pick<ILoftSolid, "dipoles" | "triangleCoeffs" | "nodeSlabs"> => {
+  const build = (): Pick<ILoftSolid, "dipoles" | "areas" | "triangleCoeffs" | "nodeSlabs"> => {
     const { positions, triangles, nodes, bounds } = grid;
     const areas: Float64Array = new Float64Array(nodes.length / 2);
     const triangleCoeffs: Float64Array = new Float64Array(16 * (triangles.length / 3));
@@ -14,6 +14,7 @@ export function prepareLoftSearch(grid: Omit<ILoftSolid, "dipoles">): ILoftSolid
     );
     return {
       dipoles,
+      areas,
       ...(nodeSlabs && { nodeSlabs }),
       triangleCoeffs,
     };
@@ -23,6 +24,7 @@ export function prepareLoftSearch(grid: Omit<ILoftSolid, "dipoles">): ILoftSolid
   return {
     ...grid,
     get dipoles() { return (tables ??= build()).dipoles; },
+    get areas() { return (tables ??= build()).areas; },
     get triangleCoeffs() { return (tables ??= build()).triangleCoeffs; },
     get nodeSlabs() { return (tables ??= build()).nodeSlabs; },
   };

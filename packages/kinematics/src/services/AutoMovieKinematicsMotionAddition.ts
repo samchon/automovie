@@ -193,6 +193,13 @@ export namespace AutoMovieKinematicsMotionAddition {
      */
     readonly looks?: readonly number[];
 
+    /**
+     * Seconds at which the finished differences are compared with `moved` itself, such as the one that a
+     * caller asks for. One is solved where they miss its share of the tolerance, unless a solved second lies
+     * nearer than the tolerance of time. Those outside of the interval are not read. Absent, there is none.
+     */
+    readonly instants?: readonly number[];
+
     /** Seconds over which the quickest of the additions grows. One that is there at once has 0. */
     readonly ramp: number;
 
@@ -204,7 +211,8 @@ export namespace AutoMovieKinematicsMotionAddition {
 
     /**
      * How fast `moved` changes. With it the raised movement is bounded between the seconds that were
-     * looked at, and what stays open is told. Absent, nothing is proved or told of it.
+     * looked at, and what stays open is told. Where its rates are `null` the original targets are read
+     * inside each candidate span and the unbounded interval is reported. Absent, nothing is proved or told of it.
      */
     readonly bounds?: IRaisedBounds;
   }
@@ -249,7 +257,9 @@ export namespace AutoMovieKinematicsMotionAddition {
    * the keys in it are left out. So nothing jumps where a foot is set down.
    *
    * What falls short of an addition is told at it as a warning, with the seconds and the size.
-   * A second at which a body has no place is told and left out.
+   * A second at which a body has no place is told and left out. With `bounds`, time in which nothing bounds
+   * the movement is told as an `undecided` warning. Without them the answer holds at the seconds that were
+   * looked at and at `instants`, and says nothing of the time between.
    *
    * With `bounds` the joined movement is also bounded between all of these seconds, from the rates of the
    * links that move each frame and each held link. A piece that this leaves open is halved a few times

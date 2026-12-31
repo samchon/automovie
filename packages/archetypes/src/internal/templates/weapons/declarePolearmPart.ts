@@ -19,7 +19,6 @@ export function declarePolearmPart(input: {
   readonly gripHeight?: Measure;
   readonly kg?: Measure;
   readonly colors?: Readonly<Partial<Record<"shaft" | "head", string>>>;
-  readonly [key: string]: unknown;
 } = {}): IAutoMoviePartAssembly {
   const kind = input.kind ?? "spear";
   const defaults = kind === "staff"
@@ -46,7 +45,8 @@ export function declarePolearmPart(input: {
     parts.head = {
       shape: { type: "box", width: input.headWidth ?? 0.04, height: headLength, depth: 0.012 },
       at: [0, AutoMovieArchetypeMeasure.sum([shaftLength, AutoMovieArchetypeMeasure.product([0.5, headLength])]), 0],
-      material: "steel", color: colors.head, weight: { type: "allocated" },
+      material: "steel", color: colors.head,
+      weight: input.headMass === undefined ? { type: "allocated" } : { type: "measured", kg: input.headMass },
     };
   }
   const sites: Record<string, IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.ISurface, string>> = {

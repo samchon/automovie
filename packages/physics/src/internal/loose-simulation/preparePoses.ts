@@ -30,11 +30,17 @@ export function preparePoses(
   const mates: (readonly number[])[] = [];
   const locks: ILooseLock[] = [];
   const known: Map<number, ILoosePose> = new Map();
+  // One pass hands each joint to the body that carries it, in the order of the joints.
+  const carried: Map<number, ILooseJoint[]> = new Map();
+  for (const joint of joints) {
+    const index: number = rigids[joint.child]!.index;
+    const own: ILooseJoint[] | undefined = carried.get(index);
+    if (own) own.push(joint);
+    else carried.set(index, [joint]);
+  }
   for (const [index, { body, rig, pieces }] of bodies.entries()) {
-    const own: readonly ILooseJoint[] = joints.filter(
-      ({ child }) => rigids[child].index === index,
-    );
-    if (own.length === 0) continue;
+    const own: readonly ILooseJoint[] | undefined = carried.get(index);
+    if (own === undefined) continue;
     const numbers: Int32Array = new Int32Array(rig.coordinates.length).fill(-1);
     for (const { first, freedoms } of own)
       for (

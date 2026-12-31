@@ -16,11 +16,14 @@ export function declareRhythmicBallPart({
   massKg = 0.41,
   material = "rubber",
   color = TRAINING_COLORS.rhythmicBall.ball,
-  drawing = dressOf(EXERCISE_BALL_DRESSES.air, "ball"),
+  squeeze,
+  drawing = squeeze === undefined ? dressOf(EXERCISE_BALL_DRESSES.air, "ball") : undefined,
+  rebound,
   ...traits
 }: AutoMovieArchetypeRhythmicBall.IPartParams = {}): IAutoMoviePartAssembly {
-  return declareRestingBall({
+  const base: IAutoMoviePartAssembly = declareRestingBall({
     ...traits,
+    ...(squeeze !== undefined ? { yields: squeeze } : {}),
     shape: "sphere",
     diameter,
     massKg,
@@ -32,4 +35,12 @@ export function declareRhythmicBallPart({
       push: { turn: PART_FRAMES.Y_TO_NEG_Y, surface: { type: "point" } },
     },
   });
+  return traits.restitution === undefined && rebound !== undefined
+    ? {
+        ...base,
+        flight: {
+          restitution: { type: "rebound", drop: rebound.drop, rise: rebound.rise },
+        },
+      }
+    : base;
 }

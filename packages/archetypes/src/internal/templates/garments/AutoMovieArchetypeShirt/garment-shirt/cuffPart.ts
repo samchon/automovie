@@ -1,4 +1,4 @@
-import { IPart } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import type { AutoMovieArchetypeGarmentPiece } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import type {
   IAutoMovieGarmentSite,
   IAutoMovieGarmentSolid,

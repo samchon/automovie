@@ -25,7 +25,9 @@ function near(actual: number, expected: number, label: string, tolerance: number
 
 /** A point of the animal that the test carts are made to. */
 function animalAt(id: string): IAutoMovieVector3 {
-  const site = CART_INPUTS.cart.animal.affordances.find((candidate) => candidate.id === id);
+  const site = CART_INPUTS.cart.animal.affordances.find(
+    (candidate: { readonly id: string; readonly frame: { readonly translation: IAutoMovieVector3 } }) => candidate.id === id,
+  );
   assert.ok(site !== undefined, `missing point ${id}`);
   return site.frame.translation;
 }

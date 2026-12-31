@@ -7,6 +7,7 @@ import { dominantJoints } from "../collision-inspection/dominantJoints";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import { SIGHT_HIDING_SHARE } from "./SIGHT_HIDING_SHARE";
+import { prepareSightTree } from "./prepareSightTree";
 import { readSightStop } from "./readSightStop";
 
 /**
@@ -80,6 +81,7 @@ export function readOccludedPoints(
       if (single || blocks(object.material)) meshes.push(object);
     });
     if (!meshes.length) return () => false;
+    const trees = single ? undefined : new Map<THREE.Mesh, ReturnType<typeof prepareSightTree>>();
     const hits: THREE.Intersection[] = [];
     const raycaster: THREE.Raycaster = new THREE.Raycaster();
     raycaster.layers.mask = camera.layers.mask;
@@ -95,6 +97,26 @@ export function readOccludedPoints(
       for (const mesh of meshes) {
         const drawn: THREE.Material | THREE.Material[] = mesh.material;
         if (single && !blocks(drawn)) continue;
+        if (trees !== undefined && mesh.raycast === THREE.Mesh.prototype.raycast &&
+          mesh.getVertexPosition === THREE.Mesh.prototype.getVertexPosition) {
+          if (owner !== undefined && owner.joints === undefined) {
+            let parent: THREE.Object3D | null = mesh;
+            while (parent !== null && parent !== owner.object) parent = parent.parent;
+            if (parent !== null) continue;
+          }
+          let search = trees.get(mesh);
+          if (search === undefined) {
+            search = prepareSightTree(mesh, hides);
+            trees.set(mesh, search);
+          }
+          if (search !== null) {
+            if (search(raycaster)) return true;
+            continue;
+          }
+        } else {
+          // A custom cast may change another mesh before the next ray.
+          trees?.clear();
+        }
         hits.length = 0;
         mesh.raycast(raycaster, hits);
         for (const hit of hits) {

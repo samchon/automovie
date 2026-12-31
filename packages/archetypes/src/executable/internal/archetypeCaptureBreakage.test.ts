@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
+import { AutoMovieArchetypeWall } from "../../templates/architecture/AutoMovieArchetypeWall";
 import { BREACHING } from "../cases/internal/BREACHING";
 import { WALL_INPUTS } from "../cases/internal/WALL_INPUTS";
 import { archetypeFamilyCompiler } from "../cases/internal/archetypeFamilyCompiler";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
+import { asPartCase } from "../cases/internal/asPartCase";
 
 /** The compiler with some of its operations answered otherwise. */
 function altered(
@@ -59,12 +60,12 @@ test("a wall that its hit leaves whole is drawn intact with the reason", (): voi
   const { model } = archetypeFamilyCompiler;
   const create = archetypeCaptureBreakage()["fracture-wall-breach"]!;
   for (const [wall, told] of [
-    [AutoMovieArchetypeWall.create({ ...BREACHING, fractureEnergy: 4000 }), {
+    [AutoMovieArchetypeWall.part({ ...BREACHING, fractureEnergy: 4000 }), {
       path: "hit.energy", value: 2000, feasible: { kind: "range", minimum: 4000, maximum: null, unit: "J" },
     }],
-    [AutoMovieArchetypeWall.create(WALL_INPUTS.full), { path: "contact.fracture", value: null, feasible: null }],
+    [AutoMovieArchetypeWall.part(WALL_INPUTS.full), { path: "contact.fracture", value: null, feasible: null }],
   ] as const) {
-    const compiled = model.compile(wall);
+    const compiled = model.compile(asPartCase("case", wall));
     const publication = requireArchetypeFixture(compiled);
     const { members, faults } = create(altered(model, { compile: () => compiled }));
     assert.deepEqual(members, [{

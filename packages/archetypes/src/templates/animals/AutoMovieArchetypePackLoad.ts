@@ -1,5 +1,14 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartDeclaredFrame,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartMount,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 import type { PartMeasure } from "../../internal/templates/equid/animal-parts/PartMeasure";
+import { attachPackLoad } from "../../internal/templates/equid/animal-parts/attachPackLoad";
 import { declarePackLoadPart } from "../../internal/templates/equid/animal-parts/declarePackLoadPart";
 
 /** Identical boxes mounted on opposite faces of the same pack saddle. */
@@ -71,8 +80,26 @@ export namespace AutoMovieArchetypePackLoad {
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
+  /** Options for mounting paired pack loads onto a separately declared carrier with clearance settling. */
+  export interface IAttachOptions extends IPartParams {
+    readonly site?: string;
+    readonly frame?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
+    readonly clearParts?: readonly string[];
+    readonly toward?: readonly [number, number, number];
+    readonly gap?: number;
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
   /** Declare a pure composable paired pack-load assembly with independently selectable side loads. */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declarePackLoadPart(params);
+  }
+
+  /** Mount paired pack loads onto a wearer's saddle site through `AutoMovieArchetypePart.attach`. */
+  export function attach(
+    wearer: IAutoMoviePartMount["wearer"],
+    options?: IAttachOptions,
+  ): IAutoMoviePartUse {
+    return attachPackLoad(wearer, options);
   }
 }

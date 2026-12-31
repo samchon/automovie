@@ -9,6 +9,7 @@ import type {
   IAutoMovieCompilerSelection,
   IAutoMovieEnvironmentModelSource,
   IAutoMovieEnvironmentSight,
+  IAutoMovieModelPublication,
   IAutoMovieModelReader,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
@@ -20,6 +21,7 @@ import { deriveSeed } from "../counter-random/deriveSeed";
 import { familyFinding } from "../family/familyFinding";
 import { ENVIRONMENT_MODEL } from "../model-runtime/ENVIRONMENT_MODEL";
 import { LENT_PRODUCT } from "../model-runtime/LENT_PRODUCT";
+import { MODEL_STRUCTURE } from "../model-runtime/MODEL_STRUCTURE";
 import { detachModelData } from "../model-runtime/detachModelData";
 import { statedLaws } from "../model-runtime/statedLaws";
 import type { IPathTree } from "../path-tree/IPathTree";
@@ -62,6 +64,9 @@ export function environmentInput(
       seed?: number,
     ) => ReturnType<IAutoMovieCompilerModel["compile"]>;
     [LENT_PRODUCT]: IAutoMovieCompilerModel["product"];
+    [MODEL_STRUCTURE]?: (
+      publication: IAutoMovieModelPublication,
+    ) => (() => string) | undefined;
   };
   const scope: readonly IAutoMovieCompilerOwner[] = selection.scope ?? [];
   const root = request.run(site, (context) => read(context, { input: selection }));
@@ -439,7 +444,9 @@ export function environmentInput(
             missing = true;
             continue;
           }
-          base = { publication: publication.value, scene: scene.value, fixed: fixed.value,
+          const structure = model[MODEL_STRUCTURE]?.(publication.value);
+          base = { publication: publication.value, ...(structure && { structure }),
+            scene: scene.value, fixed: fixed.value,
             joints: joints.value, laws: statedLaws(joints.value, rig.value), solids: solids.value };
           // Snapshot immutable base warnings before pose preparation so driven
           // uses never leak preparation warnings into later shared entries.

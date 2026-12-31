@@ -6,10 +6,11 @@ import type {
   IAutoMovieGarmentSection,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSkirt } from "../../../../../templates/garments/AutoMovieArchetypeSkirt";
+import type { AutoMovieArchetypeSkirt } from "../../../../../templates/garments/AutoMovieArchetypeSkirt";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
+import { declareSkirt } from "./declareSkirt";
 
 type Formula = IAutoMovieGarmentDeclaration.Formula;
 type Figure = IAutoMovieGarmentDeclaration.IFigure;
@@ -96,7 +97,7 @@ export function declareSkirtFromSections(
       ),
     ],
   );
-  const skirt = AutoMovieArchetypeSkirt.block({ ...style, hipDrop, ...quarters });
+  const skirt = declareSkirt({ ...style, hipDrop, ...quarters });
   const limits: readonly IAutoMovieGarmentLimit[] = [
     ...sectionLimits("waist", waist),
     ...sectionLimits("hip", hip),

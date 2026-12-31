@@ -1,4 +1,4 @@
-import { IBlock } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import type { AutoMovieArchetypeGarmentPiece } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import { AutoMovieArchetypeGarmentDraft } from "../../primitives/garment/AutoMovieArchetypeGarmentDraft";
 import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMovieGarmentFabric, IAutoMovieGarmentSection, IAutoMovieGarmentSolid } from "@automovie/interface";
 import { CHARLIE_POCKETS } from "../../internal/templates/garments/AutoMovieArchetypeSkirt/garment-pattern/CHARLIE_POCKETS";

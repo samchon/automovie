@@ -3,6 +3,7 @@ import type {
   IAutoMovieMasterProductionSound,
   IAutoMovieRenderedProductionSound,
   IAutoMovieResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { masterMixedSound } from "./masterMixedSound";
@@ -20,10 +21,12 @@ import { masterMixedSound } from "./masterMixedSound";
  */
 export function masterProductionSound(
   props: IAutoMovieMasterProductionSound.IProps,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieResult<IAutoMovieRenderedProductionSound, IAutoMovieConstraintError> {
   return masterMixedSound(
     props.plan,
     props.rendered.pcm,
     props.rendered.loudness,
+    work,
   );
 }

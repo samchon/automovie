@@ -7,7 +7,7 @@ import { buildAssembly } from "./buildAssembly";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 
-/** Declare a spent cartridge casing with rim, neck, grip and mouth places. */
+/** Declare a spent cartridge casing with shoulder transition, rim lip, grip and mouth places. */
 export function declareCasingPart(input: {
   readonly length?: Measure;
   readonly diameter?: Measure;
@@ -29,6 +29,10 @@ export function declareCasingPart(input: {
   const bodyStart = input.base ?? 0.0012;
   const neck = input.neck ?? 0.0112;
   const neckRadius = AutoMovieArchetypeMeasure.product([0.5, neck]);
+  const shoulder = input.shoulder ?? diameter;
+  const shoulderRadius = AutoMovieArchetypeMeasure.product([0.5, shoulder]);
+  const lip = input.lip ?? 0;
+  const rimOuter = AutoMovieArchetypeMeasure.sum([radius, lip]);
   const shoulderLength = input.shoulderLength ?? 0.0045;
   const neckLength = input.neckLength ?? 0.0095;
   const shoulderY = AutoMovieArchetypeMeasure.difference(length, AutoMovieArchetypeMeasure.sum([neckLength, shoulderLength]));
@@ -38,8 +42,8 @@ export function declareCasingPart(input: {
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: radius, inner },
-            { y: shoulderY, outer: radius, inner },
+            { y: bodyStart, outer: radius, inner },
+            { y: shoulderY, outer: shoulderRadius, inner: AutoMovieArchetypeMeasure.difference(shoulderRadius, wall) },
             { y: AutoMovieArchetypeMeasure.sum([shoulderY, shoulderLength]), outer: neckRadius, inner: AutoMovieArchetypeMeasure.difference(neckRadius, wall) },
             { y: length, outer: neckRadius, inner: AutoMovieArchetypeMeasure.difference(neckRadius, wall) },
           ],
@@ -50,7 +54,7 @@ export function declareCasingPart(input: {
       rim: {
         shape: {
           type: "tube",
-          stations: [{ y: 0, outer: radius, inner }, { y: bodyStart, outer: radius, inner }],
+          stations: [{ y: 0, outer: rimOuter, inner }, { y: bodyStart, outer: rimOuter, inner }],
         },
         material: "brass", color: input.colors?.rim ?? "#b8913a", weight: { type: "allocated" },
       },

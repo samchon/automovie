@@ -30,6 +30,7 @@ import { supportExtent } from "./supportExtent";
  * never drops a boundary silently and returns `undefined`.
  *
  * @param tolerance How far a place may pass a side, metres.
+ * @param unresolved Report the last uncertified refinement to the owner of the finding.
  * @returns Nothing where a search ended without an answer.
  */
 export function measureBoundedSupport(
@@ -37,6 +38,7 @@ export function measureBoundedSupport(
   tolerance: number,
   witnesses: boolean = true,
   prepareSearch: IBoundedSupportSolver["search"] = prepareBoundedSupportSolver().search,
+  unresolved?: (reason: string) => void,
 ): ILoadRegion | undefined {
   const { contacts, height } = question;
   const near = Math.min(question.near, tolerance);
@@ -74,10 +76,15 @@ export function measureBoundedSupport(
       [0, -1, -Infinity],
     ];
     let uncertainty = 0;
+    const stalled = (reason: string): undefined => {
+      unresolved?.(reason);
+      return undefined;
+    };
     let region: ILoadRegion = { bears: false, sides: [], corners: [] };
     for (let round: number = 0; round < MAX_ROUNDS; ++round) {
       const known: number = places.length;
       let unmetGap: boolean = false;
+      let excess = 0;
       for (const [side, [x, z, most]] of ways.entries()) {
         const { type, place, error = 0 } = reach(x, z);
         if (type === "none") {
@@ -103,7 +110,8 @@ export function measureBoundedSupport(
             expandLeft,
           );
         }
-        if (type === "stalled") return undefined;
+        if (type === "stalled")
+          return stalled(`The directional search stalled in round ${round + 1} along (${x}, ${z}) before it could bound the gap.`);
         // At a corner the nearest normal may bisect the angle between
         // two sides. Either side sees at least cos(half that angle) of
         // the miss. Include the displacement of computed witnesses too.
@@ -112,6 +120,7 @@ export function measureBoundedSupport(
         const gap: number =
           most === -Infinity ? Infinity : x * place.x + z * place.z - most + error;
         if (gap > wantGap) {
+          if (most !== -Infinity) excess = Math.max(excess, gap - wantGap);
           let duplicate: boolean = false;
           for (let i: number = 0; i < places.length; ++i) {
             const other: ILoadPlace = places[i]!;
@@ -127,11 +136,14 @@ export function measureBoundedSupport(
         }
       }
       if (places.length > known) {
+        if (round + 1 === MAX_ROUNDS)
+          return stalled(`After ${MAX_ROUNDS} rounds the last measured side gap exceeded its allowance by up to ${excess} m. The new outline remains unverified.`);
         region = boundLoadPlaces(places, near);
         ways = region.sides.map(({ x, z, most }) => [x, z, most]);
         continue;
       }
-      if (unmetGap) return undefined;
+      if (unmetGap)
+        return stalled(`No new corner resolved the measured side gap in round ${round + 1}. The largest excess over the side allowance was ${excess} m.`);
 
       // Check whether any side or corner touched the artificial `±box` boundary.
       const clipLimit: number = (1 - CLIP_MARGIN) * box;
@@ -177,7 +189,8 @@ export function measureBoundedSupport(
         const provenOpen: Set<number> = new Set();
         for (let i: number = 0; i < probes.length; ++i) {
           const probe = probes[i]!;
-          if (probe.type === "stalled") return undefined;
+          if (probe.type === "stalled")
+            return stalled("An unboxed search could not certify whether the support boundary continues beyond the box.");
           if (probe.type === "unbounded") {
             if (i < clippedSides.length) provenOpen.add(clippedSides[i]!.index);
           } else {
@@ -187,7 +200,8 @@ export function measureBoundedSupport(
           }
         }
         if (anyFinite) {
-          if (expandLeft <= 0) return undefined;
+          if (expandLeft <= 0)
+            return stalled(`The search reached its expansion limit at a box half-width of ${box} m with a finite directional witness at extent ${maxFiniteExtent} m.`);
           const nextBox: number = Math.max(2 * maxFiniteExtent, 2 * box);
           // Doubling the reach of the search can overflow.
           if (nextBox === Infinity) return undefined;

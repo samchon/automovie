@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
   IAutoMovieMeshSweep,
@@ -42,37 +42,52 @@ export function meshSweep(
   if (rows.length < 2 || rows[0] !== 0 || rows.at(-1) !== 1)
     return refuseGeometry("mesh", "sweep mesh rows must run from 0 to 1 with at least two rings", { path: "$input.rows", value: rows });
   const rings: ISweepMeshRing[] = [];
+  let prevLoops: readonly (readonly { readonly x: number; readonly y: number }[])[] | null = null;
+  let prevPlan: ISweepMeshRing["plan"] | null = null;
+  let prevWinding: ISweepMeshRing["winding"] | null = null;
   for (const [r, at] of rows.entries()) {
     const path: string = `$input.rows[${r}]`;
     if (r > 0 && at <= rows[r - 1]!)
       return refuseGeometry("mesh", `sweep mesh row ${r} must follow row ${r - 1}`, { path, value: at });
     const { frame, loops, lift } = divided ? divided[r]!.place : sweep.place(at);
-    const region = canonicalRegion(
-      loops[0]!,
-      loops.slice(1),
-      `sweep mesh ring ${r}`,
-    );
-    if (!region.success)
-      return { ...region, errors: region.errors.map((
-      error,
-    ) => ({ ...error, path })) };
-    const winding: number[] = loops.map((loop) =>
-      Math.sign(measurePlanarArea(loop)),
-    );
-    const turned: number = winding.findIndex(
-      (sign, l) => r > 0 && sign !== rings[0]!.winding[l],
-    );
-    if (turned >= 0)
-      return refuseGeometry("mesh", `sweep mesh ring ${r} loop ${turned} winds the other way from ring 0`, { path, value: at });
+    let plan: ISweepMeshRing["plan"];
+    let winding: ISweepMeshRing["winding"];
+    if (prevLoops !== null && prevPlan !== null && prevWinding !== null && sameSweepLoops(loops, prevLoops)) {
+      plan = prevPlan;
+      winding = prevWinding;
+    } else {
+      const region = canonicalRegion(
+        loops[0]!,
+        loops.slice(1),
+        `sweep mesh ring ${r}`,
+      );
+      if (!region.success)
+        return { ...region, errors: region.errors.map((
+        error,
+      ) => ({ ...error, path })) };
+      const measured: number[] = loops.map((loop) =>
+        Math.sign(measurePlanarArea(loop)),
+      );
+      const turned: number = measured.findIndex(
+        (sign, l) => r > 0 && sign !== rings[0]!.winding[l],
+      );
+      if (turned >= 0)
+        return refuseGeometry("mesh", `sweep mesh ring ${r} loop ${turned} winds the other way from ring 0`, { path, value: at });
+      plan = region.value;
+      winding = measured;
+      prevLoops = loops;
+      prevPlan = plan;
+      prevWinding = winding;
+    }
     const drawn: readonly IAutoMovieVector3[] | null = divided ? divided[r]!.loops.flat() : null;
     rings.push({
       frame,
       along: at * sweep.length,
       winding,
-      plan: region.value,
+      plan,
       points: drawn
-        ? region.value.sourceIndices.map((source) => drawn[source]!)
-        : region.value.points.map(lift),
+        ? plan.sourceIndices.map((source) => drawn[source]!)
+        : plan.points.map(lift),
     });
   }
   const closed: boolean = closesSweep(rings);
@@ -145,4 +160,24 @@ export function meshSweep(
         value: mesh,
         errors,
       };
+}
+
+function sameSweepLoops(
+  a: readonly (readonly { readonly x: number; readonly y: number }[])[],
+  b: readonly (readonly { readonly x: number; readonly y: number }[])[],
+): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let l: number = 0; l < a.length; ++l) {
+    const la = a[l]!;
+    const lb = b[l]!;
+    if (la === lb) continue;
+    if (la.length !== lb.length) return false;
+    for (let k: number = 0; k < la.length; ++k) {
+      const pa = la[k]!;
+      const pb = lb[k]!;
+      if (pa.x !== pb.x || pa.y !== pb.y) return false;
+    }
+  }
+  return true;
 }

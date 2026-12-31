@@ -1,4 +1,4 @@
-import type { IAutoMovieResolvedStatement } from "@automovie/interface";
+﻿import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import type { ITimed } from "../leg-solving/ITimed";
 import { approachOf } from "../target-solving/approachOf";
@@ -24,33 +24,56 @@ export function openContact(
   const { from: moment } = resolved;
   const met: number = seconds[moment]!;
   const free: ReadonlySet<number> = listFree(staging);
-  const movers: ReadonlySet<number> = new Set(
-    reads.statements[statement]!.may.map(({ body }) => body),
-  );
 
-  const left: readonly number[] = [
-    ...Array.from(movers, (body) => staging.bodies[body]!.from),
-    ...staging.statements.flatMap(({ statement: { type }, from, to }, number) =>
-      from !== -1 && type !== "addition" && reads.statements[number]!.may.some((
-        { body },
-      ) => movers.has(body)) ? [from, to] : [],
-    ),
-  ].filter((one) => one !== moment && seconds[one]! < met);
-  const from: number =
-    approachOf(resolved)?.from ??
-      left.reduce((last, one) => (seconds[one]! > seconds[last]! ? one : last), 0);
+  const declaredFrom: number | null | undefined = approachOf(resolved)?.from;
+  let from: number = declaredFrom ?? 0;
+  if (declaredFrom === undefined || declaredFrom === null) {
+    const movers: Set<number> = new Set();
+    const may = reads.statements[statement]!.may;
+    for (let i: number = 0; i < may.length; ++i) movers.add(may[i]!.body);
+    let bestSecond: number = seconds[0]!;
+    const consider = (candidate: number): void => {
+      if (candidate === moment) return;
+      const at: number = seconds[candidate]!;
+      if (at < met && at > bestSecond) {
+        from = candidate;
+        bestSecond = at;
+      }
+    };
+    for (const body of movers) consider(staging.bodies[body]!.from);
+    for (let number: number = 0; number < staging.statements.length; ++number) {
+      const entry = staging.statements[number]!;
+      if (entry.from === -1 || entry.statement.type === "addition") continue;
+      const entryMay = reads.statements[number]!.may;
+      let shares: boolean = false;
+      for (let j: number = 0; j < entryMay.length; ++j) {
+        if (movers.has(entryMay[j]!.body)) {
+          shares = true;
+          break;
+        }
+      }
+      if (!shares) continue;
+      consider(entry.from);
+      consider(entry.to);
+    }
+  }
 
-  const latest: number = Math.min(
-    ...staging.durations.filter((one) => one.to === moment && one.most !== Infinity).map((
-      one,
-    ) => seconds[one.from]! + one.most),
-  );
-  const behind: readonly number[] = Array.from(seconds.keys()).filter(
-    (one) => !free.has(one) && seconds[one]! >= latest,
-  );
-  const to: number = behind.reduce(
-    (first, one) => (seconds[one]! < seconds[first]! ? one : first),
-    1,
-  );
+  let latest: number = Infinity;
+  for (let i: number = 0; i < staging.durations.length; ++i) {
+    const one = staging.durations[i]!;
+    if (one.to !== moment || one.most === Infinity) continue;
+    const bound: number = seconds[one.from]! + one.most;
+    if (bound < latest) latest = bound;
+  }
+  let to: number = 1;
+  let bestTo: number = seconds[1]!;
+  for (let one: number = 0; one < seconds.length; ++one) {
+    if (free.has(one)) continue;
+    const at: number = seconds[one]!;
+    if (at >= latest && at < bestTo) {
+      to = one;
+      bestTo = at;
+    }
+  }
   return { statement, open: { moment, from, to } };
 }

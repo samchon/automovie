@@ -33,10 +33,11 @@ export interface IPlayback {
   /** No held component can override a cubic before this second. */
   readonly firstTerminal: number;
 
-  /** Held components at final cuts, including the rise of the last pass. */
+  /** Held components in cut order, including the rise of the last pass. */
   readonly terminals: readonly {
     readonly second: number;
     readonly slot: number;
+    readonly width: number;
     readonly values: Float64Array;
   }[];
 

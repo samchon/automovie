@@ -29,6 +29,7 @@ import { foldAll } from "./foldAll";
 import { layByBody } from "./layByBody";
 import { listOpenFits } from "./listOpenFits";
 import { overlayAdded } from "./overlayAdded";
+import { requestedInstants } from "./requestedInstants";
 
 /**
  * Put what is stated and what was solved together as it is played.
@@ -181,7 +182,7 @@ export function playMovement(
             layJoints(
               standParted(
                 staging,
-                keepLed(timed, stood.value, remember, made?.led, rememberLed),
+                keepLed(timed, stood.value, remember, made?.led, rememberLed, requestedInstants(timed.passes)),
               ),
               movement.runs,
             ),

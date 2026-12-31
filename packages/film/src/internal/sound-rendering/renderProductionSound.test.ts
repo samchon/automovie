@@ -85,6 +85,36 @@ describe("renderProductionSound", (): void => {
     }
   });
 
+  test("makes no stand-in for a cue of no gain and still tells that its recording is absent", (): void => {
+    const inputs = createProductionSoundAssetTestInputs();
+    const fft = prepareFourier(2 * MINIMUM_PHASE_RING);
+    function measure(gain: number) {
+      const trial = recordFilmWork();
+      const mixed = mixProductionSound(
+        { plan: inputs.plan({ gain }), assets: new Map() },
+        fft,
+        undefined,
+        undefined,
+        trial.observer,
+      );
+      assert.ok(mixed.success);
+      assert.equal(trial.counts.live, 0);
+      return { mixed, counts: trial.counts };
+    }
+    const silent = measure(0);
+    // The smallest gain still hears the cue, so its stand-in is made.
+    const audible = measure(1e-6);
+    assert.ok(silent.mixed.value.pcm.every((sample: number): boolean => sample === 0));
+    assert.deepEqual(
+      silent.mixed.warnings?.map(({ path }) => path),
+      audible.mixed.warnings?.map(({ path }) => path),
+    );
+    assert.ok((silent.mixed.warnings?.length ?? 0) > 0);
+    // One cue of two frames at 24 fps is heard for 4000 samples.
+    assert.ok(audible.counts.operations - silent.counts.operations >= 4000);
+    assert.ok(audible.counts.traversed - silent.counts.traversed >= 4000 * Float32Array.BYTES_PER_ELEMENT);
+  });
+
   test("reports a contact whose recording is absent and plays the materials of its bodies", (): void => {
     const plan: IAutoMovieProductionSoundPlan = createSoundPropagationTestInputs().eventPlan();
     const named: ReturnType<typeof renderProductionSound> = renderProductionSound({ plan: {

@@ -1,9 +1,9 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { DIE_COLORS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/DIE_COLORS";
-import type { TabletopStackContact } from "../../internal/templates/props-equipment/legacy/handheld-accessories/TabletopStackContact";
+import { DIE_COLORS } from "../../internal/templates/die/handheld-accessories/DIE_COLORS";
+import type { TabletopStackContact } from "../../internal/templates/die/handheld-accessories/TabletopStackContact";
 
-import { declareDiePart } from "../../internal/templates/props-equipment/legacy/table-prop-parts/declareDiePart";
+import { declareDiePart } from "../../internal/templates/die/table-prop-parts/declareDiePart";
 
 
 export namespace AutoMovieArchetypeDie {
@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeDie {
 /**
    * The die as a composable part, the common die where the author states no other.
    *
-   * It rests as {@link create} lays it, one up, and fingers take it across its side. Its port
+   * It rests on its six with one up, and fingers take it across its side. Its port
    * `top` carries another die. The bevel and the pips take their share of the side unless they
    * are stated, and only a stated mass holds for another side; the rest weigh as acrylic.
    */

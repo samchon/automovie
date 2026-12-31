@@ -31,6 +31,7 @@ import { multiplyVariation } from "../least-work/multiplyVariation";
 import { openFit } from "../least-work/openFit";
 import { standRates } from "../least-work/standRates";
 import type { ITimed } from "../leg-solving/ITimed";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import type { IMassGroup } from "../mass-leading/IMassGroup";
 import type { IMassReader } from "../mass-leading/IMassReader";
 import { inertiaOfMasses } from "../mass-leading/inertiaOfMasses";
@@ -38,7 +39,6 @@ import { massDuring } from "../mass-leading/massDuring";
 import { prepareMassReaders } from "../mass-leading/prepareMassReaders";
 import { readMass } from "../mass-leading/readMass";
 import type { RateBound } from "../mass-movement/RateBound";
-import { findPieces } from "../pose-joining/findPieces";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import type { prepareIncoming } from "../strike-resolving/prepareIncoming";
 import { boundOwnTurn } from "./boundOwnTurn";
@@ -133,7 +133,7 @@ export function rootUnderMass(
     readonly angular: IAutoMovieVector3;
   }> => {
     const record: IAutoMovieResolvedMass = recordAt(second, side)!;
-    const there: ReturnType<IMassReader> = massOf(record.bodies)(second, side);
+    const there: ReturnType<IMassReader<IMassReader.IMoved>> = (massOf.moved ?? massOf)(record.bodies)(second, side);
     if (!there.success) return there;
     const { pose, mass } = there.value;
     const { root, velocity } = pose.bodies.find((one) => one.body === body)!;
@@ -233,8 +233,9 @@ export function rootUnderMass(
     ...turned.value.bends,
   ]);
   // A cut inside a cubic leaves a quaternion of another length than one, from which the new curve goes on.
+  const lookup = boundOwnTurn.prepare(pieces);
   const cut: IAutoMovieResolvedPieces | null = timed.begin !== 0 && interval.start === timed.schedule.seconds[timed.begin]
-    ? findPieces(pieces, body, interval.start, "left")
+    ? lookup.original(body, interval.start, "left")
     : null;
   const eased: IAutoMovieStagedCurve | null =
     cut !== null && cut.holder === -1 && cut.attitude !== null && cut.interval.start < interval.start && interval.start < interval.end
@@ -247,7 +248,11 @@ export function rootUnderMass(
           limit / 2,
         )
       : null;
-  const bends: readonly number[] = eased === null ? known : secondsWithin(interval, [...known, eased.times[1]!]);
+  const bends: readonly number[] = secondsWithin(interval, [
+    ...known,
+    ...(eased === null ? [] : [eased.times[1]!]),
+    ...requestedInstants(passes),
+  ]);
   const armBound: ReturnType<typeof prepareArmBound> = prepareArmBound(timed, pieces, body);
   // Keep the original incoming values already read by the fit. Reading
   // them back from a cubic at its far end can lose an exact zero.
@@ -304,7 +309,7 @@ export function rootUnderMass(
   const bound = (kind: "place" | "attitude", start: number, end: number): Float64Array | null => {
     const part: IAutoMovieMotionInterval | null = trimInstants(bends, { start, end });
     if (part === null) return SHORTER;
-    const turn: Float64Array | null = turned.value.bound(part, () => boundOwnTurn(staging, pieces, body, part));
+    const turn: Float64Array | null = turned.value.bound(part, () => boundOwnTurn(staging, pieces, body, part, lookup));
     if (turn === null) return null;
     if (kind === "attitude") {
       if (eased === null || part.start >= eased.times[1]!) return turn;
@@ -353,7 +358,7 @@ export function rootUnderMass(
   if (fall > 0)
     for (const record of masses) {
       if (!phases.some(({ phase, contacts }) => phase === record.phase && contacts.length > 0)) continue;
-      const there: ReturnType<IMassReader> = massOf(record.bodies)(record.interval.start, "right");
+      const there: ReturnType<IMassReader<IMassReader.ITurned>> = (massOf.turned ?? massOf)(record.bodies)(record.interval.start, "right");
       if (!there.success) return there;
       const { pose, masses: swept } = there.value;
       const [x, y, z]: Float64Array = inertiaOfMasses(swept, pose.bodies, body);

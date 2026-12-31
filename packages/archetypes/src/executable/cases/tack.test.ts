@@ -3,9 +3,9 @@ import { describe, test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
-import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
+import type { AutoMovieArchetypeEquid } from "../../templates/animals/AutoMovieArchetypeEquid";
+import { AutoMovieArchetypeHorse } from "../../templates/animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeCamel } from "../../templates/animals/AutoMovieArchetypeCamel";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 
 type Tack = keyof typeof EQUID_INPUTS.equipment;

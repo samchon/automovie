@@ -7,12 +7,10 @@ export function indexPiecesByBody(
   const byBody: Map<number, IAutoMovieResolvedPieces[]> = new Map();
   for (let i: number = 0; i < pieces.length; ++i) {
     const one: IAutoMovieResolvedPieces = pieces[i]!;
-    let list: IAutoMovieResolvedPieces[] | undefined = byBody.get(one.body);
-    if (list === undefined) {
-      list = [];
-      byBody.set(one.body, list);
-    }
-    list.push(one);
+    const { body } = one;
+    const list: IAutoMovieResolvedPieces[] | undefined = byBody.get(body);
+    if (list === undefined) byBody.set(body, [one]);
+    else list.push(one);
   }
   return byBody;
 }

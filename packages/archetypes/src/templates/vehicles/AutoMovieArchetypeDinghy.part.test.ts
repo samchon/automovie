@@ -18,33 +18,41 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("Dinghy declares its default sites and mass", () => {
+test("Dinghy declares full sailing rig, controls, sites and ports", () => {
   const product = read(AutoMovieArchetypeDinghy.part());
-  assert.ok(product.sites?.some(({ id }) => id === "helmTop"), "published site");
+  for (const id of ["boom", "jib", "daggerboard", "rudder", "extensionSwing", "extensionLift", "sheetSwing", "sheetLift"]) {
+    assert.ok(product.controls?.[id], `control ${id}`);
+  }
+  for (const id of ["helmTop", "crewTop", "sheetBlock", "clew", "tillerEnd", "tiller", "mainSheet"]) {
+    assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
+  }
+  assert.ok(product.ports?.boardHead, "boardHead");
+  assert.ok(product.ports?.jibClew, "jibClew");
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
 
-test("Dinghy responds to length", () => {
-  const base = read(AutoMovieArchetypeDinghy.part());
-  const changed = read(AutoMovieArchetypeDinghy.part({ length: 4 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
+test("Dinghy omits jib when jib is none", () => {
+  const product = read(AutoMovieArchetypeDinghy.part({ jib: "none" }));
+  assert.equal(product.controls?.jib, undefined);
+  assert.equal(product.ports?.jibClew, undefined);
 });
 
-test("Dinghy binds symbolic length from its enclosing draw", () => {
-  const numeric = read(AutoMovieArchetypeDinghy.part({ length: 4 }));
+test("Dinghy responds to length and binds symbolic length", () => {
+  const base = read(AutoMovieArchetypeDinghy.part());
+  const numeric = read(AutoMovieArchetypeDinghy.part({ length: 4.1 }));
   const symbolic = read(AutoMovieArchetypePart.use(
     AutoMovieArchetypeDinghy.part({ length: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 4 } } },
+    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 4.1 } } },
   ));
+  const delta = Math.abs(base.bounds!.size.x - numeric.bounds!.size.x)
+    + Math.abs(base.bounds!.size.y - numeric.bounds!.size.y)
+    + Math.abs(base.bounds!.size.z - numeric.bounds!.size.z);
+  assert.ok(delta > 1e-6, "bounds change");
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
   }
 });
 
 test("Dinghy forwards faulty length to the compiler", () => {
-  const product = readPartProducts(compiler, AutoMovieArchetypeDinghy.part({ length: -1 }));
-  assert.ok(product.errors.length > 0, "compiler finding");
+  assert.ok(readPartProducts(compiler, AutoMovieArchetypeDinghy.part({ length: -1 })).errors.length > 0);
 });

@@ -15,7 +15,7 @@ import { chestPocket } from "./chestPocket";
  *   and the level of its jacket's pocket
  */
 export function shirtPocket(
-  params: Pick<AutoMovieArchetypeShirt.IParams, "depth" | "breastPocket">,
+  params: Pick<AutoMovieArchetypeShirt.IParams<IAutoMovieGarmentDeclaration.Formula>, "breastPocket">,
 ): readonly IAutoMovieGarmentDeclaration.Construction[] {
   const { centre, angle } = chestPocket(params);
   const half: IAutoMovieGarmentDeclaration.Coordinate = {

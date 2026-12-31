@@ -7,6 +7,29 @@ import { gripBall } from "./gripBall";
 import { RADII, RANGE_END, TOUCHES, gripHand, thumbGeometry } from "./gripHand";
 import { rotatedBy } from "./rotatedBy";
 
+test.each([0.9, 1.1])("the palm of the hand of scale %s ends in the face of its site and leaves the pads free", (scale) => {
+  const links = (palm: boolean) => {
+    const { rig } = gripHand(scale, palm);
+    assert.ok(rig.type === "rig");
+    return rig.links;
+  };
+  const solids = (all: readonly IAutoMovieRigLink[], name: string) => all.find(({ id }) => id === name)!.solids;
+  const [bare, palmed] = [links(false), links(true)];
+  assert.equal(solids(bare, "rightHand").length, 0);
+  assert.deepEqual(palmed.filter(({ id }) => id !== "rightHand"), bare.filter(({ id }) => id !== "rightHand"));
+  const [block, ...others] = solids(palmed, "rightHand");
+  assert.ok(block?.kind === "box");
+  assert.equal(others.length, 0);
+  const { position } = block.transform;
+  const half = block.halfExtents;
+  // The face is x = 0 of the hand, where the palm site is, and the box lies behind it.
+  assert.equal(position.x + half.x, 0);
+  assert.equal(position.y + half.y, 0);
+  assert.equal(position.y - half.y, -0.1 * scale);
+  // The thumb metacarpal pad is the nearest one: its middle lies 52.5 mm ahead of the middle of the hand at unit scale.
+  assert.ok(position.z + half.z < (0.0525 - 0.008) * scale);
+});
+
 test.each(RADII)("thumb pad contact and range endpoints conflict on the large hand at %d m", (radius) => {
   const scale = 1.1;
   const { rig } = gripHand(scale);

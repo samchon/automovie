@@ -108,7 +108,7 @@ function exportedNamesOf(file: string): string[] {
   )) {
     names.push(match[1]!);
   }
-  return names;
+  return [...new Set(names)];
 }
 
 function activePublicFiles(): Set<string> {

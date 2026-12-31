@@ -12,16 +12,30 @@ export function mixMisses(
   type: Extract<IMeasurePredicate, { readonly of: unknown }>["type"],
   parts: readonly IEnclosed[],
 ): IEnclosed {
-  const mix = (key: keyof IEnclosed): number => {
-    const values: readonly number[] = parts.map((part) => part[key]);
-    return type === "all"
-      ? Math.max(0, ...values)
-      : Math.min(Infinity, ...values);
-  };
-  return {
-    least: mix("least"),
-    most: mix("most"),
-    first: mix("first"),
-    last: mix("last"),
-  };
+  if (type === "all") {
+    let least: number = 0;
+    let most: number = 0;
+    let first: number = 0;
+    let last: number = 0;
+    for (let i: number = 0; i < parts.length; ++i) {
+      const part: IEnclosed = parts[i]!;
+      if (part.least > least) least = part.least;
+      if (part.most > most) most = part.most;
+      if (part.first > first) first = part.first;
+      if (part.last > last) last = part.last;
+    }
+    return { least, most, first, last };
+  }
+  let least: number = Infinity;
+  let most: number = Infinity;
+  let first: number = Infinity;
+  let last: number = Infinity;
+  for (let i: number = 0; i < parts.length; ++i) {
+    const part: IEnclosed = parts[i]!;
+    if (part.least < least) least = part.least;
+    if (part.most < most) most = part.most;
+    if (part.first < first) first = part.first;
+    if (part.last < last) last = part.last;
+  }
+  return { least, most, first, last };
 }

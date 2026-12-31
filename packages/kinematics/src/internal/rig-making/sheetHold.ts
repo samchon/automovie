@@ -7,6 +7,7 @@ import {
 import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISheetHold } from "./ISheetHold";
+import { readCarryingPoints } from "./readCarryingPoints";
 
 /**
  * Least depth of a sheet in the side of a square of its area. `AutoMovieGeometrySheetMeshOperations.layHeldSheet` clamps
@@ -123,16 +124,15 @@ export function sheetHold(
   function massCentre(): number | undefined {
     let mass: number = load?.spread ?? 1;
     let moment: number = mass * (dot(AutoMovieGeometryPlanarGeometry.outlineCentroid(outline), own) - low);
-    let fan: Uint32Array | undefined;
+    let carrying: ReturnType<typeof readCarryingPoints> | undefined;
     for (const { mass: weight, place } of load?.placed ?? []) {
       if (weight === 0) continue;
       if (place === null) return undefined;
-      fan ??= Uint32Array.from(outline.slice(2).flatMap((_, i) => [0, i + 1, i + 2]));
-      const points = AutoMovieGeometrySheetMeshOperations.carryingPoints(
+      carrying ??= readCarryingPoints(
         form.outline,
-        fan,
-        AutoMovieGeometrySheetMeshOperations.flatOf(form, place),
+        Uint32Array.from(outline.slice(2).flatMap((_, i) => [0, i + 1, i + 2])),
       );
+      const points = carrying(AutoMovieGeometrySheetMeshOperations.flatOf(form, place));
       if (points.length === 0) return undefined;
       for (const point of points) moment += weight * point.weight * (dot(outline[point.index]!, own) - low);
       mass += weight;

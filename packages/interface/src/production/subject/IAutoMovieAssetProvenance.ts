@@ -1,4 +1,5 @@
 import type { IAutoMovieGeneratedAcquisition } from "../../architecture/IAutoMovieGeneratedAcquisition";
+import type { IAutoMovieAssetEligibility } from "./IAutoMovieAssetEligibility";
 import type { IAutoMovieAssetLicense } from "./IAutoMovieAssetLicense";
 import type { IAutoMovieAssetProcessingStep } from "./IAutoMovieAssetProcessingStep";
 import type { IAutoMovieAssetUse } from "./IAutoMovieAssetUse";
@@ -23,6 +24,12 @@ export interface IAutoMovieAssetProvenance {
 
   /** Optional descriptive license metadata. */
   license?: IAutoMovieAssetLicense;
+
+  /**
+   * Optional decision about what the acquired variant may be used for. A record
+   * that carries one is admitted only for the bytes and uses it permits.
+   */
+  eligibility?: IAutoMovieAssetEligibility;
 
   /** Optional ordered transformations associated with the current bytes. */
   processing?: IAutoMovieAssetProcessingStep[];

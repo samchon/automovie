@@ -1,11 +1,39 @@
-import type {
-  IAutoMovieMotionInterval,
-  IAutoMovieResolvedStatement,
-} from "@automovie/interface";
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
+import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { statementInterval } from "../schedule-setting/statementInterval";
+
+function placingGoalsOf(staging: ITimed["staging"]): ReadonlyMap<number, readonly number[]> {
+  const map = new Map<number, number[]>();
+  for (let number: number = 0; number < staging.statements.length; ++number) {
+    const one = staging.statements[number]!;
+    const { statement, frames } = one;
+    if (statement.type !== "goal" || statement.aim.type !== "frame") continue;
+    const own = frames[1];
+    if (
+      own?.type !== "fixed" ||
+      own.link !== 0 ||
+      ownersOfFrame(frames[0]!).includes(own.body)
+    )
+      continue;
+    const { hold } = statement.aim;
+    if (
+      !(["x", "y", "z"] as const).every(
+        (name) => (hold?.[name]?.type ?? "held") === "held",
+      )
+    )
+      continue;
+    let list = map.get(own.body);
+    if (list === undefined) {
+      list = [];
+      map.set(own.body, list);
+    }
+    list.push(number);
+  }
+  return map;
+}
 
 /**
  * Tell whether goals settle the whole way of a borne root, so that no mass has to find it.
@@ -21,71 +49,142 @@ import { statementInterval } from "../schedule-setting/statementInterval";
  * @param interval A time in which nothing else gives the root its place.
  */
 export function isRootSettled(
+  timed: Pick<ITimed, "staging" | "schedule" | "holders">,
+  body: number,
+  interval: IAutoMovieMotionInterval,
+): boolean {
+  return prepareRootSettlement(timed)(body, interval);
+}
+
+/** Index goals, bearing phases and incident relations for one root plan. */
+export function prepareRootSettlement(
   { staging, schedule, holders }: Pick<ITimed, "staging" | "schedule" | "holders">,
-  body: number,
-  { start, end }: IAutoMovieMotionInterval,
-): boolean {
+) {
   const { seconds, phases } = schedule;
-  const own = staging.bodies[body]!;
-  const placed: readonly IAutoMovieMotionInterval[] = staging.statements.flatMap(
-    (one, number) =>
-      placesRoot(one, body) ? [statementInterval(staging, seconds, number)] : [],
-  );
-  const isPlaced = (second: number): boolean => placed.some(
-    (one) => one.start <= second && second <= one.end,
-  );
-  if (!isPlaced(end)) return false;
-  if (!isPlaced(start) && !(own.start !== null &&
-    seconds[own.from] === start))
-    return false;
+  const candidates = placingGoalsOf(staging);
+  const goals = new Map<number, IAutoMovieMotionInterval[]>();
+  let borne: Map<number, Set<number>> | undefined;
+  const owners = new Map<number, readonly number[]>();
+  const contacts = new Map<number, Map<number, number[]>>();
+  const touching = (phase: number, body: number): readonly number[] => {
+    let byBody = contacts.get(phase);
+    if (!byBody) {
+      byBody = new Map();
+      for (const relation of phases[phase]!.relations) {
+        let members = owners.get(relation);
+        if (!members) {
+          members = [...new Set(staging.statements[relation]!.frames.slice(0, 2).flatMap(ownersOfFrame))];
+          owners.set(relation, members);
+        }
+        for (const member of members) {
+          const list = byBody.get(member);
+          if (list) list.push(relation);
+          else byBody.set(member, [relation]);
+        }
+      }
+      contacts.set(phase, byBody);
+    }
+    return byBody.get(body) ?? [];
+  };
 
-  const ownersOf = (relation: number): readonly number[] =>
-    staging.statements[relation]!.frames.slice(0, 2).flatMap(ownersOfFrame);
-  const during: readonly number[] = [...phases.keys()].filter(
-    (phase) => phases[phase]!.interval.start < end && start < phases[phase]!.interval.end,
-  );
-  if (during.length === 0) return false;
-  const touching = (phase: number, one: number): readonly number[] =>
-    Array.from(phases[phase]!.relations).filter((relation) =>
-      ownersOf(relation).includes(one),
-    );
-  let before: readonly number[] = touching(during[0]!, body);
-  return during.every((phase) => {
-    const now: readonly number[] = touching(phase, body);
-    const isSame: boolean = now.length === before.length && now.every((relation) => before.includes(relation));
-    before = now;
-    return (isSame || isPlaced(phases[phase]!.interval.start)) &&
-      holders.some((held) => held.body === body && held.phase === phase && held.relations.length > 0) &&
-      now.every((relation) => ownersOf(relation).every((other) => other === body || staysOut(phase, other)));
-  });
+  const settled = (body: number, { start, end }: IAutoMovieMotionInterval): boolean => {
+    let placed = goals.get(body);
+    if (placed === undefined) {
+      placed = (candidates.get(body) ?? []).map((number) =>
+        statementInterval(staging, seconds, number),
+      );
+      goals.set(body, placed);
+    }
+    if (placed.length === 0) return false;
+    const own = staging.bodies[body]!;
+    const isPlaced = (second: number): boolean =>
+      placed.some((one) => one.start <= second && second <= one.end);
+    if (!isPlaced(end) || (!isPlaced(start) && !(own.start !== null && seconds[own.from] === start)))
+      return false;
+    if (!borne) {
+      borne = new Map();
+      for (const held of holders) {
+        if (!held.relations.length) continue;
+        const phases = borne.get(held.body);
+        if (phases) phases.add(held.phase);
+        else borne.set(held.body, new Set([held.phase]));
+      }
+    }
+    const supported = borne.get(body);
+    if (!supported) return false;
+    let low = 0;
+    let high = phases.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (phases[middle]!.interval.end <= start) low = middle + 1;
+      else high = middle;
+    }
+    let before: readonly number[] | undefined;
+    for (let phase = low; phase < phases.length; ++phase) {
+      const interval = phases[phase]!.interval;
+      if (interval.start >= end) break;
+      if (!supported.has(phase)) return false;
+      const now = touching(phase, body);
+      if (before && !isPlaced(interval.start)) {
+        if (now.length !== before.length) return false;
+        const prior = new Set(before);
+        if (!now.every((relation) => prior.has(relation))) return false;
+      }
+      for (const relation of now)
+        for (const other of owners.get(relation)!) {
+          if (other === body) continue;
+          const { fixed, rig } = staging.bodies[other]!;
+          if (fixed) continue;
+          if (rig.links.some(({ count }) => count > 0) ||
+              touching(phase, other).some((bond) =>
+                owners.get(bond)!.some((one) => one !== other && one !== body)))
+            return false;
+        }
+      before = now;
+    }
+    return before !== undefined;
+  };
 
-  /** Whether another body only bears this one from outside, or only hangs on it. */
-  function staysOut(phase: number, other: number): boolean {
-    const { fixed, rig } = staging.bodies[other]!;
-    return fixed || (!rig.links.some(({ count }) => count > 0) &&
-      touching(phase, other).every((relation) => ownersOf(relation).every((
-        one,
-      ) => one === other || one === body)));
-  }
+  // Only cut at a prescribed position with support on both sides. Keep
+  // consecutive unknowns together, including takeoff, flight and landing.
+  const partition = (open: readonly IMovement.ILed[]): readonly IMovement.ILed[] =>
+    open.flatMap((one): IMovement.ILed[] => {
+      const { body, interval } = one;
+      if (settled(body, interval)) return [one];
+      const placed = goals.get(body)!;
+      if (!placed.length) return [one];
+      const cuts = new Set<number>();
+      for (const goal of placed)
+        for (const second of [goal.start, goal.end])
+          if (interval.start < second && second < interval.end) cuts.add(second);
+      if (!cuts.size) return [one];
+      const supported = new Set<number>();
+      for (const held of holders)
+        if (held.body === body && held.relations.length) supported.add(held.phase);
+      const result: IMovement.ILed[] = [];
+      let start = interval.start;
+      let prior: boolean | undefined;
+      const append = (end: number): void => {
+        const known = settled(body, { start, end });
+        if (known === prior) start = result.pop()!.interval.start;
+        result.push({ body, interval: { start, end } });
+        prior = known;
+        start = end;
+      };
+      for (const phase of supported) {
+        const second = phases[phase]!.interval.start;
+        if (!supported.has(phase - 1) || phases[phase - 1]!.interval.end !== second)
+          cuts.delete(second);
+      }
+      for (let phase = 1; phase < phases.length; ++phase) {
+        const second = phases[phase]!.interval.start;
+        if (second >= interval.end) break;
+        if (cuts.has(second) && supported.has(phase) && start < second) append(second);
+      }
+      if (!result.length) return [one];
+      append(interval.end);
+      return result;
+    });
+  return Object.assign(settled, { partition });
 }
 
-/** Whether a goal gives the root of a body its place in the frame of something else. */
-function placesRoot(
-  { statement, frames }: IAutoMovieResolvedStatement,
-  body: number,
-): boolean {
-  if (statement.type !== "goal" || statement.aim.type !== "frame") return false;
-  const own = frames[1]!;
-  if (
-    own.type !== "fixed" ||
-    own.body !== body ||
-    own.link !== 0 ||
-    ownersOfFrame(frames[0]!).includes(body)
-  )
-    return false;
-  const { hold } = statement.aim;
-  // A place that is kept from another moment tells only that both agree, not where they are.
-  return (["x", "y", "z"] as const).every(
-    (name) => (hold?.[name]?.type ?? "held") === "held",
-  );
-}

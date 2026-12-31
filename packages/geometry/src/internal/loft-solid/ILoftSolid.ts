@@ -26,6 +26,11 @@ export interface ILoftSolid {
   /** Area vector, centre and radius per node, seven numbers each. */
   readonly dipoles: Float64Array;
   /**
+   * Summed triangle area per node. It bounds what a node's dipole leaves out,
+   * so a solid without it sums every triangle.
+   */
+  readonly areas?: Float64Array;
+  /**
    * Optional precomputed per-triangle projection coefficients (16 `Float64`s
    * per reordered triangle), matching `prepareLoftTriangleCoeffs`.
    */

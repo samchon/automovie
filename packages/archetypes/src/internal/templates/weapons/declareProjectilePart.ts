@@ -1,4 +1,4 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
@@ -12,7 +12,7 @@ const MUL = (share: number, value: Measure): Measure =>
   AutoMovieArchetypeMeasure.product([share, value]);
 const HALF = (value: Measure): Measure => MUL(0.5, value);
 
-/** Declare a projectile ball, shot, grenade, stone, shaft or cartridge with its places. */
+/** Declare a projectile ball, shot, grenade, stone, shaft or cartridge with measured head/fletching masses. */
 export function declareProjectilePart(input: {
   readonly kind?: "ball" | "arrow" | "bolt" | "roundShot" | "grenade" | "cartridge" | "stone";
   readonly model?: string;
@@ -36,7 +36,6 @@ export function declareProjectilePart(input: {
     readonly mass: number;
   }>;
   readonly colors?: Readonly<Partial<Record<"shaft" | "head" | "vanes" | "ball" | "fuze" | "paper", string>>>;
-  readonly [key: string]: unknown;
 } = {}): IAutoMoviePartAssembly {
   const kind = input.kind ?? "arrow";
   const colors = {
@@ -48,7 +47,8 @@ export function declareProjectilePart(input: {
     paper: input.colors?.paper ?? "#d8cfb8",
   };
   const parts: Record<string, Part> = {};
-  const sites: Record<string, IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.ISurface, string>> = {};
+  const sites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>> = {};
+  const statedMass = input.kg ?? input.mass;
   if (kind === "cartridge") {
     const diameter = input.diameter ?? 0.0165;
     const length = input.length ?? 0.06604;
@@ -65,7 +65,7 @@ export function declareProjectilePart(input: {
     sites.end = AutoMovieArchetypeContact.point({
       frame: AutoMovieArchetypeLocalFrame.facing([0, length, 0], [0, 1, 0], [1, 0, 0]),
     });
-    return buildAssembly({ parts, sites, totalKg: input.kg ?? 0.0374 });
+    return buildAssembly({ parts, sites, totalKg: statedMass ?? 0.0374 });
   }
   if (kind === "arrow" || kind === "bolt") {
     const shaftDefault = kind === "bolt"
@@ -76,6 +76,7 @@ export function declareProjectilePart(input: {
     const radius = HALF(diameter);
     const head = input.head ?? shaftDefault.head;
     const headWidth = input.headWidth ?? shaftDefault.headWidth;
+    const headWeight = input.headKg ?? input.headMass;
     const woodLength = AutoMovieArchetypeMeasure.difference(length, head);
     parts.shaft = {
       shape: { type: "tube", stations: [{ y: 0, outer: radius }, { y: woodLength, outer: radius }] },
@@ -85,26 +86,36 @@ export function declareProjectilePart(input: {
       parts.head = {
         shape: { type: "box", width: headWidth, height: head, depth: headWidth },
         at: [0, AutoMovieArchetypeMeasure.sum([woodLength, HALF(head)]), 0],
-        material: "steel", color: colors.head, weight: { type: "allocated" },
+        material: "steel", color: colors.head,
+        weight: headWeight === undefined ? { type: "allocated" } : { type: "measured", kg: headWeight },
       };
     }
     const feathers = input.fletching;
     if (feathers !== undefined) {
       const count = feathers.count ?? (kind === "bolt" ? 2 : 3);
+      const radial = AutoMovieArchetypeMeasure.sum([radius, feathers.height * 0.5]);
+      const vaneKg = count > 0
+        ? AutoMovieArchetypeMeasure.ratio(feathers.mass, count)
+        : feathers.mass;
       for (let index = 0; index < count; index += 1) {
         const angle = count === 0 ? 0 : (360 * index) / count;
         parts[`vane${index}`] = {
           shape: {
             type: "box",
-            width: AutoMovieArchetypeMeasure.sum([radius, feathers.height]),
+            width: feathers.thickness ?? 0.0005,
             height: feathers.length,
-            depth: feathers.thickness ?? 0.0005,
+            depth: feathers.height,
           },
           frame: AutoMovieArchetypeLocalFrame.turns(
-            [0, feathers.place, AutoMovieArchetypeMeasure.sum([radius, feathers.height * 0.5])],
+            [
+              AutoMovieArchetypeMeasure.product([radial, AutoMovieArchetypeMeasure.sin(angle)]),
+              feathers.place,
+              AutoMovieArchetypeMeasure.product([radial, AutoMovieArchetypeMeasure.cos(angle)]),
+            ],
             [{ axis: "y", degrees: angle }],
           ),
-          material: "paper", color: colors.vanes, weight: { type: "allocated" },
+          material: "paper", color: colors.vanes,
+          weight: { type: "measured", kg: vaneKg },
         };
       }
     }
@@ -124,7 +135,7 @@ export function declareProjectilePart(input: {
       length: woodLength,
       radius,
     });
-    return buildAssembly({ parts, sites, totalKg: input.kg ?? shaftDefault.mass });
+    return buildAssembly({ parts, sites, totalKg: statedMass ?? shaftDefault.mass });
   }
   const ballDefaults = {
     ball: { diameter: 0.0176, mass: 0.0324, material: "lead" },
@@ -134,10 +145,14 @@ export function declareProjectilePart(input: {
   }[kind]!;
   const diameter = input.diameter ?? ballDefaults.diameter;
   const radius = HALF(diameter);
+  const useGravity = kind === "stone" && input.gravity !== undefined && statedMass === undefined;
   parts[kind] = {
     shape: { type: "sphere", radius },
     at: [0, radius, 0],
-    material: ballDefaults.material, color: colors.ball, weight: { type: "allocated" },
+    material: ballDefaults.material, color: colors.ball,
+    weight: useGravity
+      ? { type: "density", kgPerM3: AutoMovieArchetypeMeasure.product([1000, input.gravity!]) }
+      : { type: "allocated" },
   };
   sites.body = AutoMovieArchetypeContact.grip({
     frame: AutoMovieArchetypeLocalFrame.facing([0, radius, 0], [-1, 0, 0], [0, 1, 0]),
@@ -153,5 +168,9 @@ export function declareProjectilePart(input: {
       material: "composite", color: colors.fuze, weight: { type: "drawing" },
     };
   }
-  return buildAssembly({ parts, sites, totalKg: input.kg ?? ballDefaults.mass });
+  return buildAssembly({
+    parts,
+    sites,
+    ...(useGravity ? {} : { totalKg: statedMass ?? ballDefaults.mass }),
+  });
 }

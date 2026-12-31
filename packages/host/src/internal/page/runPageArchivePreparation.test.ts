@@ -2,6 +2,7 @@ import { AutoMovieCompiler, type IAutoMovieCompilerJobRequest } from "@automovie
 import type * as Esbuild from "esbuild";
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
+import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import fsPromises from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
@@ -179,12 +180,14 @@ describe("runPageArchivePreparation", (): void => {
     const kept: number[] = [];
     const stages = { folder, wrote: (bytes: number): void => void kept.push(bytes) };
     const inputs: string[] = [];
+    const wholes: (string | undefined)[] = [];
     const archive = Buffer.alloc(48, 7);
     fs.mkdirSync(path.dirname(output));
     play = (child) => {
       child.stdin!.on("finish", () => {
         const request = JSON.parse(Buffer.concat(child.input).toString());
         inputs.push(request.stages);
+        wholes.push(request.whole);
         fs.writeFileSync(request.output, archive);
         child.stdout!.write(report({ identity: IDENTITY, bytes: archive.length, kept: 7 }) + "\n");
         child.exit(0);
@@ -199,6 +202,8 @@ describe("runPageArchivePreparation", (): void => {
     assert.deepEqual(resolved, { identity: IDENTITY, bytes: new Uint8Array(archive) });
     assert.deepEqual(inputs, [folder, folder]);
     assert.deepEqual(kept, [7, 7]);
+    // The resolved entry lists no stage, so its whole script keys them. SHA-256 of "child();".
+    assert.deepEqual(wholes, [undefined, createHash("sha256").update("child();").digest("hex")]);
   });
 
   test("hands the entry's bundle and the input to a child, and answers with its last report", async (): Promise<void> => {

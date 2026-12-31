@@ -185,6 +185,29 @@ describe("Frames that meet and stay together", (): void => {
     for (const second of [1.2, 1.5, 1.8]) assertNear(played.frame("arm", "tip", second).position.y, 0.6, `height at ${second}`);
   });
 
+  test.each([
+    { half: 0.1, unit: "share", from: -1, to: 1, begins: -0.1, ends: 0.1 },
+    { half: 0.2, unit: "share", from: -1, to: 1, begins: -0.2, ends: 0.2 },
+    { half: 0.2, unit: "share", from: 1, to: -1, begins: 0.2, ends: -0.2 },
+    { half: 0.2, unit: "metre", from: -0.1, to: 0.1, begins: -0.1, ends: 0.1 },
+  ] as const)("a touch traced from $from to $to in $unit goes over a top of half width $half", ({ half, unit, from, to, begins, ends }): void => {
+    const top = placeBox({ id: "table", half: { x: half, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.65 } });
+    const played = playActs({
+      seconds: 2.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), top],
+      statements: [AutoMovieMotionContact.trace({
+        id: "wipes", from: STAGE_START, a: onPart("table", "top"), b: tip, arrives: 1, lasts: 1, stance: UNSTATED,
+        hold: { ...OPEN, x: { type: "open" }, y: { type: "held", value: 0 }, z: { type: "open" } },
+        places: [{ place: { along: from, unit } }, { place: { along: to, unit } }], attitude: { type: "free" }, pace: { type: "eased" },
+      })],
+    });
+    const across = Array.from({ length: 101 }, (_, index) => played.frame("arm", "tip", 1 + index / 100).position);
+    // The top ends at its half width on both sides of its middle, which is at x = 0.
+    const reaches = begins < 0 ? Math.min(...across.map(({ x }) => x)) : Math.max(...across.map(({ x }) => x));
+    assertNear(reaches, begins, "the first place", 0.002);
+    assertNear(distanceOf(played.frame("arm", "tip", 2).position, { x: ends, y: 0.6, z: 0.65 }), 0, "the last place", 0.002);
+    for (const { y } of across) assertNear(y, 0.6, "it stays on the top", 0.002);
+  });
+
   test("a round surface turns by its way over its radius", (): void => {
     const played = playActs({
       seconds: 1, bodies: [table, { id: "wheel", rig: WHEEL, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.7, z: 0.55 }, rotation: STILL } } }],

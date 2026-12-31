@@ -19,7 +19,7 @@ import type { AutoMovieArchetypeUmbrella } from "../../../templates/props/househ
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 
-/** A stick umbrella with a sliding runner and ribs that follow it through the opening stroke. */
+/** A stick umbrella with a sliding runner, articulated stretchers, canopy gores and coupled ribs. */
 export function declareUmbrellaPart(
   params: AutoMovieArchetypeUmbrella.IPartParams,
   models: typeof AutoMovieArchetypeUmbrella.MODELS,
@@ -32,8 +32,11 @@ export function declareUmbrellaPart(
   const open: boolean = params.open ?? reference.open;
   const modelName = params.model ?? "classic";
   const row = models[modelName];
-  const original: boolean = params.length === undefined && params.canopy === undefined &&
-    params.gripDiameter === undefined && params.build === undefined;
+  const original: boolean =
+    params.length === undefined &&
+    params.canopy === undefined &&
+    params.gripDiameter === undefined &&
+    params.build === undefined;
   const kg = params.kg ?? (original ? row.mass : undefined);
   const length: M = params.length ?? row.length!;
   const canopy: M = params.canopy ?? row.canopy!;
@@ -63,6 +66,9 @@ export function declareUmbrellaPart(
   );
   const openDrop: M = AutoMovieArchetypeMeasure.sum([pinDrop, stretcherDrop]);
   const stroke: M = AutoMovieArchetypeMeasure.difference(closedDrop, openDrop);
+  const stretcherAngle: M = AutoMovieArchetypeMeasure.acos(
+    AutoMovieArchetypeMeasure.ratio(stretcherDrop, rod),
+  );
   const notch: M = AutoMovieArchetypeMeasure.difference(length, build.ferrule);
   const gripRadius: M = AutoMovieArchetypeMeasure.product([0.5, gripDiameter]);
   const colors = { ...colorsInput, ...params.colors };
@@ -79,7 +85,11 @@ export function declareUmbrellaPart(
   };
   const uses: Record<string, ReturnType<typeof AutoMovieArchetypePart.use>> = {};
   const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
-  const attach = (name: string, leaf: IAutoMoviePartLeaf, at: ReturnType<typeof AutoMovieArchetypeLocalFrame.turns>): void => {
+  const attach = (
+    name: string,
+    leaf: IAutoMoviePartLeaf,
+    at: ReturnType<typeof AutoMovieArchetypeLocalFrame.turns>,
+  ): void => {
     ports[`${name}Mount`] = { frame: at, accepts: "base" };
     uses[name] = AutoMovieArchetypePart.use(leaf);
     joins[name] = AutoMovieArchetypePart.fixed(
@@ -87,60 +97,99 @@ export function declareUmbrellaPart(
       AutoMovieArchetypePart.ref(name, "base"),
     );
   };
-  attach("handle", AutoMovieArchetypeTurned.solid({
-    matter: matter("plastic", colors.handle, 1200),
-    stations: [{ y: 0, radius: gripRadius }, { y: build.handle, radius: gripRadius }],
-  }), identity);
+  attach(
+    "handle",
+    AutoMovieArchetypeTurned.solid({
+      matter: matter("plastic", colors.handle, 1200),
+      stations: [{ y: 0, radius: gripRadius }, { y: build.handle, radius: gripRadius }],
+    }),
+    identity,
+  );
   const shaftLength: M = AutoMovieArchetypeMeasure.difference(notch, build.handle);
-  attach("shaft", AutoMovieArchetypeTurned.solid({
-    matter: matter("steel", colors.metal, 7850),
-    stations: [
-      { y: 0, radius: build.shaftRadius, bore: AutoMovieArchetypeMeasure.product([0.8, build.shaftRadius]) },
-      { y: shaftLength, radius: build.shaftRadius, bore: AutoMovieArchetypeMeasure.product([0.8, build.shaftRadius]) },
-    ],
-  }), AutoMovieArchetypeLocalFrame.turns([0, build.handle, 0], []));
-  attach("cap", AutoMovieArchetypeTurned.solid({
-    matter: matter("plastic", colors.metal, 1200),
-    stations: [
-      { y: 0, radius: AutoMovieArchetypeMeasure.sum([hub, side]) },
-      { y: side, radius: AutoMovieArchetypeMeasure.sum([hub, side]) },
-    ],
-  }), AutoMovieArchetypeLocalFrame.turns([0, notch, 0], []));
-  if (build.ferrule > 0) {
-    attach("ferrule", AutoMovieArchetypeTurned.solid({
+  attach(
+    "shaft",
+    AutoMovieArchetypeTurned.solid({
       matter: matter("steel", colors.metal, 7850),
       stations: [
-        { y: 0, radius: build.ferruleRadius },
-        { y: build.ferrule, radius: build.ferruleRadius },
+        { y: 0, radius: build.shaftRadius, bore: AutoMovieArchetypeMeasure.product([0.8, build.shaftRadius]) },
+        { y: shaftLength, radius: build.shaftRadius, bore: AutoMovieArchetypeMeasure.product([0.8, build.shaftRadius]) },
       ],
-    }), AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.difference(length, build.ferrule), 0], []));
+    }),
+    AutoMovieArchetypeLocalFrame.turns([0, build.handle, 0], []),
+  );
+  attach(
+    "cap",
+    AutoMovieArchetypeTurned.solid({
+      matter: matter("plastic", colors.metal, 1200),
+      stations: [
+        { y: 0, radius: AutoMovieArchetypeMeasure.sum([hub, side]) },
+        { y: side, radius: AutoMovieArchetypeMeasure.sum([hub, side]) },
+      ],
+    }),
+    AutoMovieArchetypeLocalFrame.turns([0, notch, 0], []),
+  );
+  if (build.ferrule > 0) {
+    attach(
+      "ferrule",
+      AutoMovieArchetypeTurned.solid({
+        matter: matter("steel", colors.metal, 7850),
+        stations: [
+          { y: 0, radius: build.ferruleRadius },
+          { y: build.ferrule, radius: build.ferruleRadius },
+        ],
+      }),
+      AutoMovieArchetypeLocalFrame.turns(
+        [0, AutoMovieArchetypeMeasure.difference(length, build.ferrule), 0],
+        [],
+      ),
+    );
   }
+  // Compiler builds no members when the stated rib count violates draw.limits.ribs.
+  const ribCount = typeof ribs === "number" && ribs >= 3 && ribs % 1 === 0 ? ribs : 0;
   const runnerRest: M = AutoMovieArchetypeMeasure.difference(notch, open ? openDrop : closedDrop);
   const runnerFrame = open
     ? AutoMovieArchetypeLocalFrame.turns([0, runnerRest, 0], [{ axis: "x", degrees: 180 }])
     : AutoMovieArchetypeLocalFrame.turns([0, runnerRest, 0], []);
   ports.runnerMount = { frame: runnerFrame, accepts: "base" };
-  uses.runner = AutoMovieArchetypePart.use(AutoMovieArchetypeTurned.solid({
+  const runnerSolid = AutoMovieArchetypeTurned.solid({
     matter: matter("plastic", colors.metal, 1200),
     stations: [
       { y: 0, radius: hub, bore: build.shaftRadius },
       { y: build.runner, radius: hub, bore: build.shaftRadius },
     ],
-  }));
-  joins.runner = AutoMovieArchetypePart.slide(
-    AutoMovieArchetypePart.ref("root", "runnerMount"),
-    AutoMovieArchetypePart.ref("runner", "base"),
-    [0, stroke],
+  });
+  // Runner carries stretcher pivot ports so stretchers translate and pivot with the runner.
+  const runnerPorts: Record<string, IAutoMoviePartPort> = {
+    ...runnerSolid.ports,
+  };
+  const ribLeaf = AutoMovieArchetypeBar.between({
+    matter: matter("aluminium", colors.rib, 2700),
+    from: [0, 0, 0],
+    to: [AutoMovieArchetypeMeasure.product([-1, rib]), 0, 0],
+    radius: AutoMovieArchetypeMeasure.product([0.5, side]),
+  });
+  const stretcherLeaf = AutoMovieArchetypeBar.between({
+    matter: matter("aluminium", colors.rib, 2700),
+    from: [0, 0, 0],
+    to: [0, rod, 0],
+    radius: build.stretcherRadius,
+  });
+  const canopyRadius: M = AutoMovieArchetypeMeasure.product([0.5, canopy]);
+  const canopyHeight: M = AutoMovieArchetypeMeasure.product([
+    rib,
+    AutoMovieArchetypeMeasure.cos(opening),
+  ]);
+  const couplings: NonNullable<NonNullable<IAutoMoviePartAssembly["rig"]>["couplings"]>[number][] = [];
+  const ribRatio: M = AutoMovieArchetypeMeasure.ratio(open ? -opening : opening, stroke);
+  const stretcherRatio: M = AutoMovieArchetypeMeasure.ratio(
+    open ? AutoMovieArchetypeMeasure.product([-1, stretcherAngle]) : stretcherAngle,
+    stroke,
   );
-  const ribCount = Number.isInteger(ribs) && ribs >= 3 ? ribs : 0;
+  const controls: Record<string, IAutoMoviePartAssembly.Control> = {
+    runner: { joint: "runner" },
+  };
   for (let i = 0; i < ribCount; ++i) {
-    const bearing = (360 / ribs) * i;
-    const ribLeaf = AutoMovieArchetypeBar.between({
-      matter: matter("aluminium", colors.rib, 2700),
-      from: [0, 0, 0],
-      to: [AutoMovieArchetypeMeasure.product([-1, rib]), 0, 0],
-      radius: AutoMovieArchetypeMeasure.product([0.5, side]),
-    });
+    const bearing = (360 / ribCount) * i;
     const mount = AutoMovieArchetypeLocalFrame.turns(
       [0, notch, hub],
       [
@@ -157,20 +206,78 @@ export function declareUmbrellaPart(
       open ? [-opening, 0] : [0, opening],
       { drive: "follower" },
     );
+    controls[`rib${i}`] = { joint: `rib${i}` };
+    couplings.push(
+      AutoMovieArchetypeCoupling.follow(
+        { id: `rib${i}Follows`, leader: "runner", follower: `rib${i}` },
+        ribRatio,
+      ),
+    );
+    // Stretcher mounts on the moving runner collar and hinges toward its rib pin as a follower.
+    runnerPorts[`stretcherMount${i}`] = {
+      frame: AutoMovieArchetypeLocalFrame.turns(
+        [0, 0, hub],
+        [
+          { axis: "y", degrees: bearing },
+          ...(open ? [{ axis: "x" as const, degrees: 180 }, { axis: "z" as const, degrees: stretcherAngle }] : []),
+        ],
+      ),
+      accepts: "base",
+    };
+    uses[`stretcher${i}`] = AutoMovieArchetypePart.use(stretcherLeaf);
+    joins[`stretcher${i}`] = AutoMovieArchetypePart.hinge(
+      AutoMovieArchetypePart.ref("runner", `stretcherMount${i}`),
+      AutoMovieArchetypePart.ref(`stretcher${i}`, "base"),
+      open ? [AutoMovieArchetypeMeasure.product([-1, stretcherAngle]), 0] : [0, stretcherAngle],
+      { drive: "follower" },
+    );
+    couplings.push(
+      AutoMovieArchetypeCoupling.follow(
+        { id: `stretcher${i}Follows`, leader: "runner", follower: `stretcher${i}` },
+        stretcherRatio,
+      ),
+    );
+    if (open) {
+      // Drawn-only canopy gore between adjacent ribs.
+      const nextBearing = (360 / ribCount) * ((i + 1) % ribCount);
+      const ax: M = AutoMovieArchetypeMeasure.product([canopyRadius, AutoMovieArchetypeMeasure.cos(bearing)]);
+      const az: M = AutoMovieArchetypeMeasure.product([canopyRadius, AutoMovieArchetypeMeasure.sin(bearing)]);
+      const bx: M = AutoMovieArchetypeMeasure.product([canopyRadius, AutoMovieArchetypeMeasure.cos(nextBearing)]);
+      const bz: M = AutoMovieArchetypeMeasure.product([canopyRadius, AutoMovieArchetypeMeasure.sin(nextBearing)]);
+      const goreY: M = AutoMovieArchetypeMeasure.product([-1, canopyHeight]);
+      const goreLeaf = AutoMovieArchetypePart.leaf({
+        element: {
+          shape: {
+            type: "loft",
+            outer: [
+              [{ x: 0, y: 0, z: 0 }, { x: ax, y: goreY, z: az }, { x: bx, y: goreY, z: bz }],
+              [{ x: 0, y: side, z: 0 }, { x: ax, y: AutoMovieArchetypeMeasure.sum([goreY, side]), z: az }, { x: bx, y: AutoMovieArchetypeMeasure.sum([goreY, side]), z: bz }],
+            ],
+          },
+          color: colors.canopy,
+          weight: { type: "drawing" },
+        },
+        ports: { base: AutoMovieArchetypeLocalFrame.port(identity, "both") },
+      });
+      ports[`canopyMount${i}`] = {
+        frame: AutoMovieArchetypeLocalFrame.turns([0, notch, 0], []),
+        accepts: "base",
+      };
+      uses[`canopy${i}`] = AutoMovieArchetypePart.use(goreLeaf);
+      joins[`canopy${i}`] = AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("root", `canopyMount${i}`),
+        AutoMovieArchetypePart.ref(`canopy${i}`, "base"),
+      );
+    }
   }
-  const controls: Record<string, IAutoMoviePartAssembly.Control> = {
-    runner: { joint: "runner" },
-  };
-  for (let i = 0; i < ribCount; ++i) controls[`rib${i}`] = { joint: `rib${i}` };
-  const ratio: M = AutoMovieArchetypeMeasure.ratio(open ? -opening : opening, stroke);
-  const couplings = ribCount === 0
-    ? []
-    : Array.from({ length: ribCount }, (_, i) =>
-        AutoMovieArchetypeCoupling.follow({
-          id: `rib${i}Follows`,
-          leader: "runner",
-          follower: `rib${i}`,
-        }, ratio));
+  uses.runner = AutoMovieArchetypePart.use(
+    AutoMovieArchetypePart.leaf({ ...runnerSolid, ports: runnerPorts }),
+  );
+  joins.runner = AutoMovieArchetypePart.slide(
+    AutoMovieArchetypePart.ref("root", "runnerMount"),
+    AutoMovieArchetypePart.ref("runner", "base"),
+    [0, stroke],
+  );
   const grip = AutoMovieArchetypeContact.grip({
     frame: AutoMovieArchetypeLocalFrame.facing(
       [0, AutoMovieArchetypeMeasure.product([0.5, build.handle]), 0],
@@ -186,22 +293,29 @@ export function declareUmbrellaPart(
       ? {
           canopy: AutoMovieArchetypeContact.round({
             frame: AutoMovieArchetypeLocalFrame.turns([0, notch, 0], []),
-            radius: AutoMovieArchetypeMeasure.product([0.5, canopy]),
+            radius: canopyRadius,
           }),
         }
       : {}),
   };
   const root = AutoMovieArchetypePart.frame(ports, sites);
   uses.root = AutoMovieArchetypePart.use(root);
+  const fixed: Partial<Record<"ribs" | "length" | "canopy" | "gripDiameter", number>> = { ribs };
+  if (typeof length === "number") fixed.length = length;
+  if (typeof canopy === "number") fixed.canopy = canopy;
+  if (typeof gripDiameter === "number") fixed.gripDiameter = gripDiameter;
   const draw = AutoMovieArchetypeDraw.draw({
     family: "umbrella",
     units: { ...units, ribs: "" },
-    fixed: { ribs },
+    fixed,
     choices: {
       model: { value: modelName, options: { classic: {}, exec: {} } },
     },
     limits: {
       ribs: AutoMovieArchetypeDraw.limitCount<"ribs">(3, "Three or more ribs enclose the canopy."),
+      length: AutoMovieArchetypeDraw.limitPositive<"length">("m", "Umbrella length must be positive."),
+      canopy: AutoMovieArchetypeDraw.limitPositive<"canopy">("m", "Canopy span must be positive."),
+      gripDiameter: AutoMovieArchetypeDraw.limitPositive<"gripDiameter">("m", "Grip diameter must be positive."),
     },
   });
   return AutoMovieArchetypePart.assemble({

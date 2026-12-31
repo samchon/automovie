@@ -91,6 +91,39 @@ export function keepHolders(
         ? { ...section, flight: true }
         : section,
   );
+  const sectionsByBody: Map<number, IRootSection[]> = new Map();
+  for (let i: number = 0; i < sections.length; ++i) {
+    const sec: IRootSection = sections[i]!;
+    let list = sectionsByBody.get(sec.body);
+    if (list === undefined) {
+      list = [];
+      sectionsByBody.set(sec.body, list);
+    }
+    list.push(sec);
+  }
+  const rawSectionsByBody: Map<number, IRootSection[]> = new Map();
+  for (let i: number = 0; i < rawSections.length; ++i) {
+    const sec: IRootSection = rawSections[i]!;
+    let list = rawSectionsByBody.get(sec.body);
+    if (list === undefined) {
+      list = [];
+      rawSectionsByBody.set(sec.body, list);
+    }
+    list.push(sec);
+  }
+  const sectionSet: ReadonlySet<IRootSection> = new Set(sections);
+  const pieceEndsByBody: Map<number, Set<number>> = new Map();
+  for (let i: number = 0; i < pieces.length; ++i) {
+    const one: IAutoMovieResolvedPieces = pieces[i]!;
+    if (one.interval.start < one.interval.end) {
+      let ends = pieceEndsByBody.get(one.body);
+      if (ends === undefined) {
+        ends = new Set();
+        pieceEndsByBody.set(one.body, ends);
+      }
+      ends.add(one.interval.end);
+    }
+  }
   const neededRoots: ReadonlySet<number> | null = (() => {
     if (demand === undefined) return null;
     const needed: Set<number> = new Set();
@@ -103,9 +136,11 @@ export function keepHolders(
     }
     while (stack.length > 0) {
       const body: number = stack.pop()!;
-      for (let i: number = 0; i < sections.length; ++i) {
-        const sec: IRootSection = sections[i]!;
-        if (sec.body !== body || sec.holder === -1) continue;
+      const bodySections = sectionsByBody.get(body);
+      if (bodySections === undefined) continue;
+      for (let i: number = 0; i < bodySections.length; ++i) {
+        const sec: IRootSection = bodySections[i]!;
+        if (sec.holder === -1) continue;
         const bearer: number = holderLink(staging, body, sec.holder)?.body ?? -1;
         if (bearer >= 0 && !needed.has(bearer)) {
           needed.add(bearer);
@@ -189,14 +224,17 @@ export function keepHolders(
     body,
     interval: { start, end },
   }: IAutoMovieResolvedPieces): readonly IRootSection[] {
-    return sections
-      .filter(
-        (one) =>
-          one.body === body &&
-          start < one.interval.start &&
-          one.interval.start < end,
-      )
-      .sort((a, b) => a.interval.start - b.interval.start);
+    const own = sectionsByBody.get(body);
+    if (own === undefined) return [];
+    const inside: IRootSection[] = [];
+    for (let i: number = 0; i < own.length; ++i) {
+      const one = own[i]!;
+      if (start < one.interval.start && one.interval.start < end)
+        inside.push(one);
+    }
+    if (inside.length > 1)
+      inside.sort((a, b) => a.interval.start - b.interval.start);
+    return inside;
   }
 
   /** Bridge the entry's start seam and any internal section transitions within its holder. */
@@ -280,13 +318,12 @@ export function keepHolders(
       return { success: true, value: entry };
     const isLedSection: boolean =
       section.by === "base" &&
-      rawSections.some(
+      (rawSectionsByBody.get(body)?.some(
         (one) =>
-          one.body === body &&
           one.by === "rest" &&
           one.interval.start <= second &&
           second < one.interval.end,
-      );
+      ) ?? false);
     const missed: boolean = !catching && isMissed(
       timed,
       section,
@@ -326,9 +363,7 @@ export function keepHolders(
     holder,
     interval: { start, end },
   }: IAutoMovieResolvedPieces): IRootSection | null {
-    const own: readonly IRootSection[] = sections.filter(
-      (one) => one.body === body,
-    );
+    const own: readonly IRootSection[] = sectionsByBody.get(body) ?? [];
     const begun: IRootSection | undefined = own.find(
       ({ interval }) => interval.start === start,
     );
@@ -390,9 +425,7 @@ export function keepHolders(
     };
     const { body } = entry;
     const second: number = entry.interval.start;
-    const earlier: boolean = all.some(
-      (one) => one.body === body && one.interval.end === second && one.interval.start < second,
-    );
+    const earlier: boolean = pieceEndsByBody.get(body)?.has(second) ?? false;
     if (section === null) return same;
     // At birth a stated root is the arrival for a partial grip. A complete
     // carrying relation places the body itself, and without a start a partial
@@ -451,7 +484,7 @@ export function keepHolders(
     // A catch and the return behind a release each take up the incoming
     // speed, even when the two places already coincide.
     const goesBack: boolean =
-      catchEnd !== null || (!sections.includes(section) && isReleasedUntil(timed, body, second));
+      catchEnd !== null || (!sectionSet.has(section) && isReleasedUntil(timed, body, second));
     if (
       [place, attitude].every(({ values, rates }) =>
         [...values, ...(goesBack ? rates : [])].every((value) => value === 0),
@@ -460,13 +493,12 @@ export function keepHolders(
       return same;
     const isLedSection: boolean =
       section.by === "base" &&
-      rawSections.some(
+      (rawSectionsByBody.get(body)?.some(
         (one) =>
-          one.body === body &&
           one.by === "rest" &&
           one.interval.start <= second &&
           second < one.interval.end,
-      );
+      ) ?? false);
     const missed: boolean =
       !goesBack && isMissed(timed, section, place.values, attitude.values);
     if (missed && typeof section.by !== "number" && !isLedSection) return same;

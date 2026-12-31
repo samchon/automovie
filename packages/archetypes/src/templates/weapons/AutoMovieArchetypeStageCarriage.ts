@@ -1,12 +1,13 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
-import { declareStageCarriagePart } from "../../../internal/templates/weapons/declareStageCarriagePart";
-import { declareStageWheelPart } from "../../../internal/templates/weapons/declareStageWheelPart";
+import { declareStageCarriagePart } from "../../internal/templates/weapons/declareStageCarriagePart";
+import { declareStageWheelPart } from "../../internal/templates/weapons/declareStageWheelPart";
+import type { AutoMovieArchetypeMatter } from "../../primitives/physics/AutoMovieArchetypeMatter";
 
 /** A spoked carriage wheel and a wheeled stage carriage with an elevating cradle. */
 export namespace AutoMovieArchetypeStageCarriage {
   export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
-  export type Matter = string;
+  export type Matter = AutoMovieArchetypeMatter.Kind | "wood";
   export interface IWheelParams {
     readonly radius: Measure;
     readonly boreRadius: Measure;

@@ -23,13 +23,13 @@ import { withLooseWorkspace } from "./withLooseWorkspace";
  * This checks the returned motion against the computed loads. A force
  * error shared by the solve and the recorded reaction is not detected.
  *
- * @returns Combined centre error at each checked hit for the playback comparison.
+ * @returns Combined centre error at each checked hit for playback. Null marks an interrupted comparison.
  */
 export function tellImpulseDrift(
   one: ILooseCase,
   frames: readonly ILooseFrame[],
   previous: Float64Array,
-): ReadonlyMap<ILooseHit, number> | undefined {
+): ReadonlyMap<ILooseHit, number | null> | undefined {
   return withLooseWorkspace(one.work, (workspace) => transport(one, frames, previous, workspace));
 }
 
@@ -38,7 +38,7 @@ function transport(
   frames: readonly ILooseFrame[],
   previous: Float64Array,
   workspace: ILooseWorkspace | undefined,
-): ReadonlyMap<ILooseHit, number> | undefined {
+): ReadonlyMap<ILooseHit, number | null> | undefined {
   const origin = frames[0]?.states[0];
   if (!origin || !rigids.length || matters.length || holds.length || joints.length ||
       props.strands?.length || props.laws.length) return;
@@ -47,6 +47,7 @@ function transport(
   const rows: Map<number, IRow> = new Map();
   for (const { steps } of frames)
     for (const { balance, hits } of steps) {
+      work?.debit("dependencies", 1 + (balance ? hits.length : 0));
       if (!balance) continue;
       for (const { meet: { a, b } } of hits)
         for (const solid of [a, b]) {
@@ -73,12 +74,21 @@ function transport(
     }
   if (!rows.size) return;
 
-  const errors = new Map<ILooseHit, number>();
+  const errors = new Map<ILooseHit, number | null>();
   let worst: number = distance;
   let first: number | undefined;
   let at: number = origin.second;
   let subject: number = -1;
+  let lost = false;
   for (const frame of frames) {
+    // A later balanced step cannot reconstruct momentum missing from an
+    // earlier frame. Retain that fact even across a subsequent stop.
+    if (!frame.states.length || (!frame.stopped && frame.steps.at(-1)?.state.rigids !== frame.state.rigids))
+      lost = true;
+    if (lost) {
+      for (const step of frame.steps) remember(step.hits);
+      continue;
+    }
     // A stopped frame retains the same positions and projects all rates to
     // zero. Its trial loads can repeat many times without advancing the state.
     // Keep the accumulated displacement across the stop and its release.
@@ -93,15 +103,13 @@ function transport(
       for (const step of frame.steps) remember(step.hits);
       continue;
     }
-    // A prescribed ride has its own support model.
-    if (!frame.steps.length || !frame.states.length ||
-        frame.steps.at(-1)!.state.rigids !== frame.state.rigids) break;
     let cursor = 0;
     if (frame.states[0] !== origin) inspect(frame, cursor);
     for (const { second, length, hits, strikes, balance } of frame.steps) {
-      if ((!balance && hits.length) || frame.states[cursor + 1]?.second !== second) {
-        rows.clear();
-        break;
+      if (lost || (!balance && hits.length) || frame.states[cursor + 1]?.second !== second) {
+        lost = true;
+        remember(hits);
+        continue;
       }
       // A flight under constant gravity has the exact trapezoidal update.
       const far: number = balance?.far ?? 0;
@@ -141,7 +149,6 @@ function transport(
             row.momentum[k] = upperSum(row.momentum[k], row.impulse[k]);
       while (frame.states[cursor + 1]?.second === second) inspect(frame, ++cursor);
     }
-    if (!rows.size) break;
   }
   if (subject >= 0)
     report.tell(
@@ -159,6 +166,10 @@ function transport(
     work?.debit("operations", hits.length);
     for (const hit of hits) {
       const { a, b } = hit.meet;
+      if (lost) {
+        if (rows.has(solids[a].rigid) || rows.has(solids[b].rigid)) errors.set(hit, null);
+        continue;
+      }
       const left = rows.get(solids[a].rigid)?.error ?? 0;
       const right = rows.get(solids[b].rigid)?.error ?? 0;
       errors.set(hit, Math.max(errors.get(hit) ?? 0, upperSum(left, right)));

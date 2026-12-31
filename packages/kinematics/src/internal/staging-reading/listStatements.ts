@@ -18,6 +18,7 @@ import { isLateChoice } from "./isLateChoice";
 import { memberDrawId } from "./memberDrawId";
 import { memberScope } from "./memberScope";
 import { readNumber } from "./readNumber";
+import { unrollExclusions } from "./unrollExclusions";
 
 /**
  * Give every occurrence of every statement its scope, its address and its number: groups are
@@ -56,6 +57,12 @@ export function listStatements(
   let context: IReading | undefined;
   let cycles: Map<string, IReadingEntry> | undefined;
   walk(declared, place, around);
+  // An exclusion can come in every pass of a cycle that is listed behind its relation.
+  for (let index: number = first; index < reading.entries.length; ++index) {
+    const entry: IReadingEntry = reading.entries[index]!;
+    if (entry.node.type === "relation" && entry.node.except !== undefined)
+      entry.exclusions = unrollExclusions(reading, entry, entry.node.except, report);
+  }
 
   /** A phase can read a body inside the cycle or a manner declared after it. */
   function readPhase(

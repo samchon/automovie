@@ -1,0 +1,9 @@
+# src/templates/architecture/AutoMovieArchetypeWashingMachine.ts#AutoMovieArchetypeWashingMachine.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/washing-machine/declareWashingMachinePart.ts#declareWashingMachinePart` and reads static tables from `src/internal/templates/washing-machine/WASHING_MACHINE_CONSTANTS.ts` (single export `WASHING_MACHINE_CONSTANTS`). The public template and its two-file helper folder import only `@automovie/interface` types, public primitives (`AutoMovieArchetypeContact`, `AutoMovieArchetypeDraw`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`), and the sibling constants file, using `import type` for `AutoMovieArchetypeWashingMachine` with zero runtime cycles, zero cross-template imports, zero legacy `part-templates/` wrappers, and no `Math.*`.
+
+`declareWashingMachinePart` merges `WASHER_BUILD` with `params.build` and `WASHER_COLORS` with `params.colors`, wiring `body` onto carcass panels, pierced front, lip, tub, and tubBack, `dark` onto door handle and dial mark, `metal` onto drum, back, shaft, and dial knob, and `ring` onto door ring and glass. When `sizes` is `"specimen"`, `bands` and `unseeded` are omitted and open-minimum limits mark all public dimensions `required: true`; otherwise `WASHER_BANDS` midpoints apply. It declares the hinged `door`, endless octagonal `drum` extrusion with back and shaft, `dial` hinge, `drumAperture`/`loadMouth`/`drumEntry`/`drumSeat`/`top`/`doorGrip`/`dialFace` sites, and symbolic draw `laws` (`drumHalfAngle`, `drumShell`, `drumCorner`, `lipOuter`). Geometry, draw-law solving, mass allocation, motion, detail meshing, and findings belong to the compiler and geometry/kinematics/physics owners.
+
+- satisfied: true

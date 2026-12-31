@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagingBody,
 } from "@automovie/interface";
 
+import { scopedDeclarationKey } from "../../records/scopedDeclarationKey";
 import type { IDeclarationKey } from "../../rig-reading/IDeclarationKey";
 import type { IGroundPlacement } from "../../rig-reading/IGroundPlacement";
 import type { IRigFinding } from "../../rig-reading/IRigFinding";
@@ -35,6 +36,7 @@ export function resolveStagedReplacements(
   errors: IRigFinding[],
 ): IAutoMovieStaging {
   const grounds: IGround[] = [];
+  const byDeclaration = new Map<string, IGround["find"]>();
   let bodies: IAutoMovieStagingBody[] | undefined;
   const seen = new Set<string>();
   for (const [index, body] of staging.bodies.entries()) {
@@ -59,6 +61,13 @@ export function resolveStagedReplacements(
         (bodies ??= [...staging.bodies])[index] = { ...body, rig: { ...rig, scope } };
       else scope = undefined;
     }
+    // Keep both bodies in the ambiguity check even when they share every placement.
+    const declaration = scopedDeclarationKey(id, scope ?? []);
+    const prior = byDeclaration.get(declaration);
+    if (prior) {
+      grounds.push({ body: body.id, find: prior });
+      continue;
+    }
     const rows = placements(context, { target: "environment", id, ...(scope !== undefined && { scope }) });
     const byAddress = new Map<string, IGroundPlacement | null>();
     for (const row of rows) {
@@ -81,6 +90,7 @@ export function resolveStagedReplacements(
       }
       return byAddress.get(address);
     }
+    byDeclaration.set(declaration, find);
     grounds.push({ body: body.id, find });
   }
 

@@ -1,16 +1,19 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { ICE_SKATE_REFERENCE } from "../../internal/sport-implements/ICE_SKATE_REFERENCE";
 import { RUNNER_SLED_MODELS } from "../../internal/sport-implements/RUNNER_SLED_MODELS";
 import { SKI_REFERENCE } from "../../internal/sport-implements/SKI_REFERENCE";
 import { SNOWBOARD_REFERENCE } from "../../internal/sport-implements/SNOWBOARD_REFERENCE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
-import { AutoMovieArchetypeIceSkate } from "../../models/sport/equipment/AutoMovieArchetypeIceSkate";
-import { AutoMovieArchetypeRunnerSled } from "../../models/sport/equipment/AutoMovieArchetypeRunnerSled";
-import { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
-import { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
-import { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/AutoMovieArchetypeSnowboard";
-import { AutoMovieArchetypeSurfboard } from "../../models/sport/equipment/AutoMovieArchetypeSurfboard";
+import { AutoMovieArchetypeIceSkate } from "../../templates/sport/equipment/AutoMovieArchetypeIceSkate";
+import * as LegacyRunnerSled from "../../models/sport/equipment/AutoMovieArchetypeRunnerSled";
+import { AutoMovieArchetypeRunnerSled } from "../../templates/sport/equipment/AutoMovieArchetypeRunnerSled";
+import * as LegacySkateboard from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
+import { AutoMovieArchetypeSkateboard } from "../../templates/sport/equipment/AutoMovieArchetypeSkateboard";
+import * as LegacySki from "../../models/sport/equipment/AutoMovieArchetypeSki";
+import { AutoMovieArchetypeSki } from "../../templates/sport/equipment/AutoMovieArchetypeSki";
+import { AutoMovieArchetypeSnowboard } from "../../templates/sport/equipment/AutoMovieArchetypeSnowboard";
+import { AutoMovieArchetypeSurfboard } from "../../templates/sport/equipment/AutoMovieArchetypeSurfboard";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
@@ -21,6 +24,7 @@ import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** One inch, metres. */
 const INCH: number = AutoMovieArchetypeUnits.INCH;
@@ -30,12 +34,12 @@ const POUND: number = AutoMovieArchetypeUnits.POUND;
 
 /** An author's own longboard with three fins, its rider set back. */
 const ownSurfboard = (
-  changes: Partial<AutoMovieArchetypeSurfboard.IParams> = {},
+  changes: Partial<AutoMovieArchetypeSurfboard.IPartParams> = {},
 ) =>
-  AutoMovieArchetypeSurfboard.create({
+  AutoMovieArchetypeSurfboard.part({
     model: "specimen",
     fins: "thruster",
-    mass: 5.5,
+    massKg: 5.5,
     length: 2.4,
     width: 0.56,
     thickness: 0.07,
@@ -75,9 +79,9 @@ const ownSurfboard = (
   });
 
 /** An author's own figure-like skate: a longer runner, a deeper hollow. */
-const iceSkate = (changes: Partial<AutoMovieArchetypeIceSkate.IParams> = {}) =>
-  AutoMovieArchetypeIceSkate.create({
-    mass: 0.9,
+const iceSkate = (changes: Partial<AutoMovieArchetypeIceSkate.IPartParams> = {}) =>
+  AutoMovieArchetypeIceSkate.part({
+    massKg: 0.9,
     width: 0.09,
     sole: 0.03,
     collar: 0.15,
@@ -102,9 +106,9 @@ const iceSkate = (changes: Partial<AutoMovieArchetypeIceSkate.IParams> = {}) =>
 
 /** An author's own small sled for a child. */
 const runnerSled = (
-  changes: Partial<AutoMovieArchetypeRunnerSled.IParams> = {},
+  changes: Partial<LegacyRunnerSled.AutoMovieArchetypeRunnerSled.IParams> = {},
 ) =>
-  AutoMovieArchetypeRunnerSled.create({
+  LegacyRunnerSled.AutoMovieArchetypeRunnerSled.create({
     model: "specimen",
     length: 0.9,
     width: 0.4,
@@ -125,9 +129,9 @@ const runnerSled = (
 
 /** An author's own board on tall wheels that just clear the leaned deck. */
 const skateboard = (
-  changes: Partial<AutoMovieArchetypeSkateboard.IParams> = {},
+  changes: Partial<LegacySkateboard.AutoMovieArchetypeSkateboard.IParams> = {},
 ) =>
-  AutoMovieArchetypeSkateboard.create({
+  LegacySkateboard.AutoMovieArchetypeSkateboard.create({
     model: "specimen",
     width: 0.24,
     length: 0.76,
@@ -149,8 +153,8 @@ const skateboard = (
   });
 
 /** An author's own short, soft-tipped ski. */
-const ski = (changes: Partial<AutoMovieArchetypeSki.IParams> = {}) =>
-  AutoMovieArchetypeSki.create({
+const ski = (changes: Partial<LegacySki.AutoMovieArchetypeSki.IParams> = {}) =>
+  LegacySki.AutoMovieArchetypeSki.create({
     size: "specimen",
     length: 1.2,
     thickness: 0.02,
@@ -170,10 +174,10 @@ const ski = (changes: Partial<AutoMovieArchetypeSki.IParams> = {}) =>
 
 /** An author's own narrow board for a rider who leads with the right foot. */
 const snowboard = (
-  changes: Partial<AutoMovieArchetypeSnowboard.IParams> = {},
+  changes: Partial<AutoMovieArchetypeSnowboard.IPartParams> = {},
 ) =>
-  AutoMovieArchetypeSnowboard.create({
-    mass: 2.4,
+  AutoMovieArchetypeSnowboard.part({
+    massKg: 2.4,
     hip: 0.27,
     tip: 0.15,
     thickness: 0.01,
@@ -190,7 +194,7 @@ const snowboard = (
 /** The boards, skis, skates and sleds that glide on snow, ice or tarmac. */
 export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gliding-ice-skate": {
-    create: () => AutoMovieArchetypeIceSkate.create({ ...SPORT_INPUTS.iceSkate, }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeIceSkate.part({ ...SPORT_INPUTS.iceSkate, massKg: SPORT_INPUTS.iceSkate.mass }), { seed: 1 }),
     promises: [
       {
         name: "the runner is the size guide's 0.263 m long",
@@ -343,7 +347,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "gliding-runner-sled-54": {
-    create: () => AutoMovieArchetypeRunnerSled.create({ ...SPORT_INPUTS.runnerSled, model: "flexibleFlyer54" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeRunnerSled.part({ ...SPORT_INPUTS.runnerSled, model: "flexibleFlyer54" }), { seed: 1 }),
     promises: [
       {
         name: "the sled is 54 in long, deck to steering bar",
@@ -455,7 +459,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "gliding-skateboard": {
-    create: () => AutoMovieArchetypeSkateboard.create({ ...SPORT_INPUTS.skateboard, model: "8.5x33.5" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSkateboard.part({ ...SPORT_INPUTS.skateboard, massKg: SPORT_INPUTS.skateboard.mass, model: "8.5x33.5" }), { seed: 1 }),
     promises: [
       {
         name: "a wheel stands on the ground",
@@ -610,7 +614,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "gliding-ski-163": {
-    create: () => AutoMovieArchetypeSki.create({ size: "163cm" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSki.part({ size: "163cm" }), { seed: 1 }),
     promises: [
       {
         name: "the ski is its listed 1.63 m long",
@@ -701,7 +705,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "gliding-surfboard": {
-    create: () => AutoMovieArchetypeSurfboard.create({ ...SPORT_INPUTS.surfboard }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSurfboard.part({ ...SPORT_INPUTS.surfboard, massKg: SPORT_INPUTS.surfboard.mass }), { seed: 1 }),
     promises: [
       {
         name: "the board lies flat on the ground",
@@ -752,7 +756,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gliding-surfboard-without-a-rider": {
-    create: () => AutoMovieArchetypeSurfboard.create({ model: "6'0", mass: 3 }),
+    create: () => AutoMovieArchetypeSurfboard.part({ model: "6'0", massKg: 3 }),
     promises: [
       {
         name: "the deck is the board's level half",
@@ -841,15 +845,15 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "gliding-surfboard-one-palm-distance": {
-    create: () => AutoMovieArchetypeSurfboard.create({ model: "6'0", mass: 3, palmAhead: 0.3 }),
+    create: () => AutoMovieArchetypeSurfboard.part({ model: "6'0", massKg: 3, palmAhead: 0.3 }),
     faults: true,
   },
   "gliding-surfboard-foot-past-the-nose": {
-    create: () => AutoMovieArchetypeSurfboard.create({ model: "6'0", mass: 3, frontFoot: 0.8 }),
+    create: () => AutoMovieArchetypeSurfboard.part({ model: "6'0", massKg: 3, frontFoot: 0.8 }),
     faults: true,
   },
   "gliding-snowboard": {
-    create: () => AutoMovieArchetypeSnowboard.create({ ...SPORT_INPUTS.snowboard, }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeSnowboard.part({ ...SPORT_INPUTS.snowboard, massKg: SPORT_INPUTS.snowboard.mass }), { seed: 1 }),
     promises: [
       {
         name: "the board is the read 1.54 m long, tip to tail",

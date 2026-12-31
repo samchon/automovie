@@ -85,6 +85,8 @@ export declare namespace IAutoMovieCompilerJobRequest {
   export interface IUsage {
     /** A child is still running or did not return a complete, balanced account. */
     readonly incomplete: boolean;
+    /** First unfinished dispatch when a bounded experiment stopped. */
+    readonly stoppedAt?: string;
     readonly limits: ILimits;
     readonly exceeded: Resource | Peak | null;
     readonly spent: Readonly<Record<Resource | Action, number>>;
@@ -105,6 +107,8 @@ export declare namespace IAutoMovieCompilerJobRequest {
       readonly limits: ILimits;
       readonly finish: (usage: unknown) => void;
     };
+    /** At an interruptible boundary, refuse an exhausted bounded trial before further work. */
+    readonly checkpoint?: (stage: string, allocation?: number) => void;
     /** Charge before dispatch. False disqualifies further speculation. */
     readonly debit: (resource: Resource, count?: number) => boolean;
     /** Charge one dispatch and record its kind. */

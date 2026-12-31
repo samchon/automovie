@@ -2,14 +2,18 @@ import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
 import { bodiesRead } from "../frame-owners/bodiesRead";
 
+const EMPTY_SET: ReadonlySet<number> = new Set();
+const NO_BASES: IBasesOfRoot = { any: false, beside: EMPTY_SET };
+
 /** Tell whether bases state the root of a body, and beside which bodies. */
 export function basesOfRoot(
   staging: IAutoMovieResolvedStaging,
   body: number,
 ): IBasesOfRoot {
-  const beside: Set<number> = new Set();
   let any: boolean = false;
-  for (const { statement, bodies, frames } of staging.statements) {
+  let beside: Set<number> | undefined;
+  for (let i: number = 0; i < staging.statements.length; ++i) {
+    const { statement, bodies, frames } = staging.statements[i]!;
     if (
       statement.type !== "base" ||
       statement.root === undefined ||
@@ -17,18 +21,20 @@ export function basesOfRoot(
     )
       continue;
     any = true;
-    if (statement.root.in !== undefined)
-      for (
-      const one of
-      bodiesRead(staging, frames[0]!)
-    )
-      beside.add(one);
+    if (statement.root.in !== undefined) {
+      beside ??= new Set();
+      for (const one of bodiesRead(staging, frames[0]!)) beside.add(one);
+    }
   }
+  if (!any) return NO_BASES;
   const { start } = staging.bodies[body]!;
-  if (any && start !== null)
+  if (start !== null) {
+    beside ??= new Set();
     for (const one of bodiesRead(staging, start.in)) beside.add(one);
+  }
+  if (beside === undefined) return { any: true, beside: EMPTY_SET };
   beside.delete(body);
-  return { any, beside };
+  return { any: true, beside };
 }
 
 /** What the bases of one body state of its root. */

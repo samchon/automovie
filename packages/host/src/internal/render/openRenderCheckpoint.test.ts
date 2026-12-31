@@ -721,6 +721,47 @@ describe("openRenderCheckpoint", () => {
     });
   });
 
+  test("lends a kept flow from its file on a float boundary, and still reads a file written without one", async (): Promise<void> => {
+    await withRoot(async (root: string): Promise<void> => {
+      const call: IAutoMovieDrawFlowCall = { seconds: 0.25, next: 0.5, width: 2, height: 2 };
+      // Two components of four pixels, four bytes each.
+      const payload: number = 32;
+      const opened = await open(root, "1", drawSession().open);
+      await opened.session.flow(call, "flow");
+      await opened.session.close();
+      const file: string = path.join(root, "retained", "flow-1.bin");
+      const bytes: Buffer = await fs.readFile(file);
+      async function replay(): Promise<Float32Array> {
+        const session = drawSession();
+        const reopened = await open(root, "1", session.open);
+        const flow: Float32Array = await reopened.session.flow(call, "flow");
+        await reopened.session.close();
+        assert.deepEqual([...flow], new Array(8).fill(0.5));
+        assert.deepEqual([session.flows, reopened.receipt.redrawn], [[], []]);
+        return flow;
+      }
+
+      assert.equal((bytes.length - payload) % Float32Array.BYTES_PER_ELEMENT, 0);
+      const lent: Float32Array = await replay();
+      assert.ok(lent.buffer.byteLength >= bytes.length, "The pixels were copied out of their file");
+
+      // The former layout: a digest, a length, the metadata and then the pixels.
+      const length: number = bytes.readUInt32BE(64);
+      const { aligned, ...metadata } = AutoMovieCompiler.decode(
+        bytes.subarray(68, 68 + length),
+      ) as { aligned?: true };
+      assert.equal(aligned, true);
+      const encoded: Uint8Array = AutoMovieCompiler.encode(metadata);
+      const head: Buffer = Buffer.alloc(68 + encoded.length);
+      head.writeUInt32BE(encoded.length, 64);
+      head.set(encoded, 68);
+      const pixels: Buffer = bytes.subarray(bytes.length - payload);
+      head.write(createHash("sha256").update(head.subarray(64)).update(pixels).digest("hex"), 0, "ascii");
+      await fs.writeFile(file, Buffer.concat([head, pixels]));
+      await replay();
+    });
+  });
+
   test("refuses a foreign identity and a time off the native clock", async () => {
     await withRoot(async (root: string): Promise<void> => {
       const opened = await open(root, "1", drawSession().open);

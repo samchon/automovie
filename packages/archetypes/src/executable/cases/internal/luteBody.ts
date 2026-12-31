@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeShell } from "../../../templates/AutoMovieArchetypeShell";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeShell } from "../../../templates/mechanisms/AutoMovieArchetypeShell";
 
 /** A pear-shaped lute soundbox. The soundboard sits on the rim of the hollow back. */
 export function luteBody(depth: number, opening: number): IAutoMoviePartAssembly {

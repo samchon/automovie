@@ -36,7 +36,7 @@ export function sourceTrack(
   const cached: ITrack = memoized ? track : memoizeTrack(track);
   const readEnd: ITrack["read"] = cached.read;
   const bendAt = order === 2
-    ? prepareBend({ cuts: track.cuts, read: readEnd }, shortest)
+    ? prepareBend(cached, shortest)
     : null;
   const read = (
     second: number,

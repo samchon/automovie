@@ -13,6 +13,9 @@ export interface ILaidSheet {
   /** Ids of the parts that it is in the model. */
   readonly parts: readonly string[];
 
+  /** Declared parts and carried parts, including those without a position. */
+  readonly members: ReadonlySet<string>;
+
   /** Id of the loose part that it becomes. */
   readonly id: string;
 
@@ -27,6 +30,9 @@ export interface ILaidSheet {
 
   /** Three point numbers for each triangle, piece after piece. */
   readonly triangles: Uint32Array;
+
+  /** Nearest points for carried loads and sites in root coordinates. */
+  readonly carrying: ReturnType<typeof AutoMovieGeometrySheetMeshOperations.prepareCarryingPoints>;
 
   /** What holds it, in the order of the declaration. */
   readonly holds: readonly ILaidSheet.IHold[];

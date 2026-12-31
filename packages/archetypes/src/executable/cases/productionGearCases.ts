@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
+import { AutoMovieArchetypeProductionGear } from "../../templates/props/AutoMovieArchetypeProductionGear";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -103,7 +103,7 @@ const OWN_BUILD: Build = {
 };
 
 const gear = (kind: Kind, changes: Changes = {}) =>
-  AutoMovieArchetypeProductionGear.create({
+  AutoMovieArchetypeProductionGear.part({
     kind,
     ...REFERENCE[kind],
     ...changes,

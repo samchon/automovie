@@ -6,6 +6,7 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { prepareArchetype } from "../../../internal/test/archetypes/prepareArchetype";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { assertDetailNear } from "../../../internal/test/archetypes/assertDetailNear";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeAshtray } from "./AutoMovieArchetypeAshtray";
 
 test("high detail melts the rim of an ashtray between its notches", () => {
@@ -13,7 +14,10 @@ test("high detail melts the rim of an ashtray between its notches", () => {
   const rims = Array.from({ length: notches.count }, (_, i) => `rim-${i}`);
   for (const [diameter, height] of [[0.08, 0.025], [0.22, 0.06]] as const) {
     const points = assertDetailNear(
-      (options) => AutoMovieArchetypeAshtray.create({ sizes: "specimen", diameter, height, mass: 0.5, ...options }),
+      (options) => AutoMovieArchetypePart.use(
+        AutoMovieArchetypeAshtray.part({ diameter, height, kg: 0.5 }),
+        options,
+      ),
       ["floor", ...rims],
       0.5 * wall,
     );

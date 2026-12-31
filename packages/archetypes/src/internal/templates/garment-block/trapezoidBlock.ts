@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeGarmentMeasure } from "../../../primitives/garment/AutoMovieArchetypeGarmentMeasure";
 import { AutoMovieArchetypeGarmentPiece } from "../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
-import type { AutoMovieArchetypeGarmentBlock } from "../../../templates/AutoMovieArchetypeGarmentBlock";
+import type { AutoMovieArchetypeGarmentBlock } from "../../../templates/mechanisms/AutoMovieArchetypeGarmentBlock";
 
 /** Draft one trapezoid block from a symbolic measure and signed ease. */
 export function trapezoidBlock(

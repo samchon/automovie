@@ -24,13 +24,19 @@ export function findCarried(
   open: ReadonlySet<number>,
   kept: { readonly rows: Int32Array; readonly based: ReadonlySet<number> },
 ): { readonly carried: readonly IAutoMovieResolvedOrder.ICarried[]; readonly holders: readonly (IBodyHolder | null)[] } {
+  const keptRows: ReadonlySet<number> | null = kept.rows.length > 4
+    ? new Set(kept.rows)
+    : null;
   const holders: readonly (IBodyHolder | null)[] = staging.bodies.map((
     _,
     body: number,
   ): IBodyHolder | null => {
     const relation: number = leaders[body]!;
     if (
-      relation < 0 || kept.rows.includes(relation) || kept.based.has(body) || open.has(roots[body]!) === false
+      relation < 0 ||
+      (keptRows !== null ? keptRows.has(relation) : kept.rows.includes(relation)) ||
+      kept.based.has(body) ||
+      open.has(roots[body]!) === false
     )
       return null;
     for (
@@ -44,14 +50,16 @@ export function findCarried(
       return null;
     return holdOf(staging.statements[relation]!, body);
   });
+  const depths = new Int32Array(holders.length);
   const depth = (body: number): number => {
-    let steps: number = 0;
-    for (
-      let at: number = body;
-      at >= 0 && holders[at];
-      at = holders[at]!.holder
-    )
-      ++steps;
+    const cached: number = depths[body]!;
+    if (cached > 0) return cached;
+    const held = holders[body];
+    if (held === null || held === undefined) return 0;
+    const steps: number = held.holder >= 0 && holders[held.holder]
+      ? 1 + depth(held.holder)
+      : 1;
+    depths[body] = steps;
     return steps;
   };
   const carried: readonly IAutoMovieResolvedOrder.ICarried[] = holders

@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeWheelService } from "../../../../../templates/vehicles/AutoMovieArchetypeWheelService";
+import type { AutoMovieArchetypeWheelService } from "../../../../../templates/vehicles/AutoMovieArchetypeWheelService";
+import { WHEEL_SERVICE_SIZE } from "../../wheel-service/WHEEL_SERVICE_SIZE";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { sized } from "../mechanism/sized";
 
@@ -8,5 +9,5 @@ export function serviceSize({
   drawings: _drawings,
   ...stated
 }: AutoMovieArchetypeWheelService.IPartParams): Readonly<Record<keyof AutoMovieArchetypeWheelService.ISizes, PartMeasure>> {
-  return sized<keyof AutoMovieArchetypeWheelService.ISizes>(AutoMovieArchetypeWheelService.REFERENCE, stated);
+  return sized<keyof AutoMovieArchetypeWheelService.ISizes>(WHEEL_SERVICE_SIZE, stated);
 }

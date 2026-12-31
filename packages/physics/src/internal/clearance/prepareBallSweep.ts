@@ -40,6 +40,8 @@ export function prepareBallSweep(
   const dueFar: number[] = [];
   const widerSolids: number[] = [];
   const widerRows: number[] = [];
+  const supports: number[] = [];
+  const supportRows: number[] = [];
   const activeLoose: Int32Array | null =
     loose.length > 0 ? new Int32Array(loose.length) : null;
   const activeLooseUntil: Float64Array | null =
@@ -59,6 +61,8 @@ export function prepareBallSweep(
     const maxZ: number = Math.max(from.z, to.z);
 
     let activeSolidCount: number = 0;
+    supports.length = 0;
+    supportRows.length = 0;
     for (let solidIndex: number = 0; solidIndex < solids.length; ++solidIndex) {
       const solid: AutoMoviePhysicsBallSweep.ISolidObstacle = solids[solidIndex]!;
       if (allowed?.has(solid.id)) continue;
@@ -75,6 +79,27 @@ export function prepareBallSweep(
           upperSum(max.z, radius) < minZ
         )
           continue;
+        // A box that misses the inflated destination cannot support it.
+        // Keep that solid in the ordinary sweep for earlier crossings.
+        if (ignoreEndTouch && solid.convex && radius >= slack &&
+          lowerSum(min.x, -radius) <= to.x && to.x <= upperSum(max.x, radius) &&
+          lowerSum(min.y, -radius) <= to.y && to.y <= upperSum(max.y, radius) &&
+          lowerSum(min.z, -radius) <= to.z && to.z <= upperSum(max.z, radius)) {
+          // The uninflated ball stays outside this supporting plane up to
+          // the destination. Only the inflated ball can meet it earlier.
+          const bare: number = upperSum(radius, -slack);
+          if (
+            (from.x > upperSum(max.x, radius) && to.x >= upperSum(max.x, bare)) ||
+            (from.y > upperSum(max.y, radius) && to.y >= upperSum(max.y, bare)) ||
+            (from.z > upperSum(max.z, radius) && to.z >= upperSum(max.z, bare)) ||
+            (from.x < lowerSum(min.x, -radius) && to.x <= lowerSum(min.x, -bare)) ||
+            (from.y < lowerSum(min.y, -radius) && to.y <= lowerSum(min.y, -bare)) ||
+            (from.z < lowerSum(min.z, -radius) && to.z <= lowerSum(min.z, -bare))
+          ) {
+            supports.push(pairOffset + solidIndex);
+            supportRows.push(activeSolidCount);
+          }
+        }
       }
       activeSolids![activeSolidCount] = pairOffset + solidIndex;
       sampledFar![activeSolidCount] = Infinity;
@@ -187,6 +212,37 @@ export function prepareBallSweep(
                 };
           // The last pose needs no further travel, and an unresolved one ends the sweep.
           if (!last && unresolved === undefined) {
+            let clearedAny: boolean = false;
+            if (metres === 0 && supports.length > 0) {
+              // All active rows were due at the origin. Convexity makes
+              // inflated overlap one interval. It must include the end,
+              // or a separate earlier graze still counts.
+              places[base] = to.x;
+              places[base + 1] = to.y;
+              places[base + 2] = to.z;
+              const ends = distances(places, slack, supports).value;
+              for (let k: number = 0; k < supports.length; ++k) {
+                const { near, far } = supplied(ends[k], solids[supports[k]! - pairOffset]!.id);
+                if (near > endTouchLimit && far < 0) {
+                  activeSolidUntil![supportRows[k]!] = Infinity;
+                  clearedAny = true;
+                }
+              }
+              places[base] = ax;
+              places[base + 1] = ay;
+              places[base + 2] = az;
+              if (clearedAny) {
+                let write: number = 0;
+                for (let k: number = 0; k < widerRows.length; ++k) {
+                  const row: number = widerRows[k]!;
+                  if (activeSolidUntil![row] === Infinity) continue;
+                  widerRows[write] = row;
+                  widerSolids[write++] = widerSolids[k]!;
+                }
+                widerRows.length = write;
+                widerSolids.length = write;
+              }
+            }
             // Some rows reported only the cutoff, however far away the solid
             // is. They are clear here, so a reading over the rest of the line
             // can only lengthen the step. Over the last two slacks it could
@@ -206,9 +262,9 @@ export function prepareBallSweep(
                   widerFrom![dueSolidSlots[row]!] = 2 * metres;
               }
             }
-            let clearedAny: boolean = false;
             for (let k: number = 0; k < dueSolids.length; ++k) {
               const slot: number = dueSolidSlots[k]!;
+              if (activeSolidUntil![slot] === Infinity) continue;
               let margin: number = lowerSum(dueNear[k]!, -error);
               if (solids[dueSolids[k]! - pairOffset]!.convex === true) {
                 const before: number = sampledFar![slot]!;

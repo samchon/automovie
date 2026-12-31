@@ -14,7 +14,7 @@ import { boundTrack } from "./boundTrack";
  * Prepare what bounds a measure between the seconds at which a trace reads it.
  *
  * @param track The two frames of the measure, where it has them.
- * @returns `null` where nothing does, as for a second rate, a force or a way.
+ * @returns `null` where nothing does, as for a numerically estimated second rate or a force.
  */
 export function prepareTraceProof(
   context: IMeasureContext,
@@ -42,6 +42,21 @@ export function prepareTraceProof(
         const rates = seen.rates(start, end, lengthOf(first.place));
         if (rates === null) return null;
         return rates === "shorter" ? SHORTER : Float64Array.of(0, rates.place[2]!, Infinity, Infinity, Infinity);
+      },
+    };
+  }
+  if (reader.type === "speed") return boundTrack(context, reader, track, interval);
+  if (base.type === "rate") {
+    const original = base.of;
+    if ((original.type !== "distance" && original.type !== "direction") || !track.directBend?.())
+      return null;
+    const proof = boundTrack(context, original, track, interval);
+    if (!proof) return null;
+    return {
+      knots: proof.knots,
+      rates: (start, end) => {
+        const rates = proof.rates(start, end);
+        return rates === null ? null : Float64Array.of(0, rates[3]!, rates[4]!, Infinity, Infinity);
       },
     };
   }

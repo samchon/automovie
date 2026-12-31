@@ -52,18 +52,44 @@ export function prepareSkinHold(
   const pieces: ReadonlyMap<string, ISkinBone["pieces"]> = new Map(
     bones.map((one) => [one.joint, one.pieces]),
   );
-  /** The pieces of each slot of the skin, six numbers each: where one starts and its way. */
+  /**
+   * The pieces of each slot of the skin, eleven numbers each:
+   * `[fx, fy, fz, dx, dy, dz, ax, ay, az, scale, invNormSq]`, where
+   * `(a, scale, invNormSq)` pre-scales the segment direction to keep
+   * projection overflow-free.
+   */
   const lines: readonly Float64Array[] = skin.joints.map(
     (joint): Float64Array =>
       Float64Array.from(
-        (pieces.get(joint) ?? []).flatMap(({ from, to }): number[] => [
-          from.x,
-          from.y,
-          from.z,
-          to.x - from.x,
-          to.y - from.y,
-          to.z - from.z,
-        ]),
+        (pieces.get(joint) ?? []).flatMap(({ from, to }): number[] => {
+          const dx: number = to.x - from.x;
+          const dy: number = to.y - from.y;
+          const dz: number = to.z - from.z;
+          const scale: number = Math.max(
+            Math.abs(dx),
+            Math.abs(dy),
+            Math.abs(dz),
+          );
+          if (scale > 0) {
+            const a: number = dx / scale;
+            const b: number = dy / scale;
+            const c: number = dz / scale;
+            return [
+              from.x,
+              from.y,
+              from.z,
+              dx,
+              dy,
+              dz,
+              a,
+              b,
+              c,
+              scale,
+              1 / (a * a + b * b + c * c),
+            ];
+          }
+          return [from.x, from.y, from.z, dx, dy, dz, 0, 0, 0, 0, 0];
+        }),
       ),
   );
   /** The nearest point on a slot's bones, written by `reach`. */
@@ -104,8 +130,10 @@ export function prepareSkinHold(
   if (!held.length) return () => 0;
   const transforms = prepareJointTransforms(skin.joints, rest);
   let joints: readonly IJointTransform[];
-  const evaluate = prepareSkinBlend(mesh, rest, undefined,
-    (posed) => (joints = transforms(posed)));
+  const evaluate = prepareSkinBlend(mesh, rest, undefined, (posed) => {
+    joints = transforms(posed);
+    return joints;
+  });
   const points: Float64Array = new Float64Array(mesh.positions.length);
   const matrices: Float64Array = new Float64Array(9 * held.length);
 
@@ -172,23 +200,40 @@ export function prepareSkinHold(
   /** The distance of a point from some pieces, whose nearest point goes to `near`. */
   function reach(line: Float64Array, x: number, y: number, z: number): number {
     let least: number = Infinity;
-    for (let p: number = 0; p < line.length; p += 6) {
-      const dx: number = line[p + 3]!;
-      const dy: number = line[p + 4]!;
-      const dz: number = line[p + 5]!;
-      const scale = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
-      let along = 0;
+    let leastSq: number = Infinity;
+    for (let p: number = 0; p < line.length; p += 11) {
+      const fx: number = line[p]!;
+      const fy: number = line[p + 1]!;
+      const fz: number = line[p + 2]!;
+      const scale: number = line[p + 9]!;
+      let along: number = 0;
       if (scale > 0) {
-        const a = dx / scale, b = dy / scale, c = dz / scale;
-        const dot = (x - line[p]!) * a + (y - line[p + 1]!) * b + (z - line[p + 2]!) * c;
-        along = Math.min(1, Math.max(0, (dot / scale) / (a * a + b * b + c * c)));
+        const dot: number =
+          (x - fx) * line[p + 6]! +
+          (y - fy) * line[p + 7]! +
+          (z - fz) * line[p + 8]!;
+        const ratio: number = (dot / scale) * line[p + 10]!;
+        along = ratio <= 0 ? 0 : ratio >= 1 ? 1 : ratio;
       }
-      const nx: number = line[p]! + along * dx;
-      const ny: number = line[p + 1]! + along * dy;
-      const nz: number = line[p + 2]! + along * dz;
-      const away = hypotBinary64(x - nx, y - ny, z - nz);
-      if (away >= least) continue;
-      least = away;
+      const nx: number = fx + along * line[p + 3]!;
+      const ny: number = fy + along * line[p + 4]!;
+      const nz: number = fz + along * line[p + 5]!;
+      const ex: number = x - nx;
+      const ey: number = y - ny;
+      const ez: number = z - nz;
+      const sq: number = ex * ex + ey * ey + ez * ez;
+      if (sq > 1e-260 && sq < 1e300) {
+        if (sq >= leastSq) continue;
+        const away: number = Math.sqrt(sq);
+        if (away >= least) continue;
+        least = away;
+        leastSq = sq;
+      } else {
+        const away: number = hypotBinary64(ex, ey, ez);
+        if (away >= least) continue;
+        least = away;
+        leastSq = away < 1e150 ? away * away : Infinity;
+      }
       near[0] = nx;
       near[1] = ny;
       near[2] = nz;

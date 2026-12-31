@@ -143,11 +143,21 @@ export function sampleLoftGrid(
   // Where all sketches of a ring share a point, the surface has no direction
   // along the ring. Its normal there is the mean of those round it.
   if (!tips) {
-    const shared: boolean[] = vs.map(([j, share]) => {
-      const meets = (k: number): boolean =>
-        rows.every((row) => gap(row[k % m]!, rows[0]![k % m]!) === 0);
-      return (share === 1 || meets(j)) && (share === 0 || meets(j + 1));
-    });
+    const sharedVertex: Uint8Array = new Uint8Array(m);
+    for (let k: number = 0; k < m; ++k) {
+      const p0 = rows[0]![k]!;
+      let same: boolean = true;
+      for (let r: number = 1; r < n; ++r) {
+        if (gap(rows[r]![k]!, p0) !== 0) {
+          same = false;
+          break;
+        }
+      }
+      if (same) sharedVertex[k] = 1;
+    }
+    const shared: boolean[] = vs.map(([j, share]) =>
+      (share === 1 || sharedVertex[j % m] === 1) &&
+      (share === 0 || sharedVertex[(j + 1) % m] === 1));
     shared.forEach((pole, c) => {
       if (!pole) return;
       const corner: number = (vs[c]![0] + vs[c]![1]) % m;

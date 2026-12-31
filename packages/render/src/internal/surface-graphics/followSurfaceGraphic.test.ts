@@ -136,6 +136,32 @@ describe("followSurfaceGraphic", (): void => {
     assert.equal(position.version, version);
   });
 
+  test("writes only the part of a print that a moved corner of the cloth reaches", (): void => {
+    const { geometry } = cloth();
+    const made: IPrint = print(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
+    const position: THREE.BufferAttribute = made.sheet.getAttribute("position") as THREE.BufferAttribute;
+    const at = (attribute: THREE.BufferAttribute, x: number, z: number): number[] =>
+      Array.from({ length: attribute.count }, (_, i) => i).filter(
+        (i) => Math.abs(attribute.getX(i) - x) < 1e-6 && Math.abs(attribute.getZ(i) - z) < 1e-6,
+      );
+    const far: number[] = Array.from({ length: position.count }, (_, i) => i)
+      .filter((i) => position.getX(i) > 0.25);
+    const near: number[] = at(position, -0.5, -0.25);
+    assert.ok(far.length > 0 && near.length > 0);
+    // A mark that only a rewrite would take away.
+    for (const i of far) position.setY(i, 7);
+    const drawn: THREE.BufferAttribute = geometry.getAttribute("position") as THREE.BufferAttribute;
+    const [corner] = at(drawn, -0.5, -0.25);
+    drawn.setY(corner!, 0.1);
+    drawn.needsUpdate = true;
+    made.source.updateMatrixWorld();
+    assert.equal(position.version, 1);
+    for (const i of near) assert.ok(Math.abs(position.getY(i) - 0.1) < 1e-6);
+    for (const i of far) assert.equal(position.getY(i), 7);
+    made.source.updateMatrixWorld();
+    assert.equal(position.version, 1);
+  });
+
   test("skips CPU vertex reads when pose is unchanged or all sheets are hidden", (): void => {
     const { geometry, bent } = cloth();
     geometry.morphAttributes.position = [new THREE.Float32BufferAttribute(bent, 3)];

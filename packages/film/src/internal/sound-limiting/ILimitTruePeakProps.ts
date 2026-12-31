@@ -36,5 +36,7 @@ export interface ILimitTruePeakProps {
     required: Float32Array;
     /** Release ring, length at least `1 + Math.round(lookAheadSeconds * sampleRate)`. */
     held: Float32Array;
+    /** Sliding minimum indices. Each pass starts with an empty deque. */
+    deque?: Int32Array;
   };
 }

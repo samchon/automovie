@@ -17,6 +17,7 @@ export function memoizeTrack(track: ITrack): ITrack {
   };
   return {
     cuts: track.cuts,
+    ...(track.directBend && { directBend: track.directBend }),
     read: (second, side) => {
       const key: number | "-0" = Object.is(second, -0) ? "-0" : second;
       const kept: ITrackEnd | IMeasureOpen | undefined = known[side].get(key);

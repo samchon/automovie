@@ -1,14 +1,15 @@
 import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { WEARABLE_INPUTS } from "./internal/WEARABLE_INPUTS";
-import { AutoMovieArchetypeCyclingHelmet } from "../../models/props/equipment/AutoMovieArchetypeCyclingHelmet";
-import { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
-import { AutoMovieArchetypeScubaSet } from "../../models/props/equipment/AutoMovieArchetypeScubaSet";
-import { AutoMovieArchetypeSnorkel } from "../../models/props/equipment/AutoMovieArchetypeSnorkel";
-import { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
+import { AutoMovieArchetypeCyclingHelmet } from "../../templates/props/AutoMovieArchetypeCyclingHelmet";
+import { AutoMovieArchetypeDiveMask } from "../../templates/props/AutoMovieArchetypeDiveMask";
+import { AutoMovieArchetypeScubaSet } from "../../templates/props/AutoMovieArchetypeScubaSet";
+import { AutoMovieArchetypeSnorkel } from "../../templates/props/AutoMovieArchetypeSnorkel";
+import { AutoMovieArchetypeSwimFin } from "../../templates/props/AutoMovieArchetypeSwimFin";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { faultyCases } from "./internal/faultyCases";
 import { placedAt } from "./internal/placedAt";
+import { asPartCase } from "./internal/asPartCase";
 
 /** At the helmet's front and side, half a millimetre before and past its inner face. */
 const HELMET_WALLS = ([
@@ -67,9 +68,9 @@ function onFace(
 
 /** A wide snorkel of an author's sizes. */
 function ownSnorkel(change: Partial<AutoMovieArchetypeSnorkel.IParams>) {
-  return AutoMovieArchetypeSnorkel.create({
+  return AutoMovieArchetypeSnorkel.part({
     length: 0.42,
-    mass: 0.2,
+    kg: change.mass ?? 0.2,
     diameter: 0.028,
     bore: 0.024,
     reach: 0.07,
@@ -108,10 +109,10 @@ function breathes(reach: number, diameter: number): readonly IArchetypePromise[]
 function ownFin(
   change: Partial<Record<AutoMovieArchetypeSwimFin.Dimension, number>> = {},
 ) {
-  return AutoMovieArchetypeSwimFin.create({
+  return AutoMovieArchetypeSwimFin.part({
     length: 0.22,
     width: 0.16,
-    mass: 0.4,
+    kg: change.mass ?? 0.4,
     bladeThickness: 0.005,
     footLength: 0.21,
     footWidth: 0.08,
@@ -129,10 +130,10 @@ function ownFin(
 function ownScubaSet(
   change: Partial<Record<AutoMovieArchetypeScubaSet.Dimension, number>> = {},
 ) {
-  return AutoMovieArchetypeScubaSet.create({
+  return AutoMovieArchetypeScubaSet.part({
     length: 0.52,
     diameter: 0.17,
-    mass: 13,
+    kg: change.mass ?? 13,
     jacketWidth: 0.3,
     jacketHeight: 0.42,
     jacketDepth: 0.05,
@@ -173,11 +174,11 @@ const SCUBA_JOINED: readonly IArchetypePromise[] = (
 function ownHelmet(
   change: Partial<Record<"domeHeight" | "browHeight" | "domeShare" | "holdShare", number>> = {},
 ) {
-  return AutoMovieArchetypeCyclingHelmet.create({
+  return AutoMovieArchetypeCyclingHelmet.part({
     width: 0.23,
     height: 0.165,
     depth: 0.28,
-    mass: 0.4,
+    kg: 0.4,
     thickness: 0.018,
     holdShare: 0.5,
     browHeight: 0.08,
@@ -196,8 +197,9 @@ const ESTIMATE: string = "is authored";
 export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   "gear-dive-mask": {
     create: () =>
-      AutoMovieArchetypeDiveMask.create({
+      AutoMovieArchetypeDiveMask.part({
         ...WEARABLE_INPUTS.diveMask,
+        kg: WEARABLE_INPUTS.diveMask.mass,
       }),
     promises: [
       spans("x", "width", ["lens"]),
@@ -232,9 +234,10 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases((change: Partial<Record<AutoMovieArchetypeDiveMask.Dimension, number>>) =>
-    AutoMovieArchetypeDiveMask.create({
+    AutoMovieArchetypeDiveMask.part({
       ...WEARABLE_INPUTS.diveMask,
       ...change,
+      kg: change.mass ?? WEARABLE_INPUTS.diveMask.mass,
     }), {
     "gear-dive-mask-strap-taller-than-its-skirt": [{ strapHeight: 0.1 }, "The strap meets the skirt's sides."],
     "gear-dive-mask-skirt-closed": [{ skirtThickness: 0.045 }, "The skirt is open to the face."],
@@ -246,10 +249,10 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "gear-dive-mask-of-an-own-size": {
     create: () =>
-      AutoMovieArchetypeDiveMask.create({
+      AutoMovieArchetypeDiveMask.part({
         width: 0.17,
         height: 0.1,
-        mass: 0.24,
+        kg: 0.24,
         lensDepth: 0.02,
         skirtDepth: 0.045,
         skirtThickness: 0.003,
@@ -293,8 +296,9 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gear-snorkel": {
     create: () =>
-      AutoMovieArchetypeSnorkel.create({
+      AutoMovieArchetypeSnorkel.part({
         ...ACCESSORY_INPUTS.snorkel,
+        kg: ACCESSORY_INPUTS.snorkel.mass,
       }),
     promises: [
       {
@@ -347,8 +351,9 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "gear-swim-fin": {
     create: () =>
-      AutoMovieArchetypeSwimFin.create({
+      AutoMovieArchetypeSwimFin.part({
         ...WEARABLE_INPUTS.swimFin,
+        kg: WEARABLE_INPUTS.swimFin.mass,
       }),
     promises: [
       spans("x", "width", ["blade"]),
@@ -420,8 +425,9 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gear-scuba-set": {
     create: () =>
-      AutoMovieArchetypeScubaSet.create({
+      AutoMovieArchetypeScubaSet.part({
         ...WEARABLE_INPUTS.scubaSet,
+        kg: WEARABLE_INPUTS.scubaSet.mass,
       }),
     promises: [
       spans("y", "length", ["cylinder"]),
@@ -466,7 +472,7 @@ export const divingCases: Readonly<Record<string, IArchetypeCase>> = {
     "gear-scuba-set-without-a-hose": [{ hoseDiameter: 0 }, "The object has a hoseDiameter."],
   }),
   "gear-cycling-helmet": {
-    create: () => AutoMovieArchetypeCyclingHelmet.create({ ...WEARABLE_INPUTS.helmet }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeCyclingHelmet.part({ ...WEARABLE_INPUTS.helmet, kg: WEARABLE_INPUTS.helmet.mass }), { seed: 1 }),
     promises: [
       spans("x", "width"),
       spans("y", "height"),

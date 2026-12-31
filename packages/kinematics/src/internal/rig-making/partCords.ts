@@ -26,6 +26,7 @@ import { cordMarks } from "./cordMarks";
 import { cordPointsFit } from "./cordPointsFit";
 import { limpParts } from "./limpParts";
 import { looseId } from "./looseId";
+import { partPlace } from "./partPlace";
 import { pointsAtWay } from "./pointsAtWay";
 import { rigLosses } from "./rigLosses";
 import { rigProperty } from "./rigProperty";
@@ -60,6 +61,7 @@ export function partCords(
   const root: IAutoMovieRigidTransform = tree.frames.get(tree.root)!;
   const toRoot = AutoMovieGeometryRigidTransform.prepareRelative(root);
   const pointToRoot = AutoMovieGeometryRigidTransform.prepareLocalPoint(root);
+  const readPlace = partPlace.reader(source);
   /** The first site of each id. */
   const siteById: Map<string, IAutoMovieRigSite> = new Map();
   for (const site of sites) if (!siteById.has(site.id)) siteById.set(site.id, site);
@@ -294,8 +296,8 @@ export function partCords(
     ): readonly IAutoMovieRigSiteOnLoose.IPoint[] => between(
       way.nearest(place),
     );
-    const { carries, spread } = carriedParts(source, carried, (place) =>
-      at(pointToRoot(place)),
+    const { carries, spread } = carriedParts(
+      source, carried, (place) => at(pointToRoot(place)), readPlace,
     );
     const density: number | null = read(
       AutoMoviePhysicsCordMechanics.density({ mass: own, spread, length: whole }),

@@ -28,12 +28,12 @@ export function versionOf(value: unknown, store?: IStore): string {
     case "bigint": {
       const text: string = String(value);
       return text.length > MAX_INLINE_SCALAR_KEY
-        ? `bigint-digest:${digestVersion(AutoMovieGeometryPlainContentOperations.encodePlainContent(value).bytes, store)}`
+        ? `bigint-digest:${digestVersion(AutoMovieGeometryPlainContentOperations.encodePlainContent(value, undefined, undefined, store?.activeTrial).bytes, store)}`
         : `bigint:${text}`;
     }
     case "string":
       return value.length > MAX_INLINE_SCALAR_KEY
-        ? `string-digest:${digestVersion(AutoMovieGeometryPlainContentOperations.encodePlainContent(value).bytes, store)}`
+        ? `string-digest:${digestVersion(AutoMovieGeometryPlainContentOperations.encodePlainContent(value, undefined, undefined, store?.activeTrial).bytes, store)}`
         : `string:${value}`;
     case "object": {
       if (store !== undefined) {
@@ -41,7 +41,7 @@ export function versionOf(value: unknown, store?: IStore): string {
         if (kept !== undefined) return kept.version;
         const { bytes } = AutoMovieGeometryPlainContentOperations.encodePlainContent(value, store.handles, {
           get: (item) => partOf(store, item),
-        });
+        }, store.activeTrial);
         return `content:${digestVersion(bytes, store)}`;
       }
       const { bytes } = AutoMovieGeometryPlainContentOperations.encodePlainContent(value);

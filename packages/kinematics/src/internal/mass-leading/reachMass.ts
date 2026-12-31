@@ -29,8 +29,9 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassReader } from "./IMassReader";
+import { prepareMassInputs } from "./prepareMassInputs";
 import { prepareMassReaders } from "./prepareMassReaders";
-import { supportAnchor } from "./supportAnchor";
+import type { supportAnchor } from "./supportAnchor";
 
 /** A frame at rest in its own axes. */
 const STILL: IAutoMovieRigidTransform = {
@@ -64,15 +65,15 @@ export function reachMass(
     timed,
     pieces,
   ),
+  inputs: ReturnType<typeof prepareMassInputs> = prepareMassInputs(timed, pieces),
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassMovement.IReach[]> {
   const { passes, staging } = timed;
   if (!isLed) return { success: true, value: [] };
   type Support = NonNullable<ReturnType<typeof supportAnchor>["value"]>;
   const supports: { readonly support: Support; readonly relation: number }[] = [];
   for (const { at: { relation } } of contacts) {
-    const support = supportAnchor(
+    const support = inputs.anchor(
       timed,
-      pieces,
       body,
       relation,
       phases[0]!.interval.start,
@@ -81,12 +82,12 @@ export function reachMass(
     if (support.value) supports.push({ support: support.value, relation });
   }
   if (supports.length === 0) return { success: true, value: [] };
-  const readBodies: IMassReader = massOf(bodies);
+  const readBodies: IMassReader<IMassReader.IMoved> = (massOf.moved ?? massOf)(bodies);
   const seconds: readonly number[] = secondsWithin(
     interval,
     bendsOf(
       staging,
-      pieces,
+      inputs.byBody(),
       [
         ...bodies,
         ...supports.flatMap(({ support }) => bodiesOfFrame(support.anchor)),
@@ -338,7 +339,7 @@ export function reachMass(
       from: { link: from.link, transform: from.transform },
       to,
       free: null,
-      values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
+      values: inputs.restValuesOf(rig),
     });
   }
 
@@ -351,7 +352,7 @@ export function reachMass(
     side: AutoMovieCompilerSide,
     note: (isHeld: boolean, isOver: boolean) => void,
   ): ReturnType<Parameters<typeof fitCurve>[0]["read"]> {
-    const found: ReturnType<IMassReader> = readBodies(second, side);
+    const found: ReturnType<typeof readBodies> = readBodies(second, side);
     if (!found.success) return found;
     const { pose, mass } = found.value;
     const placed: IAutoMovieStagingResult<readonly IMoving[]> = pinned ? { success: true, value: [] } : frameMotion(

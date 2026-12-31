@@ -94,32 +94,42 @@ export function chooseViewpoints(
   const facing: number = cosBinary64(incidence);
   const shown: number = cosBinary64(field);
   const unread: Set<number> = new Set(samples.keys());
+  const sampleTree: ISampleTree | null =
+    samples.length > 32 ? buildSampleTree(samples) : null;
+  const nearIndices: number[] = [];
 
-  /** The unread points that an eye reads in any direction, with their directions. */
+  /** The unread points that an eye reads in any direction (or within `aim`'s field), with their directions. */
   function readable(
     eye: AutoMovieVector3Tuple,
+    aim?: AutoMovieVector3Tuple,
   ): Map<number, AutoMovieVector3Tuple> {
     const found: Map<number, AutoMovieVector3Tuple> = new Map();
-    for (const index of unread) {
+    const checkField: boolean = aim !== undefined && field !== Math.PI;
+    const ex: number = eye[0];
+    const ey: number = eye[1];
+    const ez: number = eye[2];
+    const maxR: number = reach.maximum;
+    const minR: number = reach.minimum;
+    const inspect = (index: number): void => {
       const { point, normal, triangle } = samples[index]!;
-      const line: AutoMovieVector3Tuple = [
-        point[0] - eye[0],
-        point[1] - eye[1],
-        point[2] - eye[2],
-      ];
-      const distance: number = hypotBinary64(...line);
+      const dx: number = point[0] - ex;
+      const dy: number = point[1] - ey;
+      const dz: number = point[2] - ez;
       if (
-        distance === 0 ||
-        distance < reach.minimum ||
-        distance > reach.maximum
+        Math.abs(dx) > maxR ||
+        Math.abs(dy) > maxR ||
+        Math.abs(dz) > maxR
       )
-        continue;
+        return;
+      const distance: number = hypotBinary64(dx, dy, dz);
+      if (distance === 0 || distance < minR || distance > maxR) return;
       const direction: AutoMovieVector3Tuple = [
-        line[0] / distance,
-        line[1] / distance,
-        line[2] / distance,
+        dx / distance,
+        dy / distance,
+        dz / distance,
       ];
-      if (-dot(direction, normal) < facing) continue;
+      if (checkField && dot(direction, aim!) < shown) return;
+      if (-dot(direction, normal) < facing) return;
       const hit: IAutoMovieMeshRayHit | null = caster.nearestHit(
         eye,
         direction,
@@ -132,6 +142,15 @@ export function chooseViewpoints(
         RAY_ROUNDING)
       )
         found.set(index, direction);
+    };
+    if (sampleTree !== null) {
+      nearIndices.length = 0;
+      querySampleTree(sampleTree, ex, ey, ez, maxR, unread, nearIndices);
+      if (nearIndices.length > 1) nearIndices.sort((a, b) => a - b);
+      for (let i: number = 0; i < nearIndices.length; ++i)
+        inspect(nearIndices[i]!);
+    } else {
+      for (const index of unread) inspect(index);
     }
     return found;
   }
@@ -166,10 +185,7 @@ export function chooseViewpoints(
       direction.y / length,
       direction.z / length,
     ];
-    for (
-      const index of
-      inView(readable([position.x, position.y, position.z]), aim)
-    )
+    for (const index of readable([position.x, position.y, position.z], aim).keys())
       unread.delete(index);
   }
 
@@ -270,6 +286,134 @@ const PLASTIC: number = 1.324717957244746;
 
 /** Share of a distance within which two ray lengths are one: 2^-40. */
 const RAY_ROUNDING: number = 9.094947017729282e-13;
+
+interface ISampleTree {
+  readonly order: Int32Array;
+  readonly boxes: Float64Array;
+  readonly start: Int32Array;
+  readonly count: Int32Array;
+  readonly left: Int32Array;
+  readonly right: Int32Array;
+  readonly stack: Int32Array;
+}
+
+const SAMPLE_LEAF_SIZE: number = 16;
+
+function buildSampleTree(samples: readonly ISurfaceSample[]): ISampleTree {
+  const n: number = samples.length;
+  const order: Int32Array = new Int32Array(n);
+  for (let i: number = 0; i < n; ++i) order[i] = i;
+  const maxNodes: number = Math.max(1, 2 * Math.ceil(n / SAMPLE_LEAF_SIZE) * 2);
+  const boxes: Float64Array = new Float64Array(6 * maxNodes);
+  const start: Int32Array = new Int32Array(maxNodes);
+  const count: Int32Array = new Int32Array(maxNodes);
+  const left: Int32Array = new Int32Array(maxNodes).fill(-1);
+  const right: Int32Array = new Int32Array(maxNodes).fill(-1);
+  let nextNode: number = 0;
+
+  function build(lo: number, hi: number): number {
+    const node: number = nextNode++;
+    let minX: number = Infinity, minY: number = Infinity, minZ: number = Infinity;
+    let maxX: number = -Infinity, maxY: number = -Infinity, maxZ: number = -Infinity;
+    for (let i: number = lo; i < hi; ++i) {
+      const p = samples[order[i]!]!.point;
+      if (p[0] < minX) minX = p[0];
+      if (p[0] > maxX) maxX = p[0];
+      if (p[1] < minY) minY = p[1];
+      if (p[1] > maxY) maxY = p[1];
+      if (p[2] < minZ) minZ = p[2];
+      if (p[2] > maxZ) maxZ = p[2];
+    }
+    const b: number = 6 * node;
+    boxes[b] = minX;
+    boxes[b + 1] = minY;
+    boxes[b + 2] = minZ;
+    boxes[b + 3] = maxX;
+    boxes[b + 4] = maxY;
+    boxes[b + 5] = maxZ;
+    const len: number = hi - lo;
+    if (len <= SAMPLE_LEAF_SIZE) {
+      start[node] = lo;
+      count[node] = len;
+      return node;
+    }
+    const sx: number = maxX - minX;
+    const sy: number = maxY - minY;
+    const sz: number = maxZ - minZ;
+    const axis: 0 | 1 | 2 = sx >= sy && sx >= sz ? 0 : sy >= sz ? 1 : 2;
+    const midVal: number =
+      axis === 0 ? 0.5 * (minX + maxX) : axis === 1 ? 0.5 * (minY + maxY) : 0.5 * (minZ + maxZ);
+    let i: number = lo;
+    let j: number = hi - 1;
+    while (i <= j) {
+      if (samples[order[i]!]!.point[axis] < midVal) {
+        ++i;
+      } else {
+        const tmp: number = order[i]!;
+        order[i] = order[j]!;
+        order[j] = tmp;
+        --j;
+      }
+    }
+    const mid: number = i > lo && i < hi ? i : lo + (len >>> 1);
+    left[node] = build(lo, mid);
+    right[node] = build(mid, hi);
+    return node;
+  }
+
+  build(0, n);
+  return {
+    order,
+    boxes,
+    start,
+    count,
+    left,
+    right,
+    stack: new Int32Array(Math.max(64, nextNode)),
+  };
+}
+
+function querySampleTree(
+  tree: ISampleTree,
+  ex: number,
+  ey: number,
+  ez: number,
+  maxR: number,
+  unread: ReadonlySet<number>,
+  out: number[],
+): void {
+  const { order, boxes, start, count, left, right, stack } = tree;
+  const minX: number = ex - maxR;
+  const maxX: number = ex + maxR;
+  const minY: number = ey - maxR;
+  const maxY: number = ey + maxR;
+  const minZ: number = ez - maxR;
+  const maxZ: number = ez + maxR;
+  let sp: number = 0;
+  stack[sp++] = 0;
+  while (sp > 0) {
+    const node: number = stack[--sp]!;
+    const b: number = 6 * node;
+    if (
+      boxes[b + 3]! < minX || boxes[b]! > maxX ||
+      boxes[b + 4]! < minY || boxes[b + 1]! > maxY ||
+      boxes[b + 5]! < minZ || boxes[b + 2]! > maxZ
+    )
+      continue;
+    const lc: number = left[node]!;
+    if (lc < 0) {
+      const lo: number = start[node]!;
+      const hi: number = lo + count[node]!;
+      for (let i: number = lo; i < hi; ++i) {
+        const idx: number = order[i]!;
+        if (unread.has(idx)) out.push(idx);
+      }
+    } else {
+      stack[sp++] = right[node]!;
+      stack[sp++] = lc;
+    }
+  }
+}
 
 function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

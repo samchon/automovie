@@ -14,14 +14,35 @@ export function orderFinished(
   const numbers: ReadonlyMap<string, number> = new Map(
     staging.bodies.map(({ id }, body) => [id, body]),
   );
+  const byBody: Map<number, { readonly step: number; readonly start: number; readonly end: number }[]> = new Map();
+  for (let step: number = 0; step < steps.length; ++step) {
+    const { stretches } = steps[step]!;
+    for (let i: number = 0; i < stretches.length; ++i) {
+      const { body, from, to } = stretches[i]!;
+      let list = byBody.get(body);
+      if (list === undefined) {
+        list = [];
+        byBody.set(body, list);
+      }
+      list.push({ step, start: seconds[from]!, end: seconds[to]! });
+    }
+  }
   /** The first step that moves one of some bodies at a second. What no step gave was there before them. */
   const stepOf = (bodies: Iterable<number>, second: number): number => {
-    const asked: ReadonlySet<number> = new Set(bodies);
-    return steps.findIndex(({ stretches }) =>
-      stretches.some(
-        ({ body, from, to }) => asked.has(body) && seconds[from]! <= second && second <= seconds[to]!,
-      ),
-    );
+    let earliest: number = steps.length;
+    for (const body of bodies) {
+      const list = byBody.get(body);
+      if (list === undefined) continue;
+      for (let i: number = 0; i < list.length; ++i) {
+        const entry = list[i]!;
+        if (entry.step >= earliest) break;
+        if (entry.start <= second && second <= entry.end) {
+          earliest = entry.step;
+          break;
+        }
+      }
+    }
+    return earliest === steps.length ? -1 : earliest;
   };
   const order = <Entry>(
     entries: readonly Entry[],

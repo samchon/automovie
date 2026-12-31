@@ -154,7 +154,7 @@ export function stage(
           deltaBytes -= existing.bytes;
         }
       } else {
-        const kept: IRoot = existing && unchanged(existing, next) ? existing : next;
+        const kept: IRoot = existing && existing !== next && unchanged(existing, next, meter) ? existing : next;
         setAdmission(key, rootTold.length > 0 ? rootTold : undefined);
         if (replace) {
           roots!.set(key, kept);
@@ -172,7 +172,7 @@ export function stage(
     if (!sameAdmissions(prior.admissions, next, meter)) finalAdmissions = orderedIndex(next);
   }
   const rootsSame: boolean = replace
-    ? isSameOrder(prior.roots, roots!)
+    ? isSameOrder(prior.roots, roots!, meter)
     : edits.length === 0;
   const value: IForest = rootsSame
     ? finalAdmissions === prior.admissions
@@ -206,6 +206,7 @@ function sameAdmissions(
 ): boolean {
   if (before.size !== after.size) return false;
   for (const [key, items] of before) {
+    meter?.debit("dependencies");
     const other = after.get(key);
     if (other === undefined || !equalValues(items, other, false, meter?.debit)) return false;
   }
@@ -224,19 +225,24 @@ function statedName(item: object): IAutoMovieCompilerOwner | undefined {
 function isSameOrder(
   before: ReadonlyMap<string, IRoot>,
   after: ReadonlyMap<string, IRoot>,
+  meter: ReturnType<typeof measureEdit> | undefined,
 ): boolean {
   if (before.size !== after.size) return false;
   const old: MapIterator<IRoot> = before.values();
-  for (const root of after.values())
+  for (const root of after.values()) {
+    meter?.debit("dependencies");
     if (old.next().value !== root) return false;
+  }
   return true;
 }
 
 /** The fields of a root hold everything inside it, and equal fields are one object. */
-function unchanged(existing: IRoot, next: IRoot): boolean {
+function unchanged(existing: IRoot, next: IRoot, meter: ReturnType<typeof measureEdit> | undefined): boolean {
   if (existing.node.type !== next.node.type) return false;
   if (existing.node.fields.size !== next.node.fields.size) return false;
-  for (const [name, field] of next.node.fields)
+  for (const [name, field] of next.node.fields) {
+    meter?.debit("dependencies");
     if (existing.node.fields.get(name) !== field) return false;
-  return samePositions(existing, next);
+  }
+  return samePositions(existing, next, meter);
 }

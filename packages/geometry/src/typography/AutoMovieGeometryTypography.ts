@@ -3,6 +3,7 @@ import type {
   IAutoMovieAssetProvenance,
   IAutoMovieAssetUse,
   IAutoMovieBuildTextGeometry,
+  IAutoMovieCompilerQueryContext,
   IAutoMovieConstraintError,
   IAutoMovieFontGlyph,
   IAutoMovieFontSource,
@@ -38,9 +39,14 @@ export namespace AutoMovieGeometryTypography {
 
   /** What font admission takes of one asset record, which it never changes. */
   export interface IFontSourceRecord
-    extends Readonly<Pick<IAutoMovieAssetProvenance, "path" | "digest" | "license">> {
+    extends IAutoMovieCompilerQueryContext.IData<
+      Pick<
+        IAutoMovieAssetProvenance,
+        "path" | "digest" | "license" | "processing" | "eligibility"
+      >
+    > {
     /** Uses of the asset, each in one production. */
-    readonly uses: readonly Readonly<IAutoMovieAssetUse>[];
+    readonly uses: readonly IAutoMovieCompilerQueryContext.IData<IAutoMovieAssetUse>[];
   }
 
   /** The places at which one text may break, which gives its lines for each test of a width. */

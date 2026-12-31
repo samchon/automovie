@@ -27,9 +27,8 @@ const MIXED: number = 1.36;
  *    holds where the measure has a corner.
  * 4. On each quarter gap the error leaves its own chord by at most the sum of the two accelerations
  *    times the squared gap divided by eight.
- * 5. On each half the quadratic through three errors has absolute weights summing to at most 5/4.
- *    On the nodes -1, 0 and 1 the greatest product of distances is 2 / (3 sqrt(3)).
- *    Divide by 3! and scale by the cubed quarter gap for the third derivative remainder.
+ * 5. The quadratic through three errors on each half uses the actual two gaps after rounding.
+ *    Where quarters coincide, the endpoints and a distinct interior reading can cover the whole.
  *
  * @param props.cubic Its four coefficients. It takes the first and the last of `misses` over from the measure.
  * @param props.seconds Length of the span.
@@ -75,8 +74,18 @@ export function coversTrace(props: {
   if (gap > 0 && nodes.every((offset, i) => offset === i * gap)) {
     const rest: number = ((1 + BOUND_ROUNDING) * fourth * gap * gap * gap * gap) / 24;
     if (MIXED * Math.max(misses[1], misses[2], misses[3]) + ends + rest <= tolerance) return true;
-    if (greatest[3]! < Infinity &&
-      quadraticError(Math.max(...misses), greatest[3]! + 6 * Math.abs(cubic[3]!), gap) <= tolerance) return true;
+  }
+  if (greatest[3]! < Infinity) {
+    const jerk = greatest[3]! + 6 * Math.abs(cubic[3]!);
+    const half = nodes[2]!;
+    const left = nodes[1]!;
+    const right = nodes[3]!;
+    if (left > 0 && left < half && half < right && right < seconds) {
+      if (quadraticError(Math.max(misses[0], misses[1], misses[2]), jerk, left, half - left) <= tolerance &&
+        quadraticError(Math.max(misses[2], misses[3], misses[4]), jerk, right - half, seconds - right) <= tolerance)
+        return true;
+    } else if (quadraticError(Math.max(ends, misses[2]), jerk, half, seconds - half) <= tolerance)
+      return true;
   }
 
   // What the values miss and the fourth rate leaves cannot be made up for by the rates.

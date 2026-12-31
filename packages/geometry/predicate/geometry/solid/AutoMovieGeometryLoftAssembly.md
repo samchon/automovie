@@ -14,7 +14,7 @@ No production package calls `carry`. Its callers are the cases in `src/geometry/
 
 - Requested properties: Reviewed and applied. A changed plane, layout or winding and a trace of the wrong length are refused before any skin is shared. The first two and the trace are refused before anything is lofted. A lone part is lofted without a distance hierarchy, because its vertices walk from their saved places. The hierarchy is built and the faces are read only when the caller states a tolerance for them. No mass is computed. `src/geometry/solid/AutoMovieGeometryLoftAssembly.net.test.ts#a part that joins nothing lands in the same places whether or not its faces are indexed` compares both ways. No case counts these builds.
 - Shape construction: Reviewed and applied. Vertices move and no face is contoured. The result names turned faces, pressed faces, the largest residual and lost crossings.
-- Spatial queries: Reviewed and applied. [findAddedLoftJoins](../../../src/internal/loft-net/findAddedLoftJoins.ts) compares a patch only with skins within its longest edge and the width of the join, and then reads the faces. No case compares its witnesses with a full search.
+- Spatial queries: Reviewed and applied. [findAddedLoftJoins](../../../src/internal/loft-net/findAddedLoftJoins.ts) groups vertices by owner. Above one leaf it indexes the nonempty groups. The longest incident edge, largest join radius, larger detail and target rise bound each pair's reach with the same addition order. A disjoint root eliminates all owner pairs for that target. Surviving owners return to declaration order for their individual bounds and face queries. Overlapping boxes can still admit every pair. No comparison of the new witnesses with a full search has run.
 - Coupling: Reviewed and applied. The slide of the vertices is one sparse coupled solve. The transport and the search for new joins read the same shared skin.
 - Numerical decisions: Reviewed. The refusals keep the order plane, node count, first changed node and winding. No independent exact control covers the signs in the search for new joins.
 - Approximation: Reviewed and applied. The caller states how far a face may lie from the joined surface. `faces` then names every face for which this is not proved, and the caller contours the tree again for them. Without a tolerance the result makes no claim about faces, and `residual` speaks of vertices alone.
@@ -51,6 +51,8 @@ The cited callers read static shape only. `src/geometry/solid/AutoMovieGeometryL
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
+`src/internal/loft-solid/findMissedLoftPlaces.ts` samples the source parts and uses field readings and distance to output faces to look for uncovered places. A zero count cannot certify that the mesh covers the entire reference surface. The [engine record for c7116010586](https://github.com/samchon/automovie/actions/runs/52928171777/job/163864229312) lists `src/internal/loft-solid/findMissedLoftPlaces.test.ts` as failed, including the case concerning buried surfaces and a cut wall. Correct classification of those places remains unresolved. The record available here does not distinguish failing setup, numerical classification and an incorrect expected result.
+
 - Requested properties: Reviewed and applied. A lone part is lofted once. If its grid bounds a closed body, no distance hierarchy and no triangle list is built. Otherwise the hierarchy comes from the same samples. The distance of the faces is read only when the caller states a tolerance, and then a lone part needs its hierarchy too. No mass is computed.
 - Shape construction: Reviewed and applied. [meshLoftGrid](../../../src/internal/loft-solid/meshLoftGrid.ts) keeps the fewest rings and columns whose chords hold every omitted sample within the detail. It then measures the samples inside each cell against its two faces and halves a span of rings that misses one. Everything else is contoured on cells that shrink where the skin turns.
 - Spatial queries: Reviewed and applied. The grid stops at its first self crossing, because one is enough to refuse it. The contour prunes the tree for each cell. No case compares the pruned contour with an unpruned one.
@@ -69,6 +71,8 @@ The proof runs one way, from every face to the surface. It bounds how far a draw
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+In `src/internal/loft-solid/readLoftComposition.ts` the last declared child still participates in the gap calculation. The blend returns before updating the accumulated skin or appending that last child for a future gap. Earlier losing skins remain available to later children. This removes one terminal append on a two-child union with both readings present. A failed surface coverage case remains separate from this work count.
 
 Each distinct sketch is lofted once in a call, whatever the number of its places. A lone part keeps its samples when its grid is refused, so its curves are never fitted twice. The shared skin and the contour read the same body.
 
@@ -96,7 +100,7 @@ No production code calls it. Human's test instruments measure crowns, joins, toe
 - Shape construction: Reviewed and applied. The curves of each distinct sketch are fitted once, and all of its places read the same samples. Only a loft whose readings would rise too far is sampled again, on a finer grid from the same curves.
 - Spatial queries: Reviewed and applied. [nearestLoftTriangle](../../../src/internal/loft-solid/nearestLoftTriangle.ts) descends a box hierarchy and breaks exact ties by the lowest triangle. No case counts its visits against a full scan at this operation.
 - Coupling: Reviewed and applied. The tree is read in its order, after one change into the frame of the mirror.
-- Numerical decisions: Reviewed and applied. The sign comes from the winding number. The bound below covers points that change sides next to the surface, because both distances are then small together.
+- Numerical decisions: Reviewed and applied. The sign comes from the winding number. [sumLoftSolidAngles](../../../src/internal/loft-solid/sumLoftSolidAngles.ts) takes a distant node as one dipole only where its area `A`, radius `r` and gap `g` keep the omitted angle within `2 A r / g^3`, a share by area of π. It adds these bounds up, and where they reach a half winding it sums every triangle, so the rounded winding number is that of the complete sum. A solid without prepared areas is summed completely. The bound below covers points that change sides next to the surface, because both distances are then small together.
 - Approximation: Reviewed and applied. The distance misses that to the cubic loft by one detail at most, but for rounding. Half of it is what a triangle may stray, and half what the reading may rise over it.
 
 [divideLiftedLoftCells](../../../src/internal/loft-solid/divideLiftedLoftCells.ts) retains the greatest absolute edge turn divided by six for triangles with three distinct corner positions. Coincident corners still contribute to the subdivision decision. Reversing the winding negates each normal and preserves the absolute turns. Consecutive cells use the same edge only where the sample indices meet without a crease.
@@ -231,7 +235,7 @@ The registered Human guide built 82 grids once each. Its first line crossed the 
 
 [AutoMovieGeometryLoftAssembly.prepareNet](../../../src/geometry/solid/AutoMovieGeometryLoftAssembly.ts) returns the mesh of a tree and the same vertices written as places on its parts. `carry` can then move that net to other sizes. The net records the plane, layout and winding that `carry` compares.
 
-Any tree that `mesh` accepts gives a net, and no part is named in the code. No production package calls it. `src/geometry/solid/AutoMovieGeometryLoftAssembly.net.test.ts#a net is carried to parts of another size with another number of sketches, across a plane anywhere` is a caller. It has not run on this source, and an independent review is outstanding.
+Any tree that `mesh` accepts gives a net. Geometry owns the static relation between the sampled mesh and the charts of its parts. The same construction serves an isolated drawing and repeated placements of a joined drawing.
 
 - satisfied: true
 
@@ -239,12 +243,12 @@ Any tree that `mesh` accepts gives a net, and no part is named in the code. No p
 
 - Requested properties: Reviewed and applied. One cut gives both results. A lone part keeps its triangles and their projection terms and builds no distance hierarchy, because the net only places vertices on them. A stated tolerance for the faces needs the hierarchy. The numbers of the drawing are saved only for more than one part. No mass is computed.
 - Shape construction: Reviewed and applied. The cut is the one of `mesh`. A lone part takes its own grid, and other trees are contoured once.
-- Spatial queries: Reviewed and applied. A vertex looks for its places only on parts whose boxes lie within reach. No case compares them with a full search.
+- Spatial queries: Reviewed and applied. [prepareLoftSkinNet](../../../src/internal/loft-net/prepareLoftSkinNet.ts) bounds a range of stands using the greatest join width and detail. Three times the width plus four times the detail increases with both. Adding the rise in the same order as the leaf test preserves boundary candidates. A rejected range of k stands skips k leaf tests and keeps the surviving order.
 - Coupling: Reviewed and applied. The net and the mesh come from the same body, so their vertices and owners agree.
 - Numerical decisions: Reviewed. The plane is compared as an exact frame, and the winding of every part is stored. No case covers a near tie between two owners.
 - Approximation: Reviewed and applied. The places lie on the sampled loft, within a proved half detail of the cubic one. The faces between them are those of `mesh`. A caller that states a tolerance learns in `mesh.faces` which of them are proved to keep it, and can lower the `detail` for the open ones.
 
-The proof is the one of [boundLoftFaces](../../../src/internal/loft-solid/boundLoftFaces.ts) and reads the same body as the net. It holds for the sizes of this tree. `carry` moves the vertices, so it takes a tolerance of its own. No production package calls either operation, so no consumer is left without a bound. The proof runs from the faces to the surface. Places of the surface that were found without a face near them are counted in `missed`, which proves no full cover. Without a tolerance the result makes no claim about faces.
+The proof is the one of [boundLoftFaces](../../../src/internal/loft-solid/boundLoftFaces.ts) and reads the same body as the net. It holds for the sizes of this tree. `carry` moves the vertices, so it takes a tolerance of its own. The proof runs from the faces to the surface. Places of the surface that were found without a face near them are counted in `missed`, which proves no full cover. Without a tolerance the result makes no claim about faces.
 
 `src/geometry/solid/AutoMovieGeometryLoftAssembly.net.test.ts#a carried net tells faces that cut across a bend although all of its vertices lie on the tube` asks about a net before and after it is carried. `src/internal/loft-solid/boundLoftFaces.test.ts#a face beside the surface is proved by where the material ends, and one that no surface lies near is open` covers both sides of the surface and an inner wall. Neither has run, and an independent review is outstanding.
 
@@ -253,6 +257,8 @@ The proof is the one of [boundLoftFaces](../../../src/internal/loft-solid/boundL
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
 The mesh and the net come from one body and one cut. Each distinct sketch is lofted once, and the net indexes the tree once for its rims, owners and walks. Two separate requests would cut twice.
+
+[listLoftStandsFromParts](../../../src/internal/loft-net/listLoftStandsFromParts.ts) prepares one chart, row table and face index per distinct solid. For q vertex and crossing queries reaching p distinct unordered pairs, `reachOf` asks the tree for p join widths instead of q. Each pair uses the same common ancestor and larger detail in either order. [prepareLoftTreeIndex](../../../src/internal/loft-net/prepareLoftTreeIndex.ts) climbs to that ancestor once for a pair and keeps the branch, so the side and the join width of one pair share one climb. The sparse table lives only during preparation and can grow to all pairs for overlapping boxes.
 
 The net is a value of the caller. A compatible `carry` needs no new cut. A changed layout needs a new net. No cache outlives the call.
 

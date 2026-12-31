@@ -25,6 +25,7 @@ import { rootTracks } from "./rootTracks";
  * begin nobody states stands from the begin on where its first base sets it.
  *
  * @param findings What is told is added here.
+ * @param instants Seconds at which every fit reads its law.
  */
 export function layRoot(
   staging: IAutoMovieResolvedStaging,
@@ -35,6 +36,7 @@ export function layRoot(
   way: IAutoMovieResolvedPieces | null,
   findings: StagedFinding[],
   curves?: IKeyedCurves,
+  instants: readonly number[] = [],
 ): IRoot {
   if (bases.place.length === 0)
     return { holder: way?.holder ?? -1, place: way?.place ?? null, attitude: way?.attitude ?? null };
@@ -59,7 +61,7 @@ export function layRoot(
     : axes.start;
   if (typeof axes.start === "string") tell(axes.start);
 
-  const [place, attitude] = rootTracks(staging, body, life, begins, bases).map(
+  const [place, attitude] = rootTracks(staging, body, life, begins, bases, instants).map(
     (track: IBaseTrack): IAutoMovieStagedCurve | null => {
       const own: IAutoMovieStagedCurve | Float64Array | null = layTrack(
         track,

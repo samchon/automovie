@@ -1,5 +1,5 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
+import { bracketedCrossing } from "../numeric-search/bracketedSearch/bracketedCrossing";
 import { squareOf } from "../scalar-arithmetic/squareOf";
 import type { ISkinFreeCorner } from "./ISkinFreeCorner";
 import type { ISkinMiss } from "./ISkinMiss";
@@ -15,6 +15,11 @@ import { projectSkinInclination } from "./projectSkinInclination";
  * solve ends infeasible, run an extension-only phase to restore the
  * length bound. A vertex can affect only its incident triangles. Keep
  * that support through extrapolation within the pose.
+ *
+ * A fixed edge or wholly fixed face over the bound is proven before any
+ * iteration and reported as stretched. The other triangles are limited all the
+ * same. The last crossing of the bound on the way to a feasible correction is
+ * closed by `bracketedCrossing`, which interpolates inside its bracket.
  *
  * References: Wang et al., "Multi-Resolution Isotropic Strain Limiting", 2010,
  * section 3; PositionBasedDynamics at 10a70bc1,
@@ -51,6 +56,8 @@ export function prepareStretchLimit(
   for (let f: number = 0; f < area.length; ++f) if (area[f]) ++activeFaceCount;
   const activeFaces: Int32Array = new Int32Array(activeFaceCount);
   let activeFaceWrite: number = 0;
+  /** The faces no vertex of which can move. */
+  const pinned: number[] = [];
   for (let t: number = 0; t < faces.length; t += 3) {
     const faceIndex: number = t / 3;
     if (!area[faceIndex]) continue;
@@ -63,6 +70,7 @@ export function prepareStretchLimit(
       next[k] = first[i]!;
       first[i] = k;
     }
+    if (free === -1) pinned.push(faceIndex);
     if (free >= 0) {
       // In material coordinates the barycentric gradient is normal to
       // the opposite edge. Rotating the columns leaves their norm intact.
@@ -110,8 +118,6 @@ export function prepareStretchLimit(
     ): Pick<ISkinMiss, "stretched" | "leaned"> => {
       // Each call starts a pose; fixed edges are invariant across both phases.
       fixed.clear();
-      // A fixed edge longer than the limit stays so wherever the free corner goes.
-      let apart: boolean = false;
       for (let af: number = 0; af < activeFaceCount; ++af) {
         const f: number = activeFaces[af]!;
         const a: number = 3 * faces[3 * f]!;
@@ -123,9 +129,52 @@ export function prepareStretchLimit(
           edges[6 * f + 3 + d] = positions[c + d]! - origin;
         }
       }
+      // What no free vertex can change is proven over the limit before any
+      // iteration: an edge between two fixed vertices, or a whole fixed face.
+      const apart: boolean = overstretched(shift);
       if (frames && solve(frames)) return { stretched: apart, leaned: false };
       const held: boolean = solve();
       return { stretched: !held || apart, leaned: frames !== undefined };
+
+      /** Whether what the fixed vertices alone decide is over the limit. */
+      function overstretched(shift: Float64Array): boolean {
+        for (const [f, anchor] of anchors) {
+          // Across the free vertex's gradient, the differential reads the fixed edge only.
+          columns(shift, f);
+          let square: number = 0;
+          for (let d: number = 0; d < 3; ++d) {
+            const k: number = anchor.y * residual[d]! - anchor.x * residual[3 + d]!;
+            square += k * k;
+          }
+          if (square > threshold) return true;
+        }
+        for (const f of pinned) {
+          columns(shift, f);
+          let xx: number = 0;
+          let yy: number = 0;
+          let xy: number = 0;
+          for (let d: number = 0; d < 3; ++d) {
+            xx += residual[d]! * residual[d]!;
+            yy += residual[3 + d]! * residual[3 + d]!;
+            xy += residual[d]! * residual[3 + d]!;
+          }
+          const gap: number = Math.sqrt(squareOf(xx - yy) + 4 * xy * xy);
+          if (0.5 * (xx + yy + gap) > threshold) return true;
+        }
+        return false;
+      }
+
+      /** Write the two columns of a face's posed differential into the scratch row. */
+      function columns(shift: Float64Array, f: number): void {
+        const t: number = 3 * f;
+        for (let d: number = 0; d < 3; ++d) {
+          const origin: number = shift[3 * faces[t]! + d]!;
+          const first: number = edges[6 * f + d]! + (shift[3 * faces[t + 1]! + d]! - origin);
+          const second: number = edges[6 * f + 3 + d]! + (shift[3 * faces[t + 2]! + d]! - origin);
+          residual[d] = inverse[t]! * first;
+          residual[3 + d] = inverse[t + 1]! * first + inverse[t + 2]! * second;
+        }
+      }
 
       function solve(activeFrames?: Float64Array): boolean {
         // Equal simultaneous projections of the same differential: three
@@ -142,6 +191,8 @@ export function prepareStretchLimit(
         let rows: number = 0;
         let count: number = 0;
         let violated: boolean = false;
+        /** The last probed triangle's reading over its bound. */
+        let margin: number = 0;
         let feasible: boolean = false;
         let target: number = 0;
         let energy: number = 0;
@@ -229,13 +280,17 @@ export function prepareStretchLimit(
             let lastAdvanced: number = 0;
             for (let i: number = 0; i < verifyUntil; ++i) {
               const face: number = triangles[i]!;
-              if (!violates(face, share)) continue;
-              const next: number = bracketedBisection(
-                (t) => violates(face, t),
-                share,
-                1,
-                Math.sqrt(Number.EPSILON),
-              );
+              const over: number = excess(face, share);
+              if (over <= 0) continue;
+              // False position inside the bracket, halved where it stalls.
+              const next: number = bracketedCrossing({
+                f: (t: number): number => excess(face, t),
+                past: (value: number): boolean => value <= 0,
+                low: share,
+                high: 1,
+                known: { low: over, high: excess(face, 1) },
+                tolerance: Math.sqrt(Number.EPSILON),
+              }).high;
               if (next <= share) {
                 share = 1;
                 lastAdvanced = 0;
@@ -253,13 +308,13 @@ export function prepareStretchLimit(
           for (let row: number = 0; row < rows; ++row) place(row, share);
         }
 
-        /** Whether one triangle is over its bound at a share of the ray. */
-        function violates(face: number, share: number): boolean {
+        /** How far one triangle is over its bound at a share of the ray, positive only there. */
+        function excess(face: number, share: number): number {
           for (let k: number = 3 * face; k < 3 * face + 3; ++k)
             if (live[faces[k]!]) place(rowOf[faces[k]!]!, share);
-          violated = false;
+          margin = 0;
           project(face, true);
-          return violated;
+          return margin;
         }
 
         function place(row: number, t: number): void {
@@ -400,7 +455,10 @@ export function prepareStretchLimit(
             );
             if (distance) {
               violated = true;
-              if (probe) return;
+              if (probe) {
+                margin = distance;
+                return;
+              }
               energy += area[f]! * distance;
               apply(a, -h, -q - r, area[f]!);
               apply(b, h, q, area[f]!);
@@ -410,10 +468,12 @@ export function prepareStretchLimit(
           const xx: number = hx * hx + hy * hy + hz * hz;
           const yy: number = l * l + m * m + n * n;
           const trace: number = xx + yy;
-          if (trace <= threshold) return;
+          // A probe reads the stretch even within the bound, to interpolate.
+          if (!probe && trace <= threshold) return;
           const xy: number = hx * l + hy * m + hz * n;
           const gap: number = Math.sqrt(squareOf(xx - yy) + 4 * xy * xy);
           const largest: number = 0.5 * (trace + gap);
+          if (probe) margin = largest - threshold;
           if (largest <= threshold) return;
           const anchor: ISkinFreeCorner | undefined = anchors.get(f);
           if (anchor) {
@@ -428,7 +488,6 @@ export function prepareStretchLimit(
               const kz: number = yAxis * hz - s * n;
               read = prepareSkinFixedEdge(maximum, kx, ky, kz);
               fixed.set(f, read);
-              if (kx * kx + ky * ky + kz * kz > threshold) apart = true;
             }
             const distance: number = read(
               residual,
@@ -436,7 +495,11 @@ export function prepareStretchLimit(
               s * hy + yAxis * m,
               s * hz + yAxis * n,
             );
-            if (distance <= roundoff * roundoff) return;
+            if (distance <= roundoff * roundoff) {
+              // As close as the fixed edge allows counts as within.
+              if (probe) margin = 0;
+              return;
+            }
             violated = true;
             if (probe) return;
             energy += area[f]! * distance;

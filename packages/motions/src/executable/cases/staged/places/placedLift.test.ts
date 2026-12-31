@@ -27,6 +27,11 @@ import { AutoMovieArchetypeElevator } from "@automovie/archetypes";
 import { requireFixture } from "./requireFixture";
 import { requireDrawnFaults } from "./requireDrawnFaults";
 
+const LEFT_OPENING_CAR = {
+  mass: 750, wall: 0.05, leaf: 0.03, width: 2.6, rear: true,
+  leaves: [{ width: 0.5, to: "left" }, { width: 0.5, to: "left" }],
+} as const;
+
 /** The stock car with its own landing doors and call plate, as `car` states them, in a lift place. */
 function lift(
   { car = { mass: 750, wall: 0.05, leaf: 0.03 }, ...input }:
@@ -246,7 +251,7 @@ describe("a lift of the stock elevator", (): void => {
     const content = lift({
       stops: { lobby: 0, roof: { type: "height", height: 8, entrance: "rear" }, deck: 4 },
       gap: 0.09,
-      car: { mass: 750, wall: 0.05, leaf: 0.03, width: 2.6, rear: true, leaves: [{ width: 0.5, to: "left" }, { width: 0.5, to: "left" }] },
+      car: LEFT_OPENING_CAR,
     });
     const car = content.cars[0]!;
     assert.equal(car.rest, "roof");
@@ -273,7 +278,7 @@ describe("a lift of the stock elevator", (): void => {
     ]);
     // Of two leaves that go to one side, the one that is first in the car is last from behind.
     const rear = lift({ stops: { roof: { type: "height", height: 8, entrance: "rear" } }, rest: { stop: "roof", doors: "open" },
-      car: { mass: 750, wall: 0.05, leaf: 0.03, width: 2.6, rear: true, leaves: [{ width: 0.5, to: "left" }, { width: 0.5, to: "left" }] } });
+      car: LEFT_OPENING_CAR });
     assert.deepEqual(pairs(rear)?.map(([, joint, , by]) => [joint, by]), [["rightDoor2", "rearLeftDoor2"], ["rightDoor", "rearLeftDoor"]]);
   });
 

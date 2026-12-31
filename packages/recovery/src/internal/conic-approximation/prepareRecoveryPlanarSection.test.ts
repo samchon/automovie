@@ -1,6 +1,7 @@
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
+  IAutoMovieCompactCurveApproximation,
   IAutoMovieCubicBezierCurve64,
   IAutoMoviePiecewisePlanarCurveSource,
 } from "@automovie/interface";
@@ -12,7 +13,9 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieRecoveryCompactApproximation } from "../../curves/AutoMovieRecoveryCompactApproximation";
 import { AutoMovieRecoveryConicApproximation } from "../../curves/AutoMovieRecoveryConicApproximation";
+import { AutoMovieRecoveryCurveConversion } from "../../curves/AutoMovieRecoveryCurveConversion";
 import { AutoMovieRecoveryObservation } from "../../observation/AutoMovieRecoveryObservation";
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
 
@@ -40,6 +43,66 @@ describe("AutoMovieRecoveryConicApproximation.fromSection", (): void => {
   function check(actual: Readonly<AutoMovieVector2Tuple>, x: number, y: number): void {
     assert.ok(Math.hypot(actual[0] - x, actual[1] - y) <= 64 * Number.EPSILON * 12);
   }
+
+  test("compacts smooth section seams while preserving required landmarks in both bases", (): void => {
+    // The two halves of x = 3t, y = 3t². Both coordinates increase through the seam.
+    const section: IAutoMovieCubicBezierCurve64 = {
+      ...profile, phaseIntervals: [1, 1],
+      spans: [
+        [[105, -40, 50], [105, -39, 50], [105, -38, 51], [105, -37, 53]],
+        [[105, -37, 53], [105, -36, 55], [105, -35, 58], [105, -34, 62]],
+      ],
+    };
+    const budget: IAutoMovieCompactCurveApproximation.IOptions = {
+      degree: 3, toleranceMm: 1e-8, maximumPieces: 1, maximumDepth: 1, maximumQueries: 64,
+    };
+    for (const curve of [section, AutoMovieRecoveryCurveConversion.convertCurve(section, "hermite")]) {
+      const split: IAutoMoviePiecewisePlanarCurveSource = requireRecoveryValue(
+        AutoMovieRecoveryConicApproximation.fromSection(curve, frame, 5, 0),
+      );
+      assert.equal(AutoMovieRecoveryCompactApproximation.approximate(split, budget).status, "refused");
+      const source: IAutoMoviePiecewisePlanarCurveSource = requireRecoveryValue(
+        AutoMovieRecoveryCompactApproximation.fromSection(curve, frame, 5, 0, 45, []),
+      );
+      assert.deepEqual(source.knots, [1]);
+      assert.deepEqual(source.breaks, []);
+      const fitted: IAutoMovieCompactCurveApproximation.IResult =
+        AutoMovieRecoveryCompactApproximation.approximate(source, budget);
+      assert.equal(fitted.status, "complete");
+      assert.equal(fitted.pieces.length, 1);
+      assert.ok(fitted.errorBoundMm !== null && fitted.errorBoundMm <= budget.toleranceMm);
+      for (const t of [0, 0.125, 1, 1.75, 2])
+        check(AutoMovieRecoveryCompactApproximation.evaluate(fitted.pieces[0]!, t / 2), 3 * t, 3 * t * t);
+      const required: IAutoMoviePiecewisePlanarCurveSource = requireRecoveryValue(
+        AutoMovieRecoveryCompactApproximation.fromSection(curve, frame, 5, 0, 45, [1]),
+      );
+      assert.deepEqual(required.breaks, [1]);
+      assert.equal(AutoMovieRecoveryCompactApproximation.approximate(required, budget).status, "refused");
+    }
+  });
+
+  test("retains a support on a smooth seam and a turn on an increasing run", (): void => {
+    const section: IAutoMovieCubicBezierCurve64 = {
+      ...profile, phaseIntervals: [1, 1, 1],
+      spans: [
+        [[105, 0, 0], [105, 1, 2], [105, 2, 3], [105, 3, 3]],
+        [[105, 3, 3], [105, 4, 3], [105, 5, 2], [105, 6, 0]],
+        [[105, 6, 0], [105, 16, -1], [105, 26, -2], [105, 36, -3]],
+      ],
+    };
+    for (const [degrees, breaks] of [[45, [1, 2]], [90, [1]]] as const) {
+      const source: IAutoMoviePiecewisePlanarCurveSource = requireRecoveryValue(
+        AutoMovieRecoveryCompactApproximation.fromSection(section, frame, 5, 0, degrees, []),
+      );
+      assert.deepEqual(source.breaks, breaks);
+      assert.deepEqual(source.knots, [1, 2]);
+    }
+    const bad = AutoMovieRecoveryCompactApproximation.fromSection(section, frame, 5, 0, 180, [0, 1, 1.5, 3]);
+    assert.ok(!bad.success);
+    assert.deepEqual(bad.errors.map((finding): string => finding.path), [
+      "$input.cornerDegrees", "$input.requiredSeams[0]", "$input.requiredSeams[2]", "$input.requiredSeams[3]",
+    ]);
+  });
 
   test("retains native phase, one-sided jets and an interior support through projection", (): void => {
     const source: IAutoMoviePiecewisePlanarCurveSource = requireRecoveryValue(

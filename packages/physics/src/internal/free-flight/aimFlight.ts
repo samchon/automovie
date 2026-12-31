@@ -354,13 +354,14 @@ export function aimFlight(
         turn = AutoMovieGeometryVector3.length(miss);
         write(miss, 7);
       }
-      const { place: p, pass: q, height: h, turn: r } = carry;
-      const next: Float64Array = correct(
-        [p.x, p.y, p.z, q.x, q.y, q.z, h, r.x, r.y, r.z],
-        missed,
-      );
-      carry =
-        { place: vector(next, 0), pass: vector(next, 3), height: next[6]!, turn: vector(next, 7) };
+      if ((off > distance || turn > angle) && round + 1 < ROUNDS) {
+        const { place: p, pass: q, height: h, turn: r } = carry;
+        const next: Float64Array = correct(
+          [p.x, p.y, p.z, q.x, q.y, q.z, h, r.x, r.y, r.z],
+          missed,
+        );
+        carry = { place: vector(next, 0), pass: vector(next, 3), height: next[6]!, turn: vector(next, 7) };
+      }
     }
     const miss: number = Math.max(off / distance, turn / angle);
     if (!best || miss < best.miss)

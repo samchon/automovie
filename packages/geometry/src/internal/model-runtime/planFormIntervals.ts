@@ -28,6 +28,23 @@ export function planFormIntervals(
     return safe;
   }
 
+  // The path keeping every supplied row is the unique maximum if it
+  // works. Only a missing knot on that path needs an interval to rest.
+  // If it fails, the suffix search reuses the pairs already decided.
+  const admitted = new Set<number>();
+  let previous: Points | undefined;
+  for (let i = 0; i < rows.length; ++i) {
+    const row = rows[i];
+    const points = row ?? rest;
+    if ((row && !compatible(row, row)) || (previous && !compatible(previous, points))) {
+      admitted.clear();
+      break;
+    }
+    if (row) admitted.add(i);
+    previous = points;
+    if (i + 1 === rows.length) return admitted;
+  }
+
   // The two suffix scores include the current knot. Save just the path
   // decisions for reconstruction, never the growing suffixes themselves.
   const choices: boolean[][] = [];
@@ -49,7 +66,6 @@ export function planFormIntervals(
     omitted = score(rest, false);
     kept = withRow;
   }
-  const admitted = new Set<number>();
   let keep = kept >= omitted;
   for (let i = 0; i < rows.length; ++i) {
     if (keep) admitted.add(i);
@@ -65,6 +81,19 @@ export function planFormIntervals(
  * subtraction so that a double root cannot round to a near miss.
  */
 function staysPositive(a: Points, b: Points, [i, j, k]: Triangle): boolean {
+  const startSign = crossSign(a, a, i, j, k);
+  if (startSign < 0) return false;
+  if (a === b && startSign > 0) return true;
+  if (a !== b) {
+    const endSign = crossSign(b, b, i, j, k);
+    if (endSign < 0) return false;
+    // A and C strictly positive and both summands of B positive suffice.
+    // A cancellation, a reversal or an unresolved endpoint keeps the full
+    // discriminant test, including exact equality at an interior collapse.
+    if (startSign > 0 && endSign > 0 &&
+      crossSign(a, b, i, j, k) > 0 && crossSign(b, a, i, j, k) > 0)
+      return true;
+  }
   const values = [a[i]!, a[j]!, a[k]!, b[i]!, b[j]!, b[k]!]
     .flatMap(({ x, y }) => [decomposeFiniteBinary64(x), decomposeFiniteBinary64(y)]);
   let unit = Infinity;
@@ -80,4 +109,21 @@ function staysPositive(a: Points, b: Points, [i, j, k]: Triangle): boolean {
   const mixed = cross(0, 6) + cross(6, 0);
   return start > 0n && end > 0n &&
     (mixed >= 0n || mixed * mixed < 4n * start * end);
+}
+
+/**
+ * Sign of one cross product of edges from possibly different drawings.
+ * Each product rounds two differences and one multiplication. With the
+ * final subtraction, eight epsilons on the sum of the rounded magnitudes
+ * cover these errors and the bound's own rounding. Subnormal differences
+ * are exact on the binary64 grid. Allow absolute error for tiny products
+ * and their difference. Overflow makes both strict comparisons fail.
+ */
+function crossSign(a: Points, b: Points, i: number, j: number, k: number): number {
+  const left = (a[j]!.x - a[i]!.x) * (b[k]!.y - b[i]!.y);
+  const right = (a[j]!.y - a[i]!.y) * (b[k]!.x - b[i]!.x);
+  const area = left - right;
+  const error = 8 * Number.EPSILON * (Math.abs(left) + Math.abs(right)) +
+    8 * Number.MIN_VALUE;
+  return area > error ? 1 : area < -error ? -1 : 0;
 }

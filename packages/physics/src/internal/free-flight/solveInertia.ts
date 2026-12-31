@@ -8,25 +8,22 @@ export function solveInertia(
   inertia: ArrayLike<number>,
   momentum: ArrayLike<number>,
 ): [number, number, number] {
-  const [xx, yy, zz, yz, zx, xy]: readonly number[] = [0, 1, 2, 3, 4, 5].map(
-    (k) => inertia[k],
-  );
-  const [a, b, c]: [number, number, number] = [
-    yy * zz - yz * yz,
-    yz * zx - xy * zz,
-    xy * yz - yy * zx,
-  ];
-  const [d, e, f]: [number, number, number] = [
-    xx * zz - zx * zx,
-    xy * zx - xx * yz,
-    xx * yy - xy * xy,
-  ];
+  const xx: number = inertia[0]!;
+  const yy: number = inertia[1]!;
+  const zz: number = inertia[2]!;
+  const yz: number = inertia[3]!;
+  const zx: number = inertia[4]!;
+  const xy: number = inertia[5]!;
+  const a: number = yy * zz - yz * yz;
+  const b: number = yz * zx - xy * zz;
+  const c: number = xy * yz - yy * zx;
+  const d: number = xx * zz - zx * zx;
+  const e: number = xy * zx - xx * yz;
+  const f: number = xx * yy - xy * xy;
   const size: number = xx * a + xy * b + zx * c;
-  const [x, y, z]: [number, number, number] = [
-    momentum[0],
-    momentum[1],
-    momentum[2],
-  ];
+  const x: number = momentum[0]!;
+  const y: number = momentum[1]!;
+  const z: number = momentum[2]!;
   return [
     (a * x + b * y + c * z) / size,
     (b * x + d * y + e * z) / size,

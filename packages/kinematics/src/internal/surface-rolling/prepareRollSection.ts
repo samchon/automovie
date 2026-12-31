@@ -57,13 +57,13 @@ export function prepareRollSection(
   staging: IAutoMovieResolvedStaging,
   pieces: readonly IAutoMovieResolvedPieces[],
   { body, leads, pivot, anchor, runs }: IRollSection,
+  pieceIndex?: Parameters<typeof poseBody>[7],
 ): (
   second: number,
   side: AutoMovieCompilerSide,
   state: Float64Array,
 ) => IRollLook | string {
   const { rig } = staging.bodies[body]!;
-  const { distance } = staging.staging.tolerance;
   const { atan2, radians, shortestDegrees, degrees, sin } = AutoMovieGeometryMath;
   const { add, addScaled, cross, dot, length, scale, subtract } = AutoMovieGeometryVector3;
   const { multiply, normalize, rotateVector } = AutoMovieGeometryQuaternion;
@@ -72,6 +72,7 @@ export function prepareRollSection(
   const open: readonly number[] = [
     ...new Set(leads.flatMap(({ coordinates }) => coordinates)),
   ];
+  const freedoms = tieFreedoms.prepare(rig, open);
   const links: Int32Array = Int32Array.from(
     leads,
     ({ roller: { pair }, round }): number =>
@@ -130,7 +131,7 @@ export function prepareRollSection(
     const place = (
       frame: IAutoMovieResolvedFrameFixed,
     ): IPlaceState | string =>
-      placeFixed(staging, pieces, frame, second, side, seen);
+      placeFixed(staging, pieces, frame, second, side, seen, pieceIndex);
     const around: IPlaceState | string =
       anchor === null
         ? {
@@ -149,6 +150,8 @@ export function prepareRollSection(
       second,
       side,
       seen,
+      undefined,
+      pieceIndex,
     );
     if (typeof own === "string") return own;
     const stated: IPlaceState = placeSeenFrom(around, {
@@ -332,7 +335,7 @@ export function prepareRollSection(
         angle: angleOf(touch, ahead),
         way: angleOf(touch, along),
         speed: length(along),
-        trail: trail <= distance ? 0 : trail,
+        trail: trail <= leads[touch]!.roller.tolerance.distance ? 0 : trail,
       };
     };
     /** How fast a trailing direction turns at this second, without the part of a missing trail. */
@@ -450,7 +453,7 @@ export function prepareRollSection(
       };
     }
 
-    const ways: Float64Array[] = [...tieFreedoms(rig, values, open)];
+    const ways: Float64Array[] = [...freedoms(values)];
     for (const one of steered) {
       const { steer } = leads[one]!.roller;
       const { flat, point, up, across, spins } = touches[one]!;
@@ -460,7 +463,7 @@ export function prepareRollSection(
       const way: Float64Array =
         chosen < 0
           ? new Float64Array(rig.coordinates.length)
-          : ways.splice(chosen, 1)[0]!;
+          : ways.splice(chosen, 1)[0]!.slice();
       const alone: Float64Array = new Float64Array(rig.coordinates.length);
       alone[steer] = 1;
       const axis: Vector = moved(one, alone).angular;

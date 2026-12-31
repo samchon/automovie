@@ -1,7 +1,8 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 import { comparePairs } from "../comparePairs";
 import { equalBinaries } from "../equalBinaries";
 import { isDetached } from "./isDetached";
-import type { measureEdit } from "./measureEdit";
 
 /**
  * Exact structural equality over canonical plain compiler values.
@@ -15,7 +16,7 @@ export function samePlainValue(
   a: unknown,
   b: unknown,
   equal?: ReturnType<typeof comparePairs>,
-  meter?: ReturnType<typeof measureEdit>,
+  meter?: Pick<IAutoMovieWorkObserver, "debit">,
 ): boolean {
   meter?.debit("operations");
   meter?.debit("traversed", 16);
@@ -35,7 +36,7 @@ function isSame(
   a: object,
   b: object,
   equal: ReturnType<typeof comparePairs>,
-  meter: ReturnType<typeof measureEdit> | undefined,
+  meter: Pick<IAutoMovieWorkObserver, "debit"> | undefined,
 ): boolean {
   // snapshotRoot gives every kind its local prototype. Only raw inputs can disguise a collection.
   const prototype: unknown = Object.getPrototypeOf(a);
@@ -76,7 +77,7 @@ function isSameMap(
   a: Map<unknown, unknown>,
   b: Map<unknown, unknown>,
   equal: ReturnType<typeof comparePairs>,
-  meter: ReturnType<typeof measureEdit> | undefined,
+  meter: Pick<IAutoMovieWorkObserver, "debit"> | undefined,
 ): boolean {
   const [itA, itB] = [ENTRIES.call(a), ENTRIES.call(b)];
   for (;;) {

@@ -16,6 +16,7 @@ import type { ICompilationInput } from "../motion-archive/ICompilationInput";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { queryFindings } from "../rig-reading/queryFindings";
 import type { IPartModelQueries } from "../session/part-model/IPartModelQueries";
+import { partKey } from "../session/part-model/partKey";
 import type { ISkinInput } from "./ISkinInput";
 
 /**
@@ -131,7 +132,8 @@ export function recordSkins(
             work?.debit("traversed", bytes);
             release = work?.reserve(bytes);
             bodies[number] = { ...bodies[number]!, still, coordinates: new Int32Array(still.length).fill(-1) };
-            source = { ...motion, bodies };
+            // The sampled coordinates no longer describe the original curves.
+            source = { ...motion, bodies, digest: "" };
           }
           return skinAnswer(
             AutoMovieKinematicsSkinKeys.cut({ motion: source, body: number, interval }),
@@ -188,7 +190,7 @@ export function recordSkins(
       // Skin keys use the painted mesh and its bindings, without the scene's body.
       const drawn = openParts && typeof model === "object" && model.target === "part-model"
         ? context.request!.run({ selection: model }, (query) =>
-            openParts().appearance(query, { id: model.id, scope: model.scope }))
+            openParts().appearance(query, partKey(model.id, model.scope)))
         : models.product(model, { type: "scene" });
       if (drawn.value === null) {
         const { errors, warnings } = queryFindings([drawn]);

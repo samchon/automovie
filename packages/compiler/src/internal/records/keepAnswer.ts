@@ -17,6 +17,7 @@ import { measureValue } from "./measureValue";
 import { placeOf } from "./placeOf";
 import { refreshInputCharge } from "./refreshInputCharge";
 import { remainingNonKept } from "./remainingNonKept";
+import { sampleWorking } from "./sampleWorking";
 import { scopeOfEdges } from "./scopeOfEdges";
 import { traceLoans } from "./traceLoans";
 
@@ -138,7 +139,11 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
       store.changedBundle = true;
       return accepted;
     }
-    store.shared[SHARED_STORE].write(
+    const shared = store.shared;
+    const previous = shared.size;
+    const tracked = store.trialShared;
+    const overlap = tracked?.entries === previous ? tracked : undefined;
+    shared[SHARED_STORE].write(
       record.query.name,
       codeVersion,
       record.version,
@@ -147,7 +152,18 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
       ownScope,
       slot > 0 ? record.loanTrace ?? null : record.loanTrace,
       store.charges,
+      store.activeTrial,
+      overlap && ((owner, bytes) => {
+        overlap.bytes += Math.min(bytes, store.charges.get(owner)?.bytes ?? 0);
+      }),
     );
+    if (shared.size !== previous) {
+      if (overlap) overlap.entries = shared.size;
+      if (store.activeTrial) {
+        sampleWorking(store);
+        store.activeTrial.sample("retained", shared.bytes, shared[SHARED_STORE].owner);
+      }
+    }
   }
   return accepted;
 }

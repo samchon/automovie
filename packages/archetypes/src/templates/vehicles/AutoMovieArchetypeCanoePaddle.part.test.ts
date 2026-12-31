@@ -3,8 +3,8 @@ import type { IAutoMoviePart, IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCanoePaddle } from "./AutoMovieArchetypeCanoePaddle";
 
 const compiler = new AutoMovieCompiler();
@@ -18,27 +18,23 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("CanoePaddle declares its default sites and mass", () => {
+test("CanoePaddle declares lofted blade halves, shaft, T-grip sites and mass", () => {
   const product = read(AutoMovieArchetypeCanoePaddle.part());
-  assert.ok(product.sites?.some(({ id }) => id === "grip"), "published site");
-  assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
+  for (const id of ["shaft", "shaftGrip", "grip", "tip"]) {
+    assert.ok(product.sites?.some((s) => s.id === id), `published site: ${id}`);
+  }
+  assert.ok(Math.abs((product.weight?.mass ?? 0) - 0.68) < 1e-6, "56-inch paddle mass");
 });
 
-test("CanoePaddle responds to bladeLength", () => {
+test("CanoePaddle responds to length and binds symbolic length from its enclosing draw", () => {
   const base = read(AutoMovieArchetypeCanoePaddle.part());
-  const changed = read(AutoMovieArchetypeCanoePaddle.part({ length: 1.6 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
-});
-
-test("CanoePaddle binds symbolic bladeLength from its enclosing draw", () => {
   const numeric = read(AutoMovieArchetypeCanoePaddle.part({ length: 1.6 }));
-  const symbolic = read(AutoMovieArchetypePart.use(
-    AutoMovieArchetypeCanoePaddle.part({ length: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 0.5 } } },
-  ));
+  assert.ok(Math.abs(numeric.bounds!.size.x - base.bounds!.size.x) > 1e-6, "length changes bounds");
+  const symbolic = read(
+    AutoMovieArchetypePart.use(AutoMovieArchetypeCanoePaddle.part({ length: { dimension: "outer" } }), {
+      draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.6 } },
+    }),
+  );
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
   }

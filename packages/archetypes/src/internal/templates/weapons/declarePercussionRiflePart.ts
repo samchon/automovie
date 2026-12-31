@@ -17,7 +17,6 @@ export function declarePercussionRiflePart(input: {
   readonly kg?: Measure;
   readonly cap?: boolean;
   readonly colors?: Readonly<Partial<Record<"stock" | "steel" | "lock" | "cap", string>>>;
-  readonly [key: string]: unknown;
 } = {}): IAutoMoviePartAssembly {
   const length = input.length ?? 1.102;
   const barrel = input.barrel ?? 0.702;

@@ -102,6 +102,31 @@ test.each([
   }
 });
 
+test("sewn ends that coincide in a pose part along the way in which they lie at rest", () => {
+  const cell = 0.05;
+  // Two squares, the second one two cells along both axes from the first.
+  const points = [0, 2].flatMap((at) => [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) =>
+    ({ x: cell * (at + x!), y: cell * (at + y!) })));
+  const indices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7];
+  const sides = Uint32Array.from([
+    ...indices.flatMap((p, k) => [p, indices[k - k % 3 + (k + 1) % 3]!]), 2, 4,
+  ]);
+  const rest = Float64Array.from(points.flatMap(({ x, y }) => [x, y, 0]));
+  const sheet = prepareCarriedSheet({
+    fabric, indices, flat: indices.map((p) => points[p]!), held: [], ties: [[2, 4]],
+  }, rest, sides);
+  assert.deepEqual(sheet.errors, []);
+  // Each square keeps its shape, and the second one moves until the sewn corners coincide.
+  const pose = rest.map((v, k) => (k >= 12 && k % 3 !== 2 ? v - cell : v));
+  assert.deepEqual([...pose.slice(12, 15)], [...pose.slice(6, 9)]);
+  const move = sheet.begin(pose.slice(), Array.from({ length: indices.length / 3 }, () => null));
+  move(pose, []);
+  // At rest the first end lies toward negative x and negative y of the second one.
+  assert.ok(pose[6]! < pose[12]!, `${pose[6]} against ${pose[12]}`);
+  assert.ok(pose[7]! < pose[13]!, `${pose[7]} against ${pose[13]}`);
+  assert.ok(Math.abs(pose[8]! - pose[14]!) < 1e-9);
+});
+
 test("rescaling a strip preserves its sheet work and recovery", () => {
   for (const count of [8, 16]) {
     const steps: number[] = [];

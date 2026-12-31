@@ -94,7 +94,8 @@ export function sharedSolves(
         return Object.is(secondOf(second), other) &&
           Object.is(first + (other - work.span.interval.start) / copy.pace, second);
       });
-    if (!isAlike || source.unjoined?.length || source.under?.length ||
+    // A source that left a second out has no pose there, so another span cannot take its seconds for solved.
+    if (!isAlike || source.omitted?.length || source.unjoined?.length || source.under?.length ||
       source.failedFolds?.length || source.unreachable?.length ||
       source.findings.length > 0 || !source.knots.every(isMet))
       return null;

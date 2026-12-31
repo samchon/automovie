@@ -21,6 +21,8 @@ import type { IForest } from "../../records/inputs/IForest";
 import { collectionKey } from "../../records/inputs/collectionKey";
 import type { IServiceHost } from "../IServiceHost";
 import type { IPartModelQueries } from "./IPartModelQueries";
+import { openPartQuery } from "./openPartQuery";
+import { partReaderDemand } from "./partReaderDemand";
 import { passPartOpening } from "./passPartOpening";
 import { stagePartPerformance } from "./stagePartPerformance";
 import { stagePartScene } from "./stagePartScene";
@@ -41,9 +43,9 @@ export function installParts(
   const { database } = host;
   // The public display model includes its body. Keep that demand out of the
   // painted surface shared by skin readers and drawing-only provider requests.
-  const display = registry.register<
+  const display = openPartQuery<
     string, IAutoMovieModel, IAutoMovieModelReader.Finding, IAutoMovieModel | null
-  >({
+  >(registry, () => ({
     name: "parts.appearance",
     frozen: true,
     settled: true,
@@ -54,7 +56,7 @@ export function installParts(
       const body = queries.compile(context, { id }, "body").value?.scene.body;
       return body ? { ...painted, value: { ...painted.value, body } } : painted;
     },
-  });
+  }));
 
   return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerParts => {
     const binding: IBinding = request.run as IBinding;
@@ -277,7 +279,9 @@ export function installParts(
         IAutoMoviePreparedModelReader | null
       > {
         const binding = request.run as IBinding;
-        const plan = "withPlan" in binding
+        // A surface, its paint and its optional coats can each read the
+        // same root. Keep it until they finish even under storage pressure.
+        const plan = "withPlan" in binding && !partReaderDemand(poseRequest).display
           ? createUsePlan({
               entries: [
                 { query: "partModel.compile", input: { id }, hasInput: true, uses: 1 },

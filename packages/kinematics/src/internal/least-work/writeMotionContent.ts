@@ -19,6 +19,7 @@ import type { IProblemView } from "./IProblemView";
 import type { IRootMap } from "./IRootMap";
 import type { ISpanProblem } from "./ISpanProblem";
 import { carryingFrame } from "./carryingFrame";
+import { imageValue } from "./imageValue";
 import { mapRootCurve } from "./mapRootCurve";
 import { numbersInOrder } from "./numbersInOrder";
 import { partedOver } from "./partedOver";
@@ -170,7 +171,7 @@ export function writeMotionContent(
         content.text("rests");
         content.values(
           unit,
-          factors[coordinate]! * ((one?.still ?? start?.values)?.[coordinate] ?? rest),
+          imageValue(factors[coordinate]!, (one?.still ?? start?.values)?.[coordinate] ?? rest),
         );
       }
     }
@@ -185,14 +186,14 @@ export function writeMotionContent(
     content.text("curve", kind, width, times.length);
     if (terminal) {
       content.text("terminal");
-      for (const value of terminal) content.values(unit, factor * value);
+      for (const value of terminal) content.values(unit, imageValue(factor, value));
     }
     for (let piece: number = 0; piece < times.length - 1; ++piece) {
       const length: number = times[piece + 1]! - times[piece]!;
       content.second(times[piece]!);
       for (let part: number = 0; part < width; ++part)
         for (let power: number = 0; power < 4; ++power) {
-          const value: number = factor * coefficients[4 * (width * piece + part) + power]!;
+          const value = imageValue(factor, coefficients[4 * (width * piece + part) + power]!);
           const scale: number = AutoMovieGeometryMath.pow(length, power);
           const local: number = value * scale;
           if (scale > 0 && Object.is(local / scale, value)) content.values(unit, local);

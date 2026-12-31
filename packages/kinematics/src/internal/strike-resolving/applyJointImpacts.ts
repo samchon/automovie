@@ -61,6 +61,7 @@ export function applyJointImpacts(
       countsOnSide(timed, number, second, "right"),
     ),
   );
+  const at = changed.size > 1 ? findPieces.reader(movement.pieces) : null;
   for (const [body, outgoing] of changed) {
     // A strike can be read in several steps. Only the one owning its right side writes it.
     const stretch: AutoMovieKinematicsStretchOrder.IStretch | undefined = steps[step]!.stretches.find(
@@ -68,12 +69,9 @@ export function applyJointImpacts(
         one.body === body && seconds[one.from]! <= second && second < seconds[one.to]!,
     );
     if (stretch === undefined) continue;
-    const piece: IAutoMovieResolvedPieces | null = findPieces(
-      movement.pieces,
-      body,
-      second,
-      "right",
-    );
+    const piece: IAutoMovieResolvedPieces | null = at
+      ? at(body, second, "right")
+      : findPieces(movement.pieces, body, second, "right");
     if (piece === null) continue;
     const rates: Float64Array = new Float64Array(piece.still.length);
     readJointValues(piece, second, "right", rates);

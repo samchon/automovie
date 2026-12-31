@@ -21,8 +21,9 @@ test("keeps the palm under the drawn ball as its diameter and mass change", () =
         ),
       )!;
       const grip = places.find(({ id }) => id === "grip");
-      assert.ok(grip && "aperture" in grip && typeof grip.aperture === "number", "grip place");
-      assertNear(grip.aperture, diameter, "grip aperture");
+      const surface = grip && "surface" in grip ? grip.surface : undefined;
+      if (surface?.type !== "line") assert.fail("grip place has a line surface");
+      assertNear(surface.points[1]!.x - surface.points[0]!.x, diameter, "grip aperture");
       const extent = fixture.extent("ball");
       assertNear(extent.max.z - extent.min.z, diameter, "ball depth");
       assertNear(fixture.weigh("ball").mass, mass, "rubber shell");
@@ -68,5 +69,40 @@ describe("AutoMovieArchetypeRhythmicBall", (): void => {
       fixture.close();
     }
     assertPartDualDetail(parts);
+
+    const rebounded = AutoMovieArchetypeRhythmicBall.part({
+      diameter: 0.19,
+      massKg: 0.41,
+      rebound: { drop: 1.5, rise: 0.9 },
+    });
+    const reboundFixture = openPartFixture({ rebounded });
+    try {
+      const r = requireArchetypeFixture(
+        reboundFixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "rebounded" },
+          { type: "restitution" },
+        ),
+      );
+      assert.equal(typeof r, "number");
+      assertNear(r as number, Math.sqrt(0.9 / 1.5), "rebound restitution");
+    } finally {
+      reboundFixture.close();
+    }
+
+    const squeezed = AutoMovieArchetypeRhythmicBall.part({
+      diameter: 0.19,
+      massKg: 0.41,
+      squeeze: {
+        type: "squeeze",
+        area: 0.01,
+        readings: [{ load: 120, depth: 0.02 }],
+        greatest: 0.05,
+        source: "rhythmic ball compression",
+      },
+    });
+    const ballUse = squeezed.uses["ball/ball"];
+    assert.ok(ballUse !== undefined && "type" in ballUse.part && ballUse.part.type === "leaf");
+    assert.equal(ballUse.part.yields?.type, "squeeze");
+    assert.equal(ballUse.part.drawing, undefined);
   });
 });

@@ -1,12 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import * as equipment from "../../models/props/equipment/AutoMovieArchetypeHairTie";
 import { AutoMovieArchetypeHairTie } from "./AutoMovieArchetypeHairTie";
 
 test.each(AutoMovieArchetypeHairTie.CHOICES.kind)(
@@ -53,12 +51,19 @@ test.each(AutoMovieArchetypeHairTie.CHOICES.kind)("keeps both %s strands on the 
 test.each(AutoMovieArchetypeHairTie.CHOICES.kind)("a resized %s lengthens both model spans by twice the stroke", (kind) => {
   for (const [diameter, thickness] of [[0.09, 0.006], [0.12, 0.006], [0.12, 0.012]] as const) {
     const size = { kind, diameter, thickness, stretch: 0.03 };
-    const model = prepareArchetype(equipment.AutoMovieArchetypeHairTie.create(size));
-    readObjects({ tie: AutoMovieArchetypeHairTie.part(size) }, ({ site }) => {
+    readObjects({ tie: AutoMovieArchetypeHairTie.part(size) }, ({ compiler, site }) => {
+      const reader = requireArchetypeFixture(compiler.model.prepare(
+        { target: "part-model", id: "tie" },
+        { tables: ["span"], sites: [] },
+      ));
       for (const line of ["strandFront", "strandBack"]) {
-        const rest = model.line(line);
+        const rest = requireArchetypeFixture(reader.read({
+          type: "span", line, state: { stretch: [0] },
+        })).span;
         for (const stretch of [0, 0.015, 0.03]) {
-          const span = model.line(line, { stretch: [stretch] });
+          const span = requireArchetypeFixture(reader.read({
+            type: "span", line, state: { stretch: [stretch] },
+          })).span;
           assert.ok(Math.abs(span.length - rest.length - 2 * stretch) < 1e-9);
           assert.equal(span.slack, false);
           const x = site("tie", "leftStretchGrip", { stretch }).at[0];

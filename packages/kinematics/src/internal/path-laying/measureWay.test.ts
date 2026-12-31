@@ -1,0 +1,38 @@
+import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { measureWay } from "./measureWay";
+
+/** A way of one piece of a second, with the four powers of x, y and z. */
+const pieceOf = (...coefficients: readonly number[]): IAutoMovieStagedCurve =>
+  ({ times: Float64Array.of(0, 1), coefficients: Float64Array.from(coefficients), width: 3 }) as unknown as IAutoMovieStagedCurve;
+
+/** Metres of the one piece, whose closed form leaves no more than the rounding of its terms. */
+const lengthOf = (curve: IAutoMovieStagedCurve): number => {
+  const { metres, difference } = measureWay(curve, 1);
+  assert.ok(difference < 1e-12, `the bound ${difference} m is no rounding`);
+  return metres[1]!;
+};
+
+describe("measureWay", () => {
+  test("sums a way that goes forth and back on one line", () => {
+    // Along (3, 4), of length 5, the way goes s - s^2: a quarter forth and a quarter back.
+    const curve = pieceOf(
+      0, 3, -3, 0,
+      0, 4, -4, 0,
+      0, 0, 0, 0,
+    );
+    assert.equal(lengthOf(curve), 2.5);
+  });
+
+  test("sums a speed that is exactly a square without quadrature", () => {
+    // x = 3s - s^3 and y = 3s^2 have the speed 3 + 3s^2, whose sum over a second is 4.
+    const curve = pieceOf(
+      0, 3, 0, -1,
+      0, 0, 3, 0,
+      0, 0, 0, 0,
+    );
+    assert.ok(Math.abs(lengthOf(curve) - 4) < 1e-12);
+  });
+});

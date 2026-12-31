@@ -8,10 +8,10 @@ import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixtur
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeFloorHazardPatch } from "../../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeTarget } from "../../../models/sport/field/AutoMovieArchetypeTarget";
-import { AutoMovieArchetypeCar } from "../../../models/vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeFloorHazardPatch } from "../../../templates/architecture/AutoMovieArchetypeFloorHazardPatch";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeTarget } from "../../../templates/sport/field/AutoMovieArchetypeTarget";
+import { AutoMovieArchetypeCar } from "../../../templates/vehicles/AutoMovieArchetypeCar";
 
 const INK = "#13579b";
 

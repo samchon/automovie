@@ -1,7 +1,16 @@
-import type { IAutoMovieModelLine, IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartDeclaredFrame,
+  IAutoMoviePartMount,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 
 import { QUADRUPED_LEAD_COLORS } from "../../internal/templates/fauna/quadruped-anatomy/QUADRUPED_LEAD_COLORS";
 import type { PartMeasure } from "../../internal/templates/fauna/animal-parts/PartMeasure";
+import { attachQuadrupedLead } from "../../internal/templates/fauna/animal-parts/attachQuadrupedLead";
 import { declareQuadrupedLeadPart } from "../../internal/templates/fauna/animal-parts/declareQuadrupedLeadPart";
 
 /** A collar round a four-legged animal's neck and the lead from it. */
@@ -92,8 +101,26 @@ export namespace AutoMovieArchetypeQuadrupedLead {
     readonly material?: string;
   }
 
+  /** Options for mounting a collar and lead onto a separately declared carrier with clearance settling. */
+  export interface IAttachOptions extends IPartParams {
+    readonly site?: string;
+    readonly frame?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
+    readonly clearParts?: readonly string[];
+    readonly toward?: readonly [number, number, number];
+    readonly gap?: number;
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
   /** Declare a pure composable quadruped collar and lead assembly. */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareQuadrupedLeadPart(params);
+  }
+
+  /** Mount a quadruped collar and lead onto a wearer's neck site through `AutoMovieArchetypePart.attach`. */
+  export function attach(
+    wearer: IAutoMoviePartMount["wearer"],
+    options?: IAttachOptions,
+  ): IAutoMoviePartUse {
+    return attachQuadrupedLead(wearer, options);
   }
 }

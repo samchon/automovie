@@ -77,6 +77,13 @@ export function declareShieldPart(input: {
       frame: AutoMovieArchetypeLocalFrame.facing([0, radius, 0], [0, 1, 0], [0, 0, 1]),
     }),
   };
+  if (input.edge === "bound") {
+    parts.binding = {
+      shape: { type: "torus", radius, tube: halfThick },
+      frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "x", degrees: 90 }]),
+      material: "leather", color: colors.binding, weight: { type: "allocated" },
+    };
+  }
   if (kind === "strapped") {
     parts.forearm = {
       shape: { type: "box", width: 0.06, height: 0.14, depth: 0.03 },

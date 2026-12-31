@@ -10,10 +10,12 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 import { boundNumber } from "../motion-measuring/boundNumber";
 import { carryingTimes } from "../motion-measuring/carryingTimes";
+import { meterSource } from "../motion-measuring/meterSource";
 import { sourceSolids } from "../motion-measuring/sourceSolids";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IPairFinding } from "./IPairFinding";
 import type { IPairMeeting } from "./IPairMeeting";
+import { findStatedMeetings } from "./findStatedMeetings";
 import { groupBodies } from "./groupBodies";
 import { leastValue } from "./leastValue";
 
@@ -28,11 +30,11 @@ export function findPassages(
   context: IMeasureContext,
   meetings: readonly IPairMeeting[],
   findings?: StagedFinding[],
+  passages?: Map<number, ReturnType<typeof findStatedMeetings>>,
 ): readonly IPairFinding[] {
   const { distance, time } = context.staging.staging.tolerance;
-  return meetings.filter(({ law }) => law.type === "pass").flatMap((
-    { a, b, interval, statement },
-  ) => {
+  return meetings.filter(({ law }) => law.type === "pass").flatMap((meeting) => {
+    const { a, b, interval, statement } = meeting;
     const spans = a.carried || b.carried
       ? carryingTimes(context.motion, interval)
       : [{ ...interval, second: interval.start }];
@@ -63,7 +65,10 @@ export function findPassages(
       const interval = { start, end };
       const reader: IMeasureReader = { type: "solids", a: one.set, b: other.set, inside: false };
       const resolution = distance / 4;
-      const source = sourceSolids(context, reader.a, reader.b, reader.inside, interval);
+      const source = meterSource(
+        sourceSolids(context, reader.a, reader.b, reader.inside, interval),
+        context.work,
+      );
       const isTurned: boolean = one.body > other.body;
       const pair = { a: isTurned ? other.body : one.body, b: isTurned ? one.body : other.body, statement, part: null };
       const least = (
@@ -89,13 +94,17 @@ export function findPassages(
           within[within.length - 1] = { start: last.start, end: part.interval.end };
         else within.push(part.interval);
       }
-      if (within.length > 0) {
-        const result = within.map((during) => ({ ...pair, ...least(during) }));
-        if (findings && source.findings) findings.push(...source.findings());
-        return result;
-      }
-      const result = one.isNamed && other.isNamed ? [{ ...pair, ...least(interval) }] : [];
+      const result = within.length > 0
+        ? within.map((during) => ({ ...pair, ...least(during) }))
+        : one.isNamed && other.isNamed ? [{ ...pair, ...least(interval) }] : [];
       if (findings && source.findings) findings.push(...source.findings());
+      // A load exemption uses a different bound. Ask it after collecting
+      // passage findings, while the identical sided samples are still live.
+      // Only the resulting windows survive this pair.
+      if (passages && !a.carried && !b.carried && a.parts.length === 1 && b.parts.length === 1 &&
+          a.parts[0] === one.set.parts[0] && b.parts[0] === other.set.parts[0] &&
+          start === meeting.interval.start && end === meeting.interval.end)
+        passages.set(statement, findStatedMeetings(context, [meeting], undefined, { meeting, source }));
       return result;
     });
   });
@@ -117,14 +126,13 @@ function partSet(
 ): readonly { readonly body: number; readonly isNamed: boolean; readonly set: IAutoMovieResolvedSet }[] {
   return [...groupBodies(context, set, second, "right")].map((body) => {
     const own = set.parts.find((part) => part.body === body);
-    const links: Int32Array = Int32Array.from(
-      context.motion.bodies[body]!.rig.links.keys(),
-    );
     return {
       body,
       isNamed: own !== undefined,
       set: {
-        parts: [own ?? { body, links, solids: new Int32Array(0) }],
+        parts: [own ?? {
+          body, links: Int32Array.from(context.motion.bodies[body]!.rig.links.keys()), solids: new Int32Array(0),
+        }],
         carried: false,
       },
     };

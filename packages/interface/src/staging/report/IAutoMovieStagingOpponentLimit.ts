@@ -1,4 +1,5 @@
 import type { IAutoMovieQuantity } from "../term/IAutoMovieQuantity";
+import type { IAutoMovieStagingAddress } from "./IAutoMovieStagingAddress";
 
 /** A limit of a rig. */
 export interface IAutoMovieStagingOpponentLimit {
@@ -19,4 +20,13 @@ export interface IAutoMovieStagingOpponentLimit {
 
   /** What is asked of it at the least, in the unit of the limit. Absent, it is not known. */
   readonly asked?: IAutoMovieQuantity;
+
+  /** Relations whose contacts set the limit. Absent, the limit belongs to no contact. */
+  readonly contacts?: readonly IAutoMovieStagingAddress[];
+
+  /**
+   * Those of `contacts` that state no capacity. The limit counts them as giving none, so material
+   * evidence is missing and no stated bound is shown to be passed. Absent, every capacity is stated.
+   */
+  readonly unstated?: readonly IAutoMovieStagingAddress[];
 }

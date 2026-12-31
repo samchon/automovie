@@ -13,12 +13,15 @@ import type {
 
 import type { IFrameRates } from "../least-work/IFrameRates";
 import type { IPlaceState } from "../least-work/IPlaceState";
+import { movementIndex } from "../least-work/movementIndex";
+import { standingFrame } from "../least-work/standingFrame";
 import type { IRelationSide } from "../mass-movement/IRelationSide";
 import type { RateBound } from "../mass-movement/RateBound";
 import { listContactSpans } from "../mass-movement/listContactSpans";
 import { prepareRollingBend } from "../mass-movement/prepareRollingBend";
 import { readSpanRates } from "../mass-movement/readSpanRates";
 import { takeRelationSide } from "../mass-movement/takeRelationSide";
+import { isStill } from "../staged-motion/isStill";
 import type { IRoller } from "./IRoller";
 import type { IRollingPair } from "./IRollingPair";
 import type { ISlipBound } from "./ISlipBound";
@@ -53,13 +56,15 @@ import { touchRound } from "./touchRound";
 export function boundSlip({
   staging,
   pieces,
-  roller: { pair, held },
+  roller: { pair, held, tolerance },
+  pieceIndex,
   interval,
   allowed,
 }: {
   readonly staging: IAutoMovieResolvedStaging;
   readonly pieces: readonly IAutoMovieResolvedPieces[];
-  readonly roller: Pick<IRoller, "pair" | "held">;
+  readonly roller: Pick<IRoller, "pair" | "held" | "tolerance">;
+  readonly pieceIndex?: ReturnType<typeof movementIndex>;
   readonly interval: IAutoMovieMotionInterval;
   readonly allowed: number;
 }): ISlipBound | null {
@@ -70,34 +75,34 @@ export function boundSlip({
   const under = takeRelationSide(staging, pair.flat);
   const over = takeRelationSide(staging, pair.round);
   if (!under.success || !over.success) return null;
+  const indexMovement = pieceIndex?.pieces === pieces ? pieceIndex : movementIndex({ pieces });
   const sides: readonly [IRelationSide, IRelationSide] = [under.value, over.value];
-  const spans: readonly ReturnType<typeof listContactSpans>[] = sides.map((side) =>
-    isFixed(side) ? [] : listContactSpans(staging, pieces, interval, side));
-  const ratesOver = (side: IRelationSide, part: IAutoMovieMotionInterval): RateBound =>
-    isFixed(side) ? STILL : readSpanRates(spans[side === sides[0] ? 0 : 1]!, part);
-  const prepare = (seen: IRollingPair): ITouching => ({
-    pair: seen,
-    bendOver: prepareRollingBend(
-      { staging, pieces },
-      interval,
-      seen,
-      sides,
-      ratesOver,
-      staging.staging.tolerance.time,
-    ),
-  });
-  const level = prepareLevelPair(staging, pieces, pair, interval.start);
-  const own: ITouching = prepare(pair);
-  const levelled: ITouching | null = level && prepare(level.pair);
-  /** What touches between the knots that are read. */
-  let touching: ITouching = own;
+  const spans = sides.map((side) =>
+    isFixed(side) ? null : listContactSpans(staging, pieces, interval, side));
+  const ratesOver = (side: IRelationSide, part: IAutoMovieMotionInterval): RateBound => {
+    const all = spans[side === sides[0] ? 0 : 1];
+    return all ? readSpanRates(all, part) : STILL;
+  };
+  const prepare = (seen: IRollingPair) => prepareRollingBend(
+    { staging, pieces },
+    interval,
+    seen,
+    sides,
+    ratesOver,
+    tolerance.time,
+  );
+  const level = spans[0] === null
+    ? prepareLevelPair(staging, pieces, pair, interval.start, indexMovement)
+    : [];
+  const readers = new Map<IRollingPair, ReturnType<typeof prepareRollingBend>>();
+  let bendOver: ReturnType<typeof prepareRollingBend>;
   const reach: number = reachOf(pair);
   const whole: number = interval.end - interval.start;
   const knots: readonly number[] = [
     ...new Set([
       interval.start,
       interval.end,
-      ...spans.flatMap((all) => all.map(({ stretch }) => stretch.end)),
+      ...spans.flatMap((all) => all?.map(({ stretch }) => stretch.end) ?? []),
     ]),
   ].sort((a, b) => a - b);
 
@@ -110,26 +115,39 @@ export function boundSlip({
   for (const [index, end] of knots.slice(1).entries()) {
     const start: number = knots[index]!;
     const second: number = start + (end - start) / 2;
-    // Two neighbouring numbers of the clock leave no time to slip.
-    if (second <= start || second >= end) continue;
-    touching = levelled && level!.holds({ start, end }) ? levelled : own;
+    // An interval with no representable midpoint can still carry finite travel.
+    if (second <= start || second >= end) return null;
+    const seen = level.find((one) => one.holds({ start, end }))?.pair ?? pair;
+    bendOver = readers.get(seen) ?? prepare(seen);
+    readers.set(seen, bendOver);
     const from: ISample | null = read(start, "right");
     const middle: ISample | null = read(second, "right");
     const to: ISample | null = read(end, "left");
     jumps = JUMPS;
     if (!from || !middle || !to || !settle(from, middle, to)) return null;
   }
-  return { most, fastest };
+  return Number.isFinite(most) ? { most, fastest } : null;
 
-  function isFixed({ bodies }: IRelationSide): boolean {
-    return bodies.every((body) => staging.bodies[body]!.fixed);
+  function isFixed({ body, link, frame }: IRelationSide): boolean {
+    if (body < 0) return true;
+    if (link !== 0) return false;
+    // A fixed start still permits a statement to move the root or its joints.
+    const own = indexMovement.byBody.get(body)?.find((one) =>
+      one.interval.start < interval.end && one.interval.end > interval.start);
+    if (!own) return standingFrame(staging, frame) !== null;
+    return own.interval.start <= interval.start && own.interval.end >= interval.end &&
+      own.holder < 0 && !own.parted?.length && !!own.place && !!own.attitude &&
+      !own.place.terminal && !own.attitude.terminal &&
+      !own.place.repeats && !own.attitude.repeats &&
+      isStill(own.place.coefficients, own.place.width) &&
+      isStill(own.attitude.coefficients, own.attitude.width);
   }
 
   /** Read how fast the round side passes the other one, in the axes of that one. */
   function read(second: number, side: AutoMovieCompilerSide): ISample | null {
-    const seen: IPlaceState | string = placeRound(staging, pieces, pair, second, side);
+    const seen: IPlaceState | string = placeRound(staging, pieces, pair, second, side, indexMovement);
     if (typeof seen === "string") return null;
-    const { arm, up, passes } = touchRound(touching.pair, seen);
+    const { arm, up, passes } = touchRound(pair, seen);
     const { linear, angular } = seen.velocity;
     const passed: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
       linear,
@@ -159,7 +177,7 @@ export function boundSlip({
         settle(from, first, middle) && settle(middle, last, to);
     };
 
-    const bend: number | null = touching.bendOver(part, from.at);
+    const bend: number | null = bendOver(part, from.at);
     if (bend === null || bend === Infinity) {
       // Only two balls have a bound over a curved surface, and no shorter part gives another one.
       if (bend === null && pair.touch !== null) return false;
@@ -173,15 +191,26 @@ export function boundSlip({
       return true;
     }
 
+    // The clock can round the midpoint towards either end. Evaluate the
+    // interpolating quadratic at the true half and include its remainder
+    // M h³ |u - 1/2| / 24 in both the integral and the speed bound.
+    const u = (middle.second - from.second) / span;
+    if (!(u > 0 && u < 1)) return false;
+    const { addScaled, scale } = AutoMovieGeometryVector3;
+    const mid = u === 0.5 ? middle.slip : addScaled(
+      addScaled(scale(middle.slip, 0.25 / (u * (1 - u))), from.slip, (u - 0.5) / (2 * u)),
+      to.slip, (0.5 - u) / (2 * (1 - u)),
+    );
+    const offset = bend * span * span * span * Math.abs(u - 0.5) / 24;
     const added: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
-      AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.addScaled(from.slip, middle.slip, 4), to.slip),
+      AutoMovieGeometryVector3.add(addScaled(from.slip, mid, 4), to.slip),
       span / 6,
     );
     const next: IAutoMovieVector3 = AutoMovieGeometryVector3.add(sum, added);
-    const missed: number = (bend * span * span * span * span) / 576;
+    const missed: number = (bend * span * span * span * span) / 576 + 2 * span * offset / 3;
     // The quadratic through three evenly spaced readings is at most 5/4 of the greatest of them.
     const speed: number =
-      1.25 * Math.max(...[from, middle, to].map((one) => AutoMovieGeometryVector3.length(one.slip))) +
+      1.25 * Math.max(AutoMovieGeometryVector3.length(from.slip), AutoMovieGeometryVector3.length(mid) + offset, AutoMovieGeometryVector3.length(to.slip)) +
       (bend * span * span * span) / BEND;
     // Each second is at most half of the part away from one of its ends.
     const inside: number = (speed * span) / 2;
@@ -238,12 +267,6 @@ const JUMP: number = 1 / 256;
  * it, and a few more where the bound of the turn is coarse.
  */
 const JUMPS: number = 256;
-
-/** A pair with the bound of the third rate of its slip. */
-interface ITouching {
-  readonly pair: IRollingPair;
-  readonly bendOver: ReturnType<typeof prepareRollingBend>;
-}
 
 /** The slip at a second. */
 interface ISample {

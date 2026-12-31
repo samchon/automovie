@@ -35,25 +35,63 @@ export function clearanceShift(
   );
   let sharedWork: ISeparationWorkspace | undefined;
   let travel: number = -Infinity;
-  for (const a of members) for (const b of obstacles) {
-    const reach: readonly [number, number] | null = clearanceReach(
-      a,
-      b,
-      direction,
-      gap,
-    );
-    if (reach === null || reach[1] <= travel) continue;
-    let met: number | null;
-    if (a.core.count === 1 && b.core.count === 1) {
-      met = sphereClearance(a, b, direction, gap);
-    } else {
-      sharedWork ??= createSeparationWorkspace([
-        ...members.map(({ core }) => core),
-        ...obstacles.map(({ core }) => core),
-      ]);
-      met = convexClearance(a, b, direction, gap, reach, undefined, sharedWork);
+  const pairCount: number = members.length * obstacles.length;
+  if (pairCount <= 4) {
+    for (const a of members) for (const b of obstacles) {
+      const reach: readonly [number, number] | null = clearanceReach(
+        a,
+        b,
+        direction,
+        gap,
+      );
+      if (reach === null || reach[1] <= travel) continue;
+      let met: number | null;
+      if (a.core.count === 1 && b.core.count === 1) {
+        met = sphereClearance(a, b, direction, gap);
+      } else {
+        sharedWork ??= createSeparationWorkspace([
+          ...members.map(({ core }) => core),
+          ...obstacles.map(({ core }) => core),
+        ]);
+        met = convexClearance(a, b, direction, gap, reach, undefined, sharedWork);
+      }
+      if (met !== null) travel = Math.max(travel, met);
     }
-    if (met !== null) travel = Math.max(travel, met);
+  } else {
+    const candidates: {
+      readonly a: IClearanceSolid;
+      readonly b: IClearanceSolid;
+      readonly reach: readonly [number, number];
+    }[] = [];
+    for (const a of members) for (const b of obstacles) {
+      const reach: readonly [number, number] | null = clearanceReach(
+        a,
+        b,
+        direction,
+        gap,
+      );
+      if (reach !== null) candidates.push({ a, b, reach });
+    }
+    candidates.sort((u, v): number => {
+      const a: number = u.reach[1];
+      const b: number = v.reach[1];
+      return b < a ? -1 : b > a ? 1 : 0;
+    });
+    for (let i: number = 0; i < candidates.length; ++i) {
+      const { a, b, reach } = candidates[i]!;
+      if (reach[1] <= travel) break;
+      let met: number | null;
+      if (a.core.count === 1 && b.core.count === 1) {
+        met = sphereClearance(a, b, direction, gap);
+      } else {
+        sharedWork ??= createSeparationWorkspace([
+          ...members.map(({ core }) => core),
+          ...obstacles.map(({ core }) => core),
+        ]);
+        met = convexClearance(a, b, direction, gap, reach, undefined, sharedWork);
+      }
+      if (met !== null && met > travel) travel = met;
+    }
   }
   if (travel === -Infinity)
     throw new RangeError(`No supporting contact for ${

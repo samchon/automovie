@@ -32,7 +32,10 @@ export interface IForest {
 
   /** Accepted edits of the entry. It is told to observers and decides nothing. */
   readonly revision: number;
-  readonly roots: ReadonlyMap<string, IRoot>;
+  readonly roots: ReadonlyMap<string, IRoot> & {
+    /** The persistent index preserves these ordinals across replacements. */
+    readonly positions?: ReadonlyMap<string, number>;
+  };
   readonly collections: ReadonlyMap<string, ICollection>;
   readonly bytes: number;
 

@@ -71,15 +71,17 @@ export function prepareFilmCameraTargets(
     const subjects: readonly (readonly [string, Object3D | undefined])[] | null = entryId === null
       ? null
       : subjectsOf(entryId);
+    // Both staged and discovered subjects share the current placement's
+    // sibling names. A later placement may reorder or rename those children.
+    const frontiers: NonNullable<Parameters<typeof readRenderInspectionEntityPath>[0]["frontiers"]> = new Map();
     if (subjects)
       return subjects
         .filter(([, target]): boolean => !target || isDisplayed(scene, target))
         .map((
           [id, target],
         ): AutoMovieRenderInspectionCamera.IObservePlacedRequirement =>
-          ({ path: target ? readRenderInspectionEntityPath({ root: scene, object: target }) : id, target }));
+          ({ path: target ? readRenderInspectionEntityPath({ root: scene, object: target, frontiers }) : id, target }));
     const targets: AutoMovieRenderInspectionCamera.IObservePlacedRequirement[] = [];
-    const frontiers: NonNullable<Parameters<typeof readRenderInspectionEntityPath>[0]["frontiers"]> = new Map();
     function visit(object: IRiggedObject): void {
       if (!object.visible) return;
       if (object[RIG_PLACES])

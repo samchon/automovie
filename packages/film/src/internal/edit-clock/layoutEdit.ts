@@ -249,12 +249,18 @@ export function layoutEdit(
     ),
   };
   const boundaries: Map<number, IRatio> = new Map();
+  const located = new Map<number, number | null>();
+  const fields = ["start", "activeStart", "activeEnd", "end"] as const;
   for (const span of spans)
-    for (const time of [span.start, span.activeStart, span.activeEnd, span.end]) {
-      const displayed: number = displayTime(time);
-      const index: number | null = displayed === 0
-        ? 0
-        : exactFrameCount(clock, displayed);
+    for (const field of fields) {
+      const time: IRatio = span[field];
+      const displayed: number = span.entry[field];
+      let index: number | null | undefined = located.get(displayed);
+      if (index === undefined) {
+        index = displayed === 0 ? 0 : exactFrameCount(clock, displayed);
+        located.set(displayed, index);
+      }
+      // Different exact cuts can round to the same displayed second.
       if (index === null) continue;
       const other: IRatio | undefined = boundaries.get(index);
       if (!other) {

@@ -2,6 +2,7 @@ import type { IRecoveryLeastSquaresFit } from "./IRecoveryLeastSquaresFit";
 import type { IRecoveryLeastSquaresModel } from "./IRecoveryLeastSquaresModel";
 import type { IRecoveryLeastSquaresRules } from "./IRecoveryLeastSquaresRules";
 import type { IRecoveryLimitedProblem } from "./IRecoveryLimitedProblem";
+import { concludeRecoveryModel } from "./concludeRecoveryModel";
 import { refineRecoveryLeastSquares } from "./refineRecoveryLeastSquares";
 
 /**
@@ -37,8 +38,8 @@ export function centerRecoveryBarrier<State, Evaluation extends { readonly cost:
           at,
           evaluation,
         );
-        return weight > 0 && model.solve(rules.damping).predicted <= weight / 100
-          ? { ...model, gradient: 0 }
+        return weight > 0
+          ? concludeRecoveryModel(model, rules.damping, weight / 100)
           : model;
       },
     },

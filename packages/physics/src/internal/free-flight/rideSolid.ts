@@ -81,6 +81,7 @@ export function rideSolid(
     end,
     knots: [...new Set(marks)].filter((second) => second > start && second < end).sort((a, b) => a - b),
     step: fixed ? Infinity : PICTURE,
+    cubicCentre: fixed,
     carry: (from, to, reach) => boundSolidStep(solid, from, to, upperSum(reach, offset)),
     // Its place rests in the axes of the solid.
     pace: (from, to) =>

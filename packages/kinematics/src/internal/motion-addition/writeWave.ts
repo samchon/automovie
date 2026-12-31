@@ -23,6 +23,10 @@ import { scalarPieces } from "./scalarPieces";
  * period changes by more than its least value, which keeps the integral over ten places exact
  * to rounding.
  *
+ * Where the period stays, the samples lie equal steps apart, so a sample turns the one before it
+ * and only every few samples are read from the trigonometric functions. The last sample of a
+ * piece and of a repeated period is always read.
+ *
  * @param periods Seconds of a period over the seconds that are asked.
  * @param tolerance Maximum value error.
  * @param ratePerRadian When requested, bound the slope error per radian of the base phase as well.
@@ -44,6 +48,9 @@ export function writeWave(
   let writtenPieces: number = 0;
   let phase: number = 0;
   const sample: Float64Array = new Float64Array(2);
+  /** Sine and cosine of each sine at the last sample, then of its turn over one step. */
+  const turning: Float64Array = new Float64Array(4 * sines.length);
+  const restart: number = restartSteps();
   for (let piece: number = 0; piece < nPeriodPieces; ++piece) {
     const begin: number = periods.times[piece]!;
     const end: number = periods.times[piece + 1]!;
@@ -98,12 +105,14 @@ export function writeWave(
         const repCoeffs: Float64Array = new Float64Array(4 * countOne);
         repTimes[0] = begin;
         readInto(0, period);
+        if (restart > 1) prepareTurns(1 / countOne);
         let value: number = sample[0]!;
         let rate: number = sample[1]!;
         for (let step: number = 1; step <= countOne; ++step) {
           const u: number = (period * step) / countOne;
           const before: number = (period * (step - 1)) / countOne;
-          readInto(u / period, period);
+          if (step % restart === 0 || step === countOne) readInto(u / period, period);
+          else turnInto(period);
           const nextValue: number = sample[0]!;
           const nextRate: number = sample[1]!;
           writeCubicPiece(
@@ -147,6 +156,9 @@ export function writeWave(
       endRatio < Infinity &&
       Math.abs(endRatio) >= STEADY &&
       AutoMovieGeometryMath.log1p(endRatio) / periodSlope < Infinity;
+    // A period that stays turns every sine by one angle from each sample to the next.
+    const turns: boolean = first === 0 && restart > 1;
+    if (turns) prepareTurns(seconds / count / basePeriod);
     for (let step: number = 1; step <= count; ++step) {
       const u: number = (seconds * step) / count;
       const before: number = (seconds * (step - 1)) / count;
@@ -161,7 +173,8 @@ export function writeWave(
       } else {
         phase += passes(piece, before, u);
       }
-      readInto(phase, cubicValue(periods.coefficients, 4 * piece, u));
+      if (turns && step % restart !== 0 && step !== count) turnInto(basePeriod);
+      else readInto(phase, cubicValue(periods.coefficients, 4 * piece, u));
       const nextValue: number = sample[0]!;
       const nextRate: number = sample[1]!;
       writeCubicPiece(
@@ -234,11 +247,60 @@ export function writeWave(
       const share: number = harmonic * at + ahead;
       const angle: number = whole * (share - Math.floor(share));
       writeSineCosine(angle, sample, 0);
+      turning[4 * index] = sample[0]!;
+      turning[4 * index + 1] = sample[1]!;
       value += amplitude * sample[0]!;
       rate += ((amplitude * whole * harmonic) / period) * sample[1]!;
     }
     sample[0] = value;
     sample[1] = rate;
+  }
+
+  /** Keep the turn of each sine over a step of the base phase, in passes. */
+  function prepareTurns(passed: number): void {
+    for (let index: number = 0; index < sines.length; ++index) {
+      const share: number = (index + 1) * passed;
+      writeSineCosine(whole * (share - Math.floor(share)), turning, 4 * index + 2);
+    }
+  }
+
+  /** Read the wave one step on by turning the last sample of each sine. */
+  function turnInto(period: number): void {
+    let value: number = 0;
+    let rate: number = 0;
+    for (let index: number = 0; index < sines.length; ++index) {
+      const at: number = 4 * index;
+      const sine: number = turning[at]!;
+      const cosine: number = turning[at + 1]!;
+      const nextSine: number = sine * turning[at + 3]! + cosine * turning[at + 2]!;
+      const nextCosine: number = cosine * turning[at + 3]! - sine * turning[at + 2]!;
+      turning[at] = nextSine;
+      turning[at + 1] = nextCosine;
+      const { amplitude } = sines[index]!;
+      value += amplitude * nextSine;
+      rate += ((amplitude * whole * (index + 1)) / period) * nextCosine;
+    }
+    sample[0] = value;
+    sample[1] = rate;
+  }
+
+  /**
+   * Steps from one direct reading to the next. A turn adds no more than {@link TURN_ERROR} to
+   * the error of a unit sine, so the turns between two readings take no more than
+   * {@link TURN_SHARE} of the value tolerance and of the slope tolerance.
+   */
+  function restartSteps(): number {
+    let values: number = 0;
+    let slopes: number = 0;
+    for (let index: number = 0; index < sines.length; ++index) {
+      values += Math.abs(sines[index]!.amplitude);
+      slopes += Math.abs(sines[index]!.amplitude) * (index + 1);
+    }
+    const spare: number = TURN_SHARE * Math.min(
+      values > 0 ? tolerance / values : Infinity,
+      ratePerRadian !== undefined && slopes > 0 ? ratePerRadian / slopes : Infinity,
+    );
+    return Math.max(1, Math.min(TURN_STEPS, Math.floor(spare / TURN_ERROR)));
   }
 
   /**
@@ -267,6 +329,15 @@ export function writeWave(
       four;
   }
 }
+
+/** Most turns from one direct reading of the sines to the next. */
+const TURN_STEPS: number = 64;
+
+/** Bound of the error that one turn adds to the sine and cosine of a unit circle. */
+const TURN_ERROR: number = 8 * Number.EPSILON;
+
+/** Share of a tolerance that the rounding of the turns may take. */
+const TURN_SHARE: number = 1 / 1024;
 
 /** Minimum unrolled piece count before compressing a constant-period wave via `repeats`. */
 const COMPRESS_PIECES: number = 1024;

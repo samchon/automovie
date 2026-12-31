@@ -1,7 +1,9 @@
 import type {
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
   IAutoMoviePartAssembly,
   IAutoMoviePartPort,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
@@ -98,12 +100,27 @@ export function declareBroomPart(
     },
     shaftMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, shaftBottom, 0], []), accepts: "base" },
   };
-  const root = AutoMovieArchetypePart.frame(ports, { grip, upperGrip: upper, lowerGrip: lower });
+  const asHandleUse = (handle: IAutoMoviePart | IAutoMoviePartUse): IAutoMoviePartUse => {
+    if (!("part" in handle)) {
+      return AutoMovieArchetypePart.use(handle, { slot: { demand: { mount: "base" } } });
+    }
+    const { part, ...rest } = handle;
+    return AutoMovieArchetypePart.use(part, {
+      ...rest,
+      slot: { ...(rest.slot ?? {}), demand: { mount: "base" } },
+    });
+  };
+  const root = AutoMovieArchetypePart.frame(
+    ports,
+    params.handle === undefined ? { grip, upperGrip: upper, lowerGrip: lower } : {},
+  );
   const uses: Record<string, ReturnType<typeof AutoMovieArchetypePart.use>> = {
     root: AutoMovieArchetypePart.use(root),
     bristles: AutoMovieArchetypePart.use(bristleLeaf),
     head: AutoMovieArchetypePart.use(headLeaf),
-    shaft: AutoMovieArchetypePart.use(shaftLeaf),
+    shaft: params.handle === undefined
+      ? AutoMovieArchetypePart.use(shaftLeaf)
+      : asHandleUse(params.handle),
   };
   const joins: Record<string, ReturnType<typeof AutoMovieArchetypePart.fixed> | ReturnType<typeof AutoMovieArchetypePart.hinge>> = {
     head: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("root", "headMount"), AutoMovieArchetypePart.ref("head", "base")),
@@ -122,6 +139,7 @@ export function declareBroomPart(
       [AutoMovieArchetypeMeasure.product([-1, lean]), lean],
     );
   }
+  const gripOwner: string = params.handle === undefined ? "root" : "shaft";
   return AutoMovieArchetypePart.assemble({
     base: "root",
     uses,
@@ -129,9 +147,9 @@ export function declareBroomPart(
     ports: { base: AutoMovieArchetypePart.ref("root", "base") },
     sites: {
       face: AutoMovieArchetypePart.ref("bristles", "face"),
-      grip: AutoMovieArchetypePart.ref("root", "grip"),
-      upperGrip: AutoMovieArchetypePart.ref("root", "upperGrip"),
-      lowerGrip: AutoMovieArchetypePart.ref("root", "lowerGrip"),
+      grip: AutoMovieArchetypePart.ref(gripOwner, "grip"),
+      upperGrip: AutoMovieArchetypePart.ref(gripOwner, "upperGrip"),
+      lowerGrip: AutoMovieArchetypePart.ref(gripOwner, "lowerGrip"),
     },
     ...(params.lean === undefined ? {} : { controls: { lean: { joint: "lean" } } }),
     ...(kg === undefined ? {} : { totalKg: kg }),

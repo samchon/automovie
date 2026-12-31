@@ -37,7 +37,9 @@ describe("Exercise set declarations", () => {
     const unused = reads;
     const beside = repeat(rests, lifts, 2);
     assert.equal(beside.at(-1)?.except, undefined);
-    assert.equal(beside.reduce((n, row) => n + (row.except?.length ?? 0), 0), 4 * size);
+    // One exclusion for each lift of a pass, not for each lift of each pass.
+    assert.equal(beside.reduce((n, row) => n + (row.except?.length ?? 0), 0), 2 * size);
+    assert.ok(beside.every((row) => (row.except ?? []).every(({ every }) => every === "@Exercise/reps/way/pass")));
     let shoulders = 0;
     const performers = Array.from({ length: size }, (_, i) => exerciseBody({
       body: { id: `athlete${i}`, names: { get leftUpperArm() { ++shoulders; return `shoulder${i}`; } } },
@@ -52,6 +54,18 @@ describe("Exercise set declarations", () => {
       assert.equal(person.into, person.into);
     }
     assert.deepEqual([unused, reads, standing, shoulders], [0, 2 * size, 0, size]);
+    assert.deepEqual(repeat(rests, lifts, 64), beside);
+  });
+
+  test.each([2, 64])("a lift from the begin of a turn comes every one of %i passes", (count) => {
+    const [only] = repeat([rest("knee")], [{ part: "knee", leaves: "begin", comes: "down" }], count);
+    assert.deepEqual(only?.except, [{
+      type: "interval",
+      every: "@Exercise/reps/way/pass",
+      // A pass begins where the last position of the pass before it is reached.
+      from: { type: "instant", id: "@Exercise/reps/way/rest1x", later: -1 },
+      to: { type: "instant", id: "@Exercise/reps/way/down1x" },
+    }]);
   });
 
   test.each([8, 16])("a resting knee keeps the declared return through %i passes", (count) => {
@@ -62,7 +76,7 @@ describe("Exercise set declarations", () => {
           const [first] = repeat([contact], leaves === null ? [] : [{ part, leaves, comes: "down" }], count);
           const mark = { type: "kept", at: { type: "instant", id: lay === undefined ? "fours" : `@Exercise/reps/way/${lay}1x0` } };
           assert.deepEqual(first?.hold, { x: mark, z: mark });
-          assert.equal(first?.except?.length ?? 0, leaves === null ? 0 : count);
+          assert.equal(first?.except?.length ?? 0, leaves === null ? 0 : 1);
         }
       }
     }

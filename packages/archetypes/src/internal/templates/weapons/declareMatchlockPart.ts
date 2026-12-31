@@ -1,30 +1,54 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import type { AutoMovieArchetypeStageMatchlock } from "../../../templates/weapons/AutoMovieArchetypeStageMatchlock";
 import { buildAssembly } from "./buildAssembly";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Part = Parameters<typeof buildAssembly>[0]["parts"][string];
 
-/** Declare a matchlock gun with its stock, barrel, pan, serpentine and trigger. */
-export function declareMatchlockPart(input: {
-  readonly length?: Measure;
-  readonly barrel?: Measure;
-  readonly depth?: Measure;
-  readonly width?: Measure;
-  readonly kg?: Measure;
-  readonly colors?: Readonly<Partial<Record<"stock" | "steel" | "lock" | "cord", string>>>;
-  readonly [key: string]: unknown;
-} = {}): IAutoMoviePartAssembly {
+function readMeasure(record: Readonly<Record<string, unknown>> | undefined, key: string, fallback: Measure): Measure {
+  const value = record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
+  return (typeof value === "number" || (typeof value === "object" && value !== null)) ? (value as Measure) : fallback;
+}
+
+/** Declare a matchlock gun honoring `build` and `lock` dimension overrides for stock, barrel, pan, serpentine, match and trigger. */
+export function declareMatchlockPart(
+  input: AutoMovieArchetypeStageMatchlock.IPartParams = {},
+): IAutoMoviePartAssembly {
   const length = input.length ?? 1.14;
   const barrel = input.barrel ?? 0.811;
   const depth = input.depth ?? 0.142;
   const width = input.width ?? 0.071;
+  const build = input.build;
+  const lock = input.lock;
+  const barrelRadius = readMeasure(build, "radius", 0.013);
+  const triggerTravel = readMeasure(build, "triggerTravel", 0.006);
+  const lockSide = readMeasure(lock, "side", 0.025);
+  const lockBehind = readMeasure(lock, "behind", 0.04);
+  const serpentineLen = readMeasure(lock, "serpentine", 0.07);
+  const panSide = readMeasure(lock, "panSide", 0.02);
+  const panAhead = readMeasure(lock, "panAhead", 0.02);
+  const panRise = readMeasure(lock, "panRise", 0.005);
+  const panRecord = lock !== undefined && typeof lock.pan === "object" && lock.pan !== null
+    ? (lock.pan as Readonly<Record<string, unknown>>)
+    : undefined;
+  const panWidth = readMeasure(panRecord, "width", 0.02);
+  const panHeight = readMeasure(panRecord, "height", 0.008);
+  const panDepth = readMeasure(panRecord, "depth", 0.03);
+  const cordRadius = readMeasure(lock, "cord", 0.004);
+  const matchTail = readMeasure(lock, "tail", 0.05);
+  const cockRange = readMeasure(lock, "cock", 40);
   const stockLength = AutoMovieArchetypeMeasure.difference(length, barrel);
   const stockColor = input.colors?.stock ?? "#6b4a2f";
   const steel = input.colors?.steel ?? "#55595f";
+  const negPanSide = AutoMovieArchetypeMeasure.product([-1, panSide]);
+  const negLockSide = AutoMovieArchetypeMeasure.product([-1, lockSide]);
+  const panZ = AutoMovieArchetypeMeasure.sum([stockLength, panAhead]);
+  const panY = AutoMovieArchetypeMeasure.sum([0.004, panRise]);
+  const serpZ = AutoMovieArchetypeMeasure.difference(stockLength, lockBehind);
   const parts: Record<string, Part> = {
     stock: {
       shape: { type: "box", width, height: depth, depth: stockLength },
@@ -32,46 +56,38 @@ export function declareMatchlockPart(input: {
       material: "wood", color: stockColor, weight: { type: "allocated" },
     },
     barrel: {
-      shape: { type: "tube", stations: [{ y: 0, outer: 0.013 }, { y: barrel, outer: 0.013 }] },
+      shape: { type: "tube", stations: [{ y: 0, outer: barrelRadius }, { y: barrel, outer: barrelRadius }] },
       frame: AutoMovieArchetypeLocalFrame.turns([0, 0.02, stockLength], [{ axis: "x", degrees: 90 }]),
       material: "steel", color: steel, weight: { type: "allocated" },
     },
     pan: {
-      shape: { type: "box", width: 0.02, height: 0.01, depth: 0.03 },
-      at: [-0.02, 0.009, AutoMovieArchetypeMeasure.sum([stockLength, 0.02])],
+      shape: { type: "box", width: panWidth, height: panHeight, depth: panDepth },
+      at: [negPanSide, panY, panZ],
       material: "steel", color: input.colors?.lock ?? steel, weight: { type: "allocated" },
+    },
+    serpentine: {
+      shape: { type: "box", width: 0.01, height: serpentineLen, depth: 0.01 },
+      at: [negLockSide, AutoMovieArchetypeMeasure.product([0.5, serpentineLen]), serpZ],
+      material: "steel", color: input.colors?.lock ?? steel, weight: { type: "allocated" },
+      motion: { type: "hinge", range: [0, cockRange], control: "cock" },
     },
     trigger: {
       shape: { type: "box", width: 0.008, height: 0.02, depth: 0.006 },
       at: [0, -0.045, 0.334],
       material: "steel", color: steel, weight: { type: "allocated" },
-      motion: { type: "slide", range: [0, 0.006], control: "trigger" },
+      motion: { type: "slide", range: [0, triggerTravel], control: "trigger" },
     },
   };
-  if (input.lock !== undefined) {
-    parts.serpentine = {
-      shape: { type: "box", width: 0.01, height: 0.06, depth: 0.01 },
-      at: [-0.02, 0.04, AutoMovieArchetypeMeasure.difference(stockLength, 0.04)],
-      material: "steel", color: input.colors?.lock ?? steel, weight: { type: "allocated" },
-      motion: { type: "hinge", range: [0, 40], control: "cock" },
-    };
+  if (lock !== undefined) {
     parts.match = {
-      shape: { type: "box", width: 0.004, height: 0.004, depth: 0.082 },
-      at: [-0.022, 0.012, AutoMovieArchetypeMeasure.sum([stockLength, 0.02])],
+      shape: { type: "tube", stations: [{ y: 0, outer: cordRadius }, { y: AutoMovieArchetypeMeasure.sum([matchTail, 0.032]), outer: cordRadius }] },
+      frame: AutoMovieArchetypeLocalFrame.turns([negLockSide, 0.012, panZ], [{ axis: "x", degrees: 90 }]),
       material: "cord", color: input.colors?.cord ?? "#3b2a1e", weight: { type: "allocated" },
     };
-  } else {
-    parts.serpentine = {
-      shape: { type: "box", width: 0.01, height: 0.06, depth: 0.01 },
-      at: [-0.02, 0.04, AutoMovieArchetypeMeasure.difference(stockLength, 0.04)],
-      material: "steel", color: input.colors?.lock ?? steel, weight: { type: "allocated" },
-      motion: { type: "hinge", range: [0, 40], control: "cock" },
-    };
   }
-  const breech = stockLength;
-  const sites: Record<string, IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.ISurface, string>> = {
+  const sites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>> = {
     butt: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.difference(0.02, AutoMovieArchetypeMeasure.product([0.5, depth])), 0], []) }),
-    cock: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([-0.02, 0.04, AutoMovieArchetypeMeasure.difference(stockLength, 0.04)], []) }),
+    cock: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([negLockSide, AutoMovieArchetypeMeasure.product([0.5, serpentineLen]), serpZ], []) }),
     foreEnd: AutoMovieArchetypeContact.grip({
       frame: AutoMovieArchetypeLocalFrame.facing([0, 0, AutoMovieArchetypeMeasure.sum([stockLength, AutoMovieArchetypeMeasure.product([0.5, barrel])])], [0, -1, 0], [0, 0, 1]),
       length: AutoMovieArchetypeMeasure.product([0.4, barrel]),
@@ -82,18 +98,18 @@ export function declareMatchlockPart(input: {
       length: 0.12,
       radius: 0.02,
     }),
-    match: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([-0.022, 0.012, AutoMovieArchetypeMeasure.sum([breech, 0.02])], []) }),
+    match: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([negLockSide, 0.012, panZ], []) }),
     mouth: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([0, 0.02, length], [0, 0, 1], [0, 1, 0]) }),
-    pan: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([-0.02, 0.009, AutoMovieArchetypeMeasure.sum([breech, 0.02])], []) }),
-    serpentine: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([-0.02, 0.04, AutoMovieArchetypeMeasure.difference(stockLength, 0.04)], []) }),
+    pan: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([negPanSide, panY, panZ], []) }),
+    serpentine: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([negLockSide, AutoMovieArchetypeMeasure.product([0.5, serpentineLen]), serpZ], []) }),
     slingFront: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, -0.05, AutoMovieArchetypeMeasure.sum([stockLength, AutoMovieArchetypeMeasure.product([0.8, barrel])])], []) }),
     slingRear: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, -0.09, 0.07], []) }),
     trigger: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, -0.045, 0.334], []) }),
     triggerFace: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([0, -0.045, 0.334], [0, 0, 1], [0, 1, 0]) }),
   };
-  if (input.lock !== undefined) {
+  if (lock !== undefined) {
     sites.jaw = AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.turns([-0.026, 0.04, 0.279], []),
+      frame: AutoMovieArchetypeLocalFrame.turns([negLockSide, AutoMovieArchetypeMeasure.product([0.6, serpentineLen]), serpZ], []),
     });
   }
   return buildAssembly({

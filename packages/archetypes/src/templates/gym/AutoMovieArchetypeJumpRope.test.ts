@@ -6,12 +6,13 @@ import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartD
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import { HANDGUN_ACTIONS_SIZES } from "../../internal/stage-mechanisms/HANDGUN_ACTIONS_SIZES";
+import { AutoMovieArchetypeHandgun } from "../weapons/AutoMovieArchetypeHandgun";
 import { AutoMovieArchetypeBattleRope } from "./AutoMovieArchetypeBattleRope";
 import { AutoMovieArchetypeCableMachine } from "./AutoMovieArchetypeCableMachine";
 import { AutoMovieArchetypeResistanceBand } from "./AutoMovieArchetypeResistanceBand";
 import { AutoMovieArchetypeRowingMachine } from "./AutoMovieArchetypeRowingMachine";
-import { AutoMovieArchetypeSuspensionTrainer } from "../../models/gym/AutoMovieArchetypeSuspensionTrainer";
+import { AutoMovieArchetypeSuspensionTrainer } from "./AutoMovieArchetypeSuspensionTrainer";
 import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
 
@@ -98,7 +99,7 @@ test("Preserve multiple complete turns across sporting joints and swivels", () =
       fixture.compiler.parts.prepare("stage", { controls: ["hammer", "cylinder"], ports: [] }),
     );
     try {
-      const { hammerTravel, spur } = AutoMovieArchetypeHandgun.BUILD;
+      const { hammerTravel, spur } = HANDGUN_ACTIONS_SIZES;
       const full = (hammerTravel.full / spur) * (180 / Math.PI);
       let from = { hammer: 0, cylinder: 0 };
       for (let step = 1; step <= 7; step++) {

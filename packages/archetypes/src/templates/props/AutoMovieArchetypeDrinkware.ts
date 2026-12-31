@@ -1,7 +1,7 @@
 import type { AutoMovieAcousticMaterial, AutoMovieModelMaterial, AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
+import type { AutoMovieArchetypeMatter } from "../../primitives/physics/AutoMovieArchetypeMatter";
 import { kindsOf } from "../../internal/templates/drinkware/authored-measures/kindsOf";
-import { declareDrinkwarePart } from "../../internal/templates/drinkware/container-parts/declareDrinkwarePart";
-import type { IObjectPart } from "../../internal/templates/drinkware/object-parts/IObjectPart";
+import { declareDrinkwarePart } from "../../internal/templates/drinkware/declareDrinkwarePart";
 import { DRINKWARE_BREAKING } from "../../internal/templates/drinkware/tableware-geometry/DRINKWARE_BREAKING";
 import { DRINKWARE_FORMS } from "../../internal/templates/drinkware/tableware-geometry/DRINKWARE_FORMS";
 import { DRINKWARE_MODELS } from "../../internal/templates/drinkware/tableware-geometry/DRINKWARE_MODELS";
@@ -335,25 +335,58 @@ export namespace AutoMovieArchetypeDrinkware {
   export type PartDimension = Exclude<Dimension, "fullContents" | "fill" | "level">;
 
   /**
-   * Kind, sizes, handle and mass of a vessel. Of the sizes, each kind reads those that its
-   * {@link REFERENCE} states, which also gives those its author leaves out.
+   * Kind or custom form, sizes, fill, fracture, colors, handle and mass of a vessel.
+   * Of the sizes, each kind reads those that its {@link REFERENCE} states, which also
+   * gives those its author leaves out.
    */
   export interface IPartParams
-    extends Readonly<Partial<Record<Exclude<PartDimension, "mass">, PartMeasure>>> {
-    /** The kind; a mug when absent. */
+    extends
+      IDetailOptions,
+      Readonly<Partial<Record<Exclude<PartDimension, "mass">, PartMeasure>>> {
+    /** The kind; a mug when absent and no `form` is provided. */
     readonly kind?: Kind;
 
-    /** The read bottle whose sizes and mass a `beerBottle` takes; O-I's 30416 when absent. */
-    readonly model?: Exclude<IKindModels["beerBottle"], "specimen">;
+    /** Custom vessel form when no named `kind` is used. */
+    readonly form?: IForm;
+
+    /** The read bottle whose sizes and mass a `beerBottle` takes, or `specimen`. */
+    readonly model?: IKindModels["beerBottle"];
 
     /** What it is made of; the matter of its kind when absent. */
-    readonly matter?: IObjectPart.Matter;
+    readonly matter?: AutoMovieArchetypeMatter.Kind;
 
     /**
      * Another handle. Its port `base` comes to the wall at the middle of the body, `+Y`
      * outward toward `+X` and `+X` along the wall, and it has the site `grip`.
      */
     readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /** What differs from the colors of its form, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass of a full liquid charge, kilograms; stated for a filled vessel. */
+    readonly fullContents?: PartMeasure;
+
+    /** Finite fraction of the full contents, from zero to one; empty when absent. */
+    readonly fill?: number;
+
+    /** Share of the height inside the body where the drink surface stands. */
+    readonly level?: PartMeasure;
+
+    /** Impact threshold measured on this vessel at this fill, joules. */
+    readonly fracture?: PartMeasure;
+
+    /** Where the production declares this model. */
+    readonly location?: IAutoMovieCompilerLocation;
+
+    /** The model's id, unique in a scene; `drinkware` when absent. */
+    readonly id?: string;
+
+    /**
+     * Mass of the empty vessel, kilograms. Alias for {@link kg} accepted by
+     * legacy vessel specs.
+     */
+    readonly mass?: PartMeasure;
 
     /**
      * Mass of the empty vessel, kilograms. Absent, the default of its kind has its own mass

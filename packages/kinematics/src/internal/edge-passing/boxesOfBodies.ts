@@ -80,11 +80,26 @@ export function boxesOfBodies(
       let arm = 0;
       for (const { box } of own) arm = Math.max(arm, farthestCorner(box));
       const by: number = roundOutward(arm + reach, true);
-      return boxesOf(link.body)
-        .filter(({ start, end }) => start <= interval.end && interval.start <= end)
-        .map(({ start, end, box }) => ({
-          start: Math.max(start, interval.start), end: Math.min(end, interval.end), box: widenBox(box, by),
-        }));
+      const holderBoxes: readonly IBoxed[] = boxesOf(link.body);
+      let lo: number = 0;
+      let hi: number = holderBoxes.length;
+      while (lo < hi) {
+        const mid: number = (lo + hi) >>> 1;
+        if (holderBoxes[mid]!.end < interval.start) lo = mid + 1;
+        else hi = mid;
+      }
+      const out: IBoxed[] = [];
+      for (let i: number = lo; i < holderBoxes.length; ++i) {
+        const { start, end, box } = holderBoxes[i]!;
+        if (start > interval.end) break;
+        if (end >= interval.start)
+          out.push({
+            start: Math.max(start, interval.start),
+            end: Math.min(end, interval.end),
+            box: widenBox(box, by),
+          });
+      }
+      return out;
     }
   };
   /** Say for all of the life of a body where it is, also where no piece tells it. */

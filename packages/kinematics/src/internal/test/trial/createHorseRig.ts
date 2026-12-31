@@ -71,11 +71,12 @@ function hang(length: number, lean: number): IAutoMovieVector3 {
  * and the size of the hooves are test data. Each end rests under the first joint
  * of its limb.
  *
- * Lengths, stance and track of the bars match `HORSE_LENGTHS`, `HORSE_STANCE`
- * and `HORSE_BODY` in `@automovie/archetypes` as shares of the height. Ranges
- * of the hinges below the shoulder and the hip match the included angles of
- * `EQUID_JOINT_ANGLES` in `@automovie/archetypes`, counted from the square
- * stance.
+ * Lengths, stance and track of the bars match the `AutoMovieArchetypeHorse.BODY`
+ * proportions in `@automovie/archetypes` as shares of the height. Ranges of the
+ * hinges below the shoulder and the hip match the included angles of the equid
+ * skeleton in `@automovie/archetypes`, counted from the square stance. This
+ * trial fixture holds those figures as plain `IAutoMovieRig` data because
+ * `@automovie/kinematics` does not depend on `@automovie/archetypes`.
  *
  * @param withers Height at the withers, metres.
  * @reference [dm_control](https://github.com/google-deepmind/dm_control): quadruped neck, head, shoulder and hip joint range totals.

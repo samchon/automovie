@@ -66,7 +66,7 @@ What still holds is handed on as the same objects. Only a bound that named an ad
 
 [findTouches](../../src/internal/contact-resting/findTouches.ts) finds where two links with a solid or sticking law meet in a played movement, although nothing declared it. [Clearance measuring](../../src/services/AutoMovieKinematicsClearanceMeasuring.ts) supplies the overlaps and Physics their readings. The operation decides which crossing is a new touch, which one a goal or relation explains and which one was tried already. The laws, the links and the statements decide, and no branch names a motion, action, character or rig.
 
-The second of a touch is the only unknown. It is searched because the movement is a curve and the gap between two solids has no closed form. [playLeg](../../src/internal/staging-playing/playLeg.ts) is the caller and plays the leg again only when a new touch or a release was found.
+The curves already give the two poses at any requested second and side. For a reported overlap the time of contact may still be unknown. The reader evaluates the posed solids to locate that crossing. [playLeg](../../src/internal/staging-playing/playLeg.ts) consumes changes to touches and releases because each can change the constraints on the leg.
 
 - `src/internal/contact-resting/findTouches.test.ts#two stationary surfaces already touching stick once without a rebound`
 - `src/internal/contact-resting/findTouches.test.ts#a slow approach keeps its impact while a stationary crossing and a graze give no rebound speed`
@@ -86,7 +86,7 @@ These cases were read. They have no run on the present source.
 - Decomposition: reviewed and applied. Pairs are searched apart. A body takes only its earliest new touch in a round, because everything behind that changes.
 - Bounds: reviewed and applied. The bracket ends within the time tolerance with a gap within the distance tolerance. One that does not is told as `undecided` with both seconds. [TOUCHES_OF_BODY](../../src/internal/contact-resting/TOUCHES_OF_BODY.ts) allows eight rounds for each body. This limits work and follows from no spatial tolerance. What remains then is reported as an open round.
 - Simplification: reviewed and applied. Touches, overlaps and pieces are indexed by their pair.
-- Approximation: reviewed and applied. The search behind an overlap reads a coarse grid, every cut of both movements and the [turns of their distance](../../src/internal/contact-resting/relativeTurns.ts), so a short separation between two readings can escape. A bracket still has a real gap at one end and a real overlap at the other. A separation that escapes therefore leaves an earlier real touch, which is laid first. The later one shows in the next round. Where no opening is seen at all behind a known touch, no new one is laid. The overlap then stays in the measured distances that `playLeg` hands on, so it is not lost. A touch moves to a nearby moment only where the gap there lies within the tolerance.
+- Approximation: reviewed and applied. The search behind an overlap reads a coarse grid, cuts of both movements and the [turns of their distance](../../src/internal/contact-resting/relativeTurns.ts). A bracket has a measured gap at one end and a measured overlap at the other. A short separation between readings can escape, so the bracket alone cannot establish how many crossings occurred or that a later round will find them all. Where no opening is seen behind a known touch, no new one is laid. The measured overlap remains available to `playLeg`. A touch moves to a nearby moment only where the gap there lies within the tolerance.
 
 The search looks only at pairs whose overlap clearance measuring reports. That bound belongs to clearance measuring.
 
@@ -95,6 +95,8 @@ A stuck pair with a breaking force parts at the first second at which `AutoMovie
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
+
+[prepareMeetingReader](../../src/internal/contact-resting/prepareMeetings.ts) shares an expansion of the active laws by body and link within a touch search or an impact collection. A single requested declaration and all declarations have different entries, as do distinct signed seconds. Later declarations remain first. If both sides name one link, its first side wins. Editing the schedule or the holders starts a fresh collection.
 
 The indexes and the gap reader live for one call, and each pair is prepared once in it. A touch that still stands is handed on as the same object with its rounds. So the next round finds it by its links and adds only new ones.
 

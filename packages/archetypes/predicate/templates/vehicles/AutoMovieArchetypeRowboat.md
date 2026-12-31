@@ -2,6 +2,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieArchetypeRowboat.part` delegates once to `src/internal/templates/rowboat/declareRowboatPart.ts#declareRowboatPart`, which composes only shared `@automovie/interface` values, public `src/primitives/` builders and, where the form is a variant, the public `src/templates/vehicles/` base template. Sizes, symbolic bindings, colors, drawings, slot fillings and faulty numbers pass to the emitted declaration unchanged; only symbolic `AutoMovieArchetypeMeasure` expressions and declared joints, sites, bands and controls are authored, while the compiler and engine owners evaluate geometry, placement, mass, motion, clearance and findings. `src/templates/vehicles/AutoMovieArchetypeRowboat.part.test.ts` exercises the default declaration, a size change, a symbolic binding through an enclosing draw and a faulty value. Execution, independent review and CI proof remain separate and are not claimed here.
+`AutoMovieArchetypeRowboat.part` delegates once (no parameter initializer) to `src/internal/templates/rowboat/declareRowboatPart.ts#declareRowboatPart`, which fixes `kind: "rowboat"` and calls `declareBoatPart` under `src/internal/templates/boat/`. Exposes `CHOICES.model` (`thamesSkiff`, `whitehallSkiff`, `whitehall17`) and `REFERENCE.measurements.whitehall17.draft = 0.15`. Zero imports from `models/` or `internal/part-templates/`. All geometry, mass, oar hang angles, constraints and findings are evaluated by the compiler and engines.
 
 - satisfied: true

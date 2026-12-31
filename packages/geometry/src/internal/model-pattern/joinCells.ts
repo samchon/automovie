@@ -17,19 +17,179 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
  * joined is tried against all others again, so bricks become rows and rows a wall.
  */
 export function joinCells(forms: readonly IModelForm[]): IModelForm[] {
-  const joined: IJoined[] = [];
+  if (forms.length <= 16) {
+    const joined: IJoined[] = [];
+    for (const form of forms) {
+      let cell: IJoined = makeJoined(form, corners(form));
+      if (cell.points.length > 0) {
+        for (let i: number = joined.length - 1; i >= 0; --i) {
+          const both: IJoined | null = join(joined[i]!, cell);
+          if (both === null) continue;
+          cell = both;
+          joined.splice(i, 1);
+          i = joined.length;
+        }
+      }
+      joined.push(cell);
+    }
+    return joined.map(({ form }: IJoined): IModelForm => form);
+  }
+
+  const joined: (IJoined | null)[] = [];
+  const grid: Map<string, number[]> = new Map();
+  const oversized: number[] = [];
+  let cellSize: number = 0;
+  let maxAbsX: number = 0;
+  let maxAbsY: number = 0;
+  let maxAbsZ: number = 0;
+  let seenStamp: Int32Array = new Int32Array(forms.length);
+  let stamp: number = 0;
+  const candidates: number[] = [];
+
+  const updateBounds = (c: IJoined): void => {
+    const ax: number = Math.max(Math.abs(c.minX), Math.abs(c.maxX));
+    const ay: number = Math.max(Math.abs(c.minY), Math.abs(c.maxY));
+    const az: number = Math.max(Math.abs(c.minZ), Math.abs(c.maxZ));
+    if (ax > maxAbsX) maxAbsX = ax;
+    if (ay > maxAbsY) maxAbsY = ay;
+    if (az > maxAbsZ) maxAbsZ = az;
+    if (cellSize === 0) {
+      const span: number = Math.max(c.maxX - c.minX, c.maxY - c.minY, c.maxZ - c.minZ);
+      if (span > 0 && span < Infinity) cellSize = span;
+    }
+  };
+
+  const register = (slot: number, c: IJoined): void => {
+    if (c.points.length === 0) return;
+    updateBounds(c);
+    if (cellSize === 0) {
+      oversized.push(slot);
+      return;
+    }
+    const inv: number = 1 / cellSize;
+    const x0: number = Math.floor(c.minX * inv);
+    const x1: number = Math.floor(c.maxX * inv);
+    const y0: number = Math.floor(c.minY * inv);
+    const y1: number = Math.floor(c.maxY * inv);
+    const z0: number = Math.floor(c.minZ * inv);
+    const z1: number = Math.floor(c.maxZ * inv);
+    const nx: number = x1 - x0 + 1;
+    const ny: number = y1 - y0 + 1;
+    const nz: number = z1 - z0 + 1;
+    if (
+      !Number.isFinite(nx) || !Number.isFinite(ny) || !Number.isFinite(nz) ||
+      nx * ny * nz > 64
+    ) {
+      oversized.push(slot);
+      return;
+    }
+    for (let x: number = x0; x <= x1; ++x)
+      for (let y: number = y0; y <= y1; ++y)
+        for (let z: number = z0; z <= z1; ++z) {
+          const key: string = `${x},${y},${z}`;
+          let bucket: number[] | undefined = grid.get(key);
+          if (bucket === undefined) {
+            bucket = [];
+            grid.set(key, bucket);
+          }
+          bucket.push(slot);
+        }
+  };
+
+  const collectCandidates = (c: IJoined): boolean => {
+    candidates.length = 0;
+    if (cellSize === 0) return false;
+    const wx: number = weldDistance(Math.max(maxAbsX, Math.abs(c.minX), Math.abs(c.maxX)));
+    const wy: number = weldDistance(Math.max(maxAbsY, Math.abs(c.minY), Math.abs(c.maxY)));
+    const wz: number = weldDistance(Math.max(maxAbsZ, Math.abs(c.minZ), Math.abs(c.maxZ)));
+    const inv: number = 1 / cellSize;
+    const x0: number = Math.floor((c.minX - wx) * inv);
+    const x1: number = Math.floor((c.maxX + wx) * inv);
+    const y0: number = Math.floor((c.minY - wy) * inv);
+    const y1: number = Math.floor((c.maxY + wy) * inv);
+    const z0: number = Math.floor((c.minZ - wz) * inv);
+    const z1: number = Math.floor((c.maxZ + wz) * inv);
+    const nx: number = x1 - x0 + 1;
+    const ny: number = y1 - y0 + 1;
+    const nz: number = z1 - z0 + 1;
+    if (
+      !Number.isFinite(nx) || !Number.isFinite(ny) || !Number.isFinite(nz) ||
+      nx * ny * nz > 64
+    )
+      return false;
+    if (seenStamp.length < joined.length) {
+      seenStamp = new Int32Array(Math.max(joined.length, seenStamp.length * 2));
+      stamp = 0;
+    }
+    ++stamp;
+    for (let x: number = x0; x <= x1; ++x)
+      for (let y: number = y0; y <= y1; ++y)
+        for (let z: number = z0; z <= z1; ++z) {
+          const bucket: number[] | undefined = grid.get(`${x},${y},${z}`);
+          if (bucket === undefined) continue;
+          for (let k: number = 0; k < bucket.length; ++k) {
+            const slot: number = bucket[k]!;
+            if (joined[slot] === null || seenStamp[slot] === stamp) continue;
+            seenStamp[slot] = stamp;
+            candidates.push(slot);
+          }
+        }
+    let writeOversized: number = 0;
+    for (let k: number = 0; k < oversized.length; ++k) {
+      const slot: number = oversized[k]!;
+      if (joined[slot] === null) continue;
+      oversized[writeOversized++] = slot;
+      if (seenStamp[slot] === stamp) continue;
+      seenStamp[slot] = stamp;
+      candidates.push(slot);
+    }
+    oversized.length = writeOversized;
+    if (candidates.length > 1) candidates.sort((a, b) => b - a);
+    return true;
+  };
+
   for (const form of forms) {
     let cell: IJoined = makeJoined(form, corners(form));
-    for (let i: number = joined.length - 1; i >= 0; --i) {
-      const both: IJoined | null = join(joined[i]!, cell);
-      if (both === null) continue;
-      cell = both;
-      joined.splice(i, 1);
-      i = joined.length;
+    if (cell.points.length > 0) {
+      for (;;) {
+        let merged: boolean = false;
+        if (collectCandidates(cell)) {
+          for (let k: number = 0; k < candidates.length; ++k) {
+            const idx: number = candidates[k]!;
+            const existing: IJoined | null = joined[idx]!;
+            if (existing === null) continue;
+            const both: IJoined | null = join(existing, cell);
+            if (both === null) continue;
+            cell = both;
+            joined[idx] = null;
+            merged = true;
+            break;
+          }
+        } else {
+          for (let i: number = joined.length - 1; i >= 0; --i) {
+            const existing: IJoined | null = joined[i]!;
+            if (existing === null) continue;
+            const both: IJoined | null = join(existing, cell);
+            if (both === null) continue;
+            cell = both;
+            joined[i] = null;
+            merged = true;
+            break;
+          }
+        }
+        if (!merged) break;
+      }
     }
+    const slot: number = joined.length;
     joined.push(cell);
+    register(slot, cell);
   }
-  return joined.map(({ form }: IJoined): IModelForm => form);
+  const result: IModelForm[] = [];
+  for (let i: number = 0; i < joined.length; ++i) {
+    const entry: IJoined | null = joined[i]!;
+    if (entry !== null) result.push(entry.form);
+  }
+  return result;
 }
 
 interface IJoined {

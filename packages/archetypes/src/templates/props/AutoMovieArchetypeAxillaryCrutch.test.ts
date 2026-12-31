@@ -1,17 +1,17 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
+import { types } from "node:util";
 import { test } from "vitest";
 
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { stationerySite } from "../../internal/test/archetypes/stationerySite";
 import { assertDrawnSizes } from "../../internal/test/equipment-parts/assertDrawnSizes";
 import { assertPlantedOnGround } from "../../internal/test/equipment-parts/assertPlantedOnGround";
-import { prepareMobilityAid } from "../../internal/test/equipment-parts/prepareMobilityAid";
+import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
-import * as equipment from "../../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
 import { AutoMovieArchetypeAxillaryCrutch } from "./AutoMovieArchetypeAxillaryCrutch";
 
 // The middle of 45 to 61 in is 1.3462 m, and the pad is wider and deeper than everything below it.
@@ -56,24 +56,23 @@ test("fits the underarm crutch pad to the rails above a separately sized handgri
     length: 1.4, diameter: 0.024, gripHeight: 0.85, gripDiameter: 0.032, gripLength: 0.12,
     padDepth: 0.07, padHeight: 0.05, padWidth: 0.2, splitHeight: 0.46, railHeight: 0.61,
   };
-  const colors = { frame: "#455367", handgrip: "#141e1b", pad: "#8e754b" };
-  const { reader, model } = prepareMobilityAid(equipment.AutoMovieArchetypeAxillaryCrutch.create({ ...sizes, mass: 1.1, colors }), 1.1, colors, {
-    frame: ["shaft", "frontFork", "backFork", "frontRail", "backRail"],
-    handgrip: ["handgrip"],
-    pad: ["pad"],
-  });
-  assertNear(archetypeExtent(reader, "y", ["shaft"]).high, 0.46, "fork");
-  assertNear(archetypeExtent(reader, "x", ["shaft"]).size, 0.024, "shaft");
-  assertNear(archetypeExtent(reader, "y", ["frontRail"]).low, 0.61, "rail");
-  assertNear(archetypeExtent(reader, "y", ["pad"]).low, 1.35, "pad underside");
-  assertNear(stationerySite(model, "pad").frame.translation.y, 1.4, "pad top");
-  assertNear(stationerySite(model, "grip").frame.translation.y, 0.85, "grip height");
-  assert.equal(stationerySite(model, "grip").aperture, 0.032);
-  assert.equal(stationerySite(model, "grip").length, 0.12);
-  assert.equal(stationerySite(model, "pad").width, 0.07);
-  assert.equal(stationerySite(model, "pad").depth, 0.2);
   const crutch = AutoMovieArchetypeAxillaryCrutch.part({ ...sizes, kg: 1.1 });
+  const compiler = new AutoMovieCompiler({ brands: types });
+  try {
+    const products = readPartProducts(compiler, crutch);
+    assert.deepEqual(products.errors, []);
+    const model = { affordances: products.sites! };
+    assertNear(stationerySite(model, "pad").frame.translation.y, 1.4, "pad top");
+    assertNear(stationerySite(model, "grip").frame.translation.y, 0.85, "grip height");
+    assert.equal(stationerySite(model, "grip").aperture, 0.032);
+    assert.equal(stationerySite(model, "grip").length, 0.12);
+    assert.equal(stationerySite(model, "pad").width, 0.07);
+    assert.equal(stationerySite(model, "pad").depth, 0.2);
+  } finally {
+    compiler.close();
+  }
   readPartPieces(crutch, (piece) => {
+    assertNear(piece("pad").y.low, 1.35, "pad underside");
     assertNear(piece("shaft").y.high, 0.46, "shaft top");
     assertNear(piece("shaft").x.size, 0.024, "shaft width");
     for (const side of ["front", "back"]) {

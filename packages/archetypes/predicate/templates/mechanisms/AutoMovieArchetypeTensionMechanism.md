@@ -1,0 +1,9 @@
+# src/templates/mechanisms/AutoMovieArchetypeTensionMechanism.ts#AutoMovieArchetypeTensionMechanism.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeTensionMechanism.part` delegates once to `src/internal/templates/tension-mechanism/declareTensionMechanism.ts#declareTensionMechanism`. The helper imports only `@automovie/interface`, public `AutoMovieArchetypePart` (`src/primitives/assembly/AutoMovieArchetypePart.ts`), public `AutoMovieArchetypeCoupling` (`src/primitives/physics/AutoMovieArchetypeCoupling.ts`) and public `AutoMovieArchetypeFlex` (`src/templates/mechanisms/AutoMovieArchetypeFlex.ts`); it calls no other builder's private helper or legacy model. It composes elastic bending limbs through `AutoMovieArchetypeFlex.from` (`src/internal/templates/declareFlexFrom.ts`), mounts catches, triggers and cranks with merged slot demand and public `AutoMovieArchetypePart` hinge/slide joins, wires `follows` relations through `AutoMovieArchetypeCoupling.follow` or `.stroke` with `drive: "follower"`, copies authored routed `lines`, and merges `channels` and `couplings` with those produced by `AutoMovieArchetypeFlex.from`. Collisions in `uses`, `joins`, `ports`, `sites`, `controls`, `bands` and `lines` are preserved through typed conflict-variant helpers (`addUse`, `addJoin`, `addRef`, `addControl`, `addBand`, `addLine`), `channels` combines `flex.rig.channels` and `input.channels` as typed `AutoMovieArchetypeCoupling.IChannel` entries, and absent optional maps and fields are omitted.
+
+No bend angle, line length, tension, sag, trigger travel, ratchet tooth or coupling relation is solved locally. The compiler, geometry and physics owners own bend fitting, line routing, joint travel, conflict and coupling evaluation, mass and findings.
+
+- satisfied: true

@@ -4,6 +4,7 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingCoursePoints,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
@@ -32,6 +33,7 @@ import { tellWay } from "./tellWay";
  * A point that contradicts the others is left out, and the way goes on through the rest.
  *
  * @param findings Gets what the way does not meet, and what was assumed for it.
+ * @param work Charged the points before they are ordered, and each spline through them.
  * @returns The way, and the attitude when it is keyed.
  */
 export function layPoints(
@@ -39,6 +41,7 @@ export function layPoints(
   { start, skipped = 0, seconds, keys = null, keyPoints, duration: until, clock }: AutoMovieKinematicsPathLaying.ICourse,
   tolerance: number,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): IWayShape & { readonly attitude: IAutoMovieStagedCurve | null } {
   const list = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
   const apart = (a: readonly number[], b: readonly number[]): number => Math.sqrt(
@@ -52,6 +55,7 @@ export function layPoints(
     one.map(() => 0),
   );
   const { points } = course;
+  work?.debit("operations", points.length);
   const round: number = Math.max(0, course.round ?? 0);
   if (round !== (course.round ?? 0))
     findings.push(tellWay({
@@ -182,7 +186,7 @@ export function layPoints(
         ) => one * whole * whole) : null,
       };
     });
-    place = joinPoints(way, timed, same, tolerance);
+    place = joinPoints(way, timed, same, tolerance, work);
     if (place.unresolved)
       return { place, passes, corners, backward: () => false, farthest: 0, attitude: null };
     if (place.splitBend)
@@ -225,6 +229,7 @@ export function layPoints(
           start.at.rotation,
           { points, passes, keys, keyPoints, duration: timed ? duration : null, begin, end },
           findings,
+          work,
         )
       : null,
   };

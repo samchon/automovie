@@ -95,6 +95,9 @@ test("a strict pyramid separator leaves facet neighbours and tiny rows to the co
     AutoMovieGeometryMath.adjacentFloat64(edge, false),
     edge,
     AutoMovieGeometryMath.adjacentFloat64(edge, true),
+    // The six equations answer a load that rounding leaves on the facet. One clearly beyond it, yet within the
+    // residual band of the separator, reaches the cold solver.
+    edge * (1 + 1e-9),
     49.8, 0,
   ]) {
     const question: IBearingQuestion = {

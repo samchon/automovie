@@ -2,12 +2,15 @@ import { TABLEWARE_MODELS } from "../../internal/tableware-geometry/TABLEWARE_MO
 import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
-import { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
-import { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
-import { AutoMovieArchetypeGamingChip } from "../../models/props/equipment/AutoMovieArchetypeGamingChip";
-import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
-import { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
-import { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
+import { AutoMovieArchetypeBanknote } from "../../templates/props/AutoMovieArchetypeBanknote";
+import * as OriginalBanknote from "../../models/props/equipment/AutoMovieArchetypeBanknote";
+import * as OriginalChessPiece from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
+import { AutoMovieArchetypeChessPiece } from "../../templates/props/AutoMovieArchetypeChessPiece";
+import { AutoMovieArchetypeGamingChip } from "../../templates/props/AutoMovieArchetypeGamingChip";
+import { AutoMovieArchetypePen } from "../../templates/props/AutoMovieArchetypePen";
+import { AutoMovieArchetypeFood } from "../../templates/props/AutoMovieArchetypeFood";
+import { AutoMovieArchetypeTableware } from "../../templates/props/household/AutoMovieArchetypeTableware";
+import * as OriginalTableware from "../../models/props/household/AutoMovieArchetypeTableware";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { placedAt } from "./internal/placedAt";
@@ -17,7 +20,7 @@ import type { IArchetypePromise } from "./IArchetypePromise";
 
 /** A broad and thick chip of an author's own sizes. */
 function gamingChip(change: Partial<AutoMovieArchetypeGamingChip.IChip>) {
-  return AutoMovieArchetypeGamingChip.create({
+  return AutoMovieArchetypeGamingChip.part({
     diameter: 0.055,
     thickness: 0.0048,
     mass: 0.021,
@@ -85,9 +88,9 @@ const HORSE_HEAD: readonly IArchetypePromise[] = [
 /** A white piece of the tournament set with an author's changes. */
 function piece(
   kind: AutoMovieArchetypeChessPiece.Kind,
-  fixed?: AutoMovieArchetypeChessPiece.IParams["fixed"],
+  fixed?: OriginalChessPiece.AutoMovieArchetypeChessPiece.IParams["fixed"],
 ) {
-  return AutoMovieArchetypeChessPiece.create({
+  return OriginalChessPiece.AutoMovieArchetypeChessPiece.create({
     mass: TABLETOP_INPUTS.pieces[kind],
     kind,
     side: "white",
@@ -128,7 +131,7 @@ type DishSizes = Partial<
 
 /** A deep plate of an author's own sizes. */
 const ownPlate = (change: DishSizes = {}) =>
-  AutoMovieArchetypeTableware.create({
+  OriginalTableware.AutoMovieArchetypeTableware.create({
     kind: "plate",
     model: "specimen",
     diameter: 0.24,
@@ -141,7 +144,7 @@ const ownPlate = (change: DishSizes = {}) =>
 
 /** A long platter of an author's own sizes. */
 const ownPlatter = (change: DishSizes = {}) =>
-  AutoMovieArchetypeTableware.create({
+  OriginalTableware.AutoMovieArchetypeTableware.create({
     kind: "platter",
     model: "specimen",
     length: 0.4,
@@ -159,7 +162,7 @@ const ownPlatter = (change: DishSizes = {}) =>
 export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   "tabletop-plate": {
     create: () =>
-      AutoMovieArchetypeTableware.create(
+      OriginalTableware.AutoMovieArchetypeTableware.create(
         {
           kind: "plate",
           model: "sidePlate",
@@ -210,7 +213,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   "tabletop-slate-board-of-its-own-form": {
     // No kind names it: a flat stone board with a low lip.
     create: () =>
-      AutoMovieArchetypeTableware.create({
+      OriginalTableware.AutoMovieArchetypeTableware.create({
         form: {
           name: "slate board",
           outline: "rectangular",
@@ -234,7 +237,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tabletop-saucer-of-an-own-size": {
     create: () =>
-      AutoMovieArchetypeTableware.create({
+      OriginalTableware.AutoMovieArchetypeTableware.create({
         kind: "saucer",
         diameter: 0.155,
         height: 0.02,
@@ -269,7 +272,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "tabletop-platter": {
     create: () =>
-      AutoMovieArchetypeTableware.create(
+      OriginalTableware.AutoMovieArchetypeTableware.create(
         {
           kind: "platter",
           model: "serving27",
@@ -287,21 +290,21 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tabletop-saucer": {
     create: () =>
-      AutoMovieArchetypeTableware.create({
+      OriginalTableware.AutoMovieArchetypeTableware.create({
         kind: "saucer",
       }),
     promises: DISH,
   },
   "tabletop-bread": {
     create: () =>
-      AutoMovieArchetypeFood.create({
+      AutoMovieArchetypeFood.part({
         ...ACCESSORY_INPUTS.food.bread,
       }),
     promises: [RESTING],
   },
   "tabletop-apple": {
     create: () =>
-      AutoMovieArchetypeFood.create({
+      AutoMovieArchetypeFood.part({
         kind: "apple",
         model: "extraSmall",
       }),
@@ -309,13 +312,13 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tabletop-drumstick": {
     create: () =>
-      AutoMovieArchetypeFood.create({
+      AutoMovieArchetypeFood.part({
         ...ACCESSORY_INPUTS.food.drumstick,
       }),
     promises: [RESTING],
   },
   "tabletop-pen": {
-    create: () => AutoMovieArchetypePen.create({ ...STATIONERY_INPUTS.pen }),
+    create: () => AutoMovieArchetypePen.part({ ...STATIONERY_INPUTS.pen, kg: STATIONERY_INPUTS.pen.mass }),
     promises: [
       measures("z", "length"),
       {
@@ -332,7 +335,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "tabletop-gaming-chip": {
-    create: () => AutoMovieArchetypeGamingChip.create({ ...TABLETOP_INPUTS.chip }),
+    create: () => AutoMovieArchetypeGamingChip.part({ ...TABLETOP_INPUTS.chip, kg: TABLETOP_INPUTS.chip.mass }),
     promises: [
       RESTING,
       measures("x", "diameter"),
@@ -367,7 +370,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "tabletop-banknote": {
-    create: () => AutoMovieArchetypeBanknote.create({ }),
+    create: () => AutoMovieArchetypeBanknote.part({ }),
     promises: [
       RESTING,
       measures("x", "length"),
@@ -377,7 +380,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tabletop-banknote-of-an-own-size": {
     create: () =>
-      AutoMovieArchetypeBanknote.create({
+      OriginalBanknote.AutoMovieArchetypeBanknote.create({
         fixed: { length: 0.133, width: 0.072, thickness: 0.0001, mass: 0.0009 },
       }),
     promises: [
@@ -394,13 +397,13 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tabletop-banknote-without-width-faulty": {
     create: () =>
-      AutoMovieArchetypeBanknote.create({
+      OriginalBanknote.AutoMovieArchetypeBanknote.create({
         fixed: { width: 0 },
       }),
     faults: "Value outside The object has a width.",
   },
   "tabletop-chess-king": {
-    create: () => AutoMovieArchetypeChessPiece.create({ mass: TABLETOP_INPUTS.pieces.king, kind: "king", side: "white" }),
+    create: () => AutoMovieArchetypeChessPiece.part({ kg: TABLETOP_INPUTS.pieces.king, kind: "king", side: "white" }),
     promises: [
       RESTING,
       measures("y", "height"),
@@ -471,7 +474,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases(
-    (fixed: AutoMovieArchetypeChessPiece.IParams["fixed"]) => piece("king", fixed),
+    (fixed: OriginalChessPiece.AutoMovieArchetypeChessPiece.IParams["fixed"]) => piece("king", fixed),
     {
       "tabletop-chess-king-without-a-stem-faulty": [
         { headHeight: 0.06, finial: 0.03 },
@@ -492,7 +495,7 @@ export const tabletopCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [RESTING, measures("y", "height")],
   },
   "tabletop-chess-pawn": {
-    create: () => AutoMovieArchetypeChessPiece.create({ mass: TABLETOP_INPUTS.pieces.pawn, kind: "pawn", side: "white" }),
+    create: () => AutoMovieArchetypeChessPiece.part({ kg: TABLETOP_INPUTS.pieces.pawn, kind: "pawn", side: "white" }),
     promises: [RESTING, measures("y", "height")],
   },
 };

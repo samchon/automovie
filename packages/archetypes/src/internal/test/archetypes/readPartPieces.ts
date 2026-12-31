@@ -2,7 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMoviePart } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { archetypeExtent } from "./archetypeExtent";
 import { requireArchetypeFixture } from "./requireArchetypeFixture";
 

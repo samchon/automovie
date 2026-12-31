@@ -1,9 +1,13 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
+import { AutoMovieArchetypeLocalFrame } from "../../../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypeMeasure } from "../../../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeMatter } from "../../../../../primitives/physics/AutoMovieArchetypeMatter";
 import type { IStandingFittings } from "../../vehicle-structures/IStandingFittings";
 import { STANDING_BUILD } from "../../vehicle-structures/STANDING_BUILD";
 import { STANDING_COLORS } from "../../vehicle-structures/STANDING_COLORS";
-import { memberGroup } from "../mechanism/memberGroup";
 import { vehicleCopies } from "../vehicleCopies";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { product } from "../mechanism/product";
@@ -11,14 +15,12 @@ import { minus } from "../mechanism/minus";
 import { plus } from "../mechanism/plus";
 import { times } from "../mechanism/times";
 import type { IPartContact } from "../mechanism/IPartContact";
-import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
-import type { PartPoint } from "../mechanism/PartPoint";
-import { barSolid } from "../mechanism/barSolid";
-import { boxSolid } from "../mechanism/boxSolid";
 import { facing } from "../mechanism/facing";
 import { gripContact } from "../mechanism/gripContact";
 import { tubeSolid } from "../mechanism/tubeSolid";
+
+type E = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** Thickness of the steel tube of a handrail, metres. */
 const TUBE: number = 0.002;
@@ -26,9 +28,6 @@ const TUBE: number = 0.002;
 /**
  * An overhead rail along a vehicle, held from the ceiling at both ends and between every two of the
  * straps that swing sideways about it.
- *
- * @param rail Its place across the vehicle, where it starts and ends along it, the heights of its
- *   middle and of the ceiling, its radius, metres, and what its straps are made to.
  */
 export function standingRail(
   rail: Readonly<{
@@ -51,52 +50,84 @@ export function standingRail(
   const count = { name: "straps", value: stated, least: 1, reason: "Passengers hold on to a strap." };
   const { strap } = { ...STANDING_BUILD, ...build };
   const { drop, bar, half, shoulder, top, crown, band, collar } = strap;
-  const step: PartMeasure = { operator: "/", left: minus(end, start), right: stated };
-  const outer: PartMeasure = plus(plus(radius, collar.fit), collar.wall);
-  const grasp: PartMeasure = minus(height, drop);
-  const index = { dimension: "{strap}" };
-  const z: PartMeasure = plus(start, product(plus(index, 0.5), step));
-  // A place of the loop by its height over the grip bar and its way along the rail.
-  const loop = (up: PartMeasure, along: PartMeasure): PartPoint => [x, plus(grasp, up), plus(z, along)];
-  const rod = (from: PartPoint, to: PartPoint): IPartSolid => barSolid("abs", [bar, 0], from, to, { color: colors.straps });
-  const pendulum: IPartMember = {
-    joint: {
-      type: "hinge",
-      at: [x, height, z],
-      turn: facing("+z"),
-      range: [times(-1, strap.swing), strap.swing],
-    },
-    solids: {
-      collar: tubeSolid(
-        "abs",
-        [outer, plus(radius, collar.fit)],
-        collar.length,
-        [x, height, minus(z, times(0.5, collar.length))],
-        { turn: facing("+z"), color: colors.straps },
+  const step: E = AutoMovieArchetypeMeasure.ratio(minus(end, start), stated);
+  const outer: E = plus(plus(radius, collar.fit), collar.wall);
+  const grasp: E = minus(height, drop);
+  const index: E = { dimension: "{strap}" };
+  const z: E = plus(start, product(plus(index, 0.5), step));
+  const loop = (up: E, along: E): readonly [E, E, E] => [x, plus(grasp, up), plus(z, along)];
+  const idFrame = (xyz: readonly [E, E, E] = [0, 0, 0]) => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+  const anchor = (xyz: readonly [E, E, E]) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
+  const absMatter = { ...AutoMovieArchetypeMatter.shared("abs"), color: colors.straps };
+  const nylonMatter = { ...AutoMovieArchetypeMatter.shared("nylon"), color: colors.straps };
+
+  const pendKey = "strapPendulum{strap.number}";
+  const gripKey = "strapGrip{strap.number}";
+  const pivotFrame = AutoMovieArchetypeLocalFrame.facing([x, height, z], [0, 0, 1], [1, 0, 0]);
+  const bandHeight: E = minus(minus(minus(drop, top), radius), collar.fit);
+  const bandY: E = times(0.5, minus(minus(plus(plus(grasp, top), height), radius), collar.fit));
+  const collarAt = AutoMovieArchetypeLocalFrame.facing([x, height, minus(z, times(0.5, collar.length))], [0, 0, 1], [1, 0, 0]);
+
+  const strapUses: Record<string, IAutoMoviePartUse> = {
+    [pendKey]: AutoMovieArchetypePart.use(
+      AutoMovieArchetypePart.frame(
+        {
+          root: AutoMovieArchetypeLocalFrame.port(pivotFrame, "base"),
+          origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "support"),
+          collarAt: AutoMovieArchetypeLocalFrame.port(collarAt, "support"),
+          bandAt: AutoMovieArchetypeLocalFrame.port(idFrame([x, bandY, z]), "support"),
+          [gripKey]: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([x, grasp, z], [0, 1, 0], [0, 0, 1]), "both"),
+        },
+        {
+          [gripKey]: AutoMovieArchetypeContact.grip({
+            frame: AutoMovieArchetypeLocalFrame.facing([x, grasp, z], [0, 1, 0], [0, 0, 1]),
+            length: times(2, minus(half, bar)),
+            radius: bar,
+          }),
+        },
       ),
-      band: boxSolid(
-        "nylon",
-        [band.width, minus(minus(minus(drop, top), radius), collar.fit), band.depth],
-        [x, times(0.5, minus(minus(plus(plus(grasp, top), height), radius), collar.fit)), z],
-        { color: colors.straps },
-      ),
-      bar: rod(loop(0, times(-1, half)), loop(0, half)),
-      front: rod(loop(0, half), loop(shoulder, half)),
-      rear: rod(loop(0, times(-1, half)), loop(shoulder, times(-1, half))),
-      frontShoulder: rod(loop(shoulder, half), loop(top, crown)),
-      rearShoulder: rod(loop(shoulder, times(-1, half)), loop(top, times(-1, crown))),
-      crown: rod(loop(top, times(-1, crown)), loop(top, crown)),
-    },
-    sites: {
-      // The fingers go through the loop and close over its bar.
-      "strapGrip{strap.number}": gripContact(
-        times(2, minus(half, bar)),
-        bar,
-        [x, grasp, z],
-        facing("+y", "+z"),
-      ),
-    },
+    ),
+    [`${pendKey}-collar`]: AutoMovieArchetypePart.use(
+      AutoMovieArchetypePart.leaf({
+        element: { ...absMatter, shape: { type: "tube", stations: [{ y: 0, outer, inner: plus(radius, collar.fit) }, { y: collar.length, outer, inner: plus(radius, collar.fit) }] } },
+        ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
+      }),
+    ),
+    [`${pendKey}-band`]: AutoMovieArchetypePart.use(
+      AutoMovieArchetypePart.leaf({
+        element: { ...nylonMatter, shape: { type: "box", width: band.width, height: bandHeight, depth: band.depth } },
+        ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
+      }),
+    ),
   };
+  const strapJoins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {
+    [pendKey]: AutoMovieArchetypePart.hinge(
+      AutoMovieArchetypePart.ref("body", `${pendKey}Mount`),
+      AutoMovieArchetypePart.ref(pendKey, "root"),
+      [times(-1, strap.swing), strap.swing],
+    ),
+    [`${pendKey}-collar`]: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(pendKey, "collarAt"), AutoMovieArchetypePart.ref(`${pendKey}-collar`, "origin")),
+    [`${pendKey}-band`]: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(pendKey, "bandAt"), AutoMovieArchetypePart.ref(`${pendKey}-band`, "origin")),
+  };
+  const bars: readonly (readonly [string, readonly [E, E, E], readonly [E, E, E]])[] = [
+    ["bar", loop(0, times(-1, half)), loop(0, half)],
+    ["front", loop(0, half), loop(shoulder, half)],
+    ["rear", loop(0, times(-1, half)), loop(shoulder, times(-1, half))],
+    ["frontShoulder", loop(shoulder, half), loop(top, crown)],
+    ["rearShoulder", loop(shoulder, times(-1, half)), loop(top, times(-1, crown))],
+    ["crown", loop(top, times(-1, crown)), loop(top, crown)],
+  ];
+  for (const [name, from, to] of bars) {
+    const id = `${pendKey}-${name}`;
+    strapUses[id] = AutoMovieArchetypePart.use(
+      AutoMovieArchetypePart.leaf({
+        element: { ...absMatter, shape: { type: "strut", from: anchor(from), to: anchor(to), radius: bar } },
+        ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
+      }),
+    );
+    strapJoins[id] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(pendKey, "origin"), AutoMovieArchetypePart.ref(id, "origin"));
+  }
+
   return {
     solids: {
       overheadRail: tubeSolid("steel", [radius, minus(radius, TUBE)], minus(end, start), [x, height, start], {
@@ -109,7 +140,6 @@ export function standingRail(
       }),
     },
     sites: {
-      // The hand closes on the rail from below.
       overheadRail: gripContact(
         minus(end, start),
         radius,
@@ -119,12 +149,22 @@ export function standingRail(
     },
     groups: [
       {
-        index: "stay", count, extra: 1,
+        index: "stay",
+        count,
+        extra: 1,
         each: vehicleCopies("stay{stay}", { stay: [x, height, plus(start, times({ dimension: "{stay}" }, step))] }),
       },
       {
-        index: "strap", count,
-        each: memberGroup({ members: { body: {}, "strapPendulum{strap.number}": pendulum } }),
+        index: "strap",
+        count,
+        each: {
+          uses: strapUses,
+          joins: strapJoins,
+          childPorts: { body: { [`${pendKey}Mount`]: AutoMovieArchetypeLocalFrame.port(pivotFrame, "support") } },
+          ports: { [gripKey]: AutoMovieArchetypePart.ref(pendKey, gripKey) },
+          sites: { [gripKey]: AutoMovieArchetypePart.ref(pendKey, gripKey) },
+          controls: { [pendKey]: { joint: pendKey } },
+        },
       },
     ],
   };

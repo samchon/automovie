@@ -396,8 +396,8 @@ test("part operations pass faulty authored values unchanged for compiler finding
       joins: {},
     });
     const fractionalResult = readPartProducts(compiler, fractional);
-    assert.ok(fractionalResult.errors.some(({ kind, path, value }) =>
-      kind === "range" && path.includes("count") && value === 2.5), JSON.stringify(fractionalResult.errors));
+    assert.ok(fractionalResult.errors.some(({ kind, path, value, reason }) =>
+      kind === "range" && path.endsWith("uses.posts.course") && value === 2.5 && reason.includes("whole number")), JSON.stringify(fractionalResult.errors));
 
     const lineCourse: NonNullable<IAutoMoviePartUse["course"]> = {
       shape: { type: "line", along: "x", align: "center" },

@@ -1,32 +1,34 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
+import { JERSEY_BARRIER_CONSTANTS } from "../../internal/templates/AutoMovieArchetypeJerseyBarrier/JERSEY_BARRIER_CONSTANTS";
+const { JERSEY_BARRIER_BANDS, JERSEY_BARRIER_COLORS, JERSEY_BARRIER_REFERENCE, JERSEY_BARRIER_UNITS } = JERSEY_BARRIER_CONSTANTS;
 import { declareJerseyBarrierPart } from "../../internal/templates/AutoMovieArchetypeJerseyBarrier/declareJerseyBarrierPart";
 
-/** Jersey barrier with top and edge contacts */
+/** Declares a concrete Jersey barrier. */
 export namespace AutoMovieArchetypeJerseyBarrier {
-  /** A measure or symbolic expression passed to the compiler unchanged. */
-  export type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+  export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
+  export type Affordance = "top" | "edge";
+  export type Dimension = "length" | "height" | "width" | "top" | "curb" | "lowerFace" | "lowerAngle" | "massPerMetre";
+  export type Colored = "block";
 
-  /** Authored inputs of one JerseyBarrier construction. */
-  export interface IInput {
-    readonly [key: string]: unknown;
-    readonly curb?: Measure;
-    readonly height?: Measure;
-    readonly length?: Measure;
-    readonly lowerAngle?: Measure;
-    readonly lowerFace?: Measure;
-    readonly massPerMetre?: Measure;
-    readonly top?: Measure;
-    readonly width?: Measure;
-    readonly mass?: Measure;
-    readonly colors?: Readonly<Record<string, string>>;
+  export const COLORS: Readonly<Record<Colored, string>> = JERSEY_BARRIER_COLORS;
+  export const UNITS: Readonly<Record<Dimension | "lowerRun" | "mass", AutoMovieModelUnit>> = JERSEY_BARRIER_UNITS;
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> = JERSEY_BARRIER_BANDS;
+  export const REFERENCE = JERSEY_BARRIER_REFERENCE;
+
+  export interface IPartParams extends Readonly<Partial<Record<Dimension, Measure>>> {
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
+  export type IInput = IPartParams;
 
-  /** Accepted authoring inputs. */
-  export type IPartParams = IInput;
-
-  /** Jersey barrier with top and edge contacts */
-  export function part(input: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareJerseyBarrierPart(input);
+  /** Declare a concrete Jersey barrier as a reusable part. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareJerseyBarrierPart(params);
   }
 }

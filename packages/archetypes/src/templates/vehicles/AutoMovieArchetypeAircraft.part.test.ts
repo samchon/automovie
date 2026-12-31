@@ -3,8 +3,8 @@ import type { IAutoMoviePart, IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeAircraft } from "./AutoMovieArchetypeAircraft";
 
 const compiler = new AutoMovieCompiler();
@@ -18,27 +18,55 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("Aircraft declares its default sites and mass", () => {
-  const product = read(AutoMovieArchetypeAircraft.part());
-  assert.ok(product.sites?.some(({ id }) => id === "seat"), "published site");
+test("Aircraft declares its default sites, flight controls, couplings, bands and mass", () => {
+  const part = AutoMovieArchetypeAircraft.part();
+  const product = read(part);
+  for (const id of [
+    "leftSeat",
+    "rightSeat",
+    "leftDoorGrip",
+    "rightDoorGrip",
+    "leftYokeLeftGrip",
+    "throttleKnob",
+    "flapKnob",
+  ]) {
+    assert.ok(product.sites?.some((s) => s.id === id), `published site: ${id}`);
+  }
+  for (const c of ["propeller", "leftColumn", "leftYoke", "leftPedal", "elevator", "rudder", "leftFlap", "leftAileron"]) {
+    assert.ok(product.controls !== null && c in product.controls, `control: ${c}`);
+  }
+  assert.ok(product.couplings?.some((c) =>
+    c.type === "table" && c.leader.of === "leftYoke" && c.follower.of === "rightYoke",
+  ), "rightYoke follows leftYoke");
+  assert.ok(product.couplings?.some((c) =>
+    c.type === "table" && c.leader.of === "leftColumn" && c.follower.of === "elevator",
+  ), "elevator follows leftColumn");
+  assert.ok(product.couplings?.some((c) =>
+    c.type === "table" && c.leader.of === "leftPedal" && c.follower.of === "rudder",
+  ), "rudder follows leftPedal");
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
+  assert.ok(part.type === "assembly" && part.uses.drawn?.draw, "uses.drawn carries draw");
 });
 
-test("Aircraft responds to length", () => {
+test("Aircraft applies form, nested build and color overrides", () => {
+  const custom = read(
+    AutoMovieArchetypeAircraft.part({
+      colors: { body: "#eeeeee", trim: "#223344" },
+      build: { propeller: { diameter: 2.0 } },
+    }),
+  );
+  assert.ok((custom.weight?.mass ?? 0) > 0, "custom mass");
+});
+
+test("Aircraft responds to length and binds symbolic length from its enclosing draw", () => {
   const base = read(AutoMovieArchetypeAircraft.part());
-  const changed = read(AutoMovieArchetypeAircraft.part({ length: 9.5 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
-});
-
-test("Aircraft binds symbolic length from its enclosing draw", () => {
   const numeric = read(AutoMovieArchetypeAircraft.part({ length: 9.5 }));
-  const symbolic = read(AutoMovieArchetypePart.use(
-    AutoMovieArchetypeAircraft.part({ length: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 9.5 } } },
-  ));
+  assert.ok(Math.abs(numeric.bounds!.size.z - base.bounds!.size.z) > 1e-6, "bounds change");
+  const symbolic = read(
+    AutoMovieArchetypePart.use(AutoMovieArchetypeAircraft.part({ length: { dimension: "outer" } }), {
+      draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 9.5 } },
+    }),
+  );
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
   }

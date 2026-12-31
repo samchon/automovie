@@ -78,6 +78,7 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
     cloth: IAutoMovieMesh,
     crossings: readonly IAutoMovieMeshCrossing[],
     connectivity: () => IConnectivity,
+    hasCoplanar: boolean,
   ): number[] {
     if (!solid) return [];
     const { positions } = cloth;
@@ -94,12 +95,40 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
     const groups = stored.components;
     const components = crossings.length ? uncrossedComponents(cloth, crossings, groups) : groups;
     if (!components.length) return [];
-    nearest ??= prepareGarmentDistance(
-      { positions: beneath.positions, indices: beneath.indices!, incidence: beneath.incidence },
-      false,
-    );
     const buried: number[] = [];
     for (const component of components) {
+      if (!hasCoplanar) {
+        // An uncrossed component with no coplanar touch is disjoint from the
+        // closed surface, so all its vertices lie on the same side.
+        let anyOutside: boolean = false;
+        for (let i: number = 0; i < component.length; ++i) {
+          const at: number = 3 * component[i]!;
+          if (at < first || outside(at)) {
+            anyOutside = true;
+            break;
+          }
+        }
+        if (anyOutside) continue;
+        nearest ??= prepareGarmentDistance(
+          { positions: beneath.positions, indices: beneath.indices!, incidence: beneath.incidence },
+          false,
+        );
+        for (let i: number = 0; i < component.length; ++i) {
+          const vertex: number = component[i]!;
+          const at: number = 3 * vertex;
+          const gap: number = nearest([positions[at]!, positions[at + 1]!, positions[at + 2]!]).gap;
+          if (gap < 0) {
+            buried.push(vertex);
+            break;
+          }
+          if (gap > 0) break;
+        }
+        continue;
+      }
+      nearest ??= prepareGarmentDistance(
+        { positions: beneath.positions, indices: beneath.indices!, incidence: beneath.incidence },
+        false,
+      );
       for (const vertex of component) {
         const at: number = 3 * vertex;
         if (at < first || outside(at)) continue;
@@ -132,19 +161,24 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
     };
     let contact: number = 0;
     let touched: readonly number[] = [];
-    const crossings: readonly IAutoMovieMeshCrossing[] = query
-      .measure(cloth, {
-        allPairs: true,
-        acceptTransversePoint: (point, face, other): boolean => {
-          const sum: number = above.at(face) + below.at(other);
-          if (sum >= contact) {
-            contact = sum;
-            touched = [...point];
-          }
-          return true;
-        },
-      })
-      .filter(({ coplanar }) => !coplanar);
+    const allCrossings: readonly IAutoMovieMeshCrossing[] = query.measure(cloth, {
+      allPairs: true,
+      acceptTransversePoint: (point, face, other): boolean => {
+        const sum: number = above.at(face) + below.at(other);
+        if (sum >= contact) {
+          contact = sum;
+          touched = [...point];
+        }
+        return true;
+      },
+    });
+    let hasCoplanar: boolean = false;
+    const crossings: IAutoMovieMeshCrossing[] = [];
+    for (let i: number = 0; i < allCrossings.length; ++i) {
+      const entry: IAutoMovieMeshCrossing = allCrossings[i]!;
+      if (entry.coplanar) hasCoplanar = true;
+      else crossings.push(entry);
+    }
     // Only differing margins can change the closest pair. With a constant
     // offset retain the original traversal, including its order on ties.
     let upper: ReturnType<typeof prepareMeshGapSurface> | undefined;
@@ -175,7 +209,7 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
       };
     };
     if (!crossings.length) {
-      const buried = buriedVertices(cloth, crossings, connectivity);
+      const buried = buriedVertices(cloth, crossings, connectivity, hasCoplanar);
       if (buried.length === 0) return nearestPair();
       let depth: number = 0;
       let at: readonly number[] = touched;
@@ -207,7 +241,7 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
       crossings.map(({ triangle, other }) => [triangle, other]),
       -1,
     );
-    const buried = buriedVertices(cloth, crossings, connectivity);
+    const buried = buriedVertices(cloth, crossings, connectivity, hasCoplanar);
     reach(
       cloth,
       connectivity,

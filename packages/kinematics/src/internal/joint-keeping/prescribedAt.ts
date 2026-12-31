@@ -1,4 +1,4 @@
-import { activeAt } from "../frame-moving/activeAt";
+import { prepareActivity } from "../frame-moving/prepareActivity";
 import type { ITimed } from "../leg-solving/ITimed";
 
 /**
@@ -15,17 +15,17 @@ export function prescribedAt(
   coordinate: number,
   of?: "wish" | "base",
 ): (second: number) => boolean {
-  const naming: readonly number[] = Array.from(reads.bodies[body]!.coordinates[coordinate]!).filter((
-    number,
-  ) => {
+  const naming: Set<number> = new Set();
+  for (const number of reads.bodies[body]!.coordinates[coordinate]!) {
     const { statement, coordinates, rank } = staging.statements[number]!;
-    return statement.type !== "relation" &&
+    if (
+      statement.type !== "relation" &&
       (of === undefined || (rank === null) === (of === "base")) &&
-      coordinates.some((use) => use.body === body && use.coordinates.includes(coordinate));
-  });
-  return (second) =>
-    naming.length > 0 &&
-      activeAt(staging, schedule.seconds, second).some((
-      number,
-    ) => naming.includes(number));
+      coordinates.some((use) => use.body === body && use.coordinates.includes(coordinate))
+    )
+      naming.add(number);
+  }
+  if (naming.size === 0) return () => false;
+  const activity = prepareActivity(staging, schedule.seconds);
+  return (second) => activity.at(second).some((number) => naming.has(number));
 }

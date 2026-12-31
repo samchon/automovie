@@ -96,12 +96,13 @@ function presented(name: string, side: AutoMovieBodySide): IStagedCase {
 
 /** A rifle with a deeper butt is laid into the shoulder itself, and its barrel is pointed from there. */
 function laidIn(): IStagedCase {
-  const { SIZES, BUILD } = AutoMovieArchetypeStagePercussionRifle;
+  const { SIZES } = AutoMovieArchetypeStagePercussionRifle;
+  const stock = { butt: 0.06, comb: 0.02 } as const;
   const pocket = shifted(onPart("a", "rightChest"), { z: 0.07 });
   return companyCase("rifle-present-butt", {
     seconds: 2.6, persons: [placed(ALONE)],
     things: () => [inHand.loose(partModel("rifle", AutoMovieArchetypeStagePercussionRifle.part({
-      cap: true, width: 1.1 * SIZES.width, depth: 1.15 * SIZES.depth, build: { butt: 1.2 * BUILD.butt, comb: 1.2 * BUILD.comb },
+      cap: true, width: 1.1 * SIZES.width, depth: 1.15 * SIZES.depth, build: { butt: 1.2 * stock.butt, comb: 1.2 * stock.comb },
     })), [{ of: "cock", value: COCKED }])],
     does: () => [
       ...hasRifle(ALONE), jointKept("rifle", "trigger", 0), jointKept("rifle", "cock", COCKED),
@@ -249,7 +250,7 @@ const AIM: ICarriage = { up: 0.06, ahead: 0.04, rise: 0 };
 const READY: ICarriage = { up: -0.2, ahead: 0.09, rise: 25 };
 
 /** Degrees of the drawn cock, metres of the trigger, and seconds from its break to the shot. */
-const COCKED: number = AutoMovieArchetypeStagePercussionRifle.LOCK.cock;
+const COCKED: number = 50;
 const TRIGGER: number = 0.006;
 const LOCK: number = 0.02;
 

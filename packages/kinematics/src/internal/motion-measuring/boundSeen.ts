@@ -51,7 +51,9 @@ export function boundSeen(
     const place: Float64Array | null = bounds.bound(index, "place", start, end, apart);
     const turn: Float64Array | null = bounds.bound(index, "attitude", start, end, apart);
     if (place === null || turn === null) return null;
-    return place[1] === Infinity || turn[1] === Infinity ? "shorter" : { place, turn };
+    // A settled landing can lose its projected heading. The origin and
+    // its travel still have bounds when the relative axes do not.
+    return place[1] === Infinity ? "shorter" : { place, turn };
   };
   return {
     knots: bounds.knots,

@@ -25,11 +25,14 @@ export function stagedFacts(
   environment: IAutoMovieFilmView["environment"] | (() => IAutoMovieFilmView["environment"]),
 ): IFactReader {
   const { motion, names } = scene;
-  const followed: ICameraSample = scene.follow(sample.second, sample.side);
+  let followed: ICameraSample | undefined;
   return {
     point(selector): IAutoMovieVector3 | string {
       if (selector.kind === "point") return selector.position;
       if (selector.kind === "feature") {
+        followed ??= scene.follow(sample.second, sample.side);
+        const point = followed.place(selector);
+        if (point !== null && point !== undefined) return point;
         const gone: string | undefined = [...namedBodies(selector.frame)].find((
           id,
         ): boolean => {
@@ -37,8 +40,7 @@ export function stagedFacts(
           return number !== undefined &&
             sample.bodies[number]!.type !== "present";
         });
-        return followed.place(selector) ??
-          (gone === undefined ? `The named frame has no place at ${sample.second} s.` : absent(gone));
+        return gone === undefined ? `The named frame has no place at ${sample.second} s.` : absent(gone);
       }
       const body: number | null = stagedBody(scene, selector.id);
       const pickup = scene.timedReplaces?.get(selector.id);

@@ -2,6 +2,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`AutoMovieArchetypeRailPlatform.part` delegates once to `src/internal/templates/railPlatform/declareRailPlatformPart.ts#declareRailPlatformPart`, which composes only shared `@automovie/interface` values, public `src/primitives/` builders and, where the form is a variant, the public `src/templates/vehicles/` base template. Sizes, symbolic bindings, colors, drawings, slot fillings and faulty numbers pass to the emitted declaration unchanged; only symbolic `AutoMovieArchetypeMeasure` expressions and declared joints, sites, bands and controls are authored, while the compiler and engine owners evaluate geometry, placement, mass, motion, clearance and findings. `src/templates/vehicles/AutoMovieArchetypeRailPlatform.part.test.ts` exercises the default declaration, a size change, a symbolic binding through an enclosing draw and a faulty value. Execution, independent review and CI proof remain separate and are not claimed here.
+`AutoMovieArchetypeRailPlatform.part` delegates once (no parameter initializer) to `src/internal/templates/railPlatform/declareRailPlatformPart.ts#declareRailPlatformPart`, using `@automovie/interface` and public primitives only. It restores exact `RAIL_PLATFORM_BUILD` dimensions (126 in, 40 in, 75 ft, 11 ft, 1 ft, 0.075 m) and concrete density `2200` kg/m^3 with `platform` and `platformEdge` sites. Zero imports from `models/` or `internal/part-templates/`. All geometry, mass and findings belong to the compiler and engines.
 
 - satisfied: true

@@ -1,0 +1,9 @@
+# src/templates/architecture/AutoMovieArchetypeTrafficCone.ts#AutoMovieArchetypeTrafficCone.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeTrafficCone.part` delegates once to `src/internal/templates/traffic-cone/declareTrafficConePart.ts#declareTrafficConePart`. The public module and its helper import only `@automovie/interface`, public primitives (`AutoMovieArchetypeDraw`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeContact`, `AutoMovieArchetypeFinish`, `AutoMovieArchetypeUnits`) and `AutoMovieArchetypeTrafficCone` itself, without cycles or other builders' internals.
+
+The helper selects published road-class defaults or specimen `wall` only, builds the bored square base plate extrusion and hollow tapered tube bands (default middle collar or caller `collars` with symbolic `gt` `enabled` gates on shell intervals), declares the `top` grip site via `AutoMovieArchetypeContact.of`, and attaches the eased-ring high-detail drawing to the top band. All radii, slopes and station coordinates are symbolic `AutoMovieArchetypeMeasure` expressions. `draw` passes authored numeric inputs unchanged with `units`, `limits` (including `baseHeight < height`, `foot <= base`, `tip < foot`) and `constraints` (open tip wall check and final collar fit when collars are supplied). The compiler and Geometry evaluate expressions, `enabled` gates, constraints, solids, grip site, mass allocation and findings. No local calculation, rounding, clamping, repair, random draw or store exists. Static tables live in `src/internal/templates/traffic-cone/TRAFFIC_CONE_CONSTANTS.ts` (single exported object, imported with `import type` for the public namespace so no runtime import cycle exists).
+
+- satisfied: true

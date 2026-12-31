@@ -1,2 +1,7 @@
-﻿# src/templates/sport/equipment/AutoMovieArchetypeLandingMat.ts#AutoMovieArchetypeLandingMat.part  ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation  `part` delegates to `src/internal/templates/sport-equipment/declareLandingMatPart.ts#declareLandingMatPart`. The helper composes only shared `@automovie/interface` declarations and public primitives (AutoMovieArchetypeContact, AutoMovieArchetypeLocalFrame, AutoMovieArchetypeMeasure, AutoMovieArchetypePart), naming parts, mapping authored sizes, colours, materials and sites into leaf and assembly declarations, and wiring fixed or articulated joins. All geometry, placement, mass, contact, fit and clearance evaluation is left to the compiler and geometry/physics owners; no local calculation, tolerance, random draw, fallback repair or store is used. Optional branches omit their child uses and dependents together.  - satisfied: true
+# src/templates/sport/equipment/AutoMovieArchetypeLandingMat.ts#AutoMovieArchetypeLandingMat.part
 
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates directly to `src/internal/templates/sport-equipment/declareLandingMatPart.ts#declareLandingMatPart`, composing `bed` and optional `leftPad`/`rightPad` front pads (when `frontPads === true`) via `AutoMovieArchetypePart`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypeContact` and `AutoMovieArchetypeFinish`. Rigid mats carry the welded foam-block finish; mats with `foam` emit `yields: { type: "squeeze", ... }` instead of a rigid finish. Exposes `top` face site and `totalKg`. All dimensions, foam parameters and colors pass unchanged to `@automovie/compiler`, `@automovie/geometry` and `@automovie/physics`.
+
+- satisfied: true

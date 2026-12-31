@@ -16,7 +16,7 @@ import { trouserBlock } from "./trouserBlock";
  *   trouser block. The front lies there as the mirror image of ours
  */
 export function trouserPoints(
-  params: AutoMovieArchetypeTrousers.IParams,
+  params: AutoMovieArchetypeTrousers.IParams<IAutoMovieGarmentDeclaration.Formula>,
   side: "left" | "right",
   face: "front" | "back",
 ): readonly Construction[] {
@@ -193,13 +193,34 @@ type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
  * curves takes handles of its own, `dartPoints`.
  */
 function waistHandles(
-  params: AutoMovieArchetypeTrousers.IParams,
+  params: AutoMovieArchetypeTrousers.IParams<IAutoMovieGarmentDeclaration.Formula>,
   quarter: keyof AutoMovieArchetypeTrousers.IQuarters,
   id: string,
   fit: "" | ".fit",
 ): readonly Construction[] {
-  if (params.darts.some((one) => one.quarter === quarter))
-    return dartPoints(params, quarter, id, fit);
+  const dart = params.darts.find((one) => one.quarter === quarter);
+  if (dart === undefined)
+    return plainHandles(id, fit, false);
+  if (dart.optional !== true)
+    return dartPoints(dart, id, fit, false);
+  const when = (positive: boolean): IAutoMovieGarmentDeclaration.IPresence => ({
+    figure: `${id}.intake`,
+    positive,
+  });
+  const wide = (positive: boolean): IAutoMovieGarmentDeclaration.IPresence => ({
+    figure: `${id}.wide`,
+    positive,
+  });
+  const seatRef: string = fit === "" ? "side" : "side.out";
+  return [
+    { type: "toward", id: `sideRef${fit}`, when: wide(true), from: seatRef, to: "sideAbove", fraction: 0 },
+    { type: "toward", id: `sideRef${fit}`, when: wide(false), from: "sideAbove", to: seatRef, fraction: 0 },
+    ...plainHandles(id, fit, true).map((item) => ({ ...item, when: when(false) })),
+    ...dartPoints(dart, id, fit, true).map((item) => ({ ...item, when: when(true) })),
+  ];
+}
+
+function plainHandles(id: string, fit: "" | ".fit", useSideRef: boolean): readonly Construction[] {
   return [
     ...handle(
       `waistInAim${fit}`,
@@ -215,6 +236,7 @@ function waistHandles(
       "waistOutAim",
       "waistOutHandle",
       share(`${id}.skinWaist`, 1 / 4),
+      useSideRef,
     ),
   ];
 }
@@ -229,6 +251,7 @@ function sideHandle(
   aim: string,
   id: string,
   length: Coordinate,
+  useSideRef: boolean = false,
 ): readonly Construction[] {
   const from: string = `waistOut${fit}`;
   const toward = (to: string, positive: boolean): Construction => ({
@@ -240,8 +263,9 @@ function sideHandle(
     length,
   });
   return [
-    toward(fit === "" ? "side" : "side.out", true),
-    toward("sideAbove", false),
+    ...(useSideRef
+      ? [{ type: "toward" as const, id: `${aim}${fit}`, from, to: `sideRef${fit}`, length }]
+      : [toward(fit === "" ? "side" : "side.out", true), toward("sideAbove", false)]),
     {
       type: "rotate",
       id: `${id}${fit}`,
@@ -278,12 +302,11 @@ function handle(
  * the seams as above and a third of their own curve long.
  */
 function dartPoints(
-  params: AutoMovieArchetypeTrousers.IParams,
-  quarter: keyof AutoMovieArchetypeTrousers.IQuarters,
+  dart: AutoMovieArchetypeTrousers.IDart<IAutoMovieGarmentDeclaration.Formula>,
   figures: string,
   fit: "" | ".fit",
+  useSideRef: boolean,
 ): readonly Construction[] {
-  const dart = params.darts.find((one) => one.quarter === quarter)!;
   return [
     ...handle(
       `waistInWholeAim${fit}`,
@@ -299,6 +322,7 @@ function dartPoints(
       "waistOutWholeAim",
       "waistOutWhole",
       share(`${figures}.skinWaist`, 1 / 4),
+      useSideRef,
     ),
     ...waistDartPoints({
       name: (id) => `${id}${fit}`,
@@ -309,7 +333,7 @@ function dartPoints(
         to: `waistOut${fit}`,
       },
       mouth: { inner: share(`${figures}.mouthIn`, 1), outer: share(`${figures}.mouthOut`, 1) },
-      depth: dart.depth,
+      depth: typeof dart.depth === "number" ? dart.depth : share(`${figures}.dartDepth`, 1),
     }),
     ...handle(
       `waistInAim${fit}`,
@@ -325,6 +349,7 @@ function dartPoints(
       "waistOutAim",
       "waistOutHandle",
       thirdBetween(`waistOut${fit}`, `dartMouthOut${fit}`),
+      useSideRef,
     ),
   ];
 }

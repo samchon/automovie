@@ -34,6 +34,13 @@ export namespace AutoMovieKinematicsClipFitting {
     /** What stands for what. */
     readonly map: IAutoMovieClipMap;
 
+    /**
+     * Additional recording seconds to transfer from the source and keep as keys.
+     * The transfer reads both limits at an existing cut. A native carrier
+     * already supplies its original law throughout its domain.
+     */
+    readonly instants?: readonly number[];
+
     /** Greatest errors of the keys against the recording. */
     readonly tolerance: IAutoMovieTolerance;
   }
@@ -73,7 +80,7 @@ export namespace AutoMovieKinematicsClipFitting {
    * the remaining turns alone limit the tilt of that axis. The fit
    * charges the remaining difference against half the tolerance and leaves the rest for key
    * removal. A missing lower bound or exhausted refinement keeps both keys and gives an
-   * undecided finding.
+   * `undecided` warning. At each of `instants` the keys still take the transferred recording.
    *
    * It always has an answer. An entry that names what does not exist, or moves a link that
    * another one moves, is left out with an error, and so is a damaged key or track. A

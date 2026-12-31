@@ -1,14 +1,15 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { buildAssembly } from "./buildAssembly";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Part = Parameters<typeof buildAssembly>[0]["parts"][string];
 
-/** Declare a hand bow or crossbow with limbs, string, grip and trigger controls. */
+/** Declare a hand bow or crossbow with bending limbs, moving string nock, grip and trigger controls. */
 export function declareBowPart(input: {
   readonly kind?: "longbow" | "recurve" | "horseBow" | "crossbow";
   readonly spanning?: "cranequin" | "stirrup";
@@ -27,10 +28,13 @@ export function declareBowPart(input: {
   const triggerTravel = input.triggerTravel ?? 0.01;
   const material = input.material ?? "wood";
   const parts: Record<string, Part> = {};
-  const sites: Record<string, IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.ISurface, string>> = {};
+  const sites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>> = {};
+  const partSites: Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>> = {};
+  const bends: NonNullable<IAutoMoviePartAssembly["bends"]>[number][] = [];
   if (!crossbow) {
     const half = AutoMovieArchetypeMeasure.product([0.5, length]);
     const gripLength = 0.18;
+    const limbFlex = input.limbFlex ?? AutoMovieArchetypeMeasure.product([0.35, drawTravel]);
     parts.riser = {
       shape: { type: "box", width: 0.035, height: gripLength, depth: 0.04 },
       at: [0, 0, 0],
@@ -45,21 +49,39 @@ export function declareBowPart(input: {
           sign > 0 ? [] : [{ axis: "x", degrees: 180 }],
         ),
         material, color: "#a8743f", weight: { type: "allocated" },
-        ...(sign > 0 ? { motion: { type: "slide" as const, range: [0, drawTravel] as [Measure, Measure], control: "string" } } : {}),
       };
+      bends.push({
+        form: "free",
+        part: name,
+        bend: {
+          id: `${name}Bend`,
+          about: { x: 1, y: 0, z: 0 },
+          sag: limbFlex,
+          longest: 0.15,
+          halvings: 2,
+          held: "first",
+        },
+      });
     }
     parts.string = {
-      shape: { type: "box", width: 0.002, height: AutoMovieArchetypeMeasure.product([2, half, 0.85]), depth: 0.002 },
-      at: [0, 0, AutoMovieArchetypeMeasure.product([0.5, drawTravel])],
+      shape: { type: "box", width: 0.002, height: 0.002, depth: AutoMovieArchetypeMeasure.product([2, half, 0.85]) },
+      frame: AutoMovieArchetypeLocalFrame.turns(
+        [0, 0, AutoMovieArchetypeMeasure.product([0.5, drawTravel])],
+        [{ axis: "x", degrees: 90 }],
+      ),
       material: "fabric", color: "#e8e1cf", weight: { type: "allocated" },
+      motion: { type: "slide", range: [0, drawTravel], control: "string" },
+      sites: {
+        nock: AutoMovieArchetypeContact.point({
+          frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []),
+        }),
+      },
     };
+    partSites.nock = AutoMovieArchetypePart.ref("string", "nock");
     sites.grip = AutoMovieArchetypeContact.grip({
       frame: AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [0, 0, -1], [0, 1, 0]),
       length: gripLength,
       radius: 0.018,
-    });
-    sites.nock = AutoMovieArchetypeContact.point({
-      frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.5, drawTravel])], []),
     });
     sites.upperLimb = AutoMovieArchetypeContact.point({
       frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([0.5, length]), 0], []),
@@ -79,6 +101,20 @@ export function declareBowPart(input: {
       at: [0, 0.04, AutoMovieArchetypeMeasure.product([0.8, stockLength])],
       material, color: "#a8743f", weight: { type: "allocated" },
     };
+    if (input.limbFlex !== undefined) {
+      bends.push({
+        form: "free",
+        part: "prod",
+        bend: {
+          id: "prodBend",
+          about: { x: 0, y: 1, z: 0 },
+          sag: input.limbFlex,
+          longest: 0.15,
+          halvings: 2,
+          held: 0.5,
+        },
+      });
+    }
     parts.trigger = {
       shape: { type: "box", width: 0.012, height: 0.025, depth: 0.03 },
       frame: AutoMovieArchetypeLocalFrame.turns([0, -0.04, AutoMovieArchetypeMeasure.product([0.3, stockLength])], [{ axis: "x", degrees: -90 }]),
@@ -108,6 +144,8 @@ export function declareBowPart(input: {
   return buildAssembly({
     parts,
     sites,
+    ...(Object.keys(partSites).length > 0 ? { partSites } : {}),
+    ...(bends.length > 0 ? { bends } : {}),
     totalKg: input.kg ?? (crossbow ? 2.8 : 0.9),
   });
 }

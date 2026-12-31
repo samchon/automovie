@@ -4,18 +4,19 @@ import { POUR_VESSEL_MODELS } from "../../internal/container-geometry/POUR_VESSE
 import { ACCESSORY_INPUTS } from "./internal/ACCESSORY_INPUTS";
 import { CUP_INPUTS } from "./internal/CUP_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
-import { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
-import { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
-import { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
-import { AutoMovieArchetypeBowl } from "../../models/props/container/AutoMovieArchetypeBowl";
-import { AutoMovieArchetypeVase } from "../../models/props/container/AutoMovieArchetypeVase";
-import { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
+import { AutoMovieArchetypeUmbrella } from "../../templates/props/household/AutoMovieArchetypeUmbrella";
+import { AutoMovieArchetypeServingTray } from "../../templates/props/AutoMovieArchetypeServingTray";
+import { AutoMovieArchetypeCarryBasket } from "../../templates/props/AutoMovieArchetypeCarryBasket";
+import { AutoMovieArchetypeBowl } from "../../templates/props/AutoMovieArchetypeBowl";
+import { AutoMovieArchetypeVase } from "../../templates/props/AutoMovieArchetypeVase";
+import { AutoMovieArchetypeMoldedCrate } from "../../templates/props/AutoMovieArchetypeMoldedCrate";
 import { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
-import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeDrinkware } from "../../templates/props/AutoMovieArchetypeDrinkware";
 import { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { HANDLE_CLEARANCE } from "./HANDLE_CLEARANCE";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The eight ribs of an umbrella. */
 const UMBRELLA_RIBS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -97,13 +98,12 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-tray-smula": {
     create: () =>
-      AutoMovieArchetypeServingTray.create(
+      asPartCase("case", AutoMovieArchetypeServingTray.part(
         {
           model: "smula",
           ...TABLETOP_INPUTS.tray,
-        },
-        4,
-      ),
+          kg: TABLETOP_INPUTS.tray.mass,
+        }), { seed: 4 }),
     promises: [
       {
         name: "the tray is IKEA's 520 mm wide (SMULA)",
@@ -127,13 +127,12 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-basket-handle": {
     create: () =>
-      AutoMovieArchetypeCarryBasket.create(
+      asPartCase("case", AutoMovieArchetypeCarryBasket.part(
         {
           model: "risatorp42",
           ...TABLETOP_INPUTS.basket,
-        },
-        2,
-      ),
+          kg: TABLETOP_INPUTS.basket.mass,
+        }), { seed: 2 }),
     promises: [
       {
         name: "each wall stands on the floor",
@@ -187,14 +186,12 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-umbrella-ribs-open": {
     create: () =>
-      AutoMovieArchetypeUmbrella.create(
+      asPartCase("case", AutoMovieArchetypeUmbrella.part(
         {
           open: false,
           model: "classic",
           ...ACCESSORY_INPUTS.umbrella,
-        },
-        2,
-      ),
+        }), { seed: 2 }),
     // The runner pushed to the end of its own slide opens the ribs.
     state: (model) => ({ runner: model.affordances.find(({ id }) => id === "runner")!.travel! }),
     promises: [
@@ -266,14 +263,12 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-umbrella-ribs-furled": {
     create: () =>
-      AutoMovieArchetypeUmbrella.create(
+      asPartCase("case", AutoMovieArchetypeUmbrella.part(
         {
           open: false,
           model: "exec",
           ...ACCESSORY_INPUTS.umbrella,
-        },
-        2,
-      ),
+        }), { seed: 2 }),
     promises: [
       {
         name: "each rib hangs from the notch at the shaft's top",
@@ -473,11 +468,9 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-bowl": {
     create: () =>
-      AutoMovieArchetypeBowl.create(
+      asPartCase("case", AutoMovieArchetypeBowl.part(
         {
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the bowl rests on the floor at Y zero",
@@ -528,14 +521,12 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-vase": {
     create: () =>
-      AutoMovieArchetypeVase.create(
+      asPartCase("case", AutoMovieArchetypeVase.part(
         {
           diameter: 0.155,
           height: 0.3,
-          mass: 1.2,
-        },
-        1,
-      ),
+          kg: 1.2,
+        }), { seed: 1 }),
     promises: [
       {
         name: "the vase's bottom rests at Y zero",
@@ -580,14 +571,12 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-vase-of-another-height": {
     create: () =>
-      AutoMovieArchetypeVase.create(
+      asPartCase("case", AutoMovieArchetypeVase.part(
         {
           diameter: 0.155,
           height: 0.25,
-          mass: 1.2,
-        },
-        1,
-      ),
+          kg: 1.2,
+        }), { seed: 1 }),
     promises: [
       {
         name: "the vase stands the height it was given",
@@ -604,17 +593,15 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-vase-negative-diameter": {
     create: () =>
-      AutoMovieArchetypeVase.create(
+      asPartCase("case", AutoMovieArchetypeVase.part(
         {
           diameter: -0.1,
-          mass: 1.2,
-        },
-        1,
-      ),
+          kg: 1.2,
+        }), { seed: 1 }),
     faults: "Value outside Author-supplied vase rim diameter",
   },
   "container-molded-crate": {
-    create: () => AutoMovieArchetypeMoldedCrate.create({ }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeMoldedCrate.part({ }), { seed: 1 }),
     promises: [
       {
         name: "the crate's bottom rests at Y zero",
@@ -652,12 +639,12 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "container-cup-fill-above-full": {
-    create: () => AutoMovieArchetypeDrinkware.create({ ...CUP_INPUTS, fill: 1.5 }),
+    create: () => AutoMovieArchetypeDrinkware.part({ ...CUP_INPUTS, fill: 1.5 }),
     faults: "Value outside a share of the capacity, from empty to full",
   },
   "container-cup-fill-below-empty": {
     create: () =>
-      AutoMovieArchetypeDrinkware.create({ ...CUP_INPUTS, fill: -0.5 }),
+      AutoMovieArchetypeDrinkware.part({ ...CUP_INPUTS, fill: -0.5 }),
     faults: "Value outside a share of the capacity, from empty to full",
   },
 };

@@ -15,7 +15,7 @@ type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Point = readonly [Measure, Measure, Measure];
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, string>;
 
-/** Compose one frame with placed leaves, public sites, ports and optional driven parts. */
+/** Compose one frame with placed leaves, public sites, ports, bands, bends, lines, groups and controls. */
 export function buildAssembly(input: {
   readonly parts: Readonly<Record<string, {
     readonly shape: Bind<IAutoMoviePartLeaf.Shape>;
@@ -29,16 +29,31 @@ export function buildAssembly(input: {
     readonly weight?: Bind<IAutoMoviePartLeaf.Weight>;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
     readonly yields?: Bind<IAutoMoviePartLeaf["yields"]>;
-    readonly motion?: {
-      readonly type: "slide" | "hinge";
-      readonly range: IAutoMoviePartAxis["range"];
-      readonly home?: IAutoMoviePartAxis["home"];
-      readonly drive?: IAutoMoviePartAxis["drive"];
-      readonly control?: string;
-    };
+    readonly ports?: Readonly<Record<string, IAutoMoviePartPort>>;
+    readonly sites?: Readonly<Record<string, Bind<IAutoMoviePartLeaf.ISurface>>>;
+    readonly motion?:
+      | {
+          readonly type: "slide";
+          readonly range: readonly [Measure, Measure];
+          readonly home?: IAutoMoviePartAxis["home"];
+          readonly drive?: IAutoMoviePartAxis["drive"];
+          readonly control?: string;
+        }
+      | {
+          readonly type: "hinge";
+          readonly range: IAutoMoviePartAxis["range"];
+          readonly home?: IAutoMoviePartAxis["home"];
+          readonly drive?: IAutoMoviePartAxis["drive"];
+          readonly control?: string;
+        };
   }>>;
   readonly sites?: Readonly<Record<string, Bind<IAutoMoviePartLeaf.ISurface>>>;
+  readonly partSites?: Readonly<Record<string, ReturnType<typeof AutoMovieArchetypePart.ref>>>;
   readonly ports?: Readonly<Record<string, IAutoMoviePartPort>>;
+  readonly bands?: IAutoMoviePartAssembly["bands"];
+  readonly bends?: IAutoMoviePartAssembly["bends"];
+  readonly lines?: IAutoMoviePartAssembly["lines"];
+  readonly groups?: IAutoMoviePartAssembly["groups"];
   readonly totalKg?: Measure;
   readonly rig?: IAutoMoviePartAssembly["rig"];
 }): IAutoMoviePartAssembly {
@@ -70,7 +85,8 @@ export function buildAssembly(input: {
         ...(spec.hollow === undefined ? {} : { hollow: spec.hollow }),
         weight: spec.weight ?? { type: "allocated" },
       },
-      ports: { base: { frame: identity, accepts: "both" } },
+      ports: { base: { frame: identity, accepts: "both" }, ...(spec.ports ?? {}) },
+      ...(spec.sites === undefined ? {} : { sites: spec.sites }),
       ...(spec.drawing === undefined ? {} : { drawing: spec.drawing }),
       ...(spec.yields === undefined ? {} : { yields: spec.yields }),
     });
@@ -89,7 +105,7 @@ export function buildAssembly(input: {
         : AutoMovieArchetypePart.slide(
             from,
             to,
-            spec.motion.range as Exclude<IAutoMoviePartAxis["range"], "endless">,
+            spec.motion.range,
             options,
           );
       controls[spec.motion.control ?? name] = { joint: name };
@@ -105,6 +121,9 @@ export function buildAssembly(input: {
   for (const name of Object.keys(measured)) {
     sites[name] = AutoMovieArchetypePart.ref("frame", name);
   }
+  for (const [name, ref] of Object.entries(input.partSites ?? {})) {
+    sites[name] = ref;
+  }
   return AutoMovieArchetypePart.assemble({
     base: "frame",
     uses,
@@ -112,6 +131,10 @@ export function buildAssembly(input: {
     ports,
     sites,
     ...(Object.keys(controls).length > 0 ? { controls } : {}),
+    ...(input.bands === undefined ? {} : { bands: input.bands }),
+    ...(input.bends === undefined ? {} : { bends: input.bends }),
+    ...(input.lines === undefined ? {} : { lines: input.lines }),
+    ...(input.groups === undefined ? {} : { groups: input.groups }),
     ...(input.totalKg === undefined ? {} : { totalKg: input.totalKg }),
     ...(input.rig === undefined ? {} : { rig: input.rig }),
   });

@@ -17,12 +17,20 @@ import { accessorElementByteLength } from "./accessorElementByteLength";
  * count must be admitted already. Sparse indices are checked here, because they
  * lie in the payload.
  *
+ * A reader that keeps narrower numbers passes its own `allocate`, so that no
+ * wider copy stands beside its result. A count that no array can hold, which an
+ * accessor without a buffer view may declare, is a fault of the accessor.
+ *
  * @reference [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html): accessor data types, sparse accessors and alignment
  */
-export function readAccessor(
+export function readAccessor<
+  Values extends Float32Array | Float64Array | Uint32Array = Float64Array,
+>(
   source: IAccessorSource,
   accessorIndex: number,
-): Float64Array {
+  allocate: (length: number) => Values = (length: number): Values =>
+    new Float64Array(length) as Values,
+): Values {
   const accessor: Record<string, unknown> = object(
     source.accessors[accessorIndex],
     `accessors[${accessorIndex}]`,
@@ -46,7 +54,16 @@ export function readAccessor(
   const width: number = rows * columns;
   const count: number = accessor.count as number;
   const totalComponents: number = count * width;
-  const values: Float64Array = new Float64Array(totalComponents);
+  let values: Values;
+  try {
+    values = allocate(totalComponents);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    throw new ImportFault(
+      `accessors[${accessorIndex}]`,
+      `Its ${count} elements of ${width} numbers do not fit in memory.`,
+    );
+  }
 
   function decode(view: DataView, from: number, element: number): void {
     let to: number = element * width;

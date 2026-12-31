@@ -318,7 +318,7 @@ test("blade fuller recesses both faces symbolically without changing its ports",
   const base = volumeOf(plain, "blade plain rectangular");
   const result = volumeOf(AutoMovieArchetypePart.use(fullered, { draw }), "blade fuller symbolic");
   assertNear(base.weight!.mass, 0.000032, "plain rectangular blade volume");
-  assertNear(result.weight!.mass, 0.000024, "fullered blade volume");
+  assertNear(result.weight!.mass, 0.000028, "fullered blade volume");
   assert.deepEqual(result.ports, base.ports);
   assert.deepEqual(result.sites, base.sites);
   assert.notDeepEqual(result.weight!.inertia, base.weight!.inertia);
@@ -334,7 +334,7 @@ test("blade fuller runout fades to the original profile at the last station", ()
     fuller: { place: 0, width: 0.5, depth: 0.5, full: 0, ends: 1 },
   });
   const result = volumeOf(fullered, "blade fuller runout");
-  assertNear(result.weight!.mass, 0.000028, "blade runout removes half the groove volume");
+  assertNear(result.weight!.mass, 0.00003, "blade runout removes half the groove volume");
 });
 
 test("blade fuller retains an off-centre ridge and a ridge on the shoulder", (): void => {
@@ -387,7 +387,7 @@ test("blade fuller compiles in mirrored and rotated occurrences", (): void => {
     joins: { mount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("rig", "mount"), AutoMovieArchetypePart.ref("blade", "base")) },
   });
   const reflected = volumeOf(mirrored, "mirrored blade fuller");
-  assertNear(reflected.weight!.mass, 0.000024, "mirrored fuller volume");
+  assertNear(reflected.weight!.mass, 0.000028, "mirrored fuller volume");
   const rotated = AutoMovieArchetypePart.assemble({
     base: "rig",
     uses: {

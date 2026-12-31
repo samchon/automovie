@@ -19,6 +19,7 @@ import { compareScores } from "./compareScores";
  *   none. A round that asks for other seconds ends the work. Of one whose score is no better than that of the best
  *   one, nothing but the score is read.
  * @param props.tell Told what is wrong with a repair that found no movement.
+ * @param props.debit Charged for every renewal and attempt before it is played. A refusal throws.
  */
 export function runRounds<Round extends IRound>(props: {
   readonly play: (
@@ -36,12 +37,16 @@ export function runRounds<Round extends IRound>(props: {
   let renewals = 0;
   let selected = 1;
   let reason: IRound.IAttempts["reason"] = "limit";
+  // A refused charge ends the play before the next calculation begins. It
+  // then tells which attempt was complete and which kinds stayed open there.
+  const unresolved = (): string =>
+    `${best.open.map(({ kind }) => kind).join(" and ")} after attempt ${selected}`;
   while (rounds < REPAIRS && best.score.length > 0 && best.open.length > 0) {
     if (best.isRenewed === true) {
-      props.debit?.("renewals");
+      props.debit?.("renewals", 1, unresolved);
       ++renewals;
     } else ++rounds;
-    props.debit?.("attempts");
+    props.debit?.("attempts", 1, unresolved);
     const next: IAutoMovieStagingResult<Round | IRetimed> = props.play(best);
     if (!next.success) {
       next.errors.forEach((finding) => props.tell(finding));

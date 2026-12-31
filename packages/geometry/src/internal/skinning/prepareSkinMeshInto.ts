@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
+import type { prepareJointTransforms } from "./prepareJointTransforms";
 import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
 
 /**
@@ -23,6 +24,7 @@ import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
 export function prepareSkinMeshInto(
   mesh: IAutoMovieMesh,
   rest: readonly IAutoMovieResolvedBone[],
+  transforms?: ReturnType<typeof prepareJointTransforms>,
 ): (
   posed: readonly IAutoMovieResolvedBone[],
   out: Float64Array,
@@ -56,7 +58,7 @@ export function prepareSkinMeshInto(
     )
       throw new RangeError("Skin derivatives need one 3 by 3 matrix per selected prefix vertex");
     if (subset?.length === 0) return out;
-    place(posed, undefined, offsets)(subset, matrices, out, morphWeights);
+    place(posed, undefined, offsets, transforms)(subset, matrices, out, morphWeights);
     return out;
   };
 }

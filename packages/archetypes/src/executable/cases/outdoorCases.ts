@@ -1,13 +1,16 @@
-import { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
-import { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
-import { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeFireRing } from "../../templates/nature/AutoMovieArchetypeFireRing";
+import * as OriginalFireRing from "../../models/nature/AutoMovieArchetypeFireRing";
+import { AutoMovieArchetypeFlower } from "../../templates/nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeTent } from "../../templates/nature/AutoMovieArchetypeTent";
+import * as OriginalTent from "../../models/nature/AutoMovieArchetypeTent";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** A six-sided ring of its author's own sizes, its plates this thick. */
 const ownRing = (wall: number) =>
-  AutoMovieArchetypeFireRing.create({
+  OriginalFireRing.AutoMovieArchetypeFireRing.create({
     kind: "campground",
     source: "specimen",
     plates: 6,
@@ -21,7 +24,7 @@ const ownRing = (wall: number) =>
 const ownTent = (
   changes: Partial<Record<AutoMovieArchetypeTent.Dimension, number>>,
 ) =>
-  AutoMovieArchetypeTent.create({
+  OriginalTent.AutoMovieArchetypeTent.create({
     kind: "reliefFamily",
     source: "specimen",
     width: 3,
@@ -47,7 +50,7 @@ const ownTent = (
 export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
   "fire-ring-campground": {
     create: () =>
-      AutoMovieArchetypeFireRing.create({
+      AutoMovieArchetypeFireRing.part({
         kind: "campground",
       }),
     promises: [
@@ -114,7 +117,7 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "fire-ring-published-in-own-size": {
     create: () =>
-      AutoMovieArchetypeFireRing.create({
+      AutoMovieArchetypeFireRing.part({
         kind: "campground",
         diameter: 1.2,
       }),
@@ -122,12 +125,10 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "tent-relief-family-doors": {
     create: () =>
-      AutoMovieArchetypeTent.create(
+      asPartCase("case", AutoMovieArchetypeTent.part(
         {
           kind: "reliefFamily",
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the outer doors stand at the two ends of the vestibules",
@@ -191,12 +192,10 @@ export const outdoorCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "flower-stem-bends": {
     create: () =>
-      AutoMovieArchetypeFlower.create(
+      asPartCase("case", AutoMovieArchetypeFlower.part(
         {
-          mass: 0.00213,
-        },
-        1,
-      ),
+          massKg: 0.00213,
+        }), { seed: 1 }),
     state: { stem: 30 },
     promises: [
       {

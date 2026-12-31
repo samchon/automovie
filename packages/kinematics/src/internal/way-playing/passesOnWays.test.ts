@@ -58,4 +58,27 @@ describe("Passes that last as long as a frame needs for a way", (): void => {
     // In the middle of its way the cart needs less than that for a metre.
     near(passes[2]!.second - passes[1]!.second, 1.2, 0.001, "the least time of the second pass");
   });
+
+  test("a way that stays unproven is told in the round that its passes time", (): void => {
+    // The cart enters at 1 m/s and leaves at 3, so its speed has a second rate. Halving that ends
+    // at a quarter second cannot bring the bound of that rate within the distance.
+    const drive = createDrive([strides(2, onBody("cart"))]);
+    const told = withTimed({
+      ...drive,
+      tolerance: { ...drive.tolerance, time: 0.25 },
+      statements: drive.statements.map((one) => one.type === "path" && one.course.type === "points" ? {
+        ...one, pace: { type: "keyed" },
+        course: {
+          ...one.course,
+          points: one.course.points.map((point, i) => ({
+            ...point, at: atMoment(i === 0 ? "begin" : "end"), velocity: { x: 0, y: 0, z: i === 0 ? 1 : 3 },
+          })),
+        },
+      } : one),
+    }, (timed) => timed.told);
+    const open = told.filter(({ kind, reason }) => kind === "undecided" && reason.startsWith("The way covered"));
+    assert.equal(open.length, 1);
+    assert.equal(open[0]!.severity, "warning");
+    assert.ok(open[0]!.segments.length > 0);
+  });
 });

@@ -37,8 +37,25 @@ export function placeClockBars(
     }
     const origin: number = meter.tick / rate;
     let greatest: number = 0;
+    let cursorIndex: number = tempos.length - 1;
+    while (cursorIndex > 0 && tempos[cursorIndex]!.second > origin)
+      --cursorIndex;
+    let cursorSecond: number = origin;
+    let cursorQuarters: number = 0;
     const place = (counts: number): { tick: number; second: number } => {
-      const second: number = advance(origin, (counts * 4) / meter.denominator);
+      const quarters: number = (counts * 4) / meter.denominator;
+      while (cursorIndex + 1 < tempos.length) {
+        const next: number = tempos[cursorIndex + 1]!.second;
+        const held: number =
+          (next - cursorSecond) / tempos[cursorIndex]!.secondsPerQuarter;
+        if (quarters - cursorQuarters <= held) break;
+        cursorQuarters += held;
+        cursorSecond = next;
+        ++cursorIndex;
+      }
+      const second: number =
+        cursorSecond +
+        (quarters - cursorQuarters) * tempos[cursorIndex]!.secondsPerQuarter;
       const exact: number = second * rate;
       const tick: number = Math.round(exact);
       const distance: number = Math.abs(exact - tick);
@@ -90,20 +107,4 @@ export function placeClockBars(
       );
   });
   return { bars, beats };
-
-  /** The second some quarter notes after another one. */
-  function advance(from: number, quarters: number): number {
-    let index: number = tempos.length - 1;
-    while (index > 0 && tempos[index]!.second > from) --index;
-    let second: number = from;
-    let left: number = quarters;
-    for (; index + 1 < tempos.length; ++index) {
-      const next: number = tempos[index + 1]!.second;
-      const held: number = (next - second) / tempos[index]!.secondsPerQuarter;
-      if (left <= held) break;
-      left -= held;
-      second = next;
-    }
-    return second + left * tempos[index]!.secondsPerQuarter;
-  }
 }

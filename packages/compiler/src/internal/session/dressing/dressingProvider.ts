@@ -422,11 +422,16 @@ function installDressing(
               if (!member) return unavailable("scene", "a registered dressing");
               const dressed = results.dressed!();
               if (!dressed.value) return passDressingFindings<IAutoMovieModelProducts["scene"]>(dressed, null);
-              const skin = drawing && prepareDressingWearer(
-                drawing.model, results.wearer!().value!.positions, stance(), drawing.skin,
-                results.wearer!().value!.indices, context,
-              );
-              if (results.wearer!().value?.skin && !skin)
+              // Use the carrier rows read by placement and the stance stored
+              // with its surfaces. The display may carry fewer contact faces.
+              const carrier = results.wearer!().value!;
+              const skin = drawing && (carrier.skin === undefined || drawing.skin === carrier.skin)
+                ? prepareDressingWearer(
+                    drawing.model, carrier.positions, dressed.value.layers[0]?.stance,
+                    drawing.skin, carrier.indices, context,
+                  )
+                : null;
+              if (carrier.skin && !skin)
                 return passDressingFindings<IAutoMovieModelProducts["scene"]>(dressed, null,
                   unavailable("scene", "the weighted mesh of the selected carrier"));
               return assembleScene(passDressingFindings(dressed,

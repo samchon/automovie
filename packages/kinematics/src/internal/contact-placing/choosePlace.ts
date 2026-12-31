@@ -58,6 +58,7 @@ export function choosePlace(
   wanted: IPlanePoint, yaw: number, under: IAutoMovieRigidTransform, height: number,
   spots: readonly IReachSpot[], reach: AutoMovieKinematicsReach.IReach,
   limits: readonly IPlaceShape[], aside: IPlanePoint, taken: readonly ITakenPlace[], tolerance: number, findings: StagedFinding[],
+  outlineOf: readOutline.Reader = readOutline,
 ): INearestPlace {
   const name: string = staging.statements[statement]!.address.path.join("/");
   const tell = (
@@ -70,7 +71,7 @@ export function choosePlace(
       ) => ({ ...one, severity })),
     );
   };
-  const shapes: readonly (readonly IPlanePoint[])[] = (readOutline(staging, tip, tolerance) ?? [[ORIGIN]]).map(
+  const shapes: readonly (readonly IPlanePoint[])[] = (outlineOf(staging, tip, tolerance) ?? [[ORIGIN]]).map(
     (part) => turnOutline(part, faces, yaw),
   );
   const corners: readonly IPlanePoint[] = shapes.flat();
@@ -87,7 +88,7 @@ export function choosePlace(
   // The terrain domain is vertical in the world. Intersect its columns with the contact plane,
   // then use the same inward border and reflected pad as for ordinary patches and occupied places.
   const excluded: ITakenPlace[] = [];
-  const parts = readOutline(staging, ground, tolerance, ({ boundary, holes }) => {
+  const parts = outlineOf(staging, ground, tolerance, ({ boundary, holes }) => {
     const origin = AutoMovieGeometryRigidTransform.preparePoint(under)({ x: 0, y: height, z: 0 });
     const rotate = AutoMovieGeometryRigidTransform.prepareDirection(under);
     const u = rotate({ x: 1, y: 0, z: 0 });

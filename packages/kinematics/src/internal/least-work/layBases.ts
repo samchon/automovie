@@ -26,6 +26,7 @@ export function layBases(
     carried,
     tracks = [],
     demand,
+    instants = [],
   }: AutoMovieKinematicsBaseLaying.IProps & {
     readonly demand?: AutoMovieKinematicsMotionDemand.IDemand | null;
   },
@@ -138,8 +139,8 @@ export function layBases(
     const wantsRoot = needRoot === null || needRoot[body] === 1;
     const wantsCoords = needCoords === null ? null : needCoords[body];
     if (!wantsRoot && wantsCoords === undefined) {
-      const { from, to } = staging.bodies[body]!;
-      pieces[body] = skippedPiece(staging, body, secondOf(from), secondOf(to));
+      const entry = staging.bodies[body]!;
+      pieces[body] = skippedPiece(entry, body, secondOf(entry.from), secondOf(entry.to));
       continue;
     }
     remaining[body] = 1;
@@ -206,7 +207,7 @@ export function layBases(
           coordinates: needCoords![body] === undefined ? new Set<number>() : needCoords![body]!,
         };
     pieces[body] = layBody(
-      { staging, schedule, pieces: before, tracks, weigh },
+      { staging, schedule, pieces: before, tracks, weigh, instants },
       body,
       bases[body]!,
       ways[body]![0] ?? null,
@@ -218,21 +219,28 @@ export function layBases(
   return answerWith(pieces, findings);
 }
 
-/** An unread body has a rest row, without curves or a retained reference to the staging. */
+/** Keep an unread body in its slot. Only a reader of its rest row needs the rig. */
 function skippedPiece(
-  staging: AutoMovieKinematicsBaseLaying.IProps["staging"],
+  entry: AutoMovieKinematicsBaseLaying.IProps["staging"]["bodies"][number],
   body: number,
   startSecond: number,
   endSecond: number,
 ): IAutoMovieResolvedPieces {
-  const { rig, start } = staging.bodies[body]!;
+  let coordinates: null[] | undefined;
+  let still: Float64Array | undefined;
   return {
     body,
     interval: { start: startSecond, end: endSecond },
     holder: -1,
     place: null,
     attitude: null,
-    coordinates: new Array<null>(rig.coordinates.length).fill(null),
-    still: start ? start.values.slice() : Float64Array.from(rig.coordinates, ({ rest }) => rest),
+    get coordinates() {
+      return coordinates ??= new Array<null>(entry.rig.coordinates.length).fill(null);
+    },
+    get still() {
+      return still ??= entry.start
+        ? entry.start.values.slice()
+        : Float64Array.from(entry.rig.coordinates, ({ rest }) => rest);
+    },
   };
 }

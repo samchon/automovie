@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareCasingPart } from "../../../internal/templates/weapons/declareCasingPart";
+import { declareCasingPart } from "../../internal/templates/weapons/declareCasingPart";
 
 /** A spent cartridge casing with rim, body, shoulder, neck and mouth. */
 export namespace AutoMovieArchetypeStageCasing {

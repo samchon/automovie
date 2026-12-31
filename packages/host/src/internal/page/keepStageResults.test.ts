@@ -35,6 +35,33 @@ describe("keepStageResults", (): void => {
     }
   });
 
+  test("the whole script stands for the program of each stage that none is listed for", () => {
+    const { folder } = open();
+    const runs: string[] = [];
+    function prepare(whole: string | undefined): void {
+      const keep = keepStageResults({
+        folder,
+        programs: { listed: "own" },
+        ...(whole !== undefined && { whole }),
+      });
+      for (const stage of ["listed", "other"])
+        keep(stage, (value: number) => {
+          runs.push(`${whole}/${stage}`);
+          return value;
+        }, 1);
+    }
+    try {
+      for (const whole of ["one", "one", "two", undefined, undefined])
+        prepare(whole);
+      // A listed stage follows its own program, and nothing keeps an unnamed one without a script.
+      assert.deepEqual(runs, [
+        "one/listed", "one/other", "two/other", "undefined/other", "undefined/other",
+      ]);
+    } finally {
+      fs.rmSync(path.dirname(folder), { recursive: true });
+    }
+  });
+
   /** Run a stage under a program and count the runs that were its own. */
   function open(): {
     ask: (program: string | undefined, input: unknown, answer?: unknown) => unknown;

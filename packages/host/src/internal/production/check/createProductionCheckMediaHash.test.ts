@@ -34,6 +34,12 @@ describe("createProductionCheckMediaHash", () => {
     });
   });
 
+  test("refuses a path that is no regular file before reading it", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      await assert.rejects(createProductionCheckMediaHash()(root), { code: "EISDIR" });
+    });
+  });
+
   test("refuses a missing file", async () => {
     await withRoot(async (root: string): Promise<void> => {
       await assert.rejects(createProductionCheckMediaHash()(path.join(root, "absent.mp4")), {

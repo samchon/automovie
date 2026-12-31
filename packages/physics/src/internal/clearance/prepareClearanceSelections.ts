@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { CYLINDER_SIDES } from "./CYLINDER_SIDES";
+import type { IRoundForm } from "./IRoundForm";
 import { buildGroundTree } from "./buildGroundTree";
 import { buildSurfaceTree } from "./buildSurfaceTree";
 import { clearanceFinding } from "./clearanceFinding";
@@ -30,6 +31,8 @@ export function prepareClearanceSelections(
   let singleLists: Map<IAutoMovieRigSolid, IPreparedList> | undefined;
   let singleAliases: Map<readonly IAutoMovieRigSolid[], IPreparedList> | undefined;
   let multiLists: Map<readonly IAutoMovieRigSolid[], IPreparedList> | undefined;
+  // Every cylinder here has the same count of sides, so this holds one entry.
+  const forms: Map<number, IRoundForm> = new Map();
   const recall = <K, V>(map: Map<K, V> | undefined, key: K): V | undefined => {
     if (!map) return undefined;
     const value = map.get(key);
@@ -272,7 +275,7 @@ export function prepareClearanceSelections(
     function core(solid: IAutoMovieRigSolid): AutoMovieGeometrySeparationOperations.ISeparationCore | null {
       if (solid.kind === "mesh" || solid.kind === "terrain") return null;
       return solid.kind === "cylinder"
-        ? encloseCylinder(solid, CYLINDER_SIDES)
+        ? encloseCylinder(solid, CYLINDER_SIDES, forms)
         : AutoMovieGeometrySeparationOperations.prepareSeparationCore(solid);
     }
   };

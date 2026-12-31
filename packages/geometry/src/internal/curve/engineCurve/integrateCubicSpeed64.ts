@@ -1,6 +1,7 @@
 import {
   type AutoMovieCubicBezierControls3,
   type IAutoMovieCurveLengthMeasurement64,
+  type IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { decomposeFiniteBinary64 } from "../../binary64/binary64Operations/decomposeFiniteBinary64";
@@ -39,10 +40,12 @@ const SMALLEST_RADIUS: number = 1.25;
  * Controls in another unit give the length and its bound in that unit.
  *
  * @param budgetMm Error the span may add, millimetres.
+ * @param work Charged the nodes of each part before it is bounded or measured.
  */
 export function integrateCubicSpeed64(
   span: AutoMovieCubicBezierControls3,
   budgetMm: number,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieCurveLengthMeasurement64 {
   const steps: Float64Array = new Float64Array(9);
   let largest: number = 0;
@@ -76,6 +79,7 @@ export function integrateCubicSpeed64(
   const lows: number[] = [0];
   const highs: number[] = [1];
   while (lows.length > 0) {
+    work?.debit("operations", GAUSS_LEGENDRE_8.nodes.length);
     const low: number = lows.pop()!;
     const high: number = highs.pop()!;
     const width: number = high - low;

@@ -45,7 +45,7 @@ export function projectMember(
     // The caller can reuse a selector object, change its id or attach
     // request handles. Selection and all future reads use the same id.
     const step = typeof selector === "object" ? { id: selector.id } : selector;
-    const key: PropertyKey | undefined = selectChild(value, step, request);
+    const key: PropertyKey | undefined = selectChild(value, step, request, request.store.activeTrial);
     const next: IInputEdge["path"] = [...path, step];
     const name: string = next[0] as string;
     const field: IField | undefined = node.fields.get(name);
@@ -83,7 +83,7 @@ export function projectMember(
           if (next.length === 1 && field !== undefined) seenDigest = field.digest;
           else {
             request.digests ??= new WeakMap();
-            seenDigest = digestSelection(request, node, next, item);
+            seenDigest = digestSelection(request, node, next, item, request.store.activeTrial);
           }
           if (frame.forest.admissions.size && frame.forest.admissions.has(root)) readTrace.complete = false;
           readTrace.inputs.add(
@@ -146,7 +146,7 @@ export function projectMember(
     digest(): string {
       check();
       request.store.activeTrial?.debit("dependencies");
-      const seen: string = digestMember(node);
+      const seen: string = digestMember(node, request.store.activeTrial);
       if (frame.edges) {
         const inputKey: string = `${frame.inputScope}|m|${collection.length}:${collection}|${node.id}`;
         if (frame.inputs.get(inputKey) !== "value") {

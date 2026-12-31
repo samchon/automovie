@@ -86,6 +86,10 @@ export namespace AutoMovieArchetypeRhythmicBall {
     readonly diameter?: PartMeasure;
     readonly massKg?: PartMeasure;
     readonly material?: string;
+    /** How deep the ball sinks under a measured load; rigid when absent. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+    /** A measured drop and the height it comes back to; rubber's own when absent. */
+    readonly rebound?: IRebound;
   }
 
   /**

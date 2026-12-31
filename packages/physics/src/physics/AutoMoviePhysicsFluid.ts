@@ -60,16 +60,18 @@ export namespace AutoMoviePhysicsFluid {
 
   /**
    * Bind emitters to the admitted domain without preparing a display mesh.
+   * Pass an already prepared feature to use its domain snapshot, emitter
+   * history and simulated steps for both frame and particle reads.
    *
    * @returns The drops by second of the domain clock. Before the begin and behind the last step that can
    *   be solved they stand as at that step, and a finding of the kind `range` tells the second.
    */
   export function prepareDrops(
-    domain: IAutoMovieFluidDomain,
+    domain: IAutoMovieFluidDomain | ReturnType<typeof prepareFluidFeature>,
   ): (
     elapsed: number,
   ) => IAutoMovieStagingResult<IAutoMovieFluidDrops, IAutoMovieFluidDrops> {
-    return prepareDropsAt(domain);
+    return typeof domain === "function" ? domain.dropsAt : prepareDropsAt(domain);
   }
 
   /** Bind the grid once for surface samples with different depths. */

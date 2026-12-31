@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
+import { AutoMovieArchetypeNecktie } from "../../templates/props/AutoMovieArchetypeNecktie";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -7,14 +7,15 @@ import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
+import { asPartCase } from "./internal/asPartCase";
 
 const REFERENCE = AutoMovieArchetypeNecktie.REFERENCE;
 
 const necktie = (changes: Partial<typeof REFERENCE.necktie> = {}) =>
-  AutoMovieArchetypeNecktie.create({ kind: "necktie", ...REFERENCE.necktie, ...changes }, 1);
+  asPartCase("case", AutoMovieArchetypeNecktie.part({ kind: "necktie", ...REFERENCE.necktie, ...changes }), { seed: 1 });
 
 const bowtie = (changes: Partial<typeof REFERENCE.bowtie> = {}) =>
-  AutoMovieArchetypeNecktie.create({ kind: "bowtie", ...REFERENCE.bowtie, ...changes }, 1);
+  asPartCase("case", AutoMovieArchetypeNecktie.part({ kind: "bowtie", ...REFERENCE.bowtie, ...changes }), { seed: 1 });
 
 /** What the necktie and bow tie promise. */
 export const necktieCases: Readonly<Record<string, IArchetypeCase>> = {

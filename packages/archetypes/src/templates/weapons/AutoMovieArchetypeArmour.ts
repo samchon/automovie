@@ -1,6 +1,13 @@
-import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartYield } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartYield,
+} from "@automovie/interface";
 
-import { declareArmourPart } from "../../../internal/templates/weapons/declareArmourPart";
+import { ARMOUR_MODELS_DATA } from "../../internal/templates/weapons/ARMOUR_MODELS_DATA";
+import { declareArmourPart } from "../../internal/templates/weapons/declareArmourPart";
 
 /** Plate, mail and limb armour pieces worn on a declared bone. */
 export namespace AutoMovieArchetypeArmour {
@@ -28,22 +35,101 @@ export namespace AutoMovieArchetypeArmour {
   export const FINGERS: Readonly<Record<FingerPart, SegmentBone>> = {
     fingers: "MiddleProximal", fingertips: "MiddleProximal", thumb: "ThumbProximal", "thumb-tip": "ThumbProximal",
   };
+  export interface IHeadForm {
+    readonly shell: "dome" | "brimmed";
+  }
+  export interface ITrunkForm {
+    readonly shell: "trunk";
+    readonly wall: "plate" | "mail";
+  }
+  export interface ILimbForm {
+    readonly shell: "limb";
+    readonly segment: Segment;
+  }
+  export type IForm = IHeadForm | ITrunkForm | ILimbForm;
+  export interface IVisor {
+    readonly proud: number;
+    readonly temple: number;
+    readonly pin: number;
+    readonly lift: number;
+  }
+  export interface ITorso {
+    readonly neck: IAutoMovieModelDeclaration.IExpression<never>;
+    readonly shoulder: IAutoMovieModelDeclaration.IExpression<never>;
+    readonly arm: IAutoMovieModelDeclaration.IExpression<never>;
+    readonly spread: IAutoMovieModelDeclaration.IExpression<never>;
+  }
+  export interface IHand {
+    readonly cuff: IAutoMovieModelDeclaration.IExpression<never>;
+    readonly palm: IAutoMovieModelDeclaration.IExpression<never>;
+    readonly depth: IAutoMovieModelDeclaration.IExpression<never>;
+    readonly thumb: IAutoMovieModelDeclaration.IExpression<never>;
+    readonly fingerBend: number;
+    readonly thumbBend: number;
+  }
+  export interface IBuild {
+    readonly facet: number;
+    readonly rim: number;
+    readonly brow: number;
+    readonly crown: IAutoMovieModelDeclaration.IExpression<never>;
+    readonly lining: number;
+    readonly visor: IVisor;
+    readonly torso: ITorso;
+    readonly hand: IHand;
+    readonly opening: Readonly<Record<"cuirass" | "limb", number>>;
+  }
   export const REFERENCE = {
     openHelmet: { thickness: 0.002 }, closedHelmet: { thickness: 0.002 },
     brimmedHelmet: { thickness: 0.002 }, cuirass: {}, mail: { depth: 0.28 },
     gauntlet: { thickness: 0.0015 }, vambrace: { thickness: 0.0015 }, greave: { thickness: 0.0015 },
   } as const;
-  export const BANDS: Readonly<Record<Kind, Readonly<Record<string, never>>>> = {
-    openHelmet: {}, closedHelmet: {}, brimmedHelmet: {}, cuirass: {}, mail: {},
-    gauntlet: {}, vambrace: {}, greave: {},
+  export const BANDS: Readonly<Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>> = {
+    openHelmet: {},
+    closedHelmet: {},
+    brimmedHelmet: {},
+    cuirass: {
+      thickness: {
+        minimum: 0.0015,
+        maximum: 0.003,
+        unit: "m",
+        source: {
+          type: "web",
+          title: "Alan Williams, What can scientific analysis tell us about the effectiveness of medieval arms and armour?, p. 172",
+          address: "https://wratislavia.antiqua.uwr.edu.pl/wp-content/uploads/sites/573/2025/02/10-What-can-scientific-analysis-tell-us-about-the-effectiveness-of-medieval-arms-and-armour.pdf",
+          reads: "comfortable-weight breastplates between 1.5 and 3 mm, limb armour thinner",
+        },
+      },
+    },
+    mail: {},
+    gauntlet: {},
+    vambrace: {},
+    greave: {},
   };
-  export const BUILD = {
+  export const BUILD: Readonly<IBuild> = {
     facet: 22.5, rim: 45, brow: -22.5, crown: 0.375, lining: 0.02,
     visor: { proud: 1.06, temple: 10, pin: 0.006, lift: 70 },
     torso: { neck: 1 / 3, shoulder: 1 / 6, arm: 1 / 3, spread: 1 / 3 },
     hand: { cuff: 1 / 3, palm: 116 / 193, depth: 0.75, thumb: 1 / 3, fingerBend: 90, thumbBend: 60 },
     opening: { cuirass: 100, limb: 120 },
-  } as const;
+  };
+  export type RecordSizes = Readonly<{
+    readonly height: number;
+    readonly width: number;
+    readonly depth: number | null;
+    readonly mass: number;
+  }>;
+  export interface IKindModels {
+    readonly openHelmet: keyof typeof ARMOUR_MODELS_DATA.openHelmet;
+    readonly closedHelmet: keyof typeof ARMOUR_MODELS_DATA.closedHelmet;
+    readonly brimmedHelmet: keyof typeof ARMOUR_MODELS_DATA.brimmedHelmet;
+    readonly cuirass: keyof typeof ARMOUR_MODELS_DATA.cuirass;
+    readonly mail: keyof typeof ARMOUR_MODELS_DATA.mail;
+    readonly gauntlet: keyof typeof ARMOUR_MODELS_DATA.gauntlet;
+    readonly vambrace: keyof typeof ARMOUR_MODELS_DATA.vambrace;
+    readonly greave: keyof typeof ARMOUR_MODELS_DATA.greave;
+  }
+  export type Model = IKindModels[Kind];
+  export const MODELS: Readonly<{ [K in Kind]: Readonly<Record<IKindModels[K], RecordSizes>> }> = ARMOUR_MODELS_DATA;
   export const CHOICES = { kind: KINDS } as const;
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
   export interface IMail {
@@ -53,6 +139,8 @@ export namespace AutoMovieArchetypeArmour {
   }
   export interface IPartParams {
     readonly kind?: Kind;
+    readonly form?: IForm;
+    readonly model?: string;
     readonly side?: "left" | "right";
     readonly width?: PartMeasure;
     readonly height?: PartMeasure;
@@ -60,6 +148,7 @@ export namespace AutoMovieArchetypeArmour {
     readonly thickness?: PartMeasure;
     readonly kg?: PartMeasure;
     readonly mail?: IMail;
+    readonly build?: Partial<IBuild>;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 

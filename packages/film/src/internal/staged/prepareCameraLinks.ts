@@ -85,12 +85,22 @@ export function prepareCameraLinks(
         return cells ? [{ ...cells, id: `${id}/${one.id}`, of, part }] : [];
       }),
   );
+  const declarations = new Map<object, Map<string, readonly IAutoMovieRigSolid[]>>();
   for (const [body, { id, rig }] of motion.bodies.entries()) {
     first.push(links.length);
+    if (left.has(id)) {
+      for (const link of rig.links) add(`${id}/${link.id}`, body, []);
+      continue;
+    }
+    let declared = declarations.get(rig.rig);
+    if (!declared) {
+      declared = new Map();
+      for (const link of rig.rig.links)
+        if (!declared.has(link.id)) declared.set(link.id, link.solids);
+      declarations.set(rig.rig, declared);
+    }
     for (const link of rig.links)
-      add(`${id}/${link.id}`, body, left.has(id)
-        ? []
-        : rig.rig.links.find((declared): boolean => declared.id === link.id)!.solids);
+      add(`${id}/${link.id}`, body, declared.get(link.id)!);
   }
   for (const shape of obstacles)
     add(

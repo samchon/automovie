@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IReadingCycle } from "./IReadingCycle";
+import type { IReadingExclusion } from "./IReadingExclusion";
 import type { IReadingPart } from "./IReadingPart";
 import type { IReadingScope } from "./IReadingScope";
 
@@ -37,6 +38,9 @@ export interface IReadingEntry {
    * an earlier relation move it up before anything is read.
    */
   number: number;
+
+  /** The times in which its relation does not hold, one by one. Absent for a statement without `except`. */
+  exclusions?: readonly IReadingExclusion[];
 
   /** The part of a relation that it stands for. Absent for whatever no exclusion cuts. */
   part?: IReadingPart;

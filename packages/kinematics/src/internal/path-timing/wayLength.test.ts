@@ -42,6 +42,19 @@ test.each([true, false])("wayLength uses closed form for scalars and 4-node quad
   }
 });
 
+test("the length of a way that turns back on its line is summed on each side of the turn", () => {
+  // The speed of s - s^2 is |1 - 2s|, whose square is 1 - 4s + 4s^2. Its sums are 0.25 on each side of a half.
+  const track: ITimingTrack = {
+    index: 0, along: true, knots: Float64Array.of(0, 1), squares: Float64Array.of(1),
+    cubics: Float64Array.of(-2, 2, 0, 0), turns: [[0.5]], speed: 1, gain: Infinity, braking: Infinity, jerk: Infinity,
+  };
+  assert.ok(Math.abs(wayLength(track, 0, 0, 1) - 0.5) < 1e-12);
+  // From a quarter: 0.25 - 0.1875 before the turn and 0.25 behind it.
+  assert.ok(Math.abs(wayLength(track, 0, 0.25, 1) - 0.3125) < 1e-12);
+  // A turn outside the asked part does not split it: [s - s^2] from 0 to a quarter.
+  assert.ok(Math.abs(wayLength(track, 0, 0, 0.25) - 0.1875) < 1e-12);
+});
+
 test.each([32, 64])("finding a bend reads two end ranges per piece for %i pieces", (count) => {
   let reads = 0;
   const source = new Float64Array(4 * count);

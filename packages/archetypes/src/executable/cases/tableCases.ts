@@ -1,6 +1,6 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
-import { AutoMovieArchetypeLectern } from "../../models/furniture/AutoMovieArchetypeLectern";
+import { AutoMovieArchetypeLectern } from "../../templates/furniture/AutoMovieArchetypeLectern";
 import { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import type { ArchetypePoint } from "./ArchetypePoint";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -59,8 +59,8 @@ const console60 = (change: Change<AutoMovieArchetypeConsole.IParams> = {}) =>
     ...change,
   });
 
-const lectern = (change: Change<AutoMovieArchetypeLectern.IParams> = {}) =>
-  AutoMovieArchetypeLectern.create({ mass: 22.5, ...change });
+const lectern = (change: Change<AutoMovieArchetypeLectern.IPartParams> = {}) =>
+  AutoMovieArchetypeLectern.part({ mass: 22.5, ...change });
 
 const specimens = {
   dining: { kind: "dining", mass: 34 },

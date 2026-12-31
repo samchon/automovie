@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 
 /** Synthetic fixture inputs in metres, degrees and kilograms for siege engines, cannons, handguns and long guns. */
 export const FIREARM_SIEGE_INPUTS = {

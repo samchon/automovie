@@ -33,6 +33,7 @@ export function readRoller(
   );
   if (pair === null || typeof pair === "string") return pair;
   const { round } = pair;
+  const tolerance = { ...staging.staging.tolerance, ...statement.tolerance };
   const isOpen = (turn: "turnX" | "turnY" | "turnZ"): boolean => statement.hold?.[turn]?.type ===
     "open";
   const isFree: boolean = isOpen("turnX") && isOpen("turnY") && isOpen("turnZ");
@@ -40,14 +41,15 @@ export function readRoller(
   const heads: boolean = pair.first ? isFree : isOpen("turnY");
   // A round side that the world carries never turns.
   if (round.body < 0)
-    return { statement: number, pair, held, spin: -1, steer: -1, trail: 0, heads, tumbles: false };
+    return { statement: number, tolerance, pair, held, spin: -1, steer: -1, trail: 0, heads, tumbles: false };
   const { rig } = staging.bodies[round.body]!;
-  const spin: number = findSpin(rig, round, staging.staging.tolerance);
+  const spin: number = findSpin(rig, round, tolerance);
   const steer: ReturnType<typeof findSteer> = heads
     ? findSteer(staging, pair, spin)
     : null;
   return {
     statement: number,
+    tolerance,
     pair,
     held,
     spin,

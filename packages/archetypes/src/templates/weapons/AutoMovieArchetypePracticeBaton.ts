@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declarePracticeBatonPart } from "../../../internal/templates/weapons/declarePracticeBatonPart";
+import { declarePracticeBatonPart } from "../../internal/templates/weapons/declarePracticeBatonPart";
 
 /** A practice baton for training strikes. */
 export namespace AutoMovieArchetypePracticeBaton {

@@ -57,6 +57,7 @@ export function layAdded(
   const isSameLayer: boolean = before !== null &&
     before.seconds === seconds &&
     before.tolerance === tolerance &&
+    before.requestedSecond === timed.passes.requestedSecond &&
     before.below.length === below.length &&
     before.statements.length === statements.length &&
     before.statements.every((one, index) => one === statements[index]);
@@ -69,7 +70,8 @@ export function layAdded(
   if (
     before !== null && isSameLayer && !waits &&
     isStill(before.below, stated, hasSameJoints) &&
-    isStill(before.measured ?? [], stated, (a, b) => hasSameJoints(a, b) && hasSameRoot(a, b))
+    isStill(before.measured ?? [], stated, (a, b) => hasSameJoints(a, b) && hasSameRoot(a, b)) &&
+    sameLeads(before, led)
   )
     return before;
   if (numbers.length === 0)
@@ -127,9 +129,11 @@ export function layAdded(
   return {
     statements,
     seconds,
+    ...(timed.passes.requestedSecond === undefined ? {} : { requestedSecond: timed.passes.requestedSecond }),
     tolerance,
     below,
     measured: stated.filter(({ body }) => measuring.has(body)),
+    ...(measuring.size > 0 && { leads: led.filter(({ body }) => measuring.has(body)) }),
     written,
     follows,
     factors,
@@ -139,6 +143,22 @@ export function layAdded(
     frames,
     findings: [...findings, ...findingsOf(laid)],
   };
+}
+
+/** A root curve only counts where a lead uses it. The last lead at an overlap sets its axes. */
+function sameLeads(before: IAddedLayer, led: readonly IMovement.ILed[]): boolean {
+  const { measured, leads = [] } = before;
+  if (!measured?.length || led.length === 0) return leads.length === 0;
+  const bodies = new Set(measured.map(({ body }) => body));
+  let index = 0;
+  for (const one of led) {
+    if (!bodies.has(one.body)) continue;
+    const prior = leads[index++];
+    if (prior === undefined || prior.body !== one.body || prior.in !== one.in ||
+      prior.interval.start !== one.interval.start || prior.interval.end !== one.interval.end)
+      return false;
+  }
+  return index === leads.length;
 }
 
 /** Whether a statement adds to a movement. Without a seed a manner draws nothing. */

@@ -26,26 +26,38 @@ export function traceSwept(
   growth: ILooseGrowth,
 ): ILooseSwept {
   const solids: number = one.solids.length;
-  const wear: number[] = [];
+  let entries = 0;
+  for (const [index, matter] of given.matters.entries())
+    entries += WEAR[matter.declared.type] * (changes[index]?.cells.length ?? matter.mesh.parents.length);
+  one.storage?.doubles(entries);
+  const wear = new Float64Array(entries);
   let from: number = 0;
+  let to: number = 0;
   for (
     const [matter, { declared: { type }, mesh: { parents } }] of
     given.matters.entries()
   ) {
     const width: number = WEAR[type];
-    const cells: ArrayLike<number> = changes[matter]?.cells ??
-      Array.from(parents, (
-      _,
-      cell,
-    ) => cell);
-    for (let cell: number = 0; cell < cells.length; ++cell)
-      wear.push(...swept.wear.subarray(from + width * cells[cell], from + width * (cells[cell] + 1)));
+    if (width === 0) continue;
+    const cells = changes[matter]?.cells;
+    const count = cells?.length ?? parents.length;
+    if (!cells) {
+      wear.set(swept.wear.subarray(from, from + width * count), to);
+      to += width * count;
+    } else
+      for (const cell of cells) {
+        const start = from + width * cell;
+        for (let k = 0; k < width; ++k) wear[to++] = swept.wear[start + k]!;
+      }
     from += width * parents.length;
   }
   const heirs: Map<number, number[]> = new Map();
   for (let point: number = 0; point < one.masses.length; ++point) {
     const origin: number = soleOrigin(growth, point);
-    if (origin >= 0) heirs.set(origin, [...(heirs.get(origin) ?? []), point]);
+    if (origin < 0) continue;
+    const row = heirs.get(origin);
+    if (row) row.push(point);
+    else heirs.set(origin, [point]);
   }
   const freed: Set<number> = new Set();
   const byOrigin = new Map<number, number[]>();
@@ -67,6 +79,9 @@ export function traceSwept(
         freed.add(point * solids + solid);
   }
 
+  // Build only for changed matters with a surviving glue. Each old corner
+  // lists its descendant cells in the order that breaks equal-depth ties.
+  const children = new Map<number, Map<number, number[]>>();
   /** The cell and the weights in it at which something stuck to some points goes on. */
   function follow(
     points: readonly number[],
@@ -89,7 +104,20 @@ export function traceSwept(
     );
     let best: Pick<ILooseGlue, "points" | "weights"> | null = null;
     let deepest: number = -Infinity;
-    for (const [cell, origin] of change.cells.entries()) {
+    let byCorner = children.get(matter);
+    if (!byCorner) {
+      byCorner = new Map();
+      children.set(matter, byCorner);
+      for (const [cell, origin] of change.cells.entries())
+        for (let k = 0; k < width; ++k) {
+          const corner = old.first + old.mesh.cells[width * origin + k]!;
+          const row = byCorner.get(corner);
+          if (row) row.push(cell);
+          else byCorner.set(corner, [cell]);
+        }
+    }
+    for (const cell of byCorner.get(points[0]!) ?? []) {
+      const origin = change.cells[cell]!;
       const before: Uint32Array = old.mesh.cells.subarray(
         width * origin,
         width * (origin + 1),
@@ -110,18 +138,15 @@ export function traceSwept(
   }
   return {
     ...swept,
-    wear: Float64Array.from(wear),
+    wear,
     radii: blendPoints(growth, swept.radii, 1),
     freed,
-    glues: swept.glues.flatMap((glue) =>
-      (heirs.get(glue.point) ?? []).map(
-        (point): ILooseGlue => ({
-          ...glue,
-          point,
-          ...(glue.points.length > 0 ? follow(glue.points, glue.weights) : {}),
-        }),
-      ),
-    ),
+    glues: swept.glues.flatMap((glue) => {
+      const copies = heirs.get(glue.point);
+      if (!copies) return [];
+      const next = glue.points.length > 0 ? follow(glue.points, glue.weights) : undefined;
+      return copies.map((point): ILooseGlue => ({ ...glue, point, ...next }));
+    }),
     lips: [
       ...swept.lips.flatMap(([a, b]) => (heirs.get(a) ?? []).flatMap((first) => (heirs.get(b) ?? []).map((
         second,

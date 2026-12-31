@@ -4,6 +4,7 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { DRAWN_DEVIATION } from "../drawn-deviation/DRAWN_DEVIATION";
 import type { IPreparedSkinStrain } from "./IPreparedSkinStrain";
 import type { ISkinMiss } from "./ISkinMiss";
+import { prepareSkinNormalSupport } from "./prepareSkinNormalSupport";
 import { prepareSkinPoisson } from "./prepareSkinPoisson";
 import { prepareStretchLimit } from "./prepareStretchLimit";
 import { resolveSkinRepresentatives } from "./resolveSkinRepresentatives";
@@ -198,7 +199,28 @@ export function prepareSkinStrain(
       ++at;
     }
   }
-  return { vertex, faces, instantiate };
+  // Only a free physical point and its attribute copies can receive a
+  // displacement. In the absence of copies, reuse the ordered solve rows.
+  const duplicates: number[] = [];
+  for (let i: number = 0; i < count; ++i)
+    if (vertex[i] !== i && screen[vertex[i]!]) duplicates.push(i);
+  const copies: Int32Array = Int32Array.from(duplicates);
+  const shifted: Int32Array = copies.length
+    ? new Int32Array(active.length + copies.length)
+    : active;
+  if (copies.length) {
+    let cursor: number = 0;
+    for (let i: number = 0; i < count; ++i)
+      if (screen[vertex[i]!]) shifted[cursor++] = i;
+  }
+  let support: IPreparedSkinStrain["normals"] | undefined;
+  return {
+    vertex, faces, shifted, copies, instantiate,
+    normals() {
+      support ??= prepareSkinNormalSupport(vertex, faces, slots);
+      return support();
+    },
+  };
 
   function select(i: number): void {
     if (slots[i] === -1) slots[i] = 9 * (selected.push(i) - 1);
@@ -234,8 +256,13 @@ export function prepareSkinStrain(
       offsets?: Float64Array,
     ): ISkinMiss | undefined => {
       read(vertices, jacobian, slots);
-      shift.fill(0);
-      rhs.fill(0);
+      if (vertices.length === count) {
+        shift.fill(0);
+        rhs.fill(0);
+      } else {
+        for (const i of active) shift.fill(0, 3 * i, 3 * i + 3);
+        for (const i of vertices) rhs.fill(0, 3 * i, 3 * i + 3);
+      }
       for (let k: number = 0; k < edges; ++k) {
         const i: number = pairs[2 * k]!;
         const j: number = pairs[2 * k + 1]!;
@@ -296,7 +323,7 @@ export function prepareSkinStrain(
         }
         bounds = limit(positions, shift, rhs, frames);
       }
-      for (let i: number = 0; i < count; ++i)
+      for (const i of shifted)
         for (let d: number = 0; d < 3; ++d)
           positions[3 * i + d] =
             positions[3 * i + d]! + shift[3 * vertex[i]! + d]!;

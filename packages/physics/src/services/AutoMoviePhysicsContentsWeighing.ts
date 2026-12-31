@@ -39,17 +39,18 @@ export namespace AutoMoviePhysicsContentsWeighing {
   export function weigh(
     { rig, masses, read }: IProps,
   ): readonly IAutoMovieRigMass[] {
-    let filled: Map<string, IAutoMovieRigLink> | undefined;
+    let byId: Map<string, IAutoMovieRigLink> | undefined;
     let channelRefs: number = 0;
-    for (const link of rig.rig.links) {
+    for (let i: number = 0; i < rig.rig.links.length; ++i) {
+      const link: IAutoMovieRigLink = rig.rig.links[i]!;
       if (!link.contents?.length) continue;
-      (filled ??= new Map()).set(link.id, link);
-      for (const room of link.contents) channelRefs += room.channels.length;
+      (byId ??= new Map()).set(link.id, link);
+      for (let j: number = 0; j < link.contents.length; ++j)
+        channelRefs += link.contents[j]!.channels.length;
     }
-    if (filled === undefined) return masses;
-    const byId = filled;
-    const load = new Float64Array(10);
-    const channel = findChannel(rig);
+    if (byId === undefined) return masses;
+    let channel: ((id: string) => number | undefined) | undefined;
+    let load: Float64Array | undefined;
     let readCache: Map<number, number> | undefined;
     const readCoordinate = channelRefs > 1
       ? (coordinate: number): number => {
@@ -60,9 +61,27 @@ export namespace AutoMoviePhysicsContentsWeighing {
           return value;
         }
       : read;
-    return masses.map((whole, number) => {
-      const own = byId.get(rig.links[number].id);
-      return own?.contents?.length ? fillLink(rig, own, whole, readCoordinate, channel, load) : whole;
-    });
+    let out: IAutoMovieRigMass[] | undefined;
+    const limit: number = Math.min(rig.links.length, masses.length);
+    for (let number: number = 0; number < limit; ++number) {
+      const link: IAutoMovieRigLink | undefined = byId.get(rig.links[number]!.id);
+      if (!link?.contents?.length) continue;
+      channel ??= findChannel(rig);
+      load ??= new Float64Array(10);
+      const whole: IAutoMovieRigMass = masses[number]!;
+      const updated: IAutoMovieRigMass = fillLink(
+        rig,
+        link,
+        whole,
+        readCoordinate,
+        channel,
+        load,
+      );
+      if (updated !== whole) {
+        out ??= masses.slice();
+        out[number] = updated;
+      }
+    }
+    return out ?? masses;
   }
 }

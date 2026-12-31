@@ -4,11 +4,15 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
+import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { IWrittenAdditions } from "../motion-addition/IWrittenAdditions";
+import type { IFollowedMeasure } from "./IFollowedMeasure";
 
 /** What the additions and the draws of the manners lay over the stated movement. */
 export interface IAddedLayer {
+  /** The point where a followed measure had to read its original law. */
+  readonly requestedSecond?: number;
   /** Precision of the movement that produced this layer. Absent on an empty initial layer. */
   readonly tolerance?: AutoMovieKinematicsMotionAddition.IProps["tolerance"];
 
@@ -27,11 +31,14 @@ export interface IAddedLayer {
    */
   readonly measured?: readonly IAutoMovieResolvedPieces[];
 
+  /** Ordered intervals in which the measured roots follow their curves instead of resting. */
+  readonly leads?: readonly IMovement.ILed[];
+
   /** What they were written from. Absent, nothing was written. */
   readonly written?: IWrittenAdditions;
 
   /** The measures that additions follow, read from the movement below them. */
-  readonly follows: readonly AutoMovieKinematicsMotionAddition.IFollowed[];
+  readonly follows: readonly IFollowedMeasure[];
 
   /** How far the factors that they take from these measures may be wrong. Absent, nothing was measured. */
   readonly factors?: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[];

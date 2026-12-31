@@ -21,7 +21,56 @@ import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
 import { keyedProgress } from "./keyedProgress";
+import { playWay } from "./playWay";
 import { waysAt } from "./waysAt";
+
+/**
+ * The seconds at which a way of one second passes a corner, for a progress of one cubic. The way is timed already and
+ * its curves are not read, so only the search for the pass runs.
+ */
+const passCorner = (coefficients: readonly number[], corner: number) => {
+  const told: Parameters<Parameters<typeof playWay>[0]["passes"]["tell"]>[0][] = [];
+  const unused = (): never => assert.fail("a timed way asks for no other calculation");
+  const progress = { kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.from(coefficients) };
+  const played = acceptStaged(playWay({
+    passes: {
+      layWay: unused,
+      timeWay: unused,
+      playWay: () => ({ success: true, value: { place: progress, attitude: null, roll: null } }) as never,
+      tell: (finding) => void told.push(finding),
+    },
+    staging: {
+      staging: { ...TRIAL_SETTING, id: "corner" },
+      statements: [{ address: { path: ["way"], passes: [] }, from: 0, to: 1, cuts: [], moments: new Int32Array(0) }],
+      durations: [],
+    } as never,
+    way: {
+      statement: 0, path: { pace: { type: "keyed" }, course: { type: "rate" } }, frame: { type: "fixed", body: -1, link: 0 },
+      laid: { place: progress, attitude: null, corners: Float64Array.of(corner), length: 1 }, marks: [],
+      shortest: { progress, scales: true, least: 1, most: 1 },
+    } as never,
+    seconds: Float64Array.of(0, 1),
+  }));
+  return { passes: [...(played.passes ?? [])], told };
+};
+
+test("a corner that the steps certify has its second, and nothing is told", () => {
+  // The progress t^3 passes an eighth at a half.
+  const { passes, told } = passCorner([0, 0, 0, 1], 0.125);
+  assert.equal(passes.length, 1);
+  near(passes[0]!, 0.5, 1e-8, "the second of the pass");
+  assert.deepEqual(told, []);
+});
+
+test("a corner that no step brings within its width is left without a second and told", () => {
+  // 0.25 + (t - 0.25)^3 with a slope of 1e-12 passes 0.25 where Newton steps close only a third each time.
+  const slope = 1e-12;
+  const { passes, told } = passCorner([0.234375 - slope / 4, 0.1875 + slope, -0.75, 1], 0.25);
+  assert.deepEqual(passes, []);
+  assert.deepEqual(told.map(({ kind, severity }) => [kind, severity]), [["undecided", "warning"]]);
+  // From just before the corner to the end of the way, where no step has gone.
+  assert.ok((told[0]!.value as number) > 0.75 && (told[0]!.value as number) < 0.7501);
+});
 
 for (const [first, second, end] of [[3, 5, 10], [1.5000000000000002, 1.5000000000000004, 3]] as const)
   test(`a keyed change keeps both sides on its original clock at ${first}`, () => {

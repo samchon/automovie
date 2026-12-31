@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareSiegeEnginePart } from "../../../internal/templates/weapons/declareSiegeEnginePart";
+import { declareSiegeEnginePart } from "../../internal/templates/weapons/declareSiegeEnginePart";
 
 /** A trebuchet or mangonel with its frame, arm, sling, winch and release pin. */
 export namespace AutoMovieArchetypeSiegeEngine {
@@ -45,6 +45,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
     readonly frameWidth?: PartMeasure;
     readonly counterweight?: PartMeasure;
     readonly slingLength?: PartMeasure;
+    readonly pinLength?: PartMeasure;
     readonly pinTravel?: PartMeasure;
     readonly totalKg?: PartMeasure;
     readonly kg?: PartMeasure;

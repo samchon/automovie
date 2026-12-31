@@ -17,26 +17,27 @@ import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { comparePartProducts } from "../../../internal/test/part-changes/comparePartProducts";
 import { readPartProducts } from "../../../internal/test/part-changes/readPartProducts";
-import { AutoMovieArchetypeBicycle } from "../../../models/vehicles/land/AutoMovieArchetypeBicycle";
-import { AutoMovieArchetypeCello } from "../../../models/music/AutoMovieArchetypeCello";
-import { AutoMovieArchetypeDoor } from "../../../models/architecture/building/AutoMovieArchetypeDoor";
-import { AutoMovieArchetypeFish } from "../../../models/animals/aquatic/AutoMovieArchetypeFish";
-import { AutoMovieArchetypeFlower } from "../../../models/nature/AutoMovieArchetypeFlower";
-import { AutoMovieArchetypeJellyfish } from "../../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
-import { AutoMovieArchetypePanel } from "../../../models/architecture/building/AutoMovieArchetypePanel";
-import { AutoMovieArchetypeRowingMachine } from "../../../models/gym/AutoMovieArchetypeRowingMachine";
-import { AutoMovieArchetypeShrub } from "../../../models/nature/AutoMovieArchetypeShrub";
-import { AutoMovieArchetypeSquid } from "../../../models/animals/aquatic/AutoMovieArchetypeSquid";
-import { AutoMovieArchetypeTent } from "../../../models/nature/AutoMovieArchetypeTent";
-import { AutoMovieArchetypeTree } from "../../../models/nature/AutoMovieArchetypeTree";
-import { AutoMovieArchetypeUmbrella } from "../../../models/props/household/AutoMovieArchetypeUmbrella";
-import { AutoMovieArchetypeViolin } from "../../../models/music/AutoMovieArchetypeViolin";
-import { AutoMovieArchetypeWheelModule } from "../../../models/vehicles/land/AutoMovieArchetypeWheelModule";
-import { AutoMovieArchetypeWindow } from "../../../models/architecture/building/AutoMovieArchetypeWindow";
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeGurney } from "../../../models/furniture/AutoMovieArchetypeGurney";
-import { AutoMovieArchetypeUprightPiano } from "../../../models/music/AutoMovieArchetypeUprightPiano";
-import { AutoMovieArchetypeRickshaw } from "../../../models/vehicles/land/AutoMovieArchetypeRickshaw";
+import { AutoMovieArchetypeBicycle } from "../../../templates/vehicles/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypeCello } from "../../../templates/music/AutoMovieArchetypeCello";
+import { AutoMovieArchetypeDoor } from "../../../templates/architecture/AutoMovieArchetypeDoor";
+import { AutoMovieArchetypeFish } from "../../../templates/animals/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeFlower } from "../../../templates/nature/AutoMovieArchetypeFlower";
+import { AutoMovieArchetypeJellyfish } from "../../../templates/animals/AutoMovieArchetypeJellyfish";
+import { AutoMovieArchetypePanel } from "../../../templates/architecture/AutoMovieArchetypePanel";
+import { AutoMovieArchetypeRowingMachine } from "../../../templates/gym/AutoMovieArchetypeRowingMachine";
+import { AutoMovieArchetypeShrub } from "../../../templates/nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeSquid } from "../../../templates/animals/AutoMovieArchetypeSquid";
+import { AutoMovieArchetypeTent } from "../../../templates/nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeTree } from "../../../templates/nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeUmbrella } from "../../../templates/props/household/AutoMovieArchetypeUmbrella";
+import { AutoMovieArchetypeViolin } from "../../../templates/music/AutoMovieArchetypeViolin";
+import { AutoMovieArchetypeWheelModule } from "../../../templates/vehicles/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypeWindow } from "../../../templates/architecture/AutoMovieArchetypeWindow";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeGurney } from "../../../templates/furniture/AutoMovieArchetypeGurney";
+import * as OriginalPiano from "../../../models/music/AutoMovieArchetypeUprightPiano";
+import { AutoMovieArchetypeUprightPiano } from "../../../templates/music/AutoMovieArchetypeUprightPiano";
+import { AutoMovieArchetypeRickshaw } from "../../../templates/vehicles/AutoMovieArchetypeRickshaw";
 import type { IArchetypeMigrationFixture } from "../IArchetypeMigrationFixture";
 import { archetypeMigrationFixtures } from "../archetypeMigrationFixtures";
 import { GARMENT_ROUTES } from "./GARMENT_ROUTES";
@@ -70,15 +71,15 @@ const READERS: readonly string[] = [
 ];
 
 const WHEEL_HUB_KEY: string =
-  "models/vehicles/land/AutoMovieArchetypeWheelHub.ts#AutoMovieArchetypeWheelHub.create";
+  "templates/vehicles/AutoMovieArchetypeWheelHub.ts#AutoMovieArchetypeWheelHub.part";
 const WHEEL_SERVICE_HUB_KEY: string =
-  "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.createHub";
+  "templates/vehicles/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partHub";
 const WHEEL_HUB_BUILDER: string =
-  "internal/wheel-service/createWheelServiceHub.ts#createWheelServiceHub";
+  "internal/part-templates/wheel-service/declareServiceHubPart.ts#declareServiceHubPart";
 const WHEEL_HUB_PART_KEY: string =
-  "models/vehicles/land/AutoMovieArchetypeWheelHub.ts#AutoMovieArchetypeWheelHub.part";
+  "templates/vehicles/AutoMovieArchetypeWheelHub.ts#AutoMovieArchetypeWheelHub.part";
 const WHEEL_SERVICE_PART_HUB_KEY: string =
-  "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partHub";
+  "templates/vehicles/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partHub";
 const WHEEL_HUB_PART_BUILDER: string =
   "internal/part-templates/wheel-service/declareServiceHubPart.ts#declareServiceHubPart";
 
@@ -441,7 +442,7 @@ describe("archetype catalog migration coverage", (): void => {
       const { mass, ...sizes } = AutoMovieArchetypeUprightPiano.REFERENCE;
       for (const [keys, lowest, pedals] of [[61, 36, 1], [88, 21, 3]] as const) {
         const setup = { ...sizes, build: { keys, lowest, pedals } };
-        const drawn = readPartProducts(compiler, AutoMovieArchetypeUprightPiano.create({ ...setup, mass }, 23));
+        const drawn = readPartProducts(compiler, OriginalPiano.AutoMovieArchetypeUprightPiano.create({ ...setup, mass }, 23));
         const assembled = readPartProducts(compiler, AutoMovieArchetypeUprightPiano.part({ ...setup, kg: mass }));
         const names = [
           ...Array.from({ length: keys }, (_, i) => "key" + (i + 1)),
@@ -472,7 +473,7 @@ describe("archetype catalog migration coverage", (): void => {
       ["AutoMovieArchetypeGurney", "AutoMovieArchetypeRickshaw"]);
     assert.ok(runner.every((row) => row.sizes.length && row.consumers.length && row.calls.includes("part")));
     const subjects = inventory.filter((row) => row.package === "archetypes" &&
-      !row.module.startsWith("models/core/"));
+      !row.module.startsWith("primitives/"));
     assert.deepEqual(
       routes.flatMap((row) => row.calls.map((method) => row.id + "." + method)).sort(),
       subjects.map((row) => row.module + "#" + row.exportName + "." + row.method).sort(),
@@ -548,7 +549,9 @@ describe("archetype catalog migration coverage", (): void => {
     );
     assert.equal(
       inventory.some((entry): boolean =>
-        entry.module.startsWith("models/garment/"),
+        entry.module.startsWith("models/garment/") ||
+        entry.module.startsWith("primitives/garment/") ||
+        entry.module.startsWith("templates/garments/"),
       ),
       false,
     );
@@ -566,17 +569,17 @@ describe("archetype catalog migration coverage", (): void => {
     assert.deepEqual(report.findings, []);
     assert.ok(
       report.added.includes(
-        "models/core/AutoMovieArchetypePart.ts#AutoMovieArchetypePart.leaf",
+        "primitives/assembly/AutoMovieArchetypePart.ts#AutoMovieArchetypePart.leaf",
       ),
     );
     assert.ok(
       report.added.includes(
-        "models/core/AutoMovieArchetypePart.ts#AutoMovieArchetypePart.assemble",
+        "primitives/assembly/AutoMovieArchetypePart.ts#AutoMovieArchetypePart.assemble",
       ),
     );
   });
 
-  test("distinguishes WheelHub.create and WheelService.createHub as two public calls sharing one builder", (): void => {
+  test("distinguishes WheelHub.part and WheelService.partHub as two public calls sharing one builder", (): void => {
     const { sources, graph } = getPublishedGraph();
     const { baseline, inventory, destinations } = readArchetypeMigration();
 
@@ -602,7 +605,7 @@ describe("archetype catalog migration coverage", (): void => {
     assert.deepEqual(liveServiceHub.affordances, liveHub.affordances);
 
     const reach = createArchetypeReach(createSourceLoader(sources));
-    const hubReach = reach("src/internal/wheel-service/createWheelServiceHub.ts");
+    const hubReach = reach("src/internal/part-templates/wheel-service/declareServiceHubPart.ts");
     assert.ok(hubReach.joints.has("spin"));
     assert.ok(hubReach.sites.has("mount"));
 
@@ -709,17 +712,18 @@ describe("archetype catalog migration coverage", (): void => {
     assert.deepEqual(report.findings, []);
     assert.deepEqual(report.removed, [
       registryKey,
-      WHEEL_HUB_KEY,
+      ...baseline.calls
+        .filter((call) => call.module.startsWith("models/") && call.method === "create")
+        .map(keyOf),
       ...baseline.calls.filter((call) => call.module.startsWith("environments/")).map(keyOf),
     ].sort(order));
-    for (const method of ["create", "part"])
-      assert.ok(report.added.includes(
-        `models/vehicles/land/AutoMovieArchetypeCoasterCar.ts#AutoMovieArchetypeCoasterCar.${method}`,
-      ));
+    assert.ok(report.added.includes(
+      "templates/vehicles/AutoMovieArchetypeCoasterCar.ts#AutoMovieArchetypeCoasterCar.part",
+    ));
   });
 
   test("removes a call only after its destination carries every name and variant", (): void => {
-    const module: string = "models/weapons/AutoMovieArchetypeHandgun.ts";
+    const module: string = "templates/weapons/AutoMovieArchetypeHandgun.ts";
     const exportName: string = "AutoMovieArchetypeHandgun";
     const target: string = "AC38:Handgun";
     const facts = {
@@ -839,7 +843,7 @@ describe("archetype catalog migration coverage", (): void => {
   });
 
   test("still counts an export as published once it gains its first call", (): void => {
-    const module: string = "models/animals/domestic/AutoMovieArchetypeQuadrupedEars.ts";
+    const module: string = "templates/animals/AutoMovieArchetypeQuadrupedEars.ts";
     const exportName: string = "AutoMovieArchetypeQuadrupedEars";
     const { graph } = getPublishedGraph();
     const calls = [{ module, exportName, method: null, variants: ["default"] }];
@@ -882,7 +886,7 @@ describe("archetype catalog migration coverage", (): void => {
               controlNames: [],
             };
           }
-          if (entry.module === "models/props/equipment/AutoMovieArchetypeWalker.ts") {
+          if (entry.module === "templates/props/AutoMovieArchetypeWalker.ts") {
             return {
               ...entry,
               variants: entry.variants.filter(
@@ -896,7 +900,7 @@ describe("archetype catalog migration coverage", (): void => {
       keptHub,
       {
         ...keptHub,
-        module: "models/garment/AutoMovieArchetypeShirt.ts",
+        module: "templates/garments/AutoMovieArchetypeShirt.ts",
         exportName: "AutoMovieArchetypeShirt",
         target: "AC31:WheelHub",
       },

@@ -6,12 +6,15 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStagedRelation,
   IAutoMovieStagingAddress,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { ICubicEvidence } from "../least-work/ICubicEvidence";
 import type { prepareWeights } from "../tree-sweep/prepareWeights";
+import type { addEventCuts } from "./addEventCuts";
+import type { prepareBearingMeasure } from "./prepareBearingMeasure";
 import type { prepareFrameReaders } from "./prepareFrameReaders";
 
 /** What every measure of one motion reads. */
@@ -19,6 +22,15 @@ export interface IMeasureContext {
   readonly staging: IAutoMovieResolvedStaging;
   readonly schedule: IAutoMovieResolvedSchedule;
   readonly motion: IAutoMovieStagedMotion;
+
+  /** Charged before each reading of this request. It changes no answer. */
+  readonly work?: IAutoMovieWorkObserver;
+
+  /** A derived context can replace the motion or pieces. Keep its contact reads separate. */
+  readonly bearings?: WeakMap<IMeasureContext, ReturnType<typeof prepareBearingMeasure>>;
+
+  /** Append the events of the selected bodies in their order in this motion. */
+  readonly eventCuts?: ReturnType<typeof addEventCuts.prepare>;
 
   /** Prepare the bodies of a frame for this report's played or laid motion. */
   readonly selectBodies?: ReturnType<typeof prepareFrameReaders>;

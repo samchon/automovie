@@ -75,3 +75,11 @@ test("the mug of the archetypes page has the sites that the page names", (): voi
   `);
   for (const id of ["grip", "lip"]) assert.ok(output[0]?.includes(id), id);
 });
+
+test("SDK docs route environments to @automovie/environments instead of retired archetype exports", (): void => {
+  for (const page of ["index", "models"]) {
+    const mdx = readFileSync(join(__dirname, "docs/sdk", `${page}.mdx`), "utf8");
+    assert.ok(mdx.includes("@automovie/environments"), `${page}.mdx links @automovie/environments`);
+    assert.doesNotMatch(mdx, /\bAutoMovieArchetypeEnvironment\b/u, `${page}.mdx omits retired export`);
+  }
+});

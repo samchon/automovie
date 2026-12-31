@@ -20,6 +20,10 @@ Joins solved poses (`knots`) and optional `nothing` fade ends into piecewise cub
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
+[joinPoses](../../src/internal/pose-joining/joinPoses.ts) groups held roots by carrier. For two or more bodies present in the same solved pose it asks TreeSweep for the union of their carrier links, then keeps only seven frame and six velocity entries per link. Distinct poses on the two sides of a knot have distinct entries. [readPoseState](../../src/internal/pose-joining/readPoseState.ts) retains its individual read for one dependent, a missing carrier, or a grouped sweep with findings. This preserves the original order of diagnostics. The holder branches use forward kinematics on the supplied pose. They perform no search for a new pose.
+
+[findPieces](../../src/internal/pose-joining/findPieces.ts) indexes a fixed piece list within the join. Ordered endpoints permit binary search. Overlaps with non-monotone endpoints use an input-order scan within the body. A new join cannot inherit an old index from a changed interior piece. The earlier base-lookup cases do not measure the new combined holder sweep.
+
 Prepares `below = findPieces.prepare(base)` once per `join` call, shares the `times` `Float64Array` across `place`, `attitude`, and all coordinate curves of each joined body, reuses `after`'s holder sweep for `before` when `knot.before === null`, and uses no global caches or `WeakMap`. `src/services/AutoMovieKinematicsPoseJoining.test.ts` (`a root that is stated in another frame below keeps its movement, and its joints are corrected`) verifies edit/restore parity against fresh calls (previously passed).
 
 - satisfied: true

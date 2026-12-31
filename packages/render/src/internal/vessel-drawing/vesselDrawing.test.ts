@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test, vi } from "vitest";
 
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
 import { freezeStaticSceneTransforms } from "../scene-assembly/freezeStaticSceneTransforms";
 import type { IDrivenNumber } from "../skeletal-pose/IDrivenNumber";
 import { creasedNormals } from "./creasedNormals";
@@ -103,7 +104,8 @@ describe("contents of a vessel", (): void => {
         fill.write(share);
         assert.equal(mesh.geometry.attributes.position, position);
         assert.equal(position.version, version);
-        return [position.array.slice(), normal.array.slice()];
+        const drawn: number = 3 * mesh.geometry.drawRange.count;
+        return [position.array.slice(0, drawn), normal.array.slice(0, drawn)];
       };
     }
     for (const keys of [
@@ -133,23 +135,76 @@ describe("contents of a vessel", (): void => {
     const { min, max }: THREE.Box3 = boxOf(mesh);
     assert.ok(Math.abs(max.y) < 1e-6 && Math.abs(min.y + 0.5) < 1e-6 && Math.abs(max.x - 0.5) < 1e-6);
     fill.write(0);
-    assert.equal(mesh.geometry.attributes.position!.count, 0);
+    assert.equal(mesh.geometry.drawRange.count, 0);
+    assert.ok(mesh.geometry.boundingBox!.isEmpty());
     // The shape of the model is unchanged, and a second binding begins from it.
     assert.equal(shape.attributes.position!.count, 24);
     prepareFill({ type: "fill", part: "drink", share: 1 }, mesh).write(1);
     assert.ok(Math.abs(boxOf(mesh).max.y - 0.5) < 1e-6);
+  });
 
-    // Replacing attributes on vertex-count change disposes the prior GPU VBOs.
+  test("allocates buffers only for a cut larger than any before and draws the current one", (): void => {
+    const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+    const fill: IDrivenNumber = prepareFill({ type: "fill", part: "drink", share: 0.5 }, mesh);
     let disposes: number = 0;
-    const growFill: IDrivenNumber = prepareFill({ type: "fill", part: "drink", share: 0.25 }, mesh);
     mesh.geometry.addEventListener("dispose", (): void => {
       ++disposes;
     });
-    growFill.write(0.25);
-    const afterFirst: number = disposes;
-    growFill.write(0);
-    assert.equal(mesh.geometry.attributes.position!.count, 0);
-    assert.ok(disposes > afterFirst);
+    // Cuts of several sizes: attributes are replaced exactly when one exceeds all before.
+    let largest: number = 0;
+    let grown: number = 0;
+    for (const [tilt, share] of [
+      [0, 0.5], [0, 0.25], [0, 0], [0, 0.75], [0.3, 0.5], [0.7, 0.9], [0.3, 0.1], [0, 0], [0, 0.5],
+    ] as const) {
+      mesh.rotation.z = tilt;
+      fill.write(share);
+      const { count: drawn } = mesh.geometry.drawRange;
+      assert.equal(drawn === 0, share === 0);
+      if (drawn > largest) {
+        largest = drawn;
+        ++grown;
+      }
+      const held = mesh.geometry.getAttribute("position");
+      assert.ok(held instanceof THREE.BufferAttribute);
+      assert.equal(held.array.length, 3 * largest);
+      assert.equal(disposes, grown);
+      // A reader of the whole attribute meets the current cut only.
+      assert.equal(held.count, drawn);
+      assert.equal(mesh.geometry.getAttribute("normal").count, drawn);
+      assert.equal(mesh.geometry.clone().getAttribute("position").count, drawn);
+      assert.equal(boxOf(mesh).isEmpty(), share === 0);
+    }
+    assert.ok(grown < 9);
+  });
+
+  test("releases the buffers of the drawn cut when its owner disposes it", (): void => {
+    const shape: THREE.BufferGeometry = new THREE.BoxGeometry(1, 1, 1);
+    const mesh: THREE.Mesh = new THREE.Mesh(shape);
+    const owned: IOwnedResource[] = [];
+    const fill: IDrivenNumber = prepareFill(
+      { type: "fill", part: "drink", share: 0.5 },
+      mesh,
+      (resource): void => {
+        owned.push(resource);
+      },
+    );
+    let released: number = 0;
+    let rests: number = 0;
+    mesh.geometry.addEventListener("dispose", (): void => {
+      ++released;
+    });
+    shape.addEventListener("dispose", (): void => {
+      ++rests;
+    });
+    fill.write(0.25);
+    fill.write(0.75);
+    fill.write(0);
+    fill.write(0.75);
+    const grown: number = released;
+    assert.equal(owned.length, 1);
+    owned[0]!.dispose();
+    // The one geometry that holds every GPU buffer is released, and the model keeps its own.
+    assert.deepEqual([released - grown, rests], [1, 0]);
   });
 
   test("lets a stream fall straight down in the world and ends it where it is stated", (): void => {
@@ -162,20 +217,78 @@ describe("contents of a vessel", (): void => {
     const { min, max }: THREE.Box3 = boxOf(mesh);
     // It falls 0.5 m in 0.32 s, and so it comes 0.32 m far, give or take its radius of 6 mm.
     assert.ok(Math.abs(min.y - 1.5) < 0.006 && Math.abs(max.x - Math.sqrt(1 / 9.80665)) < 0.006);
-    const drawn: THREE.BufferGeometry = mesh.geometry;
+    const version = (): number =>
+      (mesh.geometry.getAttribute("position") as THREE.BufferAttribute).version;
+    const drawn: number = version();
     // The same flow in the same axes is the same tube, wherever the vessel goes.
     mesh.position.x = 3;
     stream.write(1e-4);
-    assert.equal(mesh.geometry, drawn);
+    assert.equal(version(), drawn);
     mesh.rotation.z = 0;
     stream.write(1e-4);
-    assert.notEqual(mesh.geometry, drawn);
+    assert.notDeepEqual(boxOf(mesh), new THREE.Box3(min, max));
     stream.write(0);
     assert.equal(mesh.geometry.attributes.position!.count, 0);
-    const dry: THREE.BufferGeometry = mesh.geometry;
+    assert.equal(mesh.geometry.drawRange.count, 0);
+    assert.ok(boxOf(mesh).isEmpty());
+    const dry: number = version();
     mesh.rotation.z = 1;
     stream.write(0);
-    assert.equal(mesh.geometry, dry);
+    assert.equal(version(), dry);
+  });
+
+  test("writes a tube that fits into the buffers of the longest one before it", (): void => {
+    function bind() {
+      const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry());
+      const stream: IDrivenNumber = prepareStream({ type: "stream", part: "jet", speed: 1, falls: 0.5 }, mesh);
+      // A spout aimed higher throws farther and longer, and so along more places.
+      return (flow: number, tilt: number) => {
+        mesh.rotation.z = tilt;
+        stream.write(flow);
+        return mesh.geometry;
+      };
+    }
+    /** What is drawn: the corners in the order of the triangles. */
+    const corners = (geometry: THREE.BufferGeometry): number[][] => {
+      const position = geometry.getAttribute("position");
+      const { index, drawRange } = geometry;
+      return Array.from({ length: index === null ? 0 : drawRange.count }, (_, at) => {
+        const point: number = index!.getX(at);
+        return [position.getX(point), position.getY(point), position.getZ(point)];
+      });
+    };
+    const write = bind();
+    let geometry: THREE.BufferGeometry | null = null;
+    let released: number = 0;
+    let replaced: number = 0;
+    let points: number = 0;
+    let joins: number = 0;
+    const level: number = -Math.PI / 2;
+    for (const [flow, tilt] of [
+      [1e-4, level], [1e-4, Math.PI], [5e-5, level], [0, level],
+      [1e-4, 0], [2e-4, Math.PI], [1e-4, level], [2e-4, 0],
+    ] as const) {
+      const next: THREE.BufferGeometry = write(flow, tilt);
+      const fresh: THREE.BufferGeometry = bind()(flow, tilt);
+      const count: number = fresh.getAttribute("position").count;
+      const longer: boolean = count > points || fresh.drawRange.count > joins;
+      points = Math.max(points, count);
+      joins = Math.max(joins, fresh.drawRange.count);
+      // Only a longer tube replaces the geometry, and the one before it is released.
+      assert.equal(next !== geometry, longer);
+      if (longer) {
+        replaced += geometry === null ? 0 : 1;
+        next.addEventListener("dispose", (): void => {
+          ++released;
+        });
+        geometry = next;
+      }
+      assert.equal(released, replaced);
+      assert.equal(next.getAttribute("position").count, count);
+      assert.deepEqual(corners(next), corners(fresh));
+      assert.deepEqual(next.boundingSphere, fresh.boundingSphere);
+    }
+    assert.equal(replaced, 1);
   });
 
   test("computes creasedNormals without string-key Array.join allocations", (): void => {

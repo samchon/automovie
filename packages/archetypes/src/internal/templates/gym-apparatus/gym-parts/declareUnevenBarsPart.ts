@@ -1,11 +1,16 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnevenBars } from "../../../../templates/gym/AutoMovieArchetypeUnevenBars";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { roundRod } from "../part-templates/roundRod";
 import { saggingSpan } from "../part-templates/saggingSpan";
 import { strutBetween } from "../part-templates/strutBetween";
@@ -51,23 +56,55 @@ export function declareUnevenBarsPart(
     material = "composite",
   } = { ...UNEVEN_BARS_REFERENCE, ...input };
   // The diagonal spans the clear space, and both heights measure the upper edges.
-  return declareDrawnPart<Dimension>(
-    {
-      family: "unevenBars",
-      units: { ...UNEVEN_BARS_UNITS, slant: "m", step: "m", apart: "m" },
-      laws: {
-        slant: { operator: "+", left: { dimension: "diagonal" }, right: { dimension: "diameter" } },
-        step: { operator: "-", left: { dimension: "highHeight" }, right: { dimension: "lowHeight" } },
-        apart: { type: "offset", distance: "slant", perpendicular: "step", sense: "positive" },
-      },
+  const units = { ...UNEVEN_BARS_UNITS, slant: "m", step: "m", apart: "m" } as const;
+  const draw: IAutoMovieModelDraw<Dimension> = {
+    family: "unevenBars",
+    units,
+    unseeded: "midpoint",
+    laws: {
+      slant: { operator: "+", left: { dimension: "diagonal" }, right: { dimension: "diameter" } },
+      step: { operator: "-", left: { dimension: "highHeight" }, right: { dimension: "lowHeight" } },
+      apart: { type: "offset", distance: "slant", perpendicular: "step", sense: "positive" },
     },
-    {
-      length, diameter, lowHeight, highHeight, diagonal, between, post, foot, footWidth,
-      overhang, guySpan, guyDepth, guyDiameter, mass: massKg,
-      ...(sag === false ? {} : { sag }),
-    },
-    (size) => build(size, sag !== false, material, input.colors),
-  );
+  };
+  const sizes: Readonly<Partial<Record<Dimension, Measure>>> = {
+    length, diameter, lowHeight, highHeight, diagonal, between, post, foot, footWidth,
+    overhang, guySpan, guyDepth, guyDiameter, mass: massKg,
+    ...(sag === false ? {} : { sag }),
+  };
+  const names = Object.keys(units) as Dimension[];
+  const bindings: Record<string, IAutoMovieModelDeclaration.IExpression<string>> = {};
+  for (const name of names) {
+    const value: Measure | undefined = sizes[name];
+    if (value !== undefined) bindings[name] = value;
+  }
+  const size: Readonly<Record<Dimension, Measure>> = {
+    length: { dimension: "length" },
+    diameter: { dimension: "diameter" },
+    lowHeight: { dimension: "lowHeight" },
+    highHeight: { dimension: "highHeight" },
+    diagonal: { dimension: "diagonal" },
+    between: { dimension: "between" },
+    post: { dimension: "post" },
+    foot: { dimension: "foot" },
+    footWidth: { dimension: "footWidth" },
+    overhang: { dimension: "overhang" },
+    guySpan: { dimension: "guySpan" },
+    guyDepth: { dimension: "guyDepth" },
+    guyDiameter: { dimension: "guyDiameter" },
+    sag: { dimension: "sag" },
+    mass: { dimension: "mass" },
+    slant: { dimension: "slant" },
+    step: { dimension: "step" },
+    apart: { dimension: "apart" },
+  };
+  const built: IAutoMoviePartAssembly = build(size, sag !== false, material, input.colors);
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: { drawn: AutoMovieArchetypePart.use(built, { draw, bindings }) },
+    joins: {},
+    ...forwarded("drawn", built),
+  });
 }
 
 function build(

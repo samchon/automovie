@@ -2,6 +2,14 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/AutoMovieArchetypeEscalator/declareEscalatorPart.ts#declareEscalatorPart`, which composes public primitives only. The truss is a `AutoMovieArchetypeBlock.part` leaf and both handrails are `AutoMovieArchetypeBar.straight` leaves fixed with `AutoMovieArchetypePart.fixed`; landings, curves and grips are `AutoMovieArchetypeContact` sites built with `AutoMovieArchetypeLocalFrame` projections, and the `run` channel is a forwarded public channel control. Left and right handrail grip contacts use separate `-X` and `+X` frames with matching bounds. Authored measures, symbolic expressions and invalid values pass straight to those declarations without local solving, fitting, tolerance, randomness or repair. The geometry, mass and compiler owners evaluate the emitted part declaration, joins and exports. `src/templates/architecture/AutoMovieArchetypeEscalator.test.ts` covers structural capabilities, symbolic preservation, faulty value preservation and mirrored use; execution and independent review remain unverified here.
+`part` delegates once to `src/internal/templates/AutoMovieArchetypeEscalator/declareEscalatorPart.ts#declareEscalatorPart` and shares static tables from `src/internal/templates/AutoMovieArchetypeEscalator/ESCALATOR_CONSTANTS.ts` (imported by `type` only for the public namespace, with zero runtime import cycle). The helper imports only `@automovie/interface` types, its sibling constants file, and public primitives `AutoMovieArchetypeContact`, `AutoMovieArchetypeCoupling`, `AutoMovieArchetypeDraw`, `AutoMovieArchetypeFinish`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart` (no legacy `models/`, `part-templates/`, `Math.*` or engine packages). It declares an `AutoMovieArchetypeDraw.draw` specification, rig couplings/channels, mirror symmetries, high-detail `AutoMovieArchetypeFinish` forms. Authored measures, symbolic expressions, colors, build overrides and invalid values pass unchanged into the part tree without local solving, fitting, tolerance, randomness or repair; `@automovie/geometry`, `@automovie/physics`, `@automovie/kinematics` and `@automovie/compiler` evaluate geometry, placement, mass, motion and findings.
+
+- satisfied: true
+
+# src/templates/architecture/AutoMovieArchetypeEscalator.ts#AutoMovieArchetypeEscalator.way
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`way` delegates once to `src/internal/templates/AutoMovieArchetypeEscalator/declareEscalatorWay.ts#declareEscalatorWay`, which returns the authored lower and upper anchors, maps the authored `runs` sign to the documented travel direction, preserves optional height and defaults only the absent id to `steps`. It states the fixed landing/curve/incline point line and performs no incline geometry, clearance or trajectory calculation; the environment and compiler owners consume the anchors and direction.
 
 - satisfied: true

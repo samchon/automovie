@@ -3,7 +3,6 @@ import type { IAutoMovieModelReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { ACCESSORY_INPUTS } from "../../../executable/cases/internal/ACCESSORY_INPUTS";
 import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
 import { archetypeExtent } from "../../../internal/test/archetypes/archetypeExtent";
@@ -87,9 +86,9 @@ describe("AutoMovieArchetypeFood", (): void => {
 
   test.each([
     [{ kind: "apple", model: "medium", diameter: 0.09 }, "diameter"],
-    [{ ...ACCESSORY_INPUTS.food.drumstick, knuckleLength: 0.12 }, "length"],
-    [{ ...ACCESSORY_INPUTS.food.drumstick, knuckleDiameter: 0.05 }, "knuckleDiameter"],
-  ] as const)("food tells of sizes that contradict each other: %j", (params, field): void => {
+    [{ kind: "drumstick", ...AutoMovieArchetypeFood.REFERENCE.drumstick, knuckleLength: 0.12 }, "length"],
+    [{ kind: "drumstick", ...AutoMovieArchetypeFood.REFERENCE.drumstick, knuckleDiameter: 0.05 }, "knuckleDiameter"],
+  ] satisfies readonly (readonly [AutoMovieArchetypeFood.IParams, string])[])("food tells of sizes that contradict each other: %j", (params, field): void => {
     const faults = requireDrawnFaults(archetypeFamilyCompiler.model.compile(AutoMovieArchetypeFood.create(params, 1)), field);
     assert.ok(faults.some(({ segments }) => segments.includes(field)), JSON.stringify(faults));
   });

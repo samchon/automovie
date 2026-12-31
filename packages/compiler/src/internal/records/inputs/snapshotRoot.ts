@@ -630,7 +630,7 @@ export function snapshotRoot(
           rootType,
           rootId,
           this.positions,
-          [...root!.fields].map(([name, field]) => [name, field.digest]),
+            Array.from(root!.fields, ([name, field]) => [name, field.digest]),
         ]);
       return content;
     },

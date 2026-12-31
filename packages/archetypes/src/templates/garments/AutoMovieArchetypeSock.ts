@@ -7,9 +7,11 @@ import { declareSock } from "../../internal/templates/garments/AutoMovieArchetyp
  */
 export namespace AutoMovieArchetypeSock {
   /** A leg section above the ankle, before the cuff. */
-  export interface ILevel {
-    readonly height: number;
-    readonly girth: number;
+  export interface ILevel<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > {
+    readonly height: Measure;
+    readonly girth: Measure;
   }
 
   export interface IBand {
@@ -36,36 +38,40 @@ export namespace AutoMovieArchetypeSock {
 
   /**
    * Finished dimensions. A knit is cut smaller than the leg it stretches over.
+   *
+   * @template Measure A number, or a formula over the wearer's sections and joints.
    */
-  export interface IParams {
+  export interface IParams<
+    Measure extends IAutoMovieGarmentDeclaration.Formula = number,
+  > {
     /** Footless ends at the ankle. Open toe ends where the toe round begins. */
     readonly style?: "closed" | "openToe" | "footless";
     /** Ordered upward from the ankle. */
-    readonly profile?: readonly ILevel[];
+    readonly profile?: readonly ILevel<Measure>[];
     readonly band?: IBand;
     /** Check `cuff`, the footless `ankle` or the open `toe` in the selected cut. */
     readonly passages?: IAutoMovieGarmentDeclaration["passages"];
     readonly heelGuard?: IGuard;
     readonly toeGuard?: IGuard;
     /** Circumference round the ball of the foot. */
-    readonly foot: number;
+    readonly foot: Measure;
     /** Smallest circumference above the ankle bones. */
-    readonly ankle: number;
+    readonly ankle: Measure;
     /** Circumference of the cuff. */
-    readonly cuff: number;
+    readonly cuff: Measure;
     /** Heel to toe. */
-    readonly length: number;
+    readonly length: Measure;
     /** Sole to the level of `ankle`. */
-    readonly ankleHeight: number;
+    readonly ankleHeight: Measure;
     /** Sole to the rim of the cuff. */
-    readonly height: number;
+    readonly height: Measure;
     /**
      * How far the heel's round reaches along the sole and up the back. Absent: a quarter
      * of `foot`, half as high as the flat foot.
      */
-    readonly heel?: number;
+    readonly heel?: Measure;
     /** How far the toe's round reaches back from the tip. Absent: a quarter of `foot`. */
-    readonly toe?: number;
+    readonly toe?: Measure;
     /**
      * How far the back of the leg stands forward of the heel, which gives a turned heel
      * its pouch. Absent or zero: the back falls straight into the heel.
@@ -106,12 +112,12 @@ export namespace AutoMovieArchetypeSock {
    * Hands hook `leftCuff` and `rightCuff` on either side of the `mouth` socket.
    * The closed and open-toe cuts also expose the `heel` and `toe` grips.
    *
-   * @param params The finished dimensions.
+   * @param params The finished dimensions, in metres or read from the wearer.
    * @returns The sock's halves, seam and sites for the cut.
    */
   export function draft(
     location: IAutoMovieCompilerLocation | undefined,
-    params: IParams,
+    params: IParams<IAutoMovieGarmentDeclaration.Formula>,
   ): IAutoMovieGarmentDeclaration {
     return declareSock(location, params);
   }

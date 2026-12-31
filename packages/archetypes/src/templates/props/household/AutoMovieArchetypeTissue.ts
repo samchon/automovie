@@ -1,5 +1,6 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
   IAutoMoviePartAssembly,
@@ -25,7 +26,7 @@ export namespace AutoMovieArchetypeTissue {
 
   /** Measured inputs for the selected specimen. */
   export interface IParams {
-    location?: import("@automovie/interface").IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     length: number;
     width: number;

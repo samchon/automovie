@@ -54,9 +54,19 @@ export function modelCrossings(
   interface IPartTriangles {
     readonly mesh: IAutoMovieMesh;
     readonly size: number;
-    readonly vertices: IAutoMovieVector3[];
+    readonly wx: Float64Array;
+    readonly wy: Float64Array;
+    readonly wz: Float64Array;
+    readonly ready: Uint8Array;
     readonly at: (point: IAutoMovieVector3) => IAutoMovieVector3;
     readonly scale: IAutoMovieVector3;
+    boundsReady: boolean;
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+    minZ: number;
+    maxZ: number;
   }
 
   // A part contributes once, even when selected twice. Distinct parts can
@@ -70,12 +80,23 @@ export function modelCrossings(
       partMesh.indices?.length ?? partMesh.positions.length / 3;
     if (!Number.isInteger(size / 3))
       throw new RangeError("Invalid triangle list");
+    const vertexCount: number = Math.floor(partMesh.positions.length / 3);
     prepared.set(part.id, {
       mesh: partMesh,
       size,
-      vertices: [],
+      wx: new Float64Array(vertexCount),
+      wy: new Float64Array(vertexCount),
+      wz: new Float64Array(vertexCount),
+      ready: new Uint8Array(vertexCount),
       at: preparePoint({ position: translation, rotation }),
       scale,
+      boundsReady: false,
+      minX: Infinity,
+      maxX: -Infinity,
+      minY: Infinity,
+      maxY: -Infinity,
+      minZ: Infinity,
+      maxZ: -Infinity,
     });
   }
 
@@ -155,21 +176,147 @@ export function modelCrossings(
     end: IAutoMovieVector3,
     rejectCoplanar: boolean,
   ): number | null {
+    const sMinX: number = start.x < end.x ? start.x : end.x;
+    const sMaxX: number = start.x > end.x ? start.x : end.x;
+    const sMinY: number = start.y < end.y ? start.y : end.y;
+    const sMaxY: number = start.y > end.y ? start.y : end.y;
+    const sMinZ: number = start.z < end.z ? start.z : end.z;
+    const sMaxZ: number = start.z > end.z ? start.z : end.z;
+    const segDx: number = end.x - start.x;
+    const segDy: number = end.y - start.y;
+    const segDz: number = end.z - start.z;
+    const adx: number = Math.abs(segDx);
+    const ady: number = Math.abs(segDy);
+    const adz: number = Math.abs(segDz);
     let count: number = 0;
     for (const entry of prepared.values()) {
+      if (
+        entry.boundsReady &&
+        (entry.maxX < sMinX ||
+          entry.minX > sMaxX ||
+          entry.maxY < sMinY ||
+          entry.minY > sMaxY ||
+          entry.maxZ < sMinZ ||
+          entry.minZ > sMaxZ)
+      )
+        continue;
       const { positions, indices } = entry.mesh;
-      const { size, vertices, at, scale } = entry;
+      const { size, wx, wy, wz, ready, at, scale } = entry;
+      const trackBounds: boolean = !entry.boundsReady;
+      let pMinX: number = Infinity;
+      let pMaxX: number = -Infinity;
+      let pMinY: number = Infinity;
+      let pMaxY: number = -Infinity;
+      let pMinZ: number = Infinity;
+      let pMaxZ: number = -Infinity;
       const hits: Set<string> = new Set();
       for (let i: number = 0; i < size; i += 3) {
-        const a: IAutoMovieVector3 = vertex(i);
-        const b: IAutoMovieVector3 = vertex(i + 1);
-        const c: IAutoMovieVector3 = vertex(i + 2);
+        const ja: number = loadVertex(i);
+        const jb: number = loadVertex(i + 1);
+        const jc: number = loadVertex(i + 2);
+        const ax: number = wx[ja]!;
+        const ay: number = wy[ja]!;
+        const az: number = wz[ja]!;
+        const bx: number = wx[jb]!;
+        const by: number = wy[jb]!;
+        const bz: number = wz[jb]!;
+        const cx: number = wx[jc]!;
+        const cy: number = wy[jc]!;
+        const cz: number = wz[jc]!;
+        if (trackBounds) {
+          if (ax < pMinX) pMinX = ax;
+          if (ax > pMaxX) pMaxX = ax;
+          if (bx < pMinX) pMinX = bx;
+          if (bx > pMaxX) pMaxX = bx;
+          if (cx < pMinX) pMinX = cx;
+          if (cx > pMaxX) pMaxX = cx;
+          if (ay < pMinY) pMinY = ay;
+          if (ay > pMaxY) pMaxY = ay;
+          if (by < pMinY) pMinY = by;
+          if (by > pMaxY) pMaxY = by;
+          if (cy < pMinY) pMinY = cy;
+          if (cy > pMaxY) pMaxY = cy;
+          if (az < pMinZ) pMinZ = az;
+          if (az > pMaxZ) pMaxZ = az;
+          if (bz < pMinZ) pMinZ = bz;
+          if (bz > pMaxZ) pMaxZ = bz;
+          if (cz < pMinZ) pMinZ = cz;
+          if (cz > pMaxZ) pMaxZ = cz;
+        }
         if (
-          outside(a.x, b.x, c.x, start.x, end.x) ||
-          outside(a.y, b.y, c.y, start.y, end.y) ||
-          outside(a.z, b.z, c.z, start.z, end.z)
+          (ax < sMinX && bx < sMinX && cx < sMinX) ||
+          (ax > sMaxX && bx > sMaxX && cx > sMaxX) ||
+          (ay < sMinY && by < sMinY && cy < sMinY) ||
+          (ay > sMaxY && by > sMaxY && cy > sMaxY) ||
+          (az < sMinZ && bz < sMinZ && cz < sMinZ) ||
+          (az > sMaxZ && bz > sMaxZ && cz > sMaxZ)
         )
           continue;
+
+        // Conservative binary64 semi-static filter: reject guaranteed misses
+        // without allocating BigInt grids, falling back to exact BigInt on hits,
+        // boundary grazes, overflow/underflow, or near-coplanar triangles.
+        const ex: number = bx - ax;
+        const ey: number = by - ay;
+        const ez: number = bz - az;
+        const fx: number = cx - ax;
+        const fy: number = cy - ay;
+        const fz: number = cz - az;
+        const aex: number = Math.abs(ex);
+        const aey: number = Math.abs(ey);
+        const aez: number = Math.abs(ez);
+        const afx: number = Math.abs(fx);
+        const afy: number = Math.abs(fy);
+        const afz: number = Math.abs(fz);
+        const dfx: number = segDy * fz - segDz * fy;
+        const dfy: number = segDz * fx - segDx * fz;
+        const dfz: number = segDx * fy - segDy * fx;
+        const adfx: number = ady * afz + adz * afy;
+        const adfy: number = adz * afx + adx * afz;
+        const adfz: number = adx * afy + ady * afx;
+        const permDet: number = aex * adfx + aey * adfy + aez * adfz;
+        const detF: number = ex * dfx + ey * dfy + ez * dfz;
+        const errDet: number = 64 * Number.EPSILON * permDet + 1e-290;
+        if (permDet < 1e290 && Math.abs(detF) > errDet) {
+          const signF: number = detF < 0 ? -1 : 1;
+          const denHi: number = signF * detF + errDet;
+          const sx: number = start.x - ax;
+          const sy: number = start.y - ay;
+          const sz: number = start.z - az;
+          const asx: number = Math.abs(sx);
+          const asy: number = Math.abs(sy);
+          const asz: number = Math.abs(sz);
+          const permU: number = asx * adfx + asy * adfy + asz * adfz;
+          const errU: number = 64 * Number.EPSILON * permU + 1e-290;
+          const uF: number = signF * (sx * dfx + sy * dfy + sz * dfz);
+          if (permU < 1e290 && (uF < -errU || uF > denHi + errU)) continue;
+          const dsx: number = segDy * sz - segDz * sy;
+          const dsy: number = segDz * sx - segDx * sz;
+          const dsz: number = segDx * sy - segDy * sx;
+          const permV: number =
+            aex * (ady * asz + adz * asy) +
+            aey * (adz * asx + adx * asz) +
+            aez * (adx * asy + ady * asx);
+          const errV: number = 64 * Number.EPSILON * permV + 1e-290;
+          const vF: number = signF * (ex * dsx + ey * dsy + ez * dsz);
+          if (
+            permV < 1e290 &&
+            (vF < -errV ||
+              (permU < 1e290 && uF + vF > denHi + errU + errV + errDet))
+          )
+            continue;
+          const sex: number = sy * ez - sz * ey;
+          const sey: number = sz * ex - sx * ez;
+          const sez: number = sx * ey - sy * ex;
+          const permT: number =
+            afx * (asy * aez + asz * aey) +
+            afy * (asz * aex + asx * aez) +
+            afz * (asx * aey + asy * aex);
+          const errT: number = 64 * Number.EPSILON * permT + 1e-290;
+          const tF: number = signF * (fx * sex + fy * sey + fz * sez);
+          if (permT < 1e290 && (tF < -errT || tF > denHi + errT)) continue;
+        }
+
         const grid = finiteBinary64Grid([
           start.x,
           start.y,
@@ -177,15 +324,15 @@ export function modelCrossings(
           end.x,
           end.y,
           end.z,
-          a.x,
-          a.y,
-          a.z,
-          b.x,
-          b.y,
-          b.z,
-          c.x,
-          c.y,
-          c.z,
+          ax,
+          ay,
+          az,
+          bx,
+          by,
+          bz,
+          cx,
+          cy,
+          cz,
         ]);
         const direction = difference(3, 0);
         const e = difference(9, 6);
@@ -221,30 +368,34 @@ export function modelCrossings(
           ];
         }
       }
+      if (trackBounds) {
+        entry.minX = pMinX;
+        entry.maxX = pMaxX;
+        entry.minY = pMinY;
+        entry.maxY = pMaxY;
+        entry.minZ = pMinZ;
+        entry.maxZ = pMaxZ;
+        entry.boundsReady = true;
+      }
       count += hits.size;
 
-      function vertex(i: number): IAutoMovieVector3 {
+      function loadVertex(i: number): number {
         const j: number = indices?.[i] ?? i;
-        vertices[j] ??= at({
-          x: scale.x * positions[3 * j]!,
-          y: scale.y * positions[3 * j + 1]!,
-          z: scale.z * positions[3 * j + 2]!,
-        });
-        return vertices[j];
+        if (!ready[j]) {
+          const p: IAutoMovieVector3 = at({
+            x: scale.x * positions[3 * j]!,
+            y: scale.y * positions[3 * j + 1]!,
+            z: scale.z * positions[3 * j + 2]!,
+          });
+          wx[j] = p.x;
+          wy[j] = p.y;
+          wz[j] = p.z;
+          ready[j] = 1;
+        }
+        return j;
       }
     }
     return count;
-  }
-
-  function outside(
-    a: number,
-    b: number,
-    c: number,
-    p: number,
-    q: number,
-  ): boolean {
-    return Math.max(a, b, c) < Math.min(p, q) ||
-      Math.min(a, b, c) > Math.max(p, q);
   }
 
   function triple(a: bigint[], b: bigint[], c: bigint[]): bigint {

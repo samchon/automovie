@@ -21,6 +21,7 @@ export {
   AutoMovieRecoveryShape,
   AutoMovieRecoverySlabGraph,
 } from "./geometry";
+export { AutoMovieRecoveryGuideFitting } from "./guides";
 export {
   AutoMovieRecoveryCameraMap,
   AutoMovieRecoveryEventCurve,

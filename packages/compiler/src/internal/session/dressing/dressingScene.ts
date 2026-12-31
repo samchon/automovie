@@ -75,8 +75,17 @@ export function dressingScene(
   if (!wearer)
     for (const [index, mesh] of dressed.body.entries())
       append(`body.${index}`, "body", mesh);
+  // Keep the first declaration of each layer, including when an earlier
+  // fit was omitted or the drawing order differs from declaration order.
+  const ordinals = new Map<string, number>();
+  let next = 0;
   for (const { id, cut, support, surface } of dressed.layers) {
-    const index = layers.findIndex((layer) => layer.id === id);
+    while (next < layers.length && !ordinals.has(id)) {
+      const name = layers[next]!.id;
+      if (!ordinals.has(name)) ordinals.set(name, next);
+      ++next;
+    }
+    const index = ordinals.get(id)!;
     const key = AutoMovieGeometryGarment.namePart(id);
     function hang(item: string, mesh: IAutoMovieMesh, anchor?: IAutoMovieVector3): IAutoMovieMesh {
       if (!wearer) return mesh;
@@ -96,6 +105,7 @@ export function dressingScene(
       return draw;
     }
     append(key, id, hang(key, surface.mesh), layers[index]!.color);
+    if (!cut.solids?.length) continue;
     // The picture has one placing of the cloth. Poses of the wearer move its solids by their skin.
     const solids = AutoMovieGeometryGarment.placeSolids(
       id,

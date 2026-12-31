@@ -262,6 +262,22 @@ describe("The proof of the gaps between samples", (): void => {
     assert.deepEqual(count, before);
   });
 
+  test.each([-1, 1])("the short side of an asymmetric hinge stops a recording in direction %i", (sign) => {
+    const range = sign > 0 ? { least: -80, most: 10 } : { least: -10, most: 80 };
+    const limited = admit(createChain([1], () => ({
+      type: "axes", axes: [{ id: "bend", motion: "turn", direction: X, range, rest: 0 }],
+    })));
+    const { laid, prove, count } = prepare(swing(2 * sign, 1, 40 * sign), limited, mapOf(1, PAIRED));
+    const result = prove(laid, 10);
+    assert.deepEqual([result.open, result.isUndecided], [[], false]);
+    assert.ok(count.solves > 0 && count.solves <= count.reads);
+    for (const pose of laid.poses)
+      assert.ok(Math.abs(pose.values[0]! - 10 * sign) <= TOLERANCE.angle);
+    const before = { ...count };
+    assert.deepEqual(prove(laid, 10), result);
+    assert.deepEqual(count, before);
+  });
+
   test("an unrestricted hinge cannot follow the recorded tilt of its own axis", () => {
     const limited = admit(createChain([1], () => ({
       type: "axes", axes: [{ id: "bend", motion: "turn", direction: Z, range: null, rest: 0 }],
@@ -326,12 +342,29 @@ describe("The proof of the gaps between samples", (): void => {
     }
   });
 
-  test("a sampled residual alone cannot certify a missing axis between readings", () => {
+  test("two square unrestricted hinges keep the angle between their axes and certify the missing one", () => {
     const limited = admit(createChain([1], () => ({
       type: "axes", axes: [
         { id: "bend", motion: "turn", direction: Z, range: null, rest: 0 },
         { id: "swing", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0 },
       ],
+    })));
+    const { laid, prove, count } = prepare(swing(2, 1, 40), limited, mapOf(1, PAIRED));
+    const proof = prove(laid, 10);
+    assert.ok(count.solves > 0);
+    assert.deepEqual([proof.open, proof.isUndecided, [...proof.retained]], [[], false, []]);
+    // A pose that turns away from the nearest one has an avoidable error.
+    const poses = laid.poses.map((pose) => ({ ...pose, values: Float64Array.of(0, 20) }));
+    assert.deepEqual(prove({ ...laid, poses }, 10).open, [0.5]);
+  });
+
+  test("a sampled residual alone cannot certify a missing axis between readings", () => {
+    // The free swing about Y leaves no bound on the reach of the ball, although it cannot swing about X.
+    const limited = admit(createChain([1], () => ({
+      type: "ball", axis: Z, side: X,
+      x: { range: { least: -0.01, most: 0.01 }, rest: 0 },
+      y: { range: { least: -180, most: 180 }, rest: 0 },
+      twist: { range: null, rest: 0 },
     })));
     const { laid, prove, count } = prepare(swing(2, 1, 40), limited, mapOf(1, PAIRED));
     const proof = prove(laid, 10);

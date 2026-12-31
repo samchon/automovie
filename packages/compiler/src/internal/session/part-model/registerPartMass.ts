@@ -7,6 +7,8 @@ import type {
   IAutoMovieCompilerRegistry,
 } from "@automovie/interface";
 
+import { openPartQuery } from "./openPartQuery";
+
 type Compiled = IAutoMovieGeometryPartCompiled;
 type Demand = "body" | "model";
 
@@ -14,7 +16,7 @@ type Demand = "body" | "model";
 export function registerPartMass(
   registry: IAutoMovieCompilerRegistry,
 ): (context: IAutoMovieCompilerQueryContext, compiled: Compiled, demand: Demand) => Compiled {
-  const finish = registry.register<IInput, IMass, never, never>({
+  const finish = openPartQuery<IInput, IMass, never, never>(registry, () => ({
     name: "partModel.finishMass",
     frozen: true,
     settled: true,
@@ -44,7 +46,7 @@ export function registerPartMass(
         },
       };
     },
-  });
+  }));
   return (context, compiled, demand) => {
     if (!compiled.deferredMass ||
         (demand === "body" ? compiled.scene.body !== null : compiled.model.properties !== null))

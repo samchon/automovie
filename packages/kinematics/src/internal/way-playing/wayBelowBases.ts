@@ -17,6 +17,7 @@ import { relativeMotion } from "../frame-moving/relativeMotion";
 import { frameBends } from "../frame-owners/frameBends";
 import { openFit } from "../least-work/openFit";
 import type { ITimed } from "../leg-solving/ITimed";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import { carryRoots } from "../root-carrying/carryRoots";
 import { linkFrame } from "../staging-reporting/linkFrame";
 
@@ -86,6 +87,7 @@ export function wayBelowBases(
     bends: [
       ...frameBends(own.staging, own.schedule.seconds, pieces, [root], whole.interval, []),
       ...bounds?.knots ?? [],
+      ...requestedInstants(passes),
     ],
     ...(bounds === null ? {} : { bound: bounds.bound }),
     read: (second: number, side: AutoMovieCompilerSide) => {

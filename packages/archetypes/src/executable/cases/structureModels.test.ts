@@ -1,19 +1,21 @@
 import { DECK_GUARD } from "../../internal/vehicle-structures/DECK_GUARD";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMoviePart, IAutoMoviePartModel } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
-import { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
-import { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
-import { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
-import { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeFireRing } from "../../templates/nature/AutoMovieArchetypeFireRing";
+import { AutoMovieArchetypeTent } from "../../templates/nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeSpacecraft } from "../../templates/vehicles/AutoMovieArchetypeSpacecraft";
+import { AutoMovieArchetypePram } from "../../templates/vehicles/AutoMovieArchetypePram";
+import { AutoMovieArchetypeDeck } from "../../templates/vehicles/AutoMovieArchetypeDeck";
 import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { PRAM_INPUTS } from "./internal/PRAM_INPUTS";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
+import { asCase } from "./internal/asCase";
+import { asPartCase } from "./internal/asPartCase";
 
 const near = (
   actual: number,
@@ -26,8 +28,8 @@ const near = (
     `${label}: ${actual} is not ${expected}`,
   );
 
-function build(declaration: IAutoMovieModelDeclaration) {
-  const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));
+function build(declaration: IAutoMoviePart | IAutoMoviePartModel) {
+  const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(asCase(declaration)));
   const { model } = publication;
   const reader = requireArchetypeFixture(
     archetypeFamilyCompiler.model.prepare(publication, {
@@ -40,7 +42,7 @@ function build(declaration: IAutoMovieModelDeclaration) {
 
 describe("a deck", (): void => {
   const built = build(
-    AutoMovieArchetypeDeck.create({ length: 4, beam: 1.4, plate: 0.02 }),
+    AutoMovieArchetypeDeck.part({ length: 4, beam: 1.4, plate: 0.02 }),
   );
   const { model: deck, reader } = built;
   const site = (id: AutoMovieArchetypeDeck.Affordance) =>
@@ -63,7 +65,7 @@ describe("a deck", (): void => {
       [{ length: 0, beam: 1.4, plate: 0.02 }, "length"],
       [{ length: 4, beam: 0.12, plate: 0.02 }, "beam"],
     ] as const) {
-      const result = archetypeFamilyCompiler.model.compile(AutoMovieArchetypeDeck.create(params));
+      const result = archetypeFamilyCompiler.model.compile(asPartCase("case", AutoMovieArchetypeDeck.part(params)));
       const faults = requireDrawnFaults(result, `${name}`);
       assert.ok(
         faults.some(({ segments }) => segments.includes(name)),
@@ -71,7 +73,7 @@ describe("a deck", (): void => {
       );
     }
     const narrow = build(
-      AutoMovieArchetypeDeck.create({ length: 4, beam: 0.13, plate: 0.02 }),
+      AutoMovieArchetypeDeck.part({ length: 4, beam: 0.13, plate: 0.02 }),
     );
     assert.ok(
       narrow.model.affordances.find(({ id }) => id === "top")!.width! > 0,
@@ -81,7 +83,7 @@ describe("a deck", (): void => {
 
 describe("a pram", (): void => {
   test("keeps its wheels inside the drawn width and its bar and bed 10 cm inside that", (): void => {
-    const { model: pram, reader } = build(AutoMovieArchetypePram.create({ ...PRAM_INPUTS }, 1));
+    const { model: pram, reader } = build(asPartCase("case", AutoMovieArchetypePram.part({ ...PRAM_INPUTS }), { seed: 1 }));
     const width: number = pram.dimensions.width!;
     near(archetypeExtent(reader, "x", ["frontLeftWheel"]).high, width / 2, "left wheel");
     near(archetypeExtent(reader, "x", ["backRightWheel"]).low, -width / 2, "right wheel");
@@ -92,7 +94,7 @@ describe("a pram", (): void => {
 
 describe("a spacecraft", (): void => {
   const { model: craft, reader } = build(
-    AutoMovieArchetypeSpacecraft.create(
+    asPartCase("case", AutoMovieArchetypeSpacecraft.part(
       {
         length: 8,
         width: 4,
@@ -100,9 +102,7 @@ describe("a spacecraft", (): void => {
         hatchWidth: 1.4,
         hatchHeight: 2.1,
         walkwayLength: 3,
-      },
-      18,
-    ),
+      }), { seed: 18 }),
   );
   const site = (id: AutoMovieArchetypeSpacecraft.Affordance) =>
     craft.affordances.find((contact) => contact.id === id)!;
@@ -166,7 +166,7 @@ describe("a spacecraft", (): void => {
 
   test("reports a hatch too narrow", (): void => {
     const faulty = archetypeFamilyCompiler.model.compile(
-      AutoMovieArchetypeSpacecraft.create({ hatchWidth: 0.4 }, 19),
+      asPartCase("case", AutoMovieArchetypeSpacecraft.part({ hatchWidth: 0.4 }), { seed: 19 }),
     );
     const faults = requireDrawnFaults(faulty);
     assert.ok(
@@ -180,7 +180,7 @@ describe("a campground fire ring", (): void => {
 
   // Belson Outdoors' FR-30-GNG.
   test("has its published size", (): void => {
-    const { model: ring, reader } = build(AutoMovieArchetypeFireRing.create({ kind: "campground" }, 0));
+    const { model: ring, reader } = build(asPartCase("case", AutoMovieArchetypeFireRing.part({ kind: "campground" }), { seed: 0 }));
     near(archetypeExtent(reader, "z").size, 30 * INCH, "diameter");
     near(archetypeExtent(reader, "y").low, 0, "ground");
     near(archetypeExtent(reader, "y").high, 8 * INCH, "height");
@@ -196,10 +196,10 @@ describe("a relief family tent", (): void => {
   // UNHCR's Family Tent.
   test("keeps the published frame, walls, ridge and doors", (): void => {
     const { model: tent, reader } = build(
-      AutoMovieArchetypeTent.create({
+      asPartCase("case", AutoMovieArchetypeTent.part({
         kind: "reliefFamily", width: 4, ridge: 4, centre: 2.2, wall: 1.25, base: 6.6,
         door: 1.4, doorWidth: 1.3, cabinLength: 3.95, innerWidth: 1, innerHeight: 1.75,
-      }, 0),
+      }), { seed: 0 }),
     );
     const walls: string[] = ["wallLeft", "wallRight"];
     near(archetypeExtent(reader, "x", walls).size, 4, "frame width", 1e-6);
@@ -224,7 +224,7 @@ describe("a relief family tent", (): void => {
 
   test("is hollow, with both ends open at their doors", (): void => {
     const { model: tent, reader } = build(
-      AutoMovieArchetypeTent.create({ kind: "reliefFamily" }, 1),
+      asPartCase("case", AutoMovieArchetypeTent.part({ kind: "reliefFamily" }), { seed: 1 }),
     );
     const size = tent.dimensions;
     for (const end of ["Front", "Back"]) {
@@ -254,10 +254,8 @@ describe("a relief family tent", (): void => {
 
   test("reports an inner tent wider than the outer one", (): void => {
     const faulty = archetypeFamilyCompiler.model.compile(
-      AutoMovieArchetypeTent.create(
-        { kind: "reliefFamily", width: 0.97 * 4, cabinWidth: 1.03 * 3.8 },
-        1,
-      ),
+      asPartCase("case", AutoMovieArchetypeTent.part(
+        { kind: "reliefFamily", width: 0.97 * 4, cabinWidth: 1.03 * 3.8 }), { seed: 1 }),
     );
     const faults = requireDrawnFaults(faulty);
     assert.ok(

@@ -1,4 +1,5 @@
-import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
+import * as equipmentModels from "../../models/props/equipment/AutoMovieArchetypePen";
+import { AutoMovieArchetypePen } from "../../templates/props/AutoMovieArchetypePen";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { CLICK_PEN_INPUTS } from "./internal/CLICK_PEN_INPUTS";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -9,7 +10,7 @@ import { spanPromise } from "./internal/spanPromise";
 
 /** The retractable pen with a long point and a hold of its own. */
 function ownPoint(change: Partial<AutoMovieArchetypePen.IParams>) {
-  return AutoMovieArchetypePen.create({
+  return equipmentModels.AutoMovieArchetypePen.create({
     ...CLICK_PEN_INPUTS,
     pointLength: 0.02,
     tipDiameter: 0.0007,
@@ -42,7 +43,7 @@ export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "click-pen-released": {
-    create: () => AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS }),
+    create: () => equipmentModels.AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS }),
     promises: [
       RESTING_PROMISE,
       spanPromise("z", "length", ["barrel", "point"]),
@@ -71,7 +72,7 @@ export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "click-pen-pressed": {
-    create: () => AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS }),
+    create: () => equipmentModels.AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS }),
     state: { clickButton: CLICK_PEN_INPUTS.clickButton.travel },
     promises: [
       ...padPromises("clickButtonPad", "clickButton", "z", "min"),
@@ -118,12 +119,12 @@ export const clickPenCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "click-pen-pressed-past-its-stop": {
-    create: () => AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS }),
+    create: () => equipmentModels.AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS }),
     state: { clickButton: CLICK_PEN_INPUTS.clickButton.length },
     faults: true,
   },
   "click-pen-button-wider-than-the-barrel": {
-    create: () => AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS, clickButton: { ...CLICK_PEN_INPUTS.clickButton, diameter: 0.012 } }),
+    create: () => equipmentModels.AutoMovieArchetypePen.create({ ...CLICK_PEN_INPUTS, clickButton: { ...CLICK_PEN_INPUTS.clickButton, diameter: 0.012 } }),
     faults: true,
   },
 };

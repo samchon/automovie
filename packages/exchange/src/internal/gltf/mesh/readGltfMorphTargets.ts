@@ -4,6 +4,7 @@ import type { IAutoMovieGltfInspection } from "../../../model/IAutoMovieGltfInsp
 import { takePart } from "../../fault/takePart";
 import type { IGltfStructure } from "../IGltfStructure";
 import { readAccessorFloat32 } from "../accessor/readAccessorFloat32";
+import { matchesGltfVertexCount } from "./matchesGltfVertexCount";
 import { readGltfSparseVec3 } from "./readGltfSparseVec3";
 
 /**
@@ -47,7 +48,7 @@ export function readGltfMorphTargets(
       if (typeof attrs.NORMAL === "number") {
         const normAccessor: number = attrs.NORMAL;
         if (
-          !matchesMorphVertexCount(
+          !matchesGltfVertexCount(
             structure,
             normAccessor,
             vertexCount,
@@ -107,7 +108,7 @@ export function readGltfMorphTargets(
     }
     const posAccessor: number = attrs.POSITION;
     if (
-      !matchesMorphVertexCount(
+      !matchesGltfVertexCount(
         structure,
         posAccessor,
         vertexCount,
@@ -143,7 +144,7 @@ export function readGltfMorphTargets(
       }
       const normAccessor: number = attrs.NORMAL;
       if (
-        !matchesMorphVertexCount(
+        !matchesGltfVertexCount(
           structure,
           normAccessor,
           vertexCount,
@@ -267,7 +268,7 @@ export function readGltfMorphTargets(
     if (typeof attrs.NORMAL === "number") {
       const normAccessor: number = attrs.NORMAL;
       if (
-        matchesMorphVertexCount(
+        matchesGltfVertexCount(
           structure,
           normAccessor,
           vertexCount,
@@ -292,27 +293,6 @@ export function readGltfMorphTargets(
     });
   }
   return targets.length > 0 ? targets : undefined;
-}
-
-function matchesMorphVertexCount(
-  structure: IGltfStructure,
-  accessorIndex: number,
-  vertexCount: number,
-  path: string,
-  consequence: string,
-  findings: IAutoMovieGltfInspection.IFinding[],
-): boolean {
-  const raw: unknown = structure.source.accessors[accessorIndex];
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return true;
-  const count: unknown = (raw as Record<string, unknown>).count;
-  if (typeof count === "number" && count !== vertexCount) {
-    findings.push({
-      path,
-      reason: `Accessor count ${count} does not match the primitive's ${vertexCount} vertices. ${consequence}`,
-    });
-    return false;
-  }
-  return true;
 }
 
 function readMorphDenseVec3(

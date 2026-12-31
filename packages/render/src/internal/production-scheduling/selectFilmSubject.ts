@@ -82,15 +82,19 @@ export function selectFilmSubject(
         disposed = true;
         restoreRenderModeState(releases.reverse());
       });
+      let projectingCues = true;
       try {
         return await mount();
       } catch (error) {
-        refuseFilmMount({ dispose }, error, "Film preparation and disposal both failed");
+        refuseFilmMount({ dispose }, error, projectingCues
+          ? "Played cue projection and film disposal both failed"
+          : "Film preparation and disposal both failed");
       }
 
       async function mount(): Promise<IAutoMovieRenderDrawScene> {
         const playback: IAutoMovieRenderFilmProduction["playback"] = production.playback;
         const reader: IAutoMovieProductionReader | undefined = playback?.production;
+        projectingCues = false;
         const textures: IFilmTextures | undefined = reader && await prepareFilmTextures(reader);
         if (textures) releases.push(textures.dispose);
         const eventSound = production.eventSound;
@@ -120,6 +124,7 @@ export function selectFilmSubject(
             ) => ReturnType<IAutoMovieProductionReader["layer"]>)
           | undefined;
         let clearLayer: (() => void) | undefined;
+        let hasLayer: ((entryId: string, seconds: number) => boolean) | undefined;
         let staged: ReturnType<typeof listStagedPlays> | undefined;
         if (reader !== undefined) {
           layout = reader.layout;
@@ -133,14 +138,11 @@ export function selectFilmSubject(
               | undefined;
             clearLayer = () => { lastResult = undefined; };
             releases.push(clearLayer);
+            hasLayer = (entryId, seconds) =>
+              lastResult !== undefined && lastEntryId === entryId && Object.is(lastSeconds, seconds);
+            const alreadyRead = hasLayer;
             sharedReadLayer = (entryId: string, seconds: number) => {
-              if (
-                lastResult !== undefined &&
-                lastEntryId === entryId &&
-                Object.is(lastSeconds, seconds)
-              ) {
-                return lastResult;
-              }
+              if (alreadyRead(entryId, seconds)) return lastResult!;
               const next = reader!.layer(entryId, seconds);
               lastEntryId = entryId;
               lastSeconds = seconds;
@@ -220,6 +222,7 @@ export function selectFilmSubject(
             populations = crowds;
             releases.push(() => crowds.dispose());
           }
+          projectingCues = true;
           const cues: ReturnType<IAutoMovieCompilerFilm["events"]> = readEvents(statelessFilm(), reader);
           if (cues.value) {
             events = [...(events ?? []), ...cues.value.map(describeFilmEvent)];
@@ -231,6 +234,7 @@ export function selectFilmSubject(
           }
           const cueDiagnostics: ReturnType<typeof projectInspectionResult> =
             projectInspectionResult("playback-cue-admission", cues);
+          projectingCues = false;
           playbackDiagnostics = textures
             ? {
                 findings: [...cueDiagnostics.findings, ...textures.diagnostics.findings],
@@ -382,6 +386,7 @@ export function selectFilmSubject(
                 playAt,
                 placeAt,
                 ...(sharedReadLayer === undefined ? {} : { readLayer: sharedReadLayer }),
+                ...(hasLayer === undefined ? {} : { hasLayer }),
                 ...(placeShot === undefined ? {} : { placeShot }),
                 ...(placeNestedShot === undefined ? {} : { placeNestedShot }),
                 ...(optics === undefined

@@ -50,10 +50,14 @@ export function nearTarget(
   const side: AutoMovieCompilerSide = second === schedule.seconds[0]
     ? "right"
     : "left";
+  let lookup: ReturnType<typeof findPieces.prepare> | undefined;
+  const framePieces: ReturnType<typeof findPieces.prepare>["at"] = (body, at, from) =>
+    (lookup ??= findPieces.prepare(pieces)).at(body, at, from);
   const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = start?.read?.() ?? readPose({
     passes,
     staging,
     pieces: placed,
+    framePieces: placed === pieces ? framePieces : findPieces.prepare(placed).at,
     bodies: staging.bodies.keys(),
     second,
     side,
@@ -87,7 +91,7 @@ export function nearTarget(
       // Earlier targets of this pass have a pose but no curves yet. Where this target
       // leaves a joint alone it keeps that pose until a curve takes over.
       if (before !== one.values) {
-        const curves = findPieces(pieces, one.body, second, side)?.coordinates;
+        const curves = framePieces(one.body, second, side)?.coordinates;
         for (let index: number = 0; index < values.length; ++index)
           if (
             before[index] !== values[index] &&
@@ -109,7 +113,8 @@ export function nearTarget(
 
   // The strongest wish comes last, so it has the last word on a direction that several ask for.
   for (const body of roots)
-    for (const wish of [...wishes.ordered].reverse()) {
+    for (let index: number = wishes.ordered.length - 1; index >= 0; --index) {
+      const wish = wishes.ordered[index]!;
       const { statement, frames } = wish;
       const own = frames[1];
       if (

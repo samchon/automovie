@@ -68,6 +68,8 @@ The public case in `src/render/AutoMovieGeometryCaptureRecord.test.ts` covers a 
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
+`src/internal/capture-inspection/isCapturePick.ts` and `isCapturePickHit.ts` validate a stored pick from the supplied picture, hit order, corners, weights and topology digest. This checks a recorded answer without rendering or tracing a new ray. Extra hit attributes do not excuse a malformed required field. In particular the strings `mesh` and `sha256:trunk` in the earlier capture record and pick fixtures do not supply topology digests. The [existing engine record](https://github.com/samchon/automovie/actions/runs/52928171777/job/163864229312) lists `src/internal/capture-inspection/isCapturePick.test.ts#admits whatever attributes a hit carries and refuses a malformed one` as failed. The available log gives no assertion detail. Fixture compliance and the outcome of that case remain separate from the required validation.
+
 - Requested properties: Reviewed and applied. The caller asks whether the entries can be read, and each field is visited once. The pick itself is not repeated.
 - Shape construction: Reviewed and inapplicable. No surface is rebuilt from a stored hit.
 - Spatial queries: Reviewed and inapplicable. The hits were found at capture and are only read.

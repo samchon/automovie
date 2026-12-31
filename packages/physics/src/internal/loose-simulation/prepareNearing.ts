@@ -6,6 +6,7 @@ import { upperProduct } from "../clearance/upperProduct";
 import { upperSum } from "../clearance/upperSum";
 import { SPARE } from "../free-flight/SPARE";
 import { STATE } from "../free-flight/STATE";
+import { placeMove } from "../free-flight/placeMove";
 import type { IFrameBound } from "../influence/IFrameBound";
 import { boundMove } from "../influence/boundMove";
 import { listFrameSeconds } from "../influence/listFrameSeconds";
@@ -82,6 +83,7 @@ export function prepareNearing(
   });
   const slips: Float64Array = new Float64Array(rigids.length);
   const bears: Uint8Array = new Uint8Array(rigids.length);
+  let shifted: Map<number, number> | undefined;
   for (const [solid, { rigid, shift }] of solids.entries()) {
     if (!links || links.links[solid]!.solids.length === 0) continue;
     const far: number = reachOf(solid);
@@ -91,8 +93,16 @@ export function prepareNearing(
       continue;
     }
     bears[rigid] = 1;
-    if (shift >= 0) slips[rigid] = Math.max(slips[rigid]!, slideMove(one.shifts[shift]!.move, far));
+    if (shift >= 0) {
+      shifted ??= new Map();
+      shifted.set(shift, Math.max(shifted.get(shift) ?? 0, far));
+    }
   }
+  if (shifted)
+    for (const [shift, far] of shifted) {
+      const { rigid, move } = one.shifts[shift]!;
+      slips[rigid] = Math.max(slips[rigid]!, slideMove(move, far));
+    }
   /** Greatest way of a led surface near the points and near the rigid bodies. */
   let [besidePoints, besideRigids]: [number, number] = [0, 0];
   for (const [mover, far] of carried) {
@@ -174,19 +184,39 @@ export function prepareNearing(
   /** Bound how far a movement takes what lies within some metres of its origin. */
   function slideMove(move: ILooseCase["shifts"][number]["move"], far: number): number {
     let sum: number = 0;
-    for (const { bound, length } of cutMove(move)) sum = upperSum(sum, slideBound(bound, length, far));
+    for (const { bound, length, jump } of cutMove(move, far))
+      sum = upperSum(upperSum(sum, jump), slideBound(bound, length, far));
     return sum;
   }
 
-  /** Bound a movement between each two of its knots. */
+  /** Rates bound each open piece. Include both sides of every interior cut, even within one clock tolerance. */
   function cutMove(
     move: ILooseCase["shifts"][number]["move"],
-  ): readonly { readonly bound: IFrameBound; readonly length: number }[] {
+    far: number,
+  ): readonly { readonly bound: IFrameBound; readonly length: number; readonly jump: number }[] {
     const marks: readonly number[] = markStep(listFrameSeconds(move, start, end));
-    return marks.slice(1).map((mark, index) => ({
-      bound: boundMove(move, marks[index]!, mark),
-      length: upperSum(mark, -marks[index]!),
-    }));
+    const release = marks.length > 2 ? work?.reserve(14 * Float64Array.BYTES_PER_ELEMENT) : undefined;
+    try {
+      const left = marks.length > 2 ? new Float64Array(14) : undefined;
+      const right = left?.subarray(7);
+      return marks.slice(1).map((mark, index) => {
+        const begin = marks[index]!;
+        let jump = 0;
+        if (index && left && right) {
+          work?.debit("operations", 2);
+          placeMove(move, begin, left, 0, "left");
+          placeMove(move, begin, right, 0, "right");
+          const spin = turnOf(left, right, 3);
+          const turn = spin === 0 ? 0 : upperProduct(upperSum(2 * spin, 8 * SPARE), far);
+          const travel = upperSum(upperLooseTravel(left, 0, right, 0), turn);
+          jump = travel < Infinity ? travel : Infinity;
+        }
+        work?.debit("operations");
+        return { bound: boundMove(move, begin, mark), length: upperSum(mark, -begin), jump };
+      });
+    } finally {
+      release?.();
+    }
   }
 
   /** Bound how far something led takes its surface, by how far from the middle that matters. */
@@ -194,8 +224,8 @@ export function prepareNearing(
     const frame: Float64Array = readMover(movers[mover]!, null, start, "right");
     const lever: number = upperProduct(upperLooseTravel(frame, 0, center, 0), 1 + SPARE);
     let [whole, slide, turn]: [number, number, number] = [0, 0, 0];
-    for (const [index, { bound, length }] of cutMove(movers[mover]!.move).entries()) {
-      whole = upperSum(whole, slideBound(bound, length, far));
+    for (const [index, { bound, length, jump }] of cutMove(movers[mover]!.move, far).entries()) {
+      whole = upperSum(upperSum(whole, jump), slideBound(bound, length, far));
       let own: number = slideBound(bound, length, lever);
       if (index === 0) {
         // What the middle does at the begin says more than the sum of both speeds, as beside the axis of a wheel.
@@ -212,7 +242,7 @@ export function prepareNearing(
         );
         own = Math.min(own, upperSum(upperProduct(length, pace), blurOf(bound, lever)));
       }
-      slide = upperSum(slide, own);
+      slide = upperSum(upperSum(slide, jump), own);
       turn = upperSum(turn, upperProduct(length, bound.turning));
     }
     return (metres) => Math.min(whole, upperSum(slide, upperProduct(turn, metres)));

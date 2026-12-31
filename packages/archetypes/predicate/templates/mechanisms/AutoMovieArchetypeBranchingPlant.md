@@ -1,0 +1,9 @@
+# src/templates/mechanisms/AutoMovieArchetypeBranchingPlant.ts#AutoMovieArchetypeBranchingPlant.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeBranchingPlant.part` delegates once to `src/internal/templates/branching-plant/declareBranchingPlant.ts#declareBranchingPlant`. The helper imports only `@automovie/interface`, public `AutoMovieArchetypePart` (`src/primitives/assembly/AutoMovieArchetypePart.ts`), `AutoMovieArchetypeBeam` (`src/primitives/media/AutoMovieArchetypeBeam.ts`), `AutoMovieArchetypeContact` (`src/primitives/physics/AutoMovieArchetypeContact.ts`), `AutoMovieArchetypeCluster` (`src/primitives/shapes/AutoMovieArchetypeCluster.ts`) and public `AutoMovieArchetypeCourse` (`src/templates/mechanisms/AutoMovieArchetypeCourse.ts`); it calls no other builder's private helper or legacy model. It declares the tapered elastic trunk with `AutoMovieArchetypeBeam.part` (`src/internal/primitives/beam/declareBeamPart.ts`), mounts an optional crown built by `AutoMovieArchetypeCluster.loose` (`src/internal/primitives/cluster/declareClusterLoose.ts`) from trunk `top` to crown `base`, copies the branch leaf only to append the authored root site carrying `AutoMovieArchetypeContact.bears` (`src/internal/primitives/contact/declareContactBears.ts`), and repeats that branch leaf through `AutoMovieArchetypeCourse.part` (`src/internal/templates/declareCoursePart.ts`). Key collisions in `uses` or `joins` are preserved as empty-condition conflict variants, and absent optional `branches`, `crown`, `publish`, `draw` and `ground` fields are omitted.
+
+No branch divergence, count, root strength, wind deflection, crown scatter or mass is evaluated locally; authored numbers and symbolic expressions pass unchanged into the returned declarations. The geometry, physics and compiler owners evaluate bends, pattern copies, root-rupture load limits, wind branches, conflicts, mass and findings.
+
+- satisfied: true

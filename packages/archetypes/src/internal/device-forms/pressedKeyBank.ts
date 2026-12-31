@@ -5,9 +5,10 @@ import type {
   IAutoMoviePartPort,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeKeyField } from "../../templates/AutoMovieArchetypeKeyField";
+import { AutoMovieArchetypeKeyField } from "../../templates/mechanisms/AutoMovieArchetypeKeyField";
 import { AutoMovieArchetypeMatter } from "../../primitives/physics/AutoMovieArchetypeMatter";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeMeasure } from "../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 
 type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -129,5 +130,5 @@ export function pressedKeyBank(
 }
 
 function scaledHalf(measure: Measure): Measure {
-  return { operator: "*", left: 0.5, right: measure };
+  return AutoMovieArchetypeMeasure.product([0.5, measure]);
 }

@@ -49,6 +49,24 @@ export function bindMatters(
   cache.partners = partners;
   cache.asks = asks;
 
+  // Matters that reach one another through partners share a group.
+  const groups: Int32Array = new Int32Array(matterCount).fill(-1);
+  const open: number[] = [];
+  let next: number = 0;
+  for (let first: number = 0; first < matterCount; ++first) {
+    if (groups[first] !== -1) continue;
+    groups[first] = next;
+    open.push(first);
+    while (open.length > 0)
+      for (const other of partners[open.pop()!]!) {
+        if (groups[other] !== -1) continue;
+        groups[other] = next;
+        open.push(other);
+      }
+    ++next;
+  }
+  cache.groups = groups;
+
   // Every matter has edges, so one without a list of them was not asked for before.
   const lacks: readonly boolean[] = asks.map((asked, matter) => asked && !cache.matterEdgeIds[matter]);
   if (!lacks.includes(true)) return;

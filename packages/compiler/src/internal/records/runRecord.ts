@@ -54,7 +54,9 @@ export function runRecord(
       store.observe?.(
         workOf(record, "reuse", place.forest.revision, place.entry),
       );
+      store.activeTrial?.checkpoint?.(record.query.name);
       const owned = asked?.own();
+      store.activeTrial?.checkpoint?.(record.query.name);
       return keepAnswer(request, record, place, {
         ...saved,
         before,
@@ -74,6 +76,7 @@ export function runRecord(
   ) {
     const codeVersion: string = store.bundle ?? "";
     const installation: string = record.query.installation ?? store.installation;
+    store.activeTrial?.debit("dependencies");
     const shared = store.shared[SHARED_STORE].read(
       record.query.name,
       codeVersion,
@@ -85,7 +88,9 @@ export function runRecord(
         store.observe?.(
           workOf(record, "reuse", place.forest.revision, place.entry),
         );
+        store.activeTrial?.checkpoint?.(record.query.name);
         const owned = asked?.own();
+        store.activeTrial?.checkpoint?.(record.query.name);
         return keepAnswer(request, record, place, {
           ...shared,
           before,
@@ -113,6 +118,7 @@ export function runRecord(
   if (store.archive && !record.query.opaque) request.plainDepth = depth + 1;
   ++store.recordDepth;
   try {
+    store.activeTrial?.checkpoint?.(record.query.name);
     const owned = asked?.own();
     // Planned releases inside execute can retire the last record owning
     // a part of this input before the new record takes over its links.
@@ -136,6 +142,7 @@ export function runRecord(
         );
         request.frame = own;
         request.context = createContext(request, own);
+        store.activeTrial?.checkpoint?.(record.query.name);
         return record.query.execute(request.context, liveKey, before?.value);
       },
     );
@@ -143,6 +150,7 @@ export function runRecord(
       throw new Error(
         `Compiler query "${record.query.name}" uses a projected key and must read no declarations`,
       );
+    store.activeTrial?.checkpoint?.(record.query.name);
     return keepAnswer(request, record, place, {
       answer,
       before,
@@ -202,6 +210,11 @@ function namesFrom(
   running: string,
 ): readonly string[] | undefined {
   if (!request.running.has(running)) return undefined;
-  const all: readonly string[] = [...request.running.keys()];
-  return [...request.running.values()].slice(all.indexOf(running));
+  const names: string[] = [];
+  const trial = request.store.activeTrial;
+  for (const [address, name] of request.running) {
+    trial?.debit("dependencies");
+    if (names.length || address === running) names.push(name);
+  }
+  return names;
 }

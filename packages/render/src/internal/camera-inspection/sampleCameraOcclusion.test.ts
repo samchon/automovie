@@ -248,9 +248,9 @@ describe("sampleCameraOcclusion", (): void => {
         assert.equal(vertexReads.reads(), 0);
       }
 
-      // 2. Two contiguous half-boxes (96 bytes):
-      //    separated halves need 18 parent tests and 0 leaf tests vs 9 * runCount leaf tests;
-      //    interleaved halves force 18 extra parent tests + all 9 * runCount leaf tests.
+      // 2. An ordered hierarchy of 2 * runCount - 1 boxes, and the nine rays go down it together:
+      //    separated halves need 9 tests of the root and 18 of its halves, and 0 leaf tests;
+      //    interleaved halves force every inner node and all 9 * runCount leaf tests.
       for (const interleaved of [false, true]) {
         const geometry: THREE.BufferGeometry = buildRunGeometry(
           runCount,
@@ -296,7 +296,7 @@ describe("sampleCameraOcclusion", (): void => {
         );
         const bounds: THREE.Box3 = new THREE.Box3().setFromObject(group);
 
-        // First sample merges the 2 contiguous half-boxes (runCount setup reads).
+        // The first sample builds the hierarchy with the runs.
         const firstSample = sampleCameraOcclusion({
           scene,
           camera,
@@ -310,12 +310,12 @@ describe("sampleCameraOcclusion", (): void => {
         const sideCandidate = cameraScene.candidates.find(
           (candidate): boolean => candidate.mesh === sideMesh,
         );
-        assert.ok(sideCandidate?.stock?.halfBoxes instanceof Float64Array);
-        assert.equal(sideCandidate.stock.halfBoxes.byteLength, 96);
+        assert.ok(sideCandidate?.stock?.hierarchy instanceof Float64Array);
+        assert.equal(sideCandidate.stock.hierarchy.length, 6 * (2 * runCount - 1));
 
         let parentBoxChecks: number = 0;
-        const rawHalves: Float64Array = sideCandidate.stock.halfBoxes;
-        sideCandidate.stock.halfBoxes = new Proxy(rawHalves, {
+        const rawTree: Float64Array = sideCandidate.stock.hierarchy;
+        sideCandidate.stock.hierarchy = new Proxy(rawTree, {
           get: (target: Float64Array, key: string | symbol): unknown => {
             if (
               typeof key === "string" &&
@@ -337,7 +337,7 @@ describe("sampleCameraOcclusion", (): void => {
           cameraScene,
         });
         assert.deepEqual(secondSample, firstSample);
-        assert.equal(parentBoxChecks, 18);
+        assert.equal(parentBoxChecks, interleaved ? 9 * (runCount - 1) : 27);
         assert.equal(leafBoxChecks, interleaved ? 9 * runCount : 0);
       }
     }

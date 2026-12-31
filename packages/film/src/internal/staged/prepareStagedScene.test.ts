@@ -10,6 +10,7 @@ import type { IBinding } from "../binding/IBinding";
 import { frameInputs } from "../camera/frameInputs";
 import type { IFilmFinding } from "../diagnostics/IFilmFinding";
 import { filmFinding } from "../diagnostics/filmFinding";
+import { pairMotion } from "../test/staged/pairMotion";
 import { postMotion } from "../test/staged/postMotion";
 import { prepareTestScene } from "../test/staged/prepareTestScene";
 import type { IStagedScene } from "./IStagedScene";
@@ -169,6 +170,19 @@ test("what is in the way is prepared once, when first asked, and tells what is w
   assert.equal(scene.links(), said);
   assert.equal(asked, 1);
   assert.equal(prepare(null).links().value, null);
+});
+
+test("a read of chosen bodies poses them as a whole read does and leaves the others out", (): void => {
+  const scene: ReturnType<typeof prepareTestScene> = prepareTestScene(
+    pairMotion(moving(), postMotion({ x: 0, y: 0, z: 3 }, { x: 0, y: 0, z: 9 }), "cart"),
+  );
+  assert.ok(scene.success);
+  const whole = scene.value.read(1);
+  const chosen = scene.value.read(1, "right", false, new Set([1]));
+  assert.equal(chosen.bodies[0]!.type, "absent");
+  assert.deepEqual(chosen.bodies[1], whole.bodies[1]);
+  // Choosing changes nothing for the reads after it.
+  assert.deepEqual(scene.value.read(1), whole);
 });
 
 test("a body is found by its own id and by that of the placement it stands for", (): void => {

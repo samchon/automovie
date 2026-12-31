@@ -151,23 +151,39 @@ export function installStaging(
     (context, staging, motionValue, continuesState, timed) => {
       const env = activeRequest?.environment;
       if (!env) return undefined;
+      // Axis changes and control limits use the same detached declaration
+      // within this query. A missing declaration is also a recorded read.
+      const declarations = new Map<string, IAutoMovieEnvironmentDeclaration | undefined>();
+      const readEnvironment = (id: string, scope: readonly IAutoMovieCompilerOwner[] = []) => {
+        const key = scopedDeclarationKey(id, scope);
+        if (declarations.has(key)) return declarations.get(key);
+        const declaration = readEnvironmentDecl(context, id, scope);
+        declarations.set(key, declaration);
+        return declaration;
+      };
       const outcome = evaluateEnvironmentAxisChanges({
         staging,
         timed,
         motion: motionValue,
         continues: continuesState,
-        readEnvironment: (envId, envScope) => readEnvironmentDecl(context, envId, envScope),
+        readEnvironment,
         compileEnvironment: (decl) => env.compile(decl),
         anchors: (layout) => env.anchors(layout).value,
         collisionWorld: (layout) => env.collisionWorld(layout).value,
       }, context.work?.());
       const updatedMotion: IAutoMovieStagedMotion =
         outcome.states !== undefined
-          ? { ...motionValue, environmentStates: outcome.states }
+          ? {
+              ...motionValue,
+              environmentStates: outcome.states,
+              digest: motionValue.digest && context.digest([
+                motionValue.digest, outcome.states,
+              ]),
+            }
           : motionValue;
       const limits = checkStagedEnvironmentLimits(
         context, staging, updatedMotion, () => openPartModelQueries(registry),
-        (id, scope) => readEnvironmentDecl(context, id, scope),
+        readEnvironment,
       );
       return { motion: updatedMotion, findings: [...outcome.findings, ...limits] };
     },

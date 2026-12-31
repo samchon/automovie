@@ -2,7 +2,7 @@
 
 ## Ownership and demand
 
-Name the general capability. Demonstrate it on unrelated motions and rigs.
+Name the general capability. Trace how the same implementation handles unrelated motions and rigs.
 
 Keep motion-specific behavior in declarations. Reject code tailored to a motion, action, character or rig, including in helpers and fallbacks.
 
@@ -14,7 +14,7 @@ List each [optimization](../../../../../.agents/skills/optimization/SKILL.md) se
 
 State whether you reviewed it and whether you applied it. Justify both decisions, including skipped review, rejection or inapplicability.
 
-Cite each change and its evidence. Explain what remains unverified and why.
+Cite the production paths and symbols that establish each conclusion. Derive work counts and error bounds from the inputs, control flow and mathematical laws. Identify unresolved paths and explain why they remain open.
 
 - [ ] Demand: Show zero work for a skipped calculation and a positive count when required.
 - [ ] Direct calculation: Identify work avoided by declarations or closed forms.
@@ -28,8 +28,8 @@ Cite each change and its evidence. Explain what remains unverified and why.
 
 Show how callers, helpers and fallbacks use the results returned by the owner's algorithms and primitives. Reject duplicate calculations.
 
-Count one build per required path in `prepare()` before playback. Trace `time(t)` directly to that path. Verify zero preparations, rebuilds and solves from the first read.
+Trace each required path to its single build in `prepare()` before playback. Follow `time(t)` directly to that path and establish why no read, including the first, prepares, rebuilds or solves.
 
-After edits and undo, verify zero rebuilds of unaffected spans and coupled groups. Compare results and ordered findings with a fresh compilation.
+Trace invalidation through edits and undo. Show why unaffected spans and coupled groups never rebuild and why results and ordered findings agree with a fresh compilation.
 
 Reject global caches. Never let cache hits hide repeated preparation.

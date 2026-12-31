@@ -62,6 +62,14 @@ export function prepareGarmentTouch(
     return boxes;
   }
 
+  /** The local search and sparse normal replay each own one visit stamp. */
+  function beginVisit(): void {
+    if (++stamp > 0xffffffff) {
+      marks.fill(0);
+      stamp = 1;
+    }
+  }
+
   function pose(next: ArrayLike<number>): void {
     positions = next;
     if (snapshot !== undefined && snapshot.length === next.length) {
@@ -72,6 +80,7 @@ export function prepareGarmentTouch(
         const value: number = next[k]!;
         if (Object.is(snapshot[k], value)) continue;
         snapshot[k] = value;
+        if (work >= marks.length) continue;
         const row: number = Math.floor(k / 3);
         if (row === last) continue;
         last = row;
@@ -87,31 +96,43 @@ export function prepareGarmentTouch(
             work += starts[corner + 1]! - starts[corner]!;
           }
         }
-        if (work >= indices.length / 3) break;
       }
-      if (!rows) return;
+      if (!rows || rows.size === 0) return;
       boxes = undefined;
-      if (work < indices.length / 3) {
-        // Incidence is in declaration order. Sum from zero so edits and
-        // undo round exactly as they do in a freshly prepared pose.
+      if (work < marks.length) {
+        // A face may contribute to all three changed rows. Visit it once,
+        // then replay only those corners, in the original summation order.
+        beginVisit();
+        const selected: number[] = [];
         for (const row of rows) {
           normals.fill(0, 3 * row, 3 * row + 3);
-          for (let at: number = starts[row]!; at < starts[row + 1]!; ++at)
-            addFace(3 * faces[at]!, 3 * row);
+          for (let at: number = starts[row]!; at < starts[row + 1]!; ++at) {
+            const face: number = faces[at]!;
+            if (marks[face] === stamp) continue;
+            marks[face] = stamp;
+            selected.push(face);
+          }
+        }
+        // For a broad edit, scanning the marks costs less than sorting.
+        if (selected.length * (32 - Math.clz32(selected.length - 1)) < marks.length) {
+          selected.sort((a, b) => a - b);
+          for (const face of selected) addFace(3 * face, rows);
+        } else {
+          for (let face: number = 0; face < marks.length; ++face)
+            if (marks[face] === stamp) addFace(3 * face, rows);
         }
         return;
       }
-      snapshot.set(next);
     } else {
       snapshot = Float64Array.from(next);
       boxes = undefined;
     }
     normals.fill(0);
-    for (let i: number = 0; i < indices.length; i += 3) addFace(i, -1);
+    for (let i: number = 0; i < indices.length; i += 3) addFace(i);
   }
 
-  /** Add a face's area normal to one incident row or to all three. */
-  function addFace(i: number, row: number): void {
+  /** Add a face's area normal to the affected corners, or all three on a full pass. */
+  function addFace(i: number, rows?: ReadonlySet<number>): void {
     const a: number = 3 * indices[i]!;
     const b: number = 3 * indices[i + 1]!;
     const c: number = 3 * indices[i + 2]!;
@@ -127,21 +148,21 @@ export function prepareGarmentTouch(
     const x: number = uy * vz - uz * vy;
     const y: number = uz * vx - ux * vz;
     const z: number = ux * vy - uy * vx;
-    if (row >= 0) {
-      normals[row]! += x;
-      normals[row + 1]! += y;
-      normals[row + 2]! += z;
-      return;
+    if (!rows || rows.has(indices[i]!)) {
+      normals[a]! += x;
+      normals[a + 1]! += y;
+      normals[a + 2]! += z;
     }
-    normals[a]! += x;
-    normals[a + 1]! += y;
-    normals[a + 2]! += z;
-    normals[b]! += x;
-    normals[b + 1]! += y;
-    normals[b + 2]! += z;
-    normals[c]! += x;
-    normals[c + 1]! += y;
-    normals[c + 2]! += z;
+    if (!rows || rows.has(indices[i + 1]!)) {
+      normals[b]! += x;
+      normals[b + 1]! += y;
+      normals[b + 2]! += z;
+    }
+    if (!rows || rows.has(indices[i + 2]!)) {
+      normals[c]! += x;
+      normals[c + 1]! += y;
+      normals[c + 2]! += z;
+    }
   }
 
   function own(x: number, y: number, z: number): number {
@@ -168,10 +189,7 @@ export function prepareGarmentTouch(
       AutoMovieGeometryMeshFollow.measure(indices, positions, from, x, y, z, shares),
     ];
     let [a, b, c] = [shares[0]!, shares[1]!, shares[2]!];
-    if (++stamp > 0xffffffff) {
-      marks.fill(0);
-      stamp = 1;
-    }
+    beginVisit();
     marks[from] = stamp;
     for (let last: number = -1; last !== face;) {
       last = face;

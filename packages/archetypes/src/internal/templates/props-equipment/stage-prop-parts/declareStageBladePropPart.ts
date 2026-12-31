@@ -12,7 +12,8 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
-import { passedOn } from "../part-templates/mechanism/passedOn";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { STAGE_BLADE_COLORS } from "../stage-prop-geometry/STAGE_BLADE_COLORS";
 import { STAGE_BLADE_PROFILES } from "../stage-prop-geometry/STAGE_BLADE_PROFILES";
@@ -185,5 +186,10 @@ export function declareStageBladePropPart(
       },
     },
   });
-  return passedOn(prop, { draw, bindings });
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: { drawn: AutoMovieArchetypePart.use(prop, { draw, bindings }) },
+    joins: {},
+    ...forwarded("drawn", prop),
+  });
 }

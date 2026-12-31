@@ -1,26 +1,52 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import { AutoMovieCompiler } from "@automovie/compiler";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { STATIONERY_INPUTS } from "../../executable/cases/internal/STATIONERY_INPUTS";
-import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-import { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
-import { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
-import { AutoMovieArchetypeBook } from "../../models/props/household/AutoMovieArchetypeBook";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBook } from "../../templates/props/AutoMovieArchetypeBook";
+import { AutoMovieArchetypePaper } from "../../templates/props/AutoMovieArchetypePaper";
+import { AutoMovieArchetypePen } from "../../templates/props/AutoMovieArchetypePen";
+import { readPartProducts } from "../test/part-changes/readPartProducts";
 
 const MADE = {
-  book: (sizes: object) => AutoMovieArchetypeBook.create({ ...STATIONERY_INPUTS.book, ...sizes }, 1),
-  pen: (sizes: object) => AutoMovieArchetypePen.create({ ...STATIONERY_INPUTS.pen, ...sizes }, 1),
-  paper: (sizes: object) => AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.paper, format: "sheet", ...sizes }, 1),
-  map: (sizes: object) => AutoMovieArchetypePaper.create({ ...STATIONERY_INPUTS.map, format: "foldedMap", ...sizes }, 1),
-} as const satisfies Readonly<Record<string, (sizes: object) => IAutoMovieModelDeclaration>>;
+  book: (sizes: Readonly<Record<string, unknown>>): IAutoMoviePartAssembly => {
+    const { kind: _kind, mass: kg, ...rest } = STATIONERY_INPUTS.book;
+    return AutoMovieArchetypeBook.part({ ...rest, kg, ...sizes });
+  },
+  pen: (sizes: Readonly<Record<string, unknown>>): IAutoMoviePartAssembly => {
+    const { kind: _kind, mass: kg, ...rest } = STATIONERY_INPUTS.pen;
+    return AutoMovieArchetypePen.part({ ...rest, kg, ...sizes });
+  },
+  paper: (sizes: Readonly<Record<string, unknown>>): IAutoMoviePartAssembly => {
+    const { kind: _kind, mass: kg, ...rest } = STATIONERY_INPUTS.paper;
+    return AutoMovieArchetypePaper.part({ ...rest, format: "sheet", kg, ...sizes });
+  },
+  map: (sizes: Readonly<Record<string, unknown>>): IAutoMoviePartAssembly => {
+    const { kind: _kind, mass: kg, ...rest } = STATIONERY_INPUTS.map;
+    return AutoMovieArchetypePaper.part({ ...rest, format: "foldedMap", kg, ...sizes });
+  },
+} as const;
 
 test("each measured stationery field reports a zero specimen at the field", () => {
-  for (const kind of Object.keys(MADE) as (keyof typeof MADE)[])
-    for (const [field, value] of Object.entries(STATIONERY_INPUTS[kind])) {
-      if (typeof value !== "number") continue;
-      const faults = requireDrawnFaults(archetypeFamilyCompiler.model.compile(MADE[kind]({ [field]: 0 })), field);
-      assert.ok(faults.some(({ segments }) => segments.includes(field)), `${kind}.${field}`);
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const kind of Object.keys(MADE) as (keyof typeof MADE)[]) {
+      for (const [field, value] of Object.entries(STATIONERY_INPUTS[kind])) {
+        if (typeof value !== "number") continue;
+        const key = field === "mass" ? "kg" : field;
+        const product = readPartProducts(
+          compiler,
+          AutoMovieArchetypePart.use(MADE[kind]({ [key]: 0 }), { seed: 1 }),
+        );
+        assert.ok(
+          product.errors.some(({ path }) => path.endsWith(field) || path.endsWith(key)),
+          `${kind}.${field}: ${JSON.stringify(product.errors)}`,
+        );
+      }
     }
+  } finally {
+    compiler.close();
+  }
 });

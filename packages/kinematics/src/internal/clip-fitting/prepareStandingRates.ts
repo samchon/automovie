@@ -32,21 +32,32 @@ export function prepareStandingRates(
   const ratePlayed: ReturnType<typeof preparePlayedRates> = preparePlayedRates(rig, leaders);
   let current: number = -1;
   let played: IPlayedRates;
-  let links: Map<number, IFrameRates> = new Map();
+  const links = new Map<number, IFrameRates>();
   const see = (link: number): IFrameRates => {
     const known: IFrameRates | undefined = links.get(link);
     if (known !== undefined) return known;
-    const above = link === 0 ? null : see(rig.links[link]!.parent);
-    const seen: IFrameRates = above === null
-      ? { place: curveVariation({ coefficients: played.coefficients.subarray(0, 12), seconds: 1 }, false), turn: played.rootTurn }
-      : joinRates(above, played.joint(link, above.turn[1] !== 0));
-    links.set(link, seen);
+    const path: number[] = [];
+    let at = link;
+    while (at > 0 && !links.has(at)) {
+      path.push(at);
+      at = rig.links[at]!.parent;
+    }
+    let seen = links.get(at);
+    if (!seen) {
+      seen = { place: curveVariation({ coefficients: played.coefficients.subarray(0, 12), seconds: 1 }, false), turn: played.rootTurn };
+      links.set(0, seen);
+    }
+    while (path.length > 0) {
+      const next = path.pop()!;
+      seen = joinRates(seen, played.joint(next, seen.turn[1] !== 0));
+      links.set(next, seen);
+    }
     return seen;
   };
   return ({ link, frame }, index) => {
     if (index !== current) {
       current = index;
-      links = new Map();
+      links.clear();
       played = ratePlayed(rows.sample(index), rows.sample(index + 1), frames[index + 1]!.time - frames[index]!.time);
     }
     const site: IFrameRates = joinRates(see(link), {

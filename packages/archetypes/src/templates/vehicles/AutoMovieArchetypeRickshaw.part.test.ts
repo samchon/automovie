@@ -18,33 +18,41 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("Rickshaw declares its default sites and mass", () => {
+test("Rickshaw declares seat, footboard, hand shaft grips, coupling and rolling wheels", () => {
   const product = read(AutoMovieArchetypeRickshaw.part());
-  assert.ok(product.sites?.some(({ id }) => id === "seat"), "published site");
+  for (const id of ["seat", "footboard", "leftGrip", "rightGrip", "coupling"]) {
+    assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
+  }
+  for (const id of ["leftSpin", "rightSpin"]) {
+    assert.ok(product.controls?.[id], `control ${id}`);
+  }
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
 
-test("Rickshaw responds to floorDepth", () => {
-  const base = read(AutoMovieArchetypeRickshaw.part());
-  const changed = read(AutoMovieArchetypeRickshaw.part({ floorDepth: 1.4 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
+test("Rickshaw supports folding hood option", () => {
+  const product = read(AutoMovieArchetypeRickshaw.part({ hood: { height: 0.65, radius: 0.55, cover: 120 } }));
+  assert.ok(product.controls?.hood, "hood control");
+  assert.ok(product.controls?.hoodFold, "hoodFold control");
+  assert.ok(product.ports?.hoodEdge, "hoodEdge port");
 });
 
-test("Rickshaw binds symbolic floorDepth from its enclosing draw", () => {
+test("Rickshaw responds to floorDepth and binds symbolic floorDepth", () => {
+  const base = read(AutoMovieArchetypeRickshaw.part());
   const numeric = read(AutoMovieArchetypeRickshaw.part({ floorDepth: 1.4 }));
   const symbolic = read(AutoMovieArchetypePart.use(
     AutoMovieArchetypeRickshaw.part({ floorDepth: { dimension: "outer" } }),
     { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.4 } } },
   ));
+  const delta = Math.abs(base.bounds!.size.x - numeric.bounds!.size.x)
+    + Math.abs(base.bounds!.size.y - numeric.bounds!.size.y)
+    + Math.abs(base.bounds!.size.z - numeric.bounds!.size.z);
+  assert.ok(delta > 1e-6, "bounds change");
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
   }
 });
 
-test("Rickshaw forwards faulty floorDepth to the compiler", () => {
-  const product = readPartProducts(compiler, AutoMovieArchetypeRickshaw.part({ floorDepth: -1 }));
-  assert.ok(product.errors.length > 0, "compiler finding");
+test("Rickshaw forwards faulty floorDepth and spoke count to the compiler", () => {
+  assert.ok(readPartProducts(compiler, AutoMovieArchetypeRickshaw.part({ floorDepth: -1 })).errors.length > 0);
+  assert.ok(readPartProducts(compiler, AutoMovieArchetypeRickshaw.part({ spokes: 2 })).errors.length > 0);
 });

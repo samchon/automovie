@@ -347,6 +347,9 @@ export function prepareFilmSurfaceGraphics(
     return true;
   }
 
+  // One empty observation rules out only that second. A fixed layout with
+  // no display affordances cannot acquire a graphic at a later key.
+  const emptyAt = new Map<string, number | null>();
   return {
     async ready(seconds, placed): Promise<void> {
       if (disposed) return;
@@ -358,6 +361,12 @@ export function prepareFilmSurfaceGraphics(
         return;
       }
       const { entryId } = span;
+      const empty = emptyAt.get(entryId);
+      if ((empty === null || Object.is(empty, seconds)) && !props.hasLayer?.(entryId, seconds)) {
+        setActive(null);
+        return;
+      }
+      emptyAt.delete(entryId);
       const layerResult = fetchLayer(entryId, seconds);
       if (!layerResult.success || layerResult.value === null) {
         setActive(null);
@@ -365,8 +374,11 @@ export function prepareFilmSurfaceGraphics(
       }
       const view: IAutoMovieFilmView = layerResult.value.view;
       const surfaceGraphicsList = view.surfaceGraphics;
-      // Two empty samples cannot rule out an intervening graphic.
       if (!surfaceGraphicsList?.length) {
+        const fixed = !(view.environmentChanges ?? Boolean(view.environment));
+        const noDisplays = fixed && view.draws?.length > 0 &&
+          (empty === null || view.draws.every(({ model }) => !model.affordances?.length));
+        emptyAt.set(entryId, noDisplays ? null : seconds);
         setActive(null);
         return;
       }
@@ -620,6 +632,8 @@ export namespace prepareFilmSurfaceGraphics {
       },
     ) => IAutoMovieSequenceDisplay.ISpan | null;
     readonly placeAt: (seconds: number) => void;
+    /** A fresh placement or crowd read takes precedence over an earlier empty view. */
+    readonly hasLayer?: (entryId: string, seconds: number) => boolean;
     readonly readLayer?: (
       entryId: string,
       seconds: number,

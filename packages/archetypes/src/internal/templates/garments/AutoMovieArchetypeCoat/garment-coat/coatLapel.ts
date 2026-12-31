@@ -18,7 +18,9 @@ import { coatGorge } from "./coatGorge";
  *   its jacket
  */
 export function coatLapel(
-  params: AutoMovieArchetypeCoat.ITailored | AutoMovieArchetypeCoat.ICardigan,
+  params:
+    | AutoMovieArchetypeCoat.ITailored<IAutoMovieGarmentDeclaration.Formula>
+    | AutoMovieArchetypeCoat.ICardigan<IAutoMovieGarmentDeclaration.Formula>,
   side: "left" | "right",
   /** Chart coordinate of the front's edge relative to the centre. */
   lap: IAutoMovieGarmentDeclaration.Coordinate,

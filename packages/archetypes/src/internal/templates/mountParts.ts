@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import type { IAutoMovieArchetypeMounted } from "../../templates/IAutoMovieArchetypeMounted";
+import type { IAutoMovieArchetypeMounted } from "../../templates/mechanisms/IAutoMovieArchetypeMounted";
 import type { Additions } from "./Additions";
 import { mountJoint } from "./mountJoint";
 
@@ -19,7 +19,7 @@ export function mountParts(
   base: string,
   body: IAutoMoviePart | IAutoMoviePartUse,
   slots: Slots,
-  exports: Pick<IAutoMoviePartAssembly, "ports" | "sites" | "controls" | "bands" | "totalKg" | "rig">,
+  exports: Pick<IAutoMoviePartAssembly, "ports" | "sites" | "controls" | "bands" | "totalKg" | "rig" | "draw" | "ground">,
   additions: readonly Additions[] = [],
 ): IAutoMoviePartAssembly {
   const uses: Record<string, IAutoMoviePartUse> = { [base]: "part" in body ? body : AutoMovieArchetypePart.use(body) };
@@ -71,12 +71,15 @@ export function mountParts(
       const suffix = key === undefined ? "" : "-" + key;
       const to = AutoMovieArchetypePart.ref(name, joinPort ?? demand.mount, key);
       const id = (joinName ?? name) + suffix;
+      const follows = slot.follows === undefined || slot.follows.leader === id
+        ? undefined
+        : slot.follows;
       const joint = slot.joint === undefined ? undefined : mountJoint({
         id,
         from,
         to,
         joint: slot.joint,
-        follows: slot.follows,
+        follows,
         locks: slot.locks,
       });
       if (joint === undefined) add("joins", id, AutoMovieArchetypePart.fixed(from, to));

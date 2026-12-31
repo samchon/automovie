@@ -1,12 +1,12 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/props-equipment/legacy/authored-measures/kindsOf";
-import { CAMERA_STAND_BUILD } from "../../internal/templates/props-equipment/legacy/camera-stand/CAMERA_STAND_BUILD";
-import { CAMERA_STAND_COLORS } from "../../internal/templates/props-equipment/legacy/camera-stand/CAMERA_STAND_COLORS";
+import { kindsOf } from "../../internal/templates/camera-stand/authored-measures/kindsOf";
+import { CAMERA_STAND_BUILD } from "../../internal/templates/camera-stand/camera-stand/CAMERA_STAND_BUILD";
+import { CAMERA_STAND_COLORS } from "../../internal/templates/camera-stand/camera-stand/CAMERA_STAND_COLORS";
 
-import { CAMERA_STAND_UNITS } from "../../internal/templates/props-equipment/legacy/camera-stand/CAMERA_STAND_UNITS";
+import { CAMERA_STAND_UNITS } from "../../internal/templates/camera-stand/camera-stand/CAMERA_STAND_UNITS";
 
-import { declareCameraStandPart } from "../../internal/templates/props-equipment/legacy/stand-forms/declareCameraStandPart";
+import { declareCameraStandPart } from "../../internal/templates/camera-stand/stand-forms/declareCameraStandPart";
 
 
 export namespace AutoMovieArchetypeCameraStand {
@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeCameraStand {
    * A stand as a composable part, at the sizes of {@link REFERENCE} where the author states no
    * other.
    *
-   * It stands as {@link create} stands it, and its places have the names of
+   * It stands on its three legs at the origin, and its places have the names of
    * {@link Affordance}, with `foot0` to `foot2` on the ground. A reference mass holds for the reference sizes, and any other stand
    * weighs by its matter unless `kg` states it.
    */

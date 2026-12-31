@@ -360,19 +360,28 @@ function runSetTimes(
   tellDelayRings(ordered);
   // Who leads what rolls follows from everything else that is known by now.
   const value: ITimed = { ...ordered, rolling: leadsOfRolling(ordered) };
-  const lasting: IPassState["wanted"] = isRead ? [] : passesOnWays(value);
-  return lasting.length === 0
-    ? {
-        success: true,
-        value: cut === null ? value : endAdditions(value, staging),
-      }
-    : runSetTimes(
-        {
-          ...props,
-          state: { ...state, wanted: [...state.wanted, ...lasting] },
-        },
-        { open, keys, begin, unit, limits, weights },
-      );
+  /** What the reading of the ways could not prove. It holds for the round that is timed by it. */
+  const unproven: IPasses.IFinding[] = [];
+  const lasting: IPassState["wanted"] = isRead
+    ? []
+    : passesOnWays(value, (finding) => unproven.push(finding));
+  if (lasting.length === 0) {
+    unproven.forEach((finding) => passes.tell(finding));
+    return {
+      success: true,
+      value: cut === null ? value : endAdditions(value, staging),
+    };
+  }
+  const timed: IAutoMovieStagingResult<ITimed> = runSetTimes(
+    {
+      ...props,
+      state: { ...state, wanted: [...state.wanted, ...lasting] },
+    },
+    { open, keys, begin, unit, limits, weights },
+  );
+  if (timed.success)
+    unproven.forEach((finding) => timed.value.passes.tell(finding));
+  return timed;
 
   /**
    * A joint played by a path needs no target solve. Its endpoint travel still

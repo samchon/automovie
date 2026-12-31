@@ -10,6 +10,7 @@ import { test } from "vitest";
 import type { IMotionRow } from "../IMotionRow.ts";
 import { formations } from "../workloads/formations.ts";
 import { compareRows } from "./compareRows.ts";
+import { declareArchetype } from "./declareArchetype.ts";
 import { formationDelivery } from "./formationDelivery.ts";
 import { formationInput } from "./formationInput.ts";
 import { isInstancedMesh } from "./isInstancedMesh.ts";
@@ -19,9 +20,11 @@ const source = { archetypes, compiler, geometry, render, three, attributes };
 
 test.each([12, 24])("compiles one scene for %i repeated requests and replaces an edited source", (count) => {
   const id = "crowd-proxy";
-  const box = (width: number) => archetypes.AutoMovieArchetypeBox.create({
-    id, width, height: 0.3, depth: 0.3, mass: 0.6,
-  }, 27);
+  const box = (width: number) => declareArchetype(archetypes, "Box", id, {
+    create: { id, width, height: 0.3, depth: 0.3, mass: 0.6 },
+    seed: 27,
+    part: { width, height: 0.3, depth: 0.3, kg: 0.6 },
+  });
   const events: string[] = [];
   let scenes = 0;
   const session = new compiler.AutoMovieCompiler({ observe(event) {

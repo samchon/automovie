@@ -162,75 +162,26 @@ export function resolvePartCouplings(
 
   for (const id of listCyclic()) laws.delete(id);
 
-  // Precompute leader reachability once in O(V + E) so bound checks avoid O(B * E) re-walks
-  // and stay stack-safe on arbitrarily long chains.
-  const hasFollower: Set<string> = new Set();
-  const childrenByLeader: Map<string, string[]> = new Map();
-  let isForest: boolean = true;
-  for (const [id, list] of laws) {
-    let uniqueLeader: string | undefined;
-    for (const law of list) {
-      for (const leader of lawLeaders(law)) {
-        hasFollower.add(leader);
-        if (uniqueLeader === undefined) {
-          uniqueLeader = leader;
-        } else if (uniqueLeader !== leader) {
-          isForest = false;
-        }
-        let kids: string[] | undefined = childrenByLeader.get(leader);
-        if (!kids) {
-          kids = [];
-          childrenByLeader.set(leader, kids);
-        }
-        if (kids[kids.length - 1] !== id) kids.push(id);
-      }
-    }
-  }
-  const tin: Map<string, number> = new Map();
-  const tout: Map<string, number> = new Map();
-  if (isForest && bounds.length > 0) {
-    let clock: number = 0;
-    const roots: string[] = [];
-    for (const leader of childrenByLeader.keys()) {
-      if (!laws.has(leader)) roots.push(leader);
-    }
-    const eulerStack: { readonly id: string; next: number }[] = [];
-    for (const root of roots) {
-      if (tin.has(root)) continue;
-      tin.set(root, ++clock);
-      eulerStack.push({ id: root, next: 0 });
-      while (eulerStack.length > 0) {
-        const frame = eulerStack[eulerStack.length - 1]!;
-        const kids: readonly string[] = childrenByLeader.get(frame.id) ?? [];
-        if (frame.next < kids.length) {
-          const child: string = kids[frame.next++]!;
-          if (!tin.has(child)) {
-            tin.set(child, ++clock);
-            eulerStack.push({ id: child, next: 0 });
-          }
-        } else {
-          tout.set(frame.id, clock);
-          eulerStack.pop();
-        }
-      }
-    }
-  }
-  let graphChangedByBound: boolean = false;
-  const boundTargets: Set<string> = new Set();
+  // Keep the coordinates in one dependency order, each leader before those that read it.
+  // A bound that agrees with the order needs no search, and another one searches only the
+  // coordinates between its two ends. A loop of bounds so costs no walk per bound.
+  const followersOf: Map<string, string[]> = new Map();
+  const rank: Map<string, number> = new Map();
+  /** The ranks in use are within these. */
+  let lowest: number = 0;
+  let highest: number = -1;
+  if (bounds.length > 0) rankCoordinates();
 
   // Two bounds may name each other, as those of two leaves that overlap do. A pose reads the first.
   for (const { law, row, path } of bounds) {
     const leaders: readonly string[] = lawLeaders(law);
-    if (leaders.some((leader) => follows(leader, law.id)))
+    if (leaders.some((leader) => reads(leader, law.id)))
       keepInRig(row, path);
     else {
       const list: Law[] | undefined = laws.get(law.id);
       if (list) list.push(law);
       else laws.set(law.id, [law]);
-      // If law.id already has followers, existing graph nodes can now reach its new leaders.
-      if (hasFollower.has(law.id)) graphChangedByBound = true;
-      for (const leader of leaders) hasFollower.add(leader);
-      boundTargets.add(law.id);
+      for (const leader of leaders) link(leader, law.id);
     }
   }
 
@@ -294,31 +245,98 @@ export function resolvePartCouplings(
     return found;
   }
 
-  /** Whether the value of a coordinate reads that of another one, or is the same one. */
-  function follows(id: string, leader: string): boolean {
-    if (id === leader) return true;
-    if (!hasFollower.has(leader)) return false;
-    if (isForest && !graphChangedByBound && !boundTargets.has(id)) {
-      const targetIn: number | undefined = tin.get(leader);
-      const nodeIn: number | undefined = tin.get(id);
-      if (targetIn === undefined || nodeIn === undefined) return false;
-      return targetIn <= nodeIn && tout.get(id)! <= tout.get(leader)!;
+  /** Rank every coordinate of the acyclic laws after all of its leaders, once. */
+  function rankCoordinates(): void {
+    const seen: Set<string> = new Set();
+    for (const start of laws.keys()) {
+      if (seen.has(start)) continue;
+      seen.add(start);
+      const frames: { readonly id: string; readonly leaders: readonly string[]; next: number }[] = [
+        { id: start, leaders: collectLawLeaders(laws.get(start)), next: 0 },
+      ];
+      while (frames.length > 0) {
+        const top = frames[frames.length - 1]!;
+        if (top.next < top.leaders.length) {
+          const leader: string = top.leaders[top.next++]!;
+          append(leader, top.id);
+          if (seen.has(leader)) continue;
+          seen.add(leader);
+          frames.push({ id: leader, leaders: collectLawLeaders(laws.get(leader)), next: 0 });
+        } else {
+          frames.pop();
+          rank.set(top.id, ++highest);
+        }
+      }
     }
-    const seen: Set<string> = new Set([id]);
-    const stack: string[] = [id];
+  }
+
+  function append(leader: string, follower: string): void {
+    const known: string[] | undefined = followersOf.get(leader);
+    if (known === undefined) followersOf.set(leader, [follower]);
+    else if (known[known.length - 1] !== follower) known.push(follower);
+  }
+
+  /** Whether the value of a coordinate reads that of another one, or is the same one. */
+  function reads(id: string, leader: string): boolean {
+    if (id === leader) return true;
+    const from: number | undefined = rank.get(leader);
+    const to: number | undefined = rank.get(id);
+    // Every way from a leader to what reads it rises in rank.
+    if (from === undefined || to === undefined || to < from) return false;
+    if (!followersOf.has(leader)) return false;
+    const seen: Set<string> = new Set([leader]);
+    const stack: string[] = [leader];
     while (stack.length > 0) {
-      const cur: string = stack.pop()!;
-      for (const law of laws.get(cur) ?? []) {
-        for (const next of lawLeaders(law)) {
-          if (next === leader) return true;
-          if (!seen.has(next)) {
-            seen.add(next);
-            stack.push(next);
-          }
+      for (const next of followersOf.get(stack.pop()!) ?? []) {
+        if (next === id) return true;
+        if (!seen.has(next) && rank.get(next)! < to) {
+          seen.add(next);
+          stack.push(next);
         }
       }
     }
     return false;
+  }
+
+  /**
+   * Add that a follower reads a leader, and restore the order between their ranks.
+   *
+   * @reference [A dynamic topological sort algorithm for directed acyclic graphs](https://doi.org/10.1145/1187436.1210590)
+   */
+  function link(leader: string, follower: string): void {
+    // A coordinate new to the graph takes the end at which no other one limits it.
+    if (!rank.has(follower)) rank.set(follower, ++highest);
+    if (!rank.has(leader)) rank.set(leader, --lowest);
+    const low: number = rank.get(follower)!;
+    const high: number = rank.get(leader)!;
+    append(leader, follower);
+    if (high < low) return;
+    // What reads the follower, and what the leader reads, between the two ranks.
+    const after: string[] = reach(follower, (id) => followersOf.get(id) ?? [], (at) => at <= high);
+    const before: string[] = reach(leader, (id) => collectLawLeaders(laws.get(id)), (at) => at >= low);
+    const byRank = (a: string, b: string): number => rank.get(a)! - rank.get(b)!;
+    const moved: string[] = [...before.sort(byRank), ...after.sort(byRank)];
+    const slots: number[] = moved.map((id) => rank.get(id)!).sort((a, b) => a - b);
+    for (const [index, id] of moved.entries()) rank.set(id, slots[index]!);
+  }
+
+  function reach(
+    start: string,
+    neighbours: (id: string) => readonly string[],
+    within: (rank: number) => boolean,
+  ): string[] {
+    const found: Set<string> = new Set([start]);
+    const stack: string[] = [start];
+    while (stack.length > 0) {
+      for (const next of neighbours(stack.pop()!)) {
+        const at: number | undefined = rank.get(next);
+        if (at !== undefined && !found.has(next) && within(at)) {
+          found.add(next);
+          stack.push(next);
+        }
+      }
+    }
+    return [...found];
   }
 
   /** Tell each cycle of the coordinates that others set, and list its members. */

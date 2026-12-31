@@ -66,8 +66,6 @@ export function createCompilerStorage(
       }
       const header = { payload: false, ...(signal && { signal }) };
       const trial = trials?.getStore();
-      const current = await readObject(target, header, false, trial);
-      if ((current?.generation ?? null) !== request.expected) return false;
       const release = trial?.reserve(GENERATION_BYTES);
       try {
         trial?.debit("traversed", GENERATION_BYTES + request.bytes.length);
@@ -79,8 +77,8 @@ export function createCompilerStorage(
         release?.();
       }
       // A trim can retire an object while the new bytes are being staged.
-      if (current && (await readObject(target, header, false, trial))?.generation !== current.generation)
-        return false;
+      const current = await readObject(target, header, false, trial);
+      if ((current?.generation ?? null) !== request.expected) return false;
       signal?.throwIfAborted();
       await rename(stage, target);
       return true;

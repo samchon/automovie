@@ -12,6 +12,8 @@ import type { IFlightSpan } from "./IFlightSpan";
 import { PROVED } from "./PROVED";
 import { SPARE } from "./SPARE";
 import { STATE } from "./STATE";
+import { TRIES } from "./TRIES";
+import { afterKnot } from "./afterKnot";
 import { boundRoot } from "./boundRoot";
 import { upperTotal } from "./upperTotal";
 import { writeRoot } from "./writeRoot";
@@ -33,6 +35,8 @@ export function boundPass(
 ): boolean {
   if (from >= second && missed === undefined) return true;
   if (!way.pace || tolerance <= 0) return false;
+  const knots = body.seconds;
+  if (knots && (knots[afterKnot(knots, from)] ?? Infinity) < to) return false;
   const radius = missed === undefined ? near : upperSum(missed, upperProduct(PROVED, near));
   const state = new Float64Array(STATE);
   const place = new Float64Array(3);
@@ -62,9 +66,15 @@ export function boundPass(
   }
   return true;
 
-  function clear(start: number, end: number): boolean {
+  function clear(
+    start: number,
+    end: number,
+    depth: number = 0,
+    first?: ReturnType<typeof offset>,
+    last?: ReturnType<typeof offset>,
+  ): boolean {
     if (end <= start) return true;
-    const a = offset(start, "right"), b = offset(end, "left");
+    const a = first ?? offset(start, "right"), b = last ?? offset(end, "left");
     const motion = boundCurveMotion(target, start, end);
     const h = upperSum(end, -start);
     const bend = upperProduct(upperSum(pace.acceleration, motion.acceleration), upperProduct(h, h)) / 8;
@@ -84,6 +94,17 @@ export function boundPass(
         }
       }
     }
+    if (separates(a, b, room)) return true;
+    // Subdivision reduces the bend but cannot move a doubtful endpoint.
+    const mid = start + (end - start) / 2;
+    if (!(bend > 0 && depth < TRIES && mid > start && mid < end &&
+      Math.min(a.length, b.length) > upperSum(radius, apart.place))) return false;
+    // The interval has no interior knot. Both children use the same midpoint.
+    const middle = offset(mid, "right");
+    return clear(start, mid, depth + 1, a, middle) && clear(mid, end, depth + 1, middle, b);
+  }
+
+  function separates(a: ReturnType<typeof offset>, b: ReturnType<typeof offset>, room: number): boolean {
     // The squared length on the chord has Bernstein coefficients |a|², a·b and |b|².
     const dot = lowerSum(a.x * b.x + a.y * b.y + a.z * b.z, -upperProduct(SPARE, upperProduct(a.length, b.length)));
     if (Math.min(a.length * (1 - SPARE), b.length * (1 - SPARE)) <= room) return false;

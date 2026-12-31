@@ -95,6 +95,8 @@ export function joinSpan(
       ? kept.given[index]!
       : part;
   };
+  let previousBase: readonly IAutoMovieResolvedPieces[] | undefined;
+  let lookup: ReturnType<typeof findPieces.reader> | undefined;
   const joinPart = (
     base: readonly IAutoMovieResolvedPieces[],
     body: number,
@@ -119,7 +121,11 @@ export function joinSpan(
       if (!left?.rates || !right?.rates ||
         !unknown.coordinates.some((axis) => left.rates![axis] !== right.rates![axis])) return false;
       const side = landing ? "right" : "left";
-      const part = findPieces(base, body, second, side);
+      if (!lookup || previousBase !== base) {
+        previousBase = base;
+        lookup = findPieces.reader(base);
+      }
+      const part = lookup(body, second, side);
       if (!part) return false;
       const value = new Float64Array(1);
       return unknown.coordinates.every((axis) => {

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeComputerMouse } from "../../models/props/instrument/AutoMovieArchetypeComputerMouse";
+import { AutoMovieArchetypeComputerMouse } from "../../templates/props/AutoMovieArchetypeComputerMouse";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -17,10 +17,11 @@ const device = (
   kind: AutoMovieArchetypeComputerMouse.Kind,
   changes: Changes = {},
 ) =>
-  AutoMovieArchetypeComputerMouse.create({
+  AutoMovieArchetypeComputerMouse.part({
     kind,
     ...AutoMovieArchetypeComputerMouse.REFERENCE[kind],
     ...changes,
+    kg: changes.mass ?? AutoMovieArchetypeComputerMouse.REFERENCE[kind].mass,
   });
 
 const fault = (changes: Changes, reason: string): IArchetypeCase => ({
@@ -117,7 +118,7 @@ export const computerMouseCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "computerMouse-large": {
     create: () =>
-      AutoMovieArchetypeComputerMouse.create({
+      AutoMovieArchetypeComputerMouse.part({
         kind: "mouse",
         width: 0.07,
         length: 0.12,
@@ -125,7 +126,7 @@ export const computerMouseCases: Readonly<Record<string, IArchetypeCase>> = {
         wheelRadius: 0.011,
         wheelWidth: 0.008,
         clickTravel: 0.0015,
-        mass: 0.11,
+        kg: 0.11,
         build: {
           plates: { ...AutoMovieArchetypeComputerMouse.BUILD.plates, thickness: 0.15 },
         },

@@ -18,6 +18,7 @@ import type {
 } from "../contracts";
 
 import { readRecoveryBezierSpan } from "../curve-conversion/readRecoveryBezierSpan";
+import { measureRecoveryTurnDegrees } from "../mesh-measurement/measureRecoveryTurnDegrees";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import type { IRecoveryPlanarSpan } from "./IRecoveryPlanarSpan";
 import { findRecoveryCubicCriticalParameters } from "./findRecoveryCubicCriticalParameters";
@@ -38,6 +39,7 @@ export function prepareRecoveryPlanarSection(
   frame: IAutoMovieRecoverySections.IFrame,
   coordinateMm: number,
   planeToleranceMm: number,
+  compact?: ISectionFeatures,
 ): IAutoMovieResult<IAutoMoviePiecewisePlanarCurveSource, IAutoMovieRecoveryError.IAdmission, null> {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   function reject(
@@ -76,6 +78,13 @@ export function prepareRecoveryPlanarSection(
     reject("$input.curve.name", curve.name, "A named cubic.", "Missing contour identity.");
   if (!curve.spans.length || curve.spans.length !== curve.phaseIntervals.length)
     reject("$input.curve.phaseIntervals", curve.phaseIntervals.length, "One width per span.", "Incomplete curve.");
+  if (compact !== undefined) {
+    if (compact.cornerDegrees <= 0 || compact.cornerDegrees >= 180)
+      reject("$input.cornerDegrees", compact.cornerDegrees, "A turn strictly between 0 and 180 degrees.", "Invalid corner threshold.");
+    for (const [i, seam] of compact.requiredSeams.entries())
+      if (!Number.isInteger(seam) || seam < 1 || seam >= curve.spans.length)
+        reject(`$input.requiredSeams[${i}]`, seam, "The zero-based index of a span after the first.", "Missing interior seam.");
+  }
   let end: number = 0;
   const seams: number[] = [];
   for (const [i, width] of curve.phaseIntervals.entries()) {
@@ -92,8 +101,10 @@ export function prepareRecoveryPlanarSection(
     AutoMovieGeometrySolidVector.scale(n, coordinateMm),
   );
   const spans: IRecoveryPlanarSpan[] = [];
-  const breaks: Set<number> = new Set(seams.slice(1));
-  const knots: Set<number> = new Set(breaks);
+  const knots: Set<number> = new Set(seams.slice(1));
+  const breaks: Set<number> = compact === undefined
+    ? new Set(knots)
+    : new Set(compact.requiredSeams.map((i: number): number => seams[i]!));
   for (const [i, width] of curve.phaseIntervals.entries()) {
     const path: string = `$input.curve.spans[${i}]`;
     const controls: AutoMovieCubicBezierControls3 | null =
@@ -166,6 +177,16 @@ export function prepareRecoveryPlanarSection(
       );
       continue;
     }
+    if (compact !== undefined && i > 0 && errors.length === 0) {
+      const before: IRecoveryPlanarSpan = spans[i - 1]!;
+      const turn: number | null = measureRecoveryTurnDegrees(
+        [before.u[1]![2]!, before.v[1]![2]!, 0],
+        [span.u[1]![0]!, span.v[1]![0]!, 0],
+      );
+      if (turn === null || turn >= compact.cornerDegrees ||
+          support(before.u[1]!, span.u[1]!) || support(before.v[1]!, span.v[1]!))
+        breaks.add(start);
+    }
     // Preserve genuine bends. Curvature sign changes cannot be represented
     // by one regular positive-weight rational quadratic.
     const critical: IAutoMovieCubicCriticalParameters = findRecoveryCubicCriticalParameters(
@@ -191,7 +212,7 @@ export function prepareRecoveryPlanarSection(
     // The Bernstein hull then bounds every velocity by the same spread.
     // Keep those roots for observation, without forcing a zero-length
     // chord. Neither the measured controls nor the fit tolerance change.
-    const affine: boolean = [span.u, span.v].every((
+    const affine: boolean = compact === undefined && [span.u, span.v].every((
       jets: number[][],
     ): boolean => {
       const velocity: number[] = jets[1]!;
@@ -199,7 +220,8 @@ export function prepareRecoveryPlanarSection(
       const high: number = Math.max(...velocity);
       return high - low <= 128 * Number.EPSILON * Math.max(Math.abs(low), Math.abs(high));
     });
-    for (const root of critical.zeroCurvature) remember(root, !affine);
+    if (compact === undefined)
+      for (const root of critical.zeroCurvature) remember(root, !affine);
     for (const root of critical.stationary) remember(root, true);
     // Axis supports occur at endpoints or at zeros of the two quadratic
     // velocity components. Include both so a fitted arc retains calipers.
@@ -218,7 +240,8 @@ export function prepareRecoveryPlanarSection(
       )
         remember(root, true);
     }
-    for (const root of critical.affineCritical) remember(root, false);
+    if (compact === undefined)
+      for (const root of critical.affineCritical) remember(root, false);
   }
   if (errors.length) return { success: false, value: null, errors };
   function sorted(a: number, b: number): number {
@@ -234,4 +257,20 @@ export function prepareRecoveryPlanarSection(
       [...knots].sort(sorted),
     ),
   };
+}
+
+/**
+ * The nearest nonzero velocity control on each side gives the one-sided sign.
+ *
+ * Keep both ends of a constant run when it touches a varying coordinate.
+ */
+function support(before: readonly number[], after: readonly number[]): boolean {
+  const left: number = before[2] || before[1] || before[0]!;
+  const right: number = after[0] || after[1] || after[2]!;
+  return Math.sign(left) !== Math.sign(right);
+}
+
+interface ISectionFeatures {
+  cornerDegrees: number;
+  requiredSeams: readonly number[];
 }

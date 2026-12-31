@@ -1,5 +1,6 @@
 import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
 import type {
+  AutoMovieStagingUnit,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedRig,
   IAutoMovieStagingOpponentLimit,
@@ -76,40 +77,73 @@ export function settleJoint(
     const { statement } = resolved;
     if (statement.type === "keys") {
       const { coordinates } = unknown;
-      if (statement.pace.type !== "keyed" || resolved.rank === null ||
-        props.costs.length !== coordinates.length || start.rates !== null || start.velocity !== null)
+      if (
+        (statement.pace.type !== "keyed" &&
+          statement.pace.type !== "eased" &&
+          statement.pace.type !== "even") ||
+        resolved.rank === null ||
+        props.costs.length !== coordinates.length ||
+        start.rates !== null ||
+        start.velocity !== null ||
+        (rig.rig.relations?.length ?? 0) > 0
+      )
         return null;
       const rows = keys(resolved, statement, props.seconds, props.second, props.side);
       if (rows.length !== coordinates.length) return null;
       const slots = new Map<number, number>();
       for (const [index, coordinate] of coordinates.entries()) slots.set(coordinate, index);
-      const habits = props.habits.length ? new Set(props.habits) : undefined;
-      const answers: AutoMovieKinematicsPoseSolve.IAnswer[] = [];
+      const targets: { readonly coordinate: number; readonly value: number; readonly unit: AutoMovieStagingUnit }[] = [];
+      let changed: boolean = false;
       for (const { use, asked, inferredRate } of rows) {
         if (use.body !== body || use.coordinates.length !== 1 || inferredRate ||
           (use.shares !== null && use.shares[0] !== 1)) return null;
         const coordinate: number = use.coordinates[0]!;
         const slot = slots.get(coordinate);
-        if (slot === undefined || props.costs[slot]! <= 0) return null;
+        if (slot === undefined || !(props.costs[slot]! > 0)) return null;
         slots.delete(coordinate);
         const { motion, by, unit } = rig.coordinates[coordinate]!;
-        const value: number = start.values[coordinate]!;
-        if (by !== null || motion === "swing-x" || motion === "swing-y" ||
-          asked.least !== value || asked.most !== value || tied(rig, coordinate)) return null;
-        const room: AutoMovieGeometryRigRoomOperations.IRigRoom = AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, start.values);
-        const margin: number = AT_LIMIT * (room.most - room.least);
-        if (value - room.least <= margin || room.most - value <= margin) return null;
-        if (habits?.has(slot)) {
-          const comfort = prepareComfort(coordinateFreedomOf(rig, coordinate), unit === "deg" ? 1 / DEGREE : 1);
-          if (comfort && slopeAt(comfort.parts, value) !== 0) return null;
+        const target: number = asked.least;
+        if (
+          by !== null ||
+          motion === "swing-x" ||
+          motion === "swing-y" ||
+          asked.least !== asked.most ||
+          tied(rig, coordinate)
+        )
+          return null;
+        // Reject non-finite target values before evaluating room bounds.
+        if (Math.abs(target) < Infinity) {
+          if (target !== start.values[coordinate]!) changed = true;
+          targets.push({ coordinate, value: target, unit });
+        } else {
+          return null;
         }
-        answers.push({
-          statement: number, pair: -1, part: nameCoordinate(rig, coordinate),
-          outcome: { type: "met", remains: { value: 0, unit }, by: "samples" },
-        });
+      }
+      if (slots.size > 0) return null;
+      const values: Float64Array = changed ? start.values.slice() : start.values;
+      if (changed)
+        for (let i: number = 0; i < targets.length; ++i) {
+          const item = targets[i]!;
+          values[item.coordinate] = item.value;
+        }
+      const answers: AutoMovieKinematicsPoseSolve.IAnswer[] = [];
+      for (let i: number = 0; i < targets.length; ++i) {
+        const { coordinate, value, unit } = targets[i]!;
+        const room: AutoMovieGeometryRigRoomOperations.IRigRoom =
+          AutoMovieGeometryRigRoomOperations.roomOf(rig, coordinate, values);
+        const margin: number = AT_LIMIT * (room.most - room.least);
+        if (value - room.least > margin && room.most - value > margin) {
+          answers.push({
+            statement: number, pair: -1, part: nameCoordinate(rig, coordinate),
+            outcome: { type: "met", remains: { value: 0, unit }, by: "samples" },
+          });
+        } else {
+          return null;
+        }
       }
       return {
-        pose: { bodies: [start] }, answers, limits: [], rounds: 0, stopped: "settled", eased: true,
+        pose: { bodies: [changed ? { ...start, values, velocity: null, rates: null } : start] },
+        answers, limits: [], rounds: 0, stopped: "settled", eased: true,
       };
     }
   }

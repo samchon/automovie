@@ -110,8 +110,7 @@ export function dressModelSkins(
     signals: body?.signals,
     solve: (posed, _, bones = linkBones(poser.rig, posed.frames)) =>
       settle(posed, bones, hang(bones)),
-    draw: (posed) => {
-      const bones = linkBones(poser.rig, posed.frames);
+    draw: (posed, _, bones = linkBones(poser.rig, posed.frames)) => {
       const cloth: IHungCloth = hang(bones);
       return light(cloth, settle(posed, bones, cloth));
     },

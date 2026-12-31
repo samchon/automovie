@@ -1,7 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { FOAL_MEASURES } from "../../internal/templates/equid/equid-body/FOAL_MEASURES";
 import { HORSE_BODY } from "../../internal/templates/equid/quadruped-anatomy/HORSE_BODY";
-import { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
+import { declareFoalPart } from "../../internal/templates/equid/animal-parts/declareFoalPart";
 
 /** A foal of a measured age, or the author's own at its stated sizes. */
 export namespace AutoMovieArchetypeFoal {
@@ -70,6 +71,6 @@ export namespace AutoMovieArchetypeFoal {
    * {@link MEASURES}, or the foal's own.
    */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return AutoMovieArchetypeEquid.part(params, REFERENCE);
+    return declareFoalPart(params, REFERENCE);
   }
 }

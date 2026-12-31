@@ -79,6 +79,79 @@ test("retains one prepared rhythm episode and draws its measured point only at i
   assert.deepEqual(select(capture(0.29, { start: 0.25, end: 0.35 })), [{ point, color: 0xe6a300, warning: true }]);
 });
 
+test("gives the same physical verdicts whatever the picture's size, camera, materials, offsets, frame rate and names", async (): Promise<void> => {
+  const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
+  interface IVariation {
+    readonly width: number;
+    readonly height: number;
+    readonly eye: readonly [number, number, number];
+    readonly fov: number;
+    readonly material: () => THREE.Material;
+    readonly fps: number;
+    readonly names: readonly [string, string];
+  }
+  const base: IVariation = {
+    width: 320,
+    height: 320,
+    eye: [0, 0, 5],
+    fov: 45,
+    material: () => new THREE.MeshStandardMaterial(),
+    fps: 24,
+    names: ["hand", "doorway"],
+  };
+  /** The collision findings and coverage of two boxes that reach 0.125 m into each other. */
+  function judge(variation: IVariation): string {
+    const scene: THREE.Scene = new THREE.Scene();
+    const box: THREE.BoxGeometry = new THREE.BoxGeometry();
+    const [first, second] = variation.names.map((name): THREE.Mesh => {
+      const mesh: THREE.Mesh = new THREE.Mesh(box, variation.material());
+      mesh.name = name;
+      scene.add(mesh);
+      return mesh;
+    });
+    second!.position.x = 0.875;
+    scene.updateMatrixWorld(true);
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+      variation.fov, variation.width / variation.height, 0.1, 100,
+    );
+    camera.position.set(...variation.eye);
+    camera.lookAt(first!.position);
+    camera.updateMatrixWorld(true);
+    const packet: IAutoMovieInspectionDiagnostics = inspectFilmProduction({
+      name: "film",
+      production: { scene, camera, seek: (): void => {}, dispose: (): void => {} },
+      geometry,
+      collisions: createFilmProductionCollisionCache(),
+      fps: variation.fps,
+      sample: {
+        scene, camera, width: variation.width, height: variation.height, mode: "capture",
+        time: { filmTime: 0.5, outputFrame: variation.fps / 2 },
+      },
+    });
+    const verdicts = {
+      findings: packet.findings.filter(({ check }) => check === "collision"),
+      coverage: packet.coverage.filter(({ check }) => check === "collision"),
+    };
+    assert.ok(verdicts.findings.length > 0);
+    return JSON.stringify(verdicts, (key, value: unknown) => (key === "outputFrame" ? undefined : value))
+      .replaceAll(variation.names[0], base.names[0])
+      .replaceAll(variation.names[1], base.names[1]);
+  }
+
+  const expected: string = judge(base);
+  const variations: Partial<IVariation>[] = [
+    { width: 3840, height: 2160 },
+    { eye: [40, 10, -3], fov: 10 },
+    // A flat mask that writes its identity colour, and one pulled toward the eye.
+    { material: () => new THREE.MeshBasicMaterial({ color: 0x123456, toneMapped: false }) },
+    { material: () => new THREE.MeshBasicMaterial({ polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }) },
+    { fps: 48 },
+    { names: ["stand-in", "gate"] },
+  ];
+  for (const variation of variations)
+    assert.equal(judge({ ...base, ...variation }), expected, Object.keys(variation).join());
+});
+
 describe("inspectFilmProduction collision reuse", (): void => {
   test("does linear work on layer membership while retaining required and optional coverage", async (): Promise<void> => {
     const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();

@@ -30,6 +30,7 @@ export function preparePlacedGains(
   sampleAtFrame: (frame: number) => number,
   spreadMeters?: number,
   initialFrame?: number,
+  reserve?: (bytes: number) => void,
 ): (at: number) => ArrayLike<number> {
   if (place === undefined) return (): ArrayLike<number> => stage.everywhere;
   const { keys, referenceMeters }: IAutoMovieSoundPlace = place;
@@ -38,6 +39,7 @@ export function preparePlacedGains(
     spreadMeters !== undefined && spreadMeters > 0 && spreadMeters < Infinity
       ? spreadMeters * 0.5
       : 0;
+  reserve?.(3 * stage.channels * Float64Array.BYTES_PER_ELEMENT);
   let from: Float64Array = new Float64Array(stage.channels);
   let to: Float64Array = new Float64Array(stage.channels);
   const gains: Float64Array = new Float64Array(stage.channels);

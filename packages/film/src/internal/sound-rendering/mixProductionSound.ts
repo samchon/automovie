@@ -35,6 +35,7 @@ import { prepareSoundStage } from "../spatial-sound/prepareSoundStage";
 import type { IMixedProductionSound } from "./IMixedProductionSound";
 import type { IRenderProductionSoundCueSampleRanges } from "./IRenderProductionSoundCueSampleRanges";
 import { assertMixWithinFloat32 } from "./assertMixWithinFloat32";
+import type { colourNoise } from "./colourNoise";
 import { cueSampleRanges } from "./cueSampleRanges";
 import { edgeEnvelope } from "./edgeEnvelope";
 import { eventStartSample } from "./eventStartSample";
@@ -70,10 +71,11 @@ export function mixProductionSound(
   sourceSampler?: resolveSoundSource.ISampler,
   preparedSources?: IAutoMovieMixFilmSound.ISourcePreparation,
   work?: IAutoMovieWorkObserver,
+  reserveMix?: (bytes: number) => void,
 ): IAutoMovieResult<IMixedProductionSound, IAutoMovieConstraintError> {
   const scope: IAbsorptionWork | undefined = work && { observer: work, releases: [] };
   try {
-    return mix(props, fourier, sourceSampler, preparedSources, scope);
+    return mix(props, fourier, sourceSampler, preparedSources, scope, reserveMix);
   } finally {
     // Room sends can first use a filter when the final bus is mixed.
     if (scope) for (const release of scope.releases) release();
@@ -86,6 +88,7 @@ function mix(
   sourceSampler?: resolveSoundSource.ISampler,
   preparedSources?: IAutoMovieMixFilmSound.ISourcePreparation,
   scope?: IAbsorptionWork,
+  reserveMix?: (bytes: number) => void,
 ): IAutoMovieResult<IMixedProductionSound, IAutoMovieConstraintError> {
   const work: IAutoMovieWorkObserver | undefined = scope?.observer;
   const errors: IAutoMovieConstraintError[] = [];
@@ -101,6 +104,7 @@ function mix(
   // cue that contradicts its own source is refused before the work it would
   // have wasted, and each placement is computed once for the mix that follows.
   const cues: {
+    index: number;
     cue: IAutoMovieProductionSoundCue;
     range: IRenderProductionSoundCueSampleRanges;
     source: Float32Array<ArrayBufferLike>;
@@ -126,18 +130,25 @@ function mix(
         severity: "warning",
       });
       if (placed.success) {
-        const heard: Float32Array = standInCue(
+        // A cue of no gain is never heard, so nothing stands in for it.
+        if (scope && cue.gain !== 0) {
+          const { start, end } = placed.value.presentation;
+          scope.releases.push(scope.observer.reserve((end - start) * Float32Array.BYTES_PER_ELEMENT));
+        }
+        const heard: Float32Array = cue.gain === 0 ? new Float32Array(0) : standInCue(
           cue,
           placed.value,
           plan.sampleRate,
+          work,
         );
         cues.push({
+          index,
           cue,
           range: { ...placed.value, source: { start: 0, end: heard.length } },
           source: heard,
         });
       }
-    } else if (placed.success) cues.push({ cue, range: placed.value, source });
+    } else if (placed.success) cues.push({ index, cue, range: placed.value, source });
     warnings.push(...(placed.warnings ?? []));
   }
   function recordingOf(
@@ -215,7 +226,12 @@ function mix(
       dialogue,
       sampleFrames,
       clock,
+      work,
+      scope && ((bytes): void => {
+        scope.releases.push(scope.observer.reserve(bytes));
+      }),
     );
+  reserveMix?.(sampleFrames * channels * Float32Array.BYTES_PER_ELEMENT);
   const pcm: Float32Array<ArrayBuffer> = new Float32Array(
     sampleFrames * channels,
   );
@@ -238,22 +254,34 @@ function mix(
   // The float and integer views of a kernel key share one binary64 slot.
   if (scope) scope.releases.push(scope.observer.reserve(Float64Array.BYTES_PER_ELEMENT));
   const readAbsorption: ReturnType<typeof prepareSoundAbsorption> = prepareSoundAbsorption(fourier);
+  const signalReleases: (() => void)[] | undefined = work && [];
   const absorb: ReturnType<typeof prepareSoundAbsorption> = scope
-    ? (samples, propagation, rate) => readAbsorption(samples, propagation, rate, scope)
+    ? (samples, propagation, rate) => readAbsorption(samples, propagation, rate, scope, signalReleases)
     : readAbsorption;
   const passThrough = (samples: Float64Array): Float64Array => samples;
+  let filters: colourNoise.IFilters | undefined;
   /** The sound of one source, made once for its direct way, its echoes and its room. */
-  function signalOf(event: IAutoMovieProductionSoundEvent): Float64Array {
-    return renderEventSignal(
-      event,
-      plan.sampleRate,
-      Math.max(
-        0,
-        sampleFrames - eventStartSample(event, plan.sampleRate, sampleAtFrame),
-      ),
-      recordingOf(event),
-      work,
-    );
+  function withSignal(
+    event: IAutoMovieProductionSoundEvent,
+    play: (samples: Float64Array) => void,
+  ): void {
+    try {
+      const signal = renderEventSignal(
+        event,
+        plan.sampleRate,
+        Math.max(
+          0,
+          sampleFrames - eventStartSample(event, plan.sampleRate, sampleAtFrame),
+        ),
+        recordingOf(event),
+        work,
+        filters ??= new Map(),
+        signalReleases,
+      );
+      play(signal);
+    } finally {
+      while (signalReleases?.length) signalReleases.pop()!();
+    }
   }
   for (const [index, event] of plan.events.entries()) {
     const response: IAutoMovieProductionAcousticResponse | undefined = event.acousticResponse;
@@ -276,6 +304,7 @@ function mix(
       if (!response.success) errors.push(...response.errors.map(locate));
       if (fault) errors.push(locate(fault));
       warnings.push(...(response.warnings ?? []).map(locate));
+      if (event.propagation?.boundary === "trimmed-at-segment") continue;
       function heard(
         out: Float32Array<ArrayBufferLike>,
         level: number,
@@ -295,39 +324,39 @@ function mix(
         );
       }
       if (response.success && !fault && response.value.path === "same-room")
-        rooms.respond(response.value, (bus, gain): void => {
-          if (event.propagation?.boundary === "trimmed-at-segment") return;
-          const absorbed: Float64Array = absorb(
-            signalOf(event),
-            event.propagation,
-            plan.sampleRate,
-          );
-          heard(pcm, 1, stage, absorbed, passThrough);
-          heard(bus, gain, roomStage, absorbed, passThrough);
-        });
+        rooms.respond(response.value, (bus, gain): void =>
+          withSignal(event, (signal) => {
+            const absorbed: Float64Array = absorb(signal, event.propagation, plan.sampleRate);
+            heard(pcm, 1, stage, absorbed, passThrough);
+            heard(bus, gain, roomStage, absorbed, passThrough);
+          }));
       else if (
         response.success &&
         !fault &&
         response.value.path === "different-room"
       ) {
-        const rawSignal: Float64Array = signalOf(event);
-        const bands = response.value.transmissionBands;
-        if (bands !== undefined && bands.length > 0) {
-          heard(
-            pcm,
-            1,
-            stage,
-            applyTransmissionBands(rawSignal, 1, plan.sampleRate, bands, work),
-          );
-        } else {
-          heard(pcm, response.value.transmissionGain!, stage, rawSignal);
-        }
+        const { transmissionBands: bands, transmissionGain } = response.value;
+        withSignal(event, (rawSignal) => {
+          if (bands !== undefined && bands.length > 0) {
+            const release = work?.reserve(rawSignal.byteLength);
+            try {
+              heard(pcm, 1, stage,
+                applyTransmissionBands(rawSignal, 1, plan.sampleRate, bands, work));
+            } finally {
+              release?.();
+            }
+          } else heard(pcm, transmissionGain!, stage, rawSignal);
+        });
       } else {
-        heard(pcm, 1, stage, signalOf(event));
+        withSignal(event, (signal) => heard(pcm, 1, stage, signal));
       }
       continue;
     }
     const home: string | null = rooms.locate(event);
+    if (event.propagation?.boundary === "trimmed-at-segment") {
+      rooms.send(home, `$input.plan.events[${index}].sound.room`, reference, null);
+      continue;
+    }
     const echoes: IRoomEchoes | null = rooms.echoes(
       home,
       event.emitter,
@@ -342,8 +371,7 @@ function mix(
     }
     const reverberates: boolean = rooms.send(home, `$input.plan.events[${index}].sound.room`,
       event.sound?.referenceMeters ?? reference,
-      (bus, gain): void => {
-        const signal: Float64Array = signalOf(event);
+      (bus, gain): void => withSignal(event, (signal) => {
         direct(signal);
         mixEvent(bus, plan.sampleRate, {
           ...event, attenuation: gain,
@@ -353,8 +381,8 @@ function mix(
             distanceGain: gain, highFrequencyGain: null,
           } }),
         }, sampleAtFrame, roomStage, signal, absorb, work);
-      }, echoes?.order);
-    if (!reverberates) direct(signalOf(event));
+      }), echoes?.order);
+    if (!reverberates) withSignal(event, direct);
   }
   const hasUnpreparedSoundSources: boolean =
     cues.some(
@@ -425,8 +453,7 @@ function mix(
       },
     };
   }
-  for (const { cue, range, source } of cues) {
-    const cueIndex: number = plan.cues.indexOf(cue);
+  for (const { index: cueIndex, cue, range, source } of cues) {
     let effectiveCue: IAutoMovieProductionSoundCue = cue;
     let cueRoomSpans: readonly IAutoMovieMixFilmSound.ISourceRoomSpan[] | undefined;
     if (cue.place === undefined && cue.source !== undefined) {
@@ -479,7 +506,7 @@ function mix(
     const envelope: Float32Array | undefined = effectiveCue.bus === "music"
       ? scoreEnvelope
       : undefined;
-    mixCue(pcm, effectiveCue, range, source, envelope, sampleAtFrame, stage);
+    mixCue(pcm, effectiveCue, range, source, envelope, sampleAtFrame, stage, undefined, work);
     const cueSendRef: number =
       effectiveCue.place?.referenceMeters ??
       effectiveCue.source?.referenceMeters ??
@@ -500,7 +527,7 @@ function mix(
           span.room,
           `$input.plan.cues[${cueIndex}].room`,
           cueSendRef,
-          (bus, gain): void =>
+          effectiveCue.gain === 0 ? null : (bus, gain): void =>
             mixCue(
               bus,
               {
@@ -520,6 +547,7 @@ function mix(
                 end: clipEnd,
                 startFrame: Math.max(effectiveCue.startFrame, span.startFrame),
               },
+              work,
             ),
         );
       }
@@ -528,7 +556,7 @@ function mix(
         effectiveCue.room,
         `$input.plan.cues[${cueIndex}].room`,
         cueSendRef,
-        (bus, gain): void =>
+        effectiveCue.gain === 0 ? null : (bus, gain): void =>
           mixCue(
             bus,
             {
@@ -543,6 +571,8 @@ function mix(
             envelope,
             sampleAtFrame,
             roomStage,
+            undefined,
+            work,
           ),
       );
     }
@@ -589,6 +619,7 @@ function mix(
       plan,
       stage,
       roomTonePlaces.size > 0 ? roomTonePlaces : undefined,
+      work,
     ),
   );
   const lines: IAutoMovieRenderedProductionSound.ILoudness["lines"] = [];
@@ -654,74 +685,110 @@ function mix(
     const fall: number = (line.fadeOutSeconds ??
       SPEECH_EDGE_SECONDS) *
       plan.sampleRate;
-    const shaped: Float32Array = new Float32Array(source);
-    // Only samples within the fade-in or fade-out edge have an envelope below 1.
-    const riseEnd: number = rise > 0 ? Math.min(shaped.length, Math.ceil(rise)) : 0;
-    for (let at: number = 0; at < riseEnd; ++at)
-      shaped[at] = shaped[at]! * edgeEnvelope(at, shaped.length, rise, fall);
-    const fallStart: number = fall > 0
-      ? Math.max(riseEnd, shaped.length - Math.ceil(fall))
-      : shaped.length;
-    for (let at: number = fallStart; at < shaped.length; ++at)
-      shaped[at] = shaped[at]! * edgeEnvelope(at, shaped.length, rise, fall);
-    const linePlace: IAutoMovieSoundPlace | undefined = line.place && {
-      keys: line.place.keys,
-    };
-    const lineSpreadMeters: number | undefined =
-      line.source?.type === "region" ? line.source.spreadMeters : undefined;
-    const stationaryPlace: boolean =
-      linePlace === undefined ||
-      linePlace.keys.length <= 1 ||
-      linePlace.keys.every(
-        ({ position }): boolean =>
-          position.x === linePlace.keys[0]!.position.x &&
-          position.y === linePlace.keys[0]!.position.y &&
-          position.z === linePlace.keys[0]!.position.z,
-      );
-    const gainsAt: ReturnType<typeof preparePlacedGains> = preparePlacedGains(
-      stage,
-      linePlace,
-      line.startFrame,
-      sampleAtFrame,
-      lineSpreadMeters,
-    );
-    const levelled: ReturnType<typeof levelProductionDialogueLine> =
-      levelProductionDialogueLine(
-        shaped,
-        plan.sampleRate,
-        targets.dialogueLufs,
-        stage,
-        gainsAt,
-        stationaryPlace ? gainsAt(0) : undefined,
-      );
-    if (levelled === null) {
-      errors.push(productionSoundFinding(
-        "range", `$input.plan.dialogue[${index}]`, line.id,
-        "Speech above the −70 LUFS absolute gate.",
-        `Dialogue line "${line.id}" measures below the −70 LUFS absolute gate as placed; it cannot be levelled to ${targets.dialogueLufs} LUFS.`,
-        "Generate the line again with audible speech.",
-      ));
-      continue;
-    }
-    lines.push({ id: line.id, ...levelled });
-    const gain: number = powBinary64(10, levelled.gainDb / 20);
-    speak(pcm, stage, line.place, gain);
-    const lineSendRef: number =
-      line.place?.referenceMeters ?? line.source?.referenceMeters ?? 1;
-    if (lineRoomSpans !== undefined) {
-      for (const span of lineRoomSpans) {
-        if (span.room === undefined) continue;
-        const clipStartOffset: number = Math.max(
-          0,
-          sampleAtFrame(span.startFrame) - start,
+    const release = work?.reserve(source.byteLength);
+    let deferred: boolean = false;
+    try {
+      work?.debit("traversed", 2 * source.byteLength);
+      const shaped: Float32Array = new Float32Array(source);
+      // Only samples within the fade-in or fade-out edge have an envelope below 1.
+      const riseEnd: number = rise > 0 ? Math.min(shaped.length, Math.ceil(rise)) : 0;
+      work?.debit("operations", riseEnd);
+      work?.debit("traversed", 2 * riseEnd * shaped.BYTES_PER_ELEMENT);
+      for (let at: number = 0; at < riseEnd; ++at)
+        shaped[at] = shaped[at]! * edgeEnvelope(at, shaped.length, rise, fall);
+      const fallStart: number = fall > 0
+        ? Math.max(riseEnd, shaped.length - Math.ceil(fall))
+        : shaped.length;
+      work?.debit("operations", shaped.length - fallStart);
+      work?.debit("traversed", 2 * (shaped.length - fallStart) * shaped.BYTES_PER_ELEMENT);
+      for (let at: number = fallStart; at < shaped.length; ++at)
+        shaped[at] = shaped[at]! * edgeEnvelope(at, shaped.length, rise, fall);
+      const linePlace: IAutoMovieSoundPlace | undefined = line.place && {
+        keys: line.place.keys,
+      };
+      const lineSpreadMeters: number | undefined =
+        line.source?.type === "region" ? line.source.spreadMeters : undefined;
+      const stationaryPlace: boolean =
+        linePlace === undefined ||
+        linePlace.keys.length <= 1 ||
+        linePlace.keys.every(
+          ({ position }): boolean =>
+            position.x === linePlace.keys[0]!.position.x &&
+            position.y === linePlace.keys[0]!.position.y &&
+            position.z === linePlace.keys[0]!.position.z,
         );
-        const clipEndOffset: number = Math.min(
-          shaped.length,
-          sampleAtFrame(span.endFrame) - start,
+      let levelled: ReturnType<typeof levelProductionDialogueLine>;
+      let releaseGains: (() => void) | undefined;
+      try {
+        const gainsAt: ReturnType<typeof preparePlacedGains> = preparePlacedGains(
+          stage,
+          linePlace,
+          line.startFrame,
+          sampleAtFrame,
+          lineSpreadMeters,
+          undefined,
+          work && ((bytes): void => {
+            releaseGains = work.reserve(bytes);
+          }),
         );
-        if (clipEndOffset <= clipStartOffset) continue;
-        rooms.send(
-          span.room,
+        levelled = levelProductionDialogueLine(
+          shaped,
+          plan.sampleRate,
+          targets.dialogueLufs,
+          stage,
+          gainsAt,
+          stationaryPlace ? gainsAt(0) : undefined,
+          work,
+        );
+      } finally {
+        releaseGains?.();
+      }
+      if (levelled === null) {
+        errors.push(productionSoundFinding(
+          "range", `$input.plan.dialogue[${index}]`, line.id,
+          "Speech above the −70 LUFS absolute gate.",
+          `Dialogue line "${line.id}" measures below the −70 LUFS absolute gate as placed; it cannot be levelled to ${targets.dialogueLufs} LUFS.`,
+          "Generate the line again with audible speech.",
+        ));
+        continue;
+      }
+      lines.push({ id: line.id, ...levelled });
+      const gain: number = powBinary64(10, levelled.gainDb / 20);
+      speak(pcm, stage, line.place, gain);
+      const lineSendRef: number =
+        line.place?.referenceMeters ?? line.source?.referenceMeters ?? 1;
+      if (lineRoomSpans !== undefined) {
+        for (const span of lineRoomSpans) {
+          if (span.room === undefined) continue;
+          const clipStartOffset: number = Math.max(
+            0,
+            sampleAtFrame(span.startFrame) - start,
+          );
+          const clipEndOffset: number = Math.min(
+            shaped.length,
+            sampleAtFrame(span.endFrame) - start,
+          );
+          if (clipEndOffset <= clipStartOffset) continue;
+          const sent: boolean = rooms.send(
+            span.room,
+            `$input.plan.dialogue[${index}].room`,
+            lineSendRef,
+            (bus, share): void =>
+              speak(
+                bus,
+                roomStage,
+                line.place && { keys: line.place.keys },
+                gain * share,
+                clipStartOffset,
+                clipEndOffset,
+                Math.max(line.startFrame, span.startFrame),
+              ),
+          );
+          if (sent) deferred = true;
+        }
+      } else {
+        deferred = rooms.send(
+          line.room,
           `$input.plan.dialogue[${index}].room`,
           lineSendRef,
           (bus, share): void =>
@@ -730,53 +797,52 @@ function mix(
               roomStage,
               line.place && { keys: line.place.keys },
               gain * share,
-              clipStartOffset,
-              clipEndOffset,
-              Math.max(line.startFrame, span.startFrame),
             ),
         );
       }
-    } else {
-      rooms.send(
-        line.room,
-        `$input.plan.dialogue[${index}].room`,
-        lineSendRef,
-        (bus, share): void =>
-          speak(
-            bus,
-            roomStage,
-            line.place && { keys: line.place.keys },
-            gain * share,
-          ),
-      );
-    }
-    function speak(
-      out: Float32Array<ArrayBufferLike>,
-      heard: ISoundStage,
-      place: IAutoMovieSoundPlace | undefined,
-      level: number,
-      firstAt: number = 0,
-      lastAt: number = shaped.length,
-      spanStartFrame?: number,
-    ): void {
-      const gainsAt: ReturnType<typeof preparePlacedGains> =
-        preparePlacedGains(
-          heard,
-          place,
-          line.startFrame,
-          sampleAtFrame,
-          lineSpreadMeters,
-          spanStartFrame,
-        );
-      for (let at: number = firstAt; at < lastAt; ++at) {
-        const value: number = shaped[at]! * level;
-        const gains: ArrayLike<number> = gainsAt(at);
-        for (let channel: number = 0; channel < heard.channels; ++channel)
-          out[(start +
-            at) * heard.channels +
-            channel]! +=
-            value * gains[channel]!;
+      function speak(
+        out: Float32Array<ArrayBufferLike>,
+        heard: ISoundStage,
+        place: IAutoMovieSoundPlace | undefined,
+        level: number,
+        firstAt: number = 0,
+        lastAt: number = shaped.length,
+        spanStartFrame?: number,
+      ): void {
+        let releasePlacement: (() => void) | undefined;
+        try {
+          const gainsAt: ReturnType<typeof preparePlacedGains> =
+            preparePlacedGains(
+              heard,
+              place,
+              line.startFrame,
+              sampleAtFrame,
+              lineSpreadMeters,
+              spanStartFrame,
+              work && ((bytes): void => {
+                releasePlacement = work.reserve(bytes);
+              }),
+            );
+          work?.debit("operations", (lastAt - firstAt) * heard.channels);
+          work?.debit("traversed",
+            (lastAt - firstAt) * (1 + 2 * heard.channels) * Float32Array.BYTES_PER_ELEMENT);
+          for (let at: number = firstAt; at < lastAt; ++at) {
+            const value: number = shaped[at]! * level;
+            const gains: ArrayLike<number> = gainsAt(at);
+            for (let channel: number = 0; channel < heard.channels; ++channel)
+              out[(start +
+                at) * heard.channels +
+                channel]! +=
+                value * gains[channel]!;
+          }
+        } finally {
+          releasePlacement?.();
+        }
       }
+    } finally {
+      // A queued room send reads the same faded line when its bus is mixed.
+      if (release && deferred && scope) scope.releases.push(release);
+      else release?.();
     }
   }
   rooms.mix(pcm, work);

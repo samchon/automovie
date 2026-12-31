@@ -94,6 +94,9 @@ export namespace AutoMovieArchetypeZipperPouch {
 
   /** Sizes and mass of a pouch, metres and degrees. Absent sizes are those of the cited pouch. */
   export interface IPartParams extends Readonly<Partial<Omit<ISize, "mass">>> {
+    /** Complete or partial size override record; explicit top-level fields take precedence. */
+    readonly fixed?: Readonly<Partial<ISize>>;
+
     /** Measured side panel cloth, warp along +Y. Without it the panels are stiff. */
     readonly sheet?: IParams["sheet"];
 

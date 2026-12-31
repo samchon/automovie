@@ -1,11 +1,11 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareAxillaryCrutchPart } from "../../internal/templates/props-equipment/legacy/aid-parts/declareAxillaryCrutchPart";
+import { declareAxillaryCrutchPart } from "../../internal/templates/axillary-crutch/aid-parts/declareAxillaryCrutchPart";
 
-import { AXILLARY_CRUTCH_BANDS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/AXILLARY_CRUTCH_BANDS";
-import { AXILLARY_CRUTCH_COLORS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/AXILLARY_CRUTCH_COLORS";
+import { AXILLARY_CRUTCH_BANDS } from "../../internal/templates/axillary-crutch/handheld-accessories/AXILLARY_CRUTCH_BANDS";
+import { AXILLARY_CRUTCH_COLORS } from "../../internal/templates/axillary-crutch/handheld-accessories/AXILLARY_CRUTCH_COLORS";
 
-import { AXILLARY_CRUTCH_UNITS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/AXILLARY_CRUTCH_UNITS";
+import { AXILLARY_CRUTCH_UNITS } from "../../internal/templates/axillary-crutch/handheld-accessories/AXILLARY_CRUTCH_UNITS";
 
 
 export namespace AutoMovieArchetypeAxillaryCrutch {
@@ -17,7 +17,7 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
    * The crutch as a composable part, at the sizes of {@link REFERENCE} and the middle of
    * {@link BANDS} where the author states no other.
    *
-   * It stands as {@link create} stands it and has the same places. The reference mass holds
+   * It stands on its rubber foot at the origin with its stated places. The reference mass holds
    * for the reference sizes, and any other crutch weighs by its matter unless `kg` states it.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {

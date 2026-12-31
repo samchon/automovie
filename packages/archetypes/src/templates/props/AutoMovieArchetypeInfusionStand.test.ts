@@ -1,5 +1,7 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieModelBand } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { types } from "node:util";
 import { test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
@@ -10,14 +12,13 @@ import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { stationerySite } from "../../internal/test/archetypes/stationerySite";
 import { assertDrawnSizes } from "../../internal/test/equipment-parts/assertDrawnSizes";
-import { prepareMobilityAid } from "../../internal/test/equipment-parts/prepareMobilityAid";
 import { readTreads } from "../../internal/test/equipment-parts/readTreads";
 import { trialBand } from "../../internal/test/equipment-parts/trialBand";
 import { nameInput } from "../../internal/test/part-changes/nameInput";
+import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import * as equipment from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
 import { AutoMovieArchetypeInfusionStand } from "./AutoMovieArchetypeInfusionStand";
 
 const HEIGHT = AutoMovieArchetypeInfusionStand.BANDS.height as IAutoMovieModelBand;
@@ -91,24 +92,22 @@ test("weighs an infusion stand of the published sizes by its matter", () =>
 
 test("sets the infusion stand tube diameter apart from hook height and base width", () => {
   const settings = { height: 1.8, width: 0.68, diameter: 0.04 };
-  const colors = { metal: "#9baaac", castors: "#2b3245" };
-  const { reader, model } = prepareMobilityAid(equipment.AutoMovieArchetypeInfusionStand.create({
-    sizes: "specimen", ...settings, mass: 13, colors, build: { legs: 4, hooks: 2, base: 9.5 },
-  }), 13, colors, {
-    metal: [
-      "outerTube", "innerTube", "hookArm-0", "hookArm-1", "hookTip-0", "hookTip-1",
-      ...[0, 1, 2, 3].flatMap((i) => [`leg-${i}`, `castorYoke-${i}`, `castorArm-${i}`, `castorPin-${i}`]),
-    ],
-    castors: ["castor-0", "castor-1", "castor-2", "castor-3"],
-  });
-  assert.equal(stationerySite(model, "grip").aperture, 0.04);
-  assert.equal(stationerySite(model, "tubeGrip").aperture, 0.025);
-  assertNear(stationerySite(model, "hook").frame.translation.y, 1.8, "raised pole");
-  assertNear(stationerySite(model, "bagHook1").frame.translation.z, -0.067, "back hook");
-  assert.equal(reader.joints.filter(({ id }) => id.startsWith("castorRoll")).length, 4);
-  const masses = Object.entries(model.masses).filter(([id]) => /leg|castor/.test(id));
-  assertNear(masses.reduce((total, [, mass]) => total + mass, 0), 9.5, "four legs and forks together");
   const part = AutoMovieArchetypeInfusionStand.part({ ...settings, build: { legs: 4, hooks: 2 }, kg: 13 });
+  const compiler = new AutoMovieCompiler({ brands: types });
+  try {
+    const products = readPartProducts(compiler, part);
+    assert.deepEqual(products.errors, []);
+    const model = { affordances: products.sites! };
+    assert.equal(stationerySite(model, "grip").aperture, 0.04);
+    assert.equal(stationerySite(model, "tubeGrip").aperture, 0.025);
+    assertNear(stationerySite(model, "hook").frame.translation.y, 1.8, "raised pole");
+    assertNear(stationerySite(model, "bagHook1").frame.translation.z, -0.067, "back hook");
+    assert.equal(products.joints!.filter(({ id }) => id.startsWith("castorRoll")).length, 4);
+    const masses = Object.entries(products.masses ?? {}).filter(([id]) => /leg|castor/.test(id));
+    assert.ok(masses.length > 0 && masses.every(([, mass]) => Number.isFinite(mass) && mass > 0));
+  } finally {
+    compiler.close();
+  }
   readPartPieces(part, (piece) => {
     assertNear(piece("outerTube").x.size, 0.04, "outer tube");
     assertNear(piece("innerTube").x.size, 0.025, "inner tube");

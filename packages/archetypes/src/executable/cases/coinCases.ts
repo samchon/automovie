@@ -1,5 +1,5 @@
 import { COIN_BUILD } from "../../internal/coin/COIN_BUILD";
-import { AutoMovieArchetypeCoin } from "../../models/props/equipment/AutoMovieArchetypeCoin";
+import { AutoMovieArchetypeCoin } from "../../templates/props/AutoMovieArchetypeCoin";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";

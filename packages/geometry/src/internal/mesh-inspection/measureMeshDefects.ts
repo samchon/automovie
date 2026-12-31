@@ -116,47 +116,70 @@ export function measureMeshDefects(
   const edgeOf: Int32Array = new Int32Array(cornerCount);
 
   /*
-   * Per-vertex linked list of undirected edges keyed by lower welded id.
+   * Flat open-addressing hash table of undirected edges keyed by (low, high) welded ids.
    */
-  const firstEdge: Int32Array = new Int32Array(vertexCount).fill(-1);
   let edgeCap: number = Math.max(16, Math.min(cornerCount, vertexCount * 3));
-  let nextEdge: Int32Array = new Int32Array(edgeCap);
-  let edgeOther: Int32Array = new Int32Array(edgeCap);
+  let edgeLow: Int32Array = new Int32Array(edgeCap);
+  let edgeHigh: Int32Array = new Int32Array(edgeCap);
   let uses: Int32Array = new Int32Array(edgeCap);
   let forward: Int32Array = new Int32Array(edgeCap);
+  let tableCap: number = 32;
+  while (tableCap < edgeCap * 2) tableCap *= 2;
+  let tableMask: number = tableCap - 1;
+  let slots: Int32Array = new Int32Array(tableCap).fill(-1);
   let edgeCount: number = 0;
+
+  function rehash(): void {
+    tableCap *= 2;
+    tableMask = tableCap - 1;
+    slots = new Int32Array(tableCap).fill(-1);
+    for (let e: number = 0; e < edgeCount; ++e) {
+      let slot: number =
+        (Math.imul(edgeLow[e]!, 2654435761) ^
+          Math.imul(edgeHigh[e]!, 2246822519)) &
+        tableMask;
+      while (slots[slot] !== -1) slot = (slot + 1) & tableMask;
+      slots[slot] = e;
+    }
+  }
 
   function internEdge(from: number, to: number): number {
     const low: number = from < to ? from : to;
     const high: number = from < to ? to : from;
-    for (let e: number = firstEdge[low]!; e !== -1; e = nextEdge[e]!) {
-      if (edgeOther[e] === high) {
-        uses[e] = uses[e]! + 1;
-        if (from < to) forward[e] = forward[e]! + 1;
-        return e;
+    let slot: number =
+      (Math.imul(low, 2654435761) ^ Math.imul(high, 2246822519)) & tableMask;
+    for (;;) {
+      const existing: number = slots[slot]!;
+      if (existing === -1) break;
+      if (edgeLow[existing] === low && edgeHigh[existing] === high) {
+        uses[existing] = uses[existing]! + 1;
+        if (from < to) forward[existing] = forward[existing]! + 1;
+        return existing;
       }
+      slot = (slot + 1) & tableMask;
     }
     if (edgeCount === edgeCap) {
       edgeCap *= 2;
-      const nextN: Int32Array = new Int32Array(edgeCap);
-      const nextO: Int32Array = new Int32Array(edgeCap);
+      const nextL: Int32Array = new Int32Array(edgeCap);
+      const nextH: Int32Array = new Int32Array(edgeCap);
       const nextU: Int32Array = new Int32Array(edgeCap);
       const nextF: Int32Array = new Int32Array(edgeCap);
-      nextN.set(nextEdge);
-      nextO.set(edgeOther);
+      nextL.set(edgeLow);
+      nextH.set(edgeHigh);
       nextU.set(uses);
       nextF.set(forward);
-      nextEdge = nextN;
-      edgeOther = nextO;
+      edgeLow = nextL;
+      edgeHigh = nextH;
       uses = nextU;
       forward = nextF;
     }
     const e: number = edgeCount++;
-    nextEdge[e] = firstEdge[low]!;
-    firstEdge[low] = e;
-    edgeOther[e] = high;
+    edgeLow[e] = low;
+    edgeHigh[e] = high;
     uses[e] = 1;
     forward[e] = from < to ? 1 : 0;
+    slots[slot] = e;
+    if (edgeCount * 2 >= tableCap) rehash();
     return e;
   }
 

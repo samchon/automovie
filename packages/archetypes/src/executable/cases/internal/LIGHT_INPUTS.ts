@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 
 /** Synthetic construction inputs in metres and kilograms for practical-light specimens. */
 export const LIGHT_INPUTS = {

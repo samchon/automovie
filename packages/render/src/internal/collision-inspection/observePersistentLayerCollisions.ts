@@ -106,7 +106,13 @@ function readPersistentLayerCollisions(
     );
   const depths: ReadonlyMap<string, ReadonlyMap<string, number>> =
     inspection.allowances(allowances, layer.localSeconds);
-  const windows: ReturnType<typeof indexContactAllowances> = indexContactAllowances(allowances);
+  // A settled frame can change its clock without reopening a single hit.
+  // Only a surface judgment needs the per-pair windows.
+  let windows: ReturnType<typeof indexContactAllowances> | undefined;
+  function windowsFor(pair: string): readonly IAutoMovieSceneCollision.IAllowance[] {
+    windows ??= indexContactAllowances(allowances);
+    return windows.get(pair) ?? [];
+  }
   function record(pair: IPersistentBroadphasePair): void {
     if (pair.unavailable || (pair.outcome !== null && !(pair.outcome.success && pair.outcome.type === "clear")))
       world.reported.add(pair);
@@ -134,7 +140,7 @@ function readPersistentLayerCollisions(
       ),
     };
     pair.outcome = resolveCollisionHit({
-      hit: pair.hit, surfaces, allowances: windows.get(id) ?? [], seconds: layer.localSeconds,
+      hit: pair.hit, surfaces, allowances: windowsFor(id), seconds: layer.localSeconds,
       give: readCollisionAllowance(collected, hit.first, hit.second), budget,
     });
     record(pair);
@@ -228,7 +234,7 @@ function readPersistentLayerCollisions(
       pair.outcome = resolveCollisionHit({
         hit,
         surfaces,
-        allowances: windows.get(pair.key) ?? [],
+        allowances: windowsFor(pair.key),
         seconds: layer.localSeconds,
         give,
         budget,
@@ -259,7 +265,7 @@ function readPersistentLayerCollisions(
     pair.outcome = resolveCollisionHit({
       hit,
       surfaces,
-      allowances: windows.get(pair.key) ?? [],
+      allowances: windowsFor(pair.key),
       seconds: layer.localSeconds,
       give,
       budget,

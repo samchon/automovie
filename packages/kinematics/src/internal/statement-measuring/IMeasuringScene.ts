@@ -35,6 +35,9 @@ export interface IMeasuringScene {
   /** Poses at other moments, by the number of the moment. They have no columns. */
   readonly kept: ReadonlyMap<number, IMeasuringScene>;
 
+  /** The last sums of prescribed rates, by the derivative rows of this sweep. */
+  readonly twists?: Map<Float64Array, IMeasuringScene.ITwist>;
+
   /** Shared only by the successive sweeps of one pose problem. */
   readonly heldValues?: Map<StatementAsk, Map<IMeasuringScene, {
     readonly value: Float64Array | null;
@@ -65,6 +68,13 @@ export interface IMeasuringScene {
 }
 
 export namespace IMeasuringScene {
+  /** Sums with what they were summed of besides the derivative rows. */
+  export interface ITwist {
+    readonly pose: IAutoMovieResolvedPose.IBody;
+    readonly freedoms: Int32Array | undefined;
+    readonly twist: Float64Array;
+  }
+
   /** A measurement and its sweep share the same endpoints and pair order. */
   export interface ISelection {
     readonly statement: number;

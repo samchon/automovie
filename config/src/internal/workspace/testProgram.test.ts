@@ -83,20 +83,29 @@ test("the test program type-checks every entry that a package publishes", (): vo
   const program: IProgram = read("test/tsconfig.json");
   assert.deepEqual(unchecked(program, entries), []);
   // An entry that the program loses, by a missing pattern or an exclusion, is named.
-  const exact: string | undefined = entries.find((entry: string): boolean =>
-    program.include.includes(entry),
-  );
-  assert.ok(exact !== undefined);
+  const exact: string = entries[0]!;
   assert.deepEqual(
-    unchecked({ ...program, include: program.include.filter((
-      pattern: string,
-    ): boolean => pattern !== exact) }, entries),
+    unchecked({ ...program, include: entries.slice(1) }, entries),
     [exact],
   );
   assert.deepEqual(
     unchecked({ ...program, exclude: [path.posix.dirname(exact)] }, entries),
     [exact],
   );
+});
+
+test("the test program includes package sources even when no entry or suite imports them", (): void => {
+  const root: string = findWorkspaceRoot(process.cwd());
+  const folders: string[] = readWorkspaceMembers(root)
+    .filter((member: IWorkspaceMember): boolean => member.folder.startsWith("packages/"))
+    .map((member: IWorkspaceMember): string => member.folder);
+  assert.ok(folders.length > 0);
+  const sources: string[] = [...folders, "config"].flatMap((folder: string): string[] =>
+    ["ts", "tsx", "mts", "cts"].map((extension: string): string =>
+      `../${folder}/src/internal/nested/unreferenced.${extension}`,
+    ),
+  );
+  assert.deepEqual(unchecked(read("test/tsconfig.json"), sources), []);
 });
 
 test("the build leaves out every suite and fixture, and the test program type-checks them", (): void => {

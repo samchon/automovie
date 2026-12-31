@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeRobotArm } from "../../../models/architecture/interior/AutoMovieArchetypeRobotArm";
-import { AutoMovieArchetypeTap } from "../../../models/architecture/interior/AutoMovieArchetypeTap";
+import { AutoMovieArchetypeRobotArm } from "../../../templates/architecture/AutoMovieArchetypeRobotArm";
+import { AutoMovieArchetypeTap } from "../../../templates/architecture/AutoMovieArchetypeTap";
 import { assertMissingControls } from "./assertMissingControls";
 import { openPartFixture } from "./openPartFixture";
 import { readPart } from "./readPart";

@@ -43,6 +43,7 @@ export namespace AutoMovieArchetypeThrowingCircle {
     readonly sector?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly sectorNear?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly sectorLength?: IAutoMovieModelDeclaration.IExpression<string>;
+    readonly stopSpan?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly stopWidth?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly stopHeight?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly length?: IAutoMovieModelDeclaration.IExpression<string>;

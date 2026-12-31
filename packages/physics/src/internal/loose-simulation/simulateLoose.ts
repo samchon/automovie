@@ -29,6 +29,7 @@ import { layLines } from "./layLines";
 import { loseJoints } from "./loseJoints";
 import { packMemory } from "./packMemory";
 import { prepareLoose } from "./prepareLoose";
+import { prepareRootReads } from "./prepareRootReads";
 import { readLost } from "./readLost";
 import { readMeshes } from "./readMeshes";
 import { runLoose } from "./runLoose";
@@ -75,9 +76,8 @@ function solve(
   );
   const loose: IAutoMovieStagedLoose[][] = bodies.map(() => []);
   if (matters.length === 0 && whole.rigids.length === 0) {
-    const still = carried.map((matter) =>
-      carryMatter(whole, matter, new Float64Array(0)),
-    );
+    const rootOf = prepareRootReads(whole, new Float64Array(0), interval.end, "left");
+    const still = carried.map((matter) => carryMatter(whole, matter, rootOf));
     for (const [matter, { block }] of still.entries()) loose[carried[matter]!.index]!.push(block);
     return answerWith<AutoMoviePhysicsLooseSimulation.ISimulated>(
       {
@@ -162,7 +162,8 @@ function solve(
   // Whoever goes on from the stored end of a part finds there what its state keeps, which stands first in the list.
   const stored: readonly (readonly IAutoMovieStagedLoose[])[] = storeStates(one, aligned.spans, whole, joinGrowth(laid?.growth ?? null, aligned.growth))
     .map((blocks, matter) => blocks.map((block, number) => (number === blocks.length - 1 ? { ...block, ...endOf(end[matter]) } : block)));
-  const still = carried.map((matter) => carryMatter(one, matter, state.rigids));
+  const rootOf = prepareRootReads(one, state.rigids, one.props.interval.end, "left");
+  const still = carried.map((matter) => carryMatter(one, matter, rootOf));
   const contacts = withLooseWorkspace(one.work, (scratch) => collectEvents(one, frames, scratch));
   const allowed: number = POINT_FIT_SHARE * one.distance;
   for (const [matter, blocks] of stored.entries()) {

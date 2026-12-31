@@ -38,7 +38,14 @@ export function placeContactAt(
     const own = motions[1] && displacement(motions[1], second, side);
     if ((motions[0] && !base) || (motions[1] && !own)) return null;
     const bearer: ISitePlace = base
-      ? { ...sites[0], at: AutoMovieGeometryRigidTransform.prepareCompose(base)(sites[0].at) }
+      ? {
+          ...sites[0],
+          at: AutoMovieGeometryRigidTransform.prepareCompose(base)(sites[0].at),
+          solid: sites[0].solid && {
+            ...sites[0].solid,
+            at: AutoMovieGeometryRigidTransform.prepareCompose(base)(sites[0].solid.at),
+          },
+        }
       : sites[0];
     const other = sites[1];
     // A translation error of the posed limb is a missed pin. It cannot
@@ -51,7 +58,7 @@ export function placeContactAt(
             rotation: own ? AutoMovieGeometryQuaternion.multiply(own.rotation, other.at.rotation) : other.at.rotation,
           } }
         : own ? { ...other, at: AutoMovieGeometryRigidTransform.prepareCompose(own)(other.at) } : other;
-    const area = outlineContactArea(bearer, face, tolerance);
+    const area = outlineContactArea(bearer, face, tolerance, undefined, contact.patches.surfaces);
     if (typeof area !== "string") return { ...at, ...area };
     // A separated patch exerts no force. Retain its bearing face solely
     // to measure how far an externally moved centre has left the edge.

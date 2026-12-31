@@ -25,7 +25,7 @@ export function declareSledPart(
   if (input.model === "specimen")
     return specimenPart<"length" | "width" | "height" | "massKg">(
       "sled", { length: "m", width: "m", height: "m", massKg: "kg" }, input,
-      (sizes) => build(input, sizes.length, sizes.width, sizes.height, sizes.massKg),
+      (size) => build(input, size("length"), size("width"), size("height"), size("massKg")),
     );
   const modelKey = input.model ?? "Slice";
   const model = SLED_MODELS[modelKey];

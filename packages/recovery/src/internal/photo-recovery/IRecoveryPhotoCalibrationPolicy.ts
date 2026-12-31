@@ -44,6 +44,16 @@ export interface IRecoveryPhotoCalibrationPolicy {
   readonly minimumSupport: number;
 
   /**
+   * Probability with which the board consensus shall have drawn four corners of
+   * its own support. Trials stop once the support found so far reaches it.
+   * Without it all allowed trials run unless every corner fits.
+   *
+   * @minimum 0
+   * @maximum 1
+   */
+  readonly samplingConfidence?: number;
+
+  /**
    * Pairwise Cauchy loss scale in pixels.
    *
    * @exclusiveMinimum 0

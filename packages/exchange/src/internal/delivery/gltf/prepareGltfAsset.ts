@@ -125,6 +125,7 @@ export function prepareGltfAsset(
   const notes: Map<IAutoMovieTransform, IAutoMovieExportObservation[]> =
     new Map();
   const matrices: Map<IAutoMovieModel, ReturnType<typeof modelPartMatrices>> = new Map();
+  const positionErrors: Map<IGltfGeometry, IGeometryErrorCache> = new Map();
   const linear: number[] = new Array<number>(9);
   const models: Map<string, IAutoMovieModel> = catalog.models;
   // The admission has told each record that the generation lacks.
@@ -678,45 +679,9 @@ export function prepareGltfAsset(
       // Translation cancels exactly in a difference. Apply the composed
       // linear map so that each placed copy gets its own world-space error.
       if (!streams.exactPositions) {
-        const points: ArrayLike<number> = streams.source.positions;
-        const narrowed: Float32Array = streams.positions;
-        if (world !== undefined) {
-          const w0: number = world[0]!;
-          const w1: number = world[1]!;
-          const w2: number = world[2]!;
-          const w4: number = world[4]!;
-          const w5: number = world[5]!;
-          const w6: number = world[6]!;
-          const w8: number = world[8]!;
-          const w9: number = world[9]!;
-          const w10: number = world[10]!;
-          for (let i: number = 0; i < points.length; i += 3) {
-            const x: number = points[i]! - narrowed[i]!;
-            const y: number = points[i + 1]! - narrowed[i + 1]!;
-            const z: number = points[i + 2]! - narrowed[i + 2]!;
-            if (x === 0 && y === 0 && z === 0) continue;
-            const wx: number = w0 * x + w4 * y + w8 * z;
-            const wy: number = w1 * x + w5 * y + w9 * z;
-            const wz: number = w2 * x + w6 * y + w10 * z;
-            const distance: number = measureLength3(wx, wy, wz);
-            if (distance > maximum) {
-              maximum = distance;
-              witness = i / 3;
-            }
-          }
-        } else {
-          for (let i: number = 0; i < points.length; i += 3) {
-            const x: number = points[i]! - narrowed[i]!;
-            const y: number = points[i + 1]! - narrowed[i + 1]!;
-            const z: number = points[i + 2]! - narrowed[i + 2]!;
-            if (x === 0 && y === 0 && z === 0) continue;
-            const distance: number = measureLength3(x, y, z);
-            if (distance > maximum) {
-              maximum = distance;
-              witness = i / 3;
-            }
-          }
-        }
+        const measured = measurePositionError(positionErrors, streams, world);
+        maximum = measured.maximum;
+        witness = measured.witness;
       }
       // The position error at a corresponding barycentric point is a convex
       // combination of the three world-space vertex errors. Its norm cannot
@@ -924,4 +889,107 @@ export function prepareGltfAsset(
         linear[3 * row + column] = Math.fround(matrix[4 * column + row]!);
     return AutoMovieGeometryMath.determinantMatrix3(linear) === 0;
   }
+}
+
+interface IPositionError {
+  readonly maximum: number;
+  readonly witness: number;
+}
+
+interface IGeometryErrorCache {
+  base?: IPositionError;
+  readonly byMap: Map<string, IPositionError>;
+}
+
+/**
+ * Measure maximum vertex position rounding error for a shared geometry under
+ * an optional world matrix within one asset preparation. Rigid and uniformly
+ * scaled placements reuse the geometry's cached local maximum; non-uniform
+ * linear maps are cached per map for the lifetime of this asset build.
+ */
+function measurePositionError(
+  positionErrors: Map<IGltfGeometry, IGeometryErrorCache>,
+  streams: IGltfGeometry,
+  world: readonly number[] | undefined,
+): IPositionError {
+  let cache: IGeometryErrorCache | undefined = positionErrors.get(streams);
+  if (cache === undefined) {
+    cache = { byMap: new Map() };
+    positionErrors.set(streams, cache);
+  }
+  const readBase = (): IPositionError => {
+    if (cache!.base !== undefined) return cache!.base;
+    const points: ArrayLike<number> = streams.source.positions;
+    const narrowed: Float32Array = streams.positions;
+    let maximum: number = 0;
+    let witness: number = 0;
+    for (let i: number = 0; i < points.length; i += 3) {
+      const x: number = points[i]! - narrowed[i]!;
+      const y: number = points[i + 1]! - narrowed[i + 1]!;
+      const z: number = points[i + 2]! - narrowed[i + 2]!;
+      if (x === 0 && y === 0 && z === 0) continue;
+      const distance: number = measureLength3(x, y, z);
+      if (distance > maximum) {
+        maximum = distance;
+        witness = i / 3;
+      }
+    }
+    cache!.base = { maximum, witness };
+    return cache!.base;
+  };
+  if (world === undefined) return readBase();
+  const w0: number = world[0]!;
+  const w1: number = world[1]!;
+  const w2: number = world[2]!;
+  const w4: number = world[4]!;
+  const w5: number = world[5]!;
+  const w6: number = world[6]!;
+  const w8: number = world[8]!;
+  const w9: number = world[9]!;
+  const w10: number = world[10]!;
+  const c0: number = w0 * w0 + w1 * w1 + w2 * w2;
+  const c1: number = w4 * w4 + w5 * w5 + w6 * w6;
+  const c2: number = w8 * w8 + w9 * w9 + w10 * w10;
+  const d01: number = w0 * w4 + w1 * w5 + w2 * w6;
+  const d02: number = w0 * w8 + w1 * w9 + w2 * w10;
+  const d12: number = w4 * w8 + w5 * w9 + w6 * w10;
+  const orthoTol: number = 1e-12 * Math.max(1, c0, c1, c2);
+  if (
+    Math.abs(c0) < Infinity &&
+    Math.abs(c0 - c1) <= orthoTol &&
+    Math.abs(c0 - c2) <= orthoTol &&
+    Math.abs(d01) <= orthoTol &&
+    Math.abs(d02) <= orthoTol &&
+    Math.abs(d12) <= orthoTol
+  ) {
+    const base: IPositionError = readBase();
+    return {
+      maximum: base.maximum === 0 ? 0 : Math.sqrt(c0) * base.maximum,
+      witness: base.witness,
+    };
+  }
+  const key: string = `${w0},${w1},${w2},${w4},${w5},${w6},${w8},${w9},${w10}`;
+  const cached: IPositionError | undefined = cache.byMap.get(key);
+  if (cached !== undefined) return cached;
+  const points: ArrayLike<number> = streams.source.positions;
+  const narrowed: Float32Array = streams.positions;
+  let maximum: number = 0;
+  let witness: number = 0;
+  for (let i: number = 0; i < points.length; i += 3) {
+    const x: number = points[i]! - narrowed[i]!;
+    const y: number = points[i + 1]! - narrowed[i + 1]!;
+    const z: number = points[i + 2]! - narrowed[i + 2]!;
+    if (x === 0 && y === 0 && z === 0) continue;
+    const wx: number = w0 * x + w4 * y + w8 * z;
+    const wy: number = w1 * x + w5 * y + w9 * z;
+    const wz: number = w2 * x + w6 * y + w10 * z;
+    const distance: number = measureLength3(wx, wy, wz);
+    if (distance > maximum) {
+      maximum = distance;
+      witness = i / 3;
+    }
+  }
+  const measured: IPositionError = { maximum, witness };
+  cache.byMap.set(key, measured);
+  return measured;
 }

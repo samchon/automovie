@@ -190,24 +190,8 @@ export function bindEdit(
     sceneSteps: new Map(),
     acyclicChains: new Map(),
   };
-  const readShotDeps: Map<string, IAutoMovieCompilerDependency> = new Map();
-  const readDeps: IAutoMovieCompilerDependency[] = [];
   const reads: readonly ReturnType<typeof readShot>[] = selected.map(
-    ({ shot, mode }) => {
-      const shotKey: string = `${mode}\0${JSON.stringify(eachOwner(shot))}`;
-      const cachedDep: IAutoMovieCompilerDependency | undefined =
-        readShotDeps.get(shotKey);
-      if (cachedDep !== undefined) {
-        readDeps.push(cachedDep);
-        return readShot(request, shot, mode, cache);
-      }
-      const traced = traceRequest(request, () =>
-        readShot(request, shot, mode, cache),
-      );
-      readShotDeps.set(shotKey, traced.dependency);
-      readDeps.push(traced.dependency);
-      return traced.value;
-    },
+    ({ shot, mode }) => readShot(request, shot, mode, cache),
   );
   const scenes: ReturnType<typeof compileScenes> = compileScenes(
     request,
@@ -255,10 +239,12 @@ export function bindEdit(
   function dependencies(index: number): readonly IAutoMovieCompilerDependency[] {
     const projection = reads[index]!.value;
     const lookup = selected[index]!.lookup;
-    const rows: IAutoMovieCompilerDependency[] = lookup ? [lookup] : [];
-    rows.push(projection
-      ? combine(["shot", projection.selection], [readDeps[index], shared.get(projection.staging)])
-      : readDeps[index]!);
+    const read = shared.get(reads[index]!);
+    const shot = lookup ? [lookup, read] : [read];
+    if (projection) shot.push(shared.get(projection.staging));
+    const rows: IAutoMovieCompilerDependency[] = [
+      combine(["shot", selected[index]!.shot], shot),
+    ];
     const scene = scenes[index];
     if (scene) rows.push(prefix(scene, projection?.chain));
     const report = reports.get(index);

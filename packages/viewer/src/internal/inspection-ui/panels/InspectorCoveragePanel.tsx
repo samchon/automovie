@@ -1,5 +1,5 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import { AutoMovieRenderInspectionMarks } from "@automovie/render";
+import type { AutoMovieRenderInspectionMarks } from "@automovie/render";
 import {
   useMemo,
   useState,
@@ -12,6 +12,7 @@ import type { IAutoMovieViewerInspectorReports } from "../../../inspector/IAutoM
 import { INSPECTOR_REPORTS } from "../../inspection/INSPECTOR_REPORTS";
 import { describeFindingSubjects } from "../../inspection/describeFindingSubjects";
 import { describeInspectorTime } from "../../inspection/describeInspectorTime";
+import { prepareInspectorCoverage } from "../../inspection/prepareInspectorCoverage";
 import { InspectorRows } from "../InspectorRows";
 
 /**
@@ -35,17 +36,11 @@ export function InspectorCoveragePanel(
     read,
     read,
   );
+  const [readCoverage] = useState(prepareInspectorCoverage);
   const selected: ISelected | null = useMemo(
     (): ISelected | null =>
-      packet === null
-        ? null
-        : AutoMovieRenderInspectionMarks.selectDiagnostics({
-            observations: AutoMovieRenderInspectionMarks.reduceEpisodes([
-              packet,
-            ]),
-            paths: [path],
-          }),
-    [packet, path],
+      packet === null ? null : readCoverage(packet, path),
+    [packet, path, readCoverage],
   );
   return (
     <>

@@ -21,6 +21,7 @@ import { boundMoments } from "./boundMoments";
 import { boundTracks } from "./boundTracks";
 import { boundWays } from "./boundWays";
 import { checkMaterials } from "./checkMaterials";
+import { checkMeetings } from "./checkMeetings";
 import { checkPlaced } from "./checkPlaced";
 import { checkWishes } from "./checkWishes";
 import { choiceMoment } from "./choiceMoment";
@@ -193,15 +194,9 @@ function readText(
       refuseRings(reading, statements, choices);
       shiftTimes(reading, statements);
       admitManner.confirm(reading, statements);
-      checkWishes(reading, {
-        staging,
-        bodies,
-        moments,
-        durations,
-        statements,
-        choices: [],
-        cycles: [],
-      });
+      const known = { staging, bodies, moments, durations, statements, choices: [], cycles: [] };
+      checkWishes(reading, known);
+      checkMeetings(reading, known);
     }
     return {
       report,

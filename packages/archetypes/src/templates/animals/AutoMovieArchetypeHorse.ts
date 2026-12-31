@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { HORSE_BODY } from "../../internal/templates/equid/quadruped-anatomy/HORSE_BODY";
-import { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "./AutoMovieArchetypeEquid";
+import { declareHorsePart } from "../../internal/templates/equid/animal-parts/declareHorsePart";
 
 /** A horse of its author's measures, bare or under tack. */
 export namespace AutoMovieArchetypeHorse {
@@ -28,6 +29,6 @@ export namespace AutoMovieArchetypeHorse {
    * {@link REFERENCE} where its author states none.
    */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return AutoMovieArchetypeEquid.part(params, REFERENCE);
+    return declareHorsePart(params, REFERENCE);
   }
 }

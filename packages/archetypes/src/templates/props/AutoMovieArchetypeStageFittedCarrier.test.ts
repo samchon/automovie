@@ -53,3 +53,20 @@ test("fits a short display and separately accepts a measured channel", () => {
     assertTriple(site("measured", "belt").at, [-0.017, 0.8, 0], "measured channel");
   });
 });
+
+test("preserves distinct panel colors, mass alias and draw constraints", () => {
+  const part = AutoMovieArchetypeStageFittedCarrier.part({
+    display: 1.2,
+    mass: 0.3,
+    colors: { base: "#112233", sides: "#445566", ends: "#778899" },
+  });
+  assert.equal(part.totalKg, 0.3);
+  assert.equal(part.ground?.stands, true);
+  assert.ok(part.draw?.constraints && part.draw.constraints.length === 3);
+  const baseUse = part.uses.base?.part;
+  const leftUse = part.uses["left-wall"]?.part;
+  const frontUse = part.uses["front-wall"]?.part;
+  assert.ok(baseUse?.type === "leaf" && baseUse.element.color === "#112233");
+  assert.ok(leftUse?.type === "leaf" && leftUse.element.color === "#445566");
+  assert.ok(frontUse?.type === "leaf" && frontUse.element.color === "#778899");
+});

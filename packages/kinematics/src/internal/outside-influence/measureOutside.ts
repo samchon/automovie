@@ -27,9 +27,7 @@ export function measureOutside(
   const { passes, staging } = timed;
   if (
     bodies.length === 0 ||
-    !staging.statements.some((
-    { statement: { type } },
-  ) => type === "influence")
+    !staging.statements.some(({ statement: { type } }) => type === "influence")
   )
     return outside;
   const known: Set<number> = new Set(outside.bodies);

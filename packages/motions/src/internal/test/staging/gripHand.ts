@@ -6,13 +6,23 @@ import { ORIGIN } from "../../statement/ORIGIN";
 import { placeGesturer } from "./placeGesturer";
 import { rotatedBy } from "./rotatedBy";
 
-/** A wrist and its five digits. Each phalanx carries a round pad at the middle of its bone. */
-export function gripHand(scale: number): IAutoMovieStagingBody {
+/**
+ * A wrist and its five digits. Each phalanx carries a round pad at the middle of its bone.
+ *
+ * @param palm Also give the hand a palm: a box from the wrist to the roots of the fingers, as broad as the outer roots
+ *   with their pads and two pads thick, whose face is the plane of the palm site.
+ */
+export function gripHand(scale: number, palm: boolean = false): IAutoMovieStagingBody {
   const { rig } = placeGesturer("a");
   assert.ok(rig.type === "rig");
   const scaled = ({ x, y, z }: IAutoMovieVector3) => ({ x: x * scale, y: y * scale, z: z * scale });
   const digit = (id: string) => /^right(Thumb|Index|Middle|Ring|Little)/.test(id);
   const links = rig.links.filter(({ id }) => id === "rightHand" || digit(id)).map((link): IAutoMovieRigLink => {
+    // The palm site looks along +X of the hand, so the box lies behind it.
+    if (link.id === "rightHand" && palm) return { ...link, solids: [{
+      id: "rightPalmBlock", kind: "box", material: "skin", halfExtents: scaled({ x: 0.008, y: 0.05, z: 0.038 }),
+      transform: { position: scaled({ x: -0.008, y: -0.05, z: 0 }), rotation: rotatedBy("y", 0) },
+    }] };
     if (!digit(link.id)) return link;
     const next = rig.joints?.find(({ parent }) => parent === link.id);
     const axis = link.id.startsWith("rightThumb") ? "z" : "y";

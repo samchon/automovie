@@ -74,7 +74,7 @@ The evaluator holds the inverse rest frames and influence rows. [src/skinning/Au
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: Only the subset is placed, and an empty one resolves no joint. Supplied offsets are not calculated again. Derivatives are written only into a supplied buffer.
+- Requested properties: Only the subset is placed, and an empty one resolves no joint. Supplied offsets are not calculated again. Where the skin has correctives, [prepareSkinBlend](../../src/internal/skinning/prepareSkinBlend.ts) asks their offsets for the subset alone, and [prepareSkinFolds](../../src/internal/skinning/prepareSkinFolds.ts) walks the Jacobi passes back from those vertices, so it smooths only the vertices that they depend on. Offsets found for a subset are not kept for the pose. Derivatives are written only into a supplied buffer.
 - Shape construction: Coordinates are written at their source places. No face is rebuilt.
 - Spatial queries: None.
 - Coupling: One blend carries positions and derivatives. The generated cases "the public linear writer shares the requested prefix and recovers after a bad pose" and its dual-quaternion pair in [prepareSkinJacobians.test.ts](../../src/internal/skinning/prepareSkinJacobians.test.ts#L67) compare both with separate evaluators and count the rotations read.
@@ -105,7 +105,7 @@ The evaluator holds the rest frames and influence rows, and the caller holds the
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Requested properties: The graph is built at the first pose that works a fold. A pose below every onset reads the swings alone, through [prepareSkinFoldGains](../../src/internal/skinning/prepareSkinFoldGains.ts). The skins of a model read the same gains for `signals`, so the onset has one law.
+- Requested properties: The graph is built at the first pose that works a fold. A pose below every onset reads the swings alone, through [prepareSkinFoldGains](../../src/internal/skinning/prepareSkinFoldGains.ts). The skins of a model read the same gains for `signals`, so the onset has one law. A read that names vertices works out their displacements alone, smoothing only the vertices that they depend on through the Jacobi passes.
 - Shape construction: Displacements of the rest points replace a rebuilt surface.
 - Spatial queries: Vertices with a stated source are grouped by it. Others are welded by place.
 - Coupling: Each pass moves the active points by their neighbours of the pass before. [src/internal/skinning/prepareSkinContact.test.ts#Schedule only active fold relaxations without changing Jacobi barriers](../../src/internal/skinning/prepareSkinContact.test.ts#L49) repeats a pose with folds of 1 and 12 passes. It compares the evaluator only with itself.
@@ -447,7 +447,7 @@ Each joint states its thickness and how much wider the blend may get for each me
 - Requested properties: A bone gets a column only where it gives heat. Held vertices leave the system.
 - Shape construction: Areas and cotangents are read from the faces once. A face without area carries no heat.
 - Spatial queries: Visibility asks the supplied caster or builds one. A ray that repeats the one before is cast once. The last blocking face is tried before the tree. Bounds skip far bones where a surface has enough of them. A group of joints is skipped by its least thickness and its least growth, so no joint in it could answer less. [src/skinning/AutoMovieGeometrySkinning.test.ts#skin heat shares coincident bone rays and agrees with an independent mesh query](../../src/skinning/AutoMovieGeometrySkinning.test.ts#L230) counts three casts for 8 and 16 equal bones.
-- Coupling: All bones are solved over one system of heats and edges.
+- Coupling: All bones are solved over one system of heats and edges. Where it falls into pieces that pass no heat to each other, [splitSparseLdl](../../src/internal/sparse-linear-algebra/splitSparseLdl.ts) separates their factors and [solveSparseLdlParts](../../src/internal/sparse-linear-algebra/solveSparseLdlParts.ts) sweeps each piece only for the bones that load it.
 - Numerical decisions: A bone within twice the weld distance of a vertex counts as seen. Shares below zero are cut and the rest is divided by its sum. The cited cases reach a sum of one to five digits.
 - Approximation: The weights are defined as the equilibrium of the discrete heat on the given triangles, as in the cited method. They stand for no finer surface, so another mesh of the same shape can have other weights. [solveCoverHeat](../../src/internal/model-skin/solveCoverHeat.ts) solves that equilibrium directly and refines it until the last correction is at most 1e-12 of the greatest share. It throws where the corrections do not settle.
 

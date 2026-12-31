@@ -2,6 +2,10 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/props-equipment/legacy/inhaler/declareInhalerPart`. That helper and the exclusive helpers in `src/internal/templates/props-equipment/legacy/` compose only shared `@automovie/interface` declarations, public primitives and their own declaration helpers; no reach into `src/models` or an unrelated builder's private implementation remains. The authored parameter record and reference values pass unchanged into the helper, which names parts, declares fixed or moving connections, public ports, sites, controls, bands, yields, drawings and symbolic draw relations through `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`, `AutoMovieArchetypeDraw` and `AutoMovieArchetypeMeasure`. Geometry, placement, joint travel, mass, clearance and findings remain the compiler and geometry owners' work; the template performs no local solve or physical verdict. `src/templates/props/AutoMovieArchetypeInhaler.test.ts` contains the migrated part cases covering the template's capabilities; execution and independent review remain unverified here.
+`AutoMovieArchetypeInhaler.part` delegates directly to `declareInhalerPart` in `src/internal/templates/inhaler/inhaler/declareInhalerPart.ts` with `params` and `REFERENCE`. All private helpers live exclusively under `src/internal/templates/inhaler/`, composing `@automovie/interface`, public `AutoMovieArchetypePart`, `AutoMovieArchetypeContact` (via `aidContact`), and `AutoMovieArchetypeSketch`.
+
+`declareInhalerPart` resolves `reference` and `params` via `ownSizes` (dropping `reference.mass` when sizes or `build` change) and merges `INHALER_BUILD` and `INHALER_COLORS`. Using symbolic `MEASURE` expressions, it emits `foot`, bored `sleeve`, bored `mouthpiece`, and sliding aluminium `canister` dressed via `dressPieces`/`INHALER_DRESS`. Slide joint `canister` spans `[0, travel]` downward along `-Y`, with sites `canister`, `mouthpiece`, `rest`, and `grip` (`roundGrip`). It wraps the base frame with `inhaler` draw (`units`, `authoredLimits`, `inhalerFits(build)`).
+
+The Model Compiler and geometry/physics engines evaluate bored cylinder solids, slide travel, mass allocation, site frames, and fit findings; no local solving, tolerances, hidden repairs, or stores run here.
 
 - satisfied: true

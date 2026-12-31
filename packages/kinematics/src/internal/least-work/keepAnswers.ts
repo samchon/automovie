@@ -14,6 +14,7 @@ import type { ILookLikeness } from "./ILookLikeness";
 import type { IPartFaults } from "./IPartFaults";
 import type { IRequirement } from "./IRequirement";
 import type { KeptPart } from "./KeptPart";
+import { balancedLook } from "./balancedLook";
 import { changedCheckClock } from "./changedCheckClock";
 import { changesOfReads } from "./changesOfReads";
 import { compareLooks } from "./compareLooks";
@@ -44,8 +45,13 @@ export function keepAnswers(
   read: IRead,
 ) => IStanding {
   const { last, beside = [] } = props;
-  const looks: readonly { readonly at: ILast; keep?: ReturnType<typeof keepFrom> }[] =
-    [...beside, ...(last === null ? [] : [last])].map((at) => ({ at }));
+  // A look that left the balance out answers everything else, and an earlier one the balance.
+  const balanced: ILast | null = balancedLook(last);
+  const looks: Readonly<Record<Exclude<keyof IAnswers, "clearances">, readonly ILast[]>> = {
+    requirements: [...beside, ...(last === null ? [] : [last])],
+    supports: [...beside, ...(balanced === null ? [] : [balanced])],
+  };
+  const keeps = new Map<ILast, ReturnType<typeof keepFrom>>();
   const balances: Map<IAnswers, ReadonlyMap<string, IFindings>> = new Map();
   const balanceOf = (
     answers: IAnswers | null,
@@ -67,18 +73,16 @@ export function keepAnswers(
     const { before } = look;
     if (before === undefined) return false;
     const prev: IFindings | undefined = balanceOf(before, previous);
-    const curr: IFindings | undefined = balanceOf(last?.checked.answers ?? null, name);
+    const curr: IFindings | undefined = balanceOf(balanced?.checked.answers ?? null, name);
     return prev === curr || (prev !== undefined && curr !== undefined && sameInput(prev, curr));
   };
   return (list, name, read) => {
     const sources: IStood[] = [];
-    for (const look of looks) {
-      const isOther: boolean = list === "supports" && look.at !== last;
-      const found: IStood | null = (look.keep ??= keepFrom(props, look.at, isOneBefore, wanted))(
-        list,
-        name,
-        read,
-      );
+    for (const look of looks[list]) {
+      const isOther: boolean = list === "supports" && look !== balanced;
+      let keep: ReturnType<typeof keepFrom> | undefined = keeps.get(look);
+      if (keep === undefined) keeps.set(look, keep = keepFrom(props, look, isOneBefore, wanted));
+      const found: IStood | null = keep(list, name, read);
       if (found === null) continue;
       if (found.whole !== null) return { whole: found.whole, sources: [] };
       if (!isOther) sources.push(found);
@@ -266,7 +270,7 @@ function keepFrom(
     const known: IFindings | undefined = answerOf(list, name, statement);
     if (
       known?.asked === undefined ||
-      (list === "supports" && last !== props.last && !isOneBefore(last, name, known.asked.name, read)) ||
+      (list === "supports" && last !== balancedLook(props.last) && !isOneBefore(last, name, known.asked.name, read)) ||
       read.stands?.(last, likeness.oldPhase) === false ||
       !saysSame(list, read, known.asked) ||
       !reads.every((

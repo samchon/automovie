@@ -3,6 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import { STATE } from "./STATE";
+import { afterKnot } from "./afterKnot";
 
 /**
  * Add forces that depend neither on place, speed nor time to the acceleration of free fall.
@@ -19,7 +20,7 @@ export function readEvenWeight(
 ): IAutoMovieVector3 | null {
   if (
     (!outside.even && !(outside.evenFrom !== undefined && from >= outside.evenFrom)) || outside.limits.length > 0 ||
-    outside.jumps.some((second) => second > from && second < to)
+    (outside.jumps[afterKnot(outside.jumps, from)] ?? Infinity) < to
   )
     return null;
   const state: Float64Array = new Float64Array(STATE);

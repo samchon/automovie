@@ -8,16 +8,19 @@ import type {
   IAutoMovieModelShapeTube,
   IAutoMovieResult,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IAutoMovieGeometryPartAppearanceOptions } from "../../model/IAutoMovieGeometryPartAppearanceOptions";
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { IFinishCell } from "../drawing-finish/IFinishCell";
 import { measureFinishCell } from "../drawing-finish/measureFinishCell";
+import { findingSegments } from "../family/findingSegments";
 import { transformMesh } from "../mesh-building/transformMesh";
 import { modelDrawingMesh } from "../model-form/modelDrawingMesh";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { invertFrame } from "../model-runtime/invertFrame";
+import { modelAttempt } from "../model-runtime/modelAttempt";
 import { modelResult } from "../model-runtime/modelResult";
 import { drawSurface } from "../model-runtime/drawSurface";
 import { compose } from "../rigid-transforms/transform/compose";
@@ -129,23 +132,84 @@ export function realizePartAppearance(
     // A finish can follow the generating outline as well as the measured box.
     // Share only successful drawings, so failures retain their occurrence paths.
     const finishes = new Map<number, IAutoMovieMesh>();
+    // Occurrences alike in drawing, reflection and scale share one placed mesh.
+    const placements: Map<IAutoMovieMesh, Map<string, IAutoMovieMesh>> = new Map();
+    function place(
+      mesh: IAutoMovieMesh,
+      owner: Parameters<typeof partDrawingScale>[0],
+    ): IAutoMovieMesh {
+      if (owner.mirror === undefined && owner.scale === undefined) return mesh;
+      const size: IAutoMovieVector3 = partDrawingScale(owner);
+      const key: string = `${size.x},${size.y},${size.z}`;
+      let shared: Map<string, IAutoMovieMesh> | undefined = placements.get(mesh);
+      if (shared === undefined) {
+        shared = new Map();
+        placements.set(mesh, shared);
+      }
+      let placed: IAutoMovieMesh | undefined = shared.get(key);
+      if (placed === undefined) {
+        placed = transformMesh(mesh, { scale: size });
+        shared.set(key, placed);
+      }
+      return placed;
+    }
+    /** Multi-cell physical parts keep their hidden cells clear so display draws one continuous replacement mesh. */
+    function hideExtras(partIds: readonly string[]): void {
+      for (let i: number = 1; i < partIds.length; ++i) {
+        const extraIdx: number | undefined = indexByPartId.get(partIds[i]!);
+        if (extraIdx !== undefined) {
+          parts[extraIdx] = {
+            ...parts[extraIdx]!,
+            material: ensureClearMaterial(),
+          };
+        }
+      }
+    }
+
+    const details: readonly ("low" | "high")[] = compiled.occurrences.map(
+      (occ): "low" | "high" => {
+        const occKey: string | undefined =
+          detailByOccurrence !== undefined || hasSeams
+            ? JSON.stringify(occ.path)
+            : undefined;
+        const effective: "low" | "high" =
+          detailByOccurrence !== undefined &&
+          occKey !== undefined &&
+          Object.hasOwn(detailByOccurrence, occKey)
+            ? detailByOccurrence[occKey]!
+            : (defaultDetail ?? occ.detail);
+        if (effectiveDetailByKey !== undefined && occKey !== undefined)
+          effectiveDetailByKey.set(occKey, effective);
+        return effective;
+      },
+    );
+
+    // The G0/G1 visual seams between two High ends on one rigid link are drawn first, since a
+    // part they join needs no drawing of its own. Their findings are told after the drawings'.
+    const axisOf = prepareLoftAxes(identify);
+    const joined: ReturnType<typeof modelResult<ReturnType<typeof drawPartSeams>>> | undefined = !hasSeams
+      ? undefined
+      : modelResult("model.drawing", (seamIssues: ModelIssues): ReturnType<typeof drawPartSeams> => {
+      const claimedStrips: Map<string, [number, number][]> = new Map();
+      const detailOf = (end: IAutoMovieGeometryPartCompiled.IBoundary | null): "low" | "high" =>
+        end === null
+          ? "low"
+          : (effectiveDetailByKey?.get(JSON.stringify(end.occurrence)) ?? defaultDetail ?? end.detail);
+      const proven: readonly IProvenSeam[] = compiled.seams.flatMap(
+        (seam) =>
+          provePartSeam(seam, detailOf(seam.a), detailOf(seam.b), claimedStrips, seamIssues, axisOf) ?? [],
+      );
+      return drawPartSeams(proven, seamIssues, axisOf);
+    });
+    const joinedByIndex: Map<number, IAutoMovieGeometryPartCompiled.IBoundary> = new Map();
+    for (const { boundary } of joined?.value ?? []) {
+      const index: number | undefined = indexByPartId.get(boundary.partIds[0]!);
+      if (index !== undefined) joinedByIndex.set(index, boundary);
+    }
 
     // Step 1: Realize per-occurrence High replacement drawings where requested.
-    for (const occ of compiled.occurrences) {
-      const occKey: string | undefined =
-        detailByOccurrence !== undefined || hasSeams
-          ? JSON.stringify(occ.path)
-          : undefined;
-      const effectiveDetail: "low" | "high" =
-        detailByOccurrence !== undefined &&
-        occKey !== undefined &&
-        Object.hasOwn(detailByOccurrence, occKey)
-          ? detailByOccurrence[occKey]!
-          : (defaultDetail ?? occ.detail);
-      if (effectiveDetailByKey !== undefined && occKey !== undefined)
-        effectiveDetailByKey.set(occKey, effectiveDetail);
-
-      if (effectiveDetail !== "high") continue;
+    for (const [order, occ] of compiled.occurrences.entries()) {
+      if (details[order] !== "high") continue;
 
       if (occ.drawingForm === null) {
         if (occ.requiresDrawing) {
@@ -247,6 +311,29 @@ export function realizePartAppearance(
       const strut = occ.shape?.type === "strut" && primaryIdx !== undefined
         ? parts[primaryIdx] : undefined;
       const drawingPath: readonly (string | number)[] = [...occ.sourcePath, "drawing"];
+      // A joined part takes the seam's mesh of the same loft. What its own drawing would
+      // warn of is what the axis of that loft warns of, so only those warnings are read.
+      const boundary: IAutoMovieGeometryPartCompiled.IBoundary | undefined =
+        primaryIdx === undefined ? undefined : joinedByIndex.get(primaryIdx);
+      if (
+        boundary !== undefined &&
+        drawingForm.type === "loft" &&
+        identify(boundary.boundary.profile) === identify(drawingForm)
+      ) {
+        const { warnings } = axisOf(boundary.boundary.profile);
+        if (warnings)
+          issues.take(
+            modelAttempt("model.drawing", (local: ModelIssues): boolean => {
+              for (const warning of warnings)
+                local.warn("model.drawing", "range", findingSegments(warning.path), warning.reason,
+                  typeof warning.value === "number" ? warning.value : null, warning.fix);
+              return true;
+            }),
+            drawingPath,
+          );
+        hideExtras(occ.partIds);
+        continue;
+      }
       const mesh: IAutoMovieMesh | undefined = issues.attempt(
         "model.drawing",
         drawingPath,
@@ -292,7 +379,7 @@ export function realizePartAppearance(
               mesh = drawSurface({ form: drawingForm, cell }, issues);
               finishes.set(key, mesh);
             }
-            return placeDrawing(mesh, occ);
+            return place(mesh, occ);
           }
           const key = identify(drawingForm);
           let built = drawings.get(key);
@@ -300,7 +387,7 @@ export function realizePartAppearance(
             built = (options?.drawingOf ?? drawPartForm)(drawingForm);
             drawings.set(key, built);
           }
-          return placeDrawing(issues.take(built, drawingPath), occ);
+          return place(issues.take(built, drawingPath), occ);
         },
       );
       if (!mesh) continue;
@@ -312,40 +399,20 @@ export function realizePartAppearance(
           geometry: { type: "mesh", mesh },
         };
       }
-      // Multi-cell physical parts keep their hidden cells clear so display draws one continuous replacement mesh.
-      for (let i: number = 1; i < occ.partIds.length; ++i) {
-        const extraIdx: number | undefined = indexByPartId.get(occ.partIds[i]!);
-        if (extraIdx !== undefined) {
-          parts[extraIdx] = {
-            ...parts[extraIdx]!,
-            material: ensureClearMaterial(),
-          };
-        }
-      }
+      hideExtras(occ.partIds);
     }
 
-    // Step 2: Realize optional G0/G1 visual seams between two High ends on one rigid link.
-    if (hasSeams) {
-      const claimedStrips: Map<string, [number, number][]> = new Map();
-      const detailOf = (end: IAutoMovieGeometryPartCompiled.IBoundary | null): "low" | "high" =>
-        end === null
-          ? "low"
-          : (effectiveDetailByKey?.get(JSON.stringify(end.occurrence)) ?? defaultDetail ?? end.detail);
-      const axisOf = prepareLoftAxes(identify);
-      const proven: readonly IProvenSeam[] = compiled.seams.flatMap(
-        (seam) =>
-          provePartSeam(seam, detailOf(seam.a), detailOf(seam.b), claimedStrips, issues, axisOf) ?? [],
-      );
-      for (const { boundary, mesh } of drawPartSeams(proven, issues, axisOf)) {
+    // Step 2: The joined parts take the meshes of their seams.
+    if (joined !== undefined)
+      for (const { boundary, mesh } of issues.take(joined)) {
         const index: number | undefined = indexByPartId.get(boundary.partIds[0]!);
         if (index !== undefined)
           parts[index] = {
             ...parts[index]!,
             transform: boundary.restFrame,
-            geometry: { type: "mesh", mesh: placeDrawing(mesh, boundary) },
+            geometry: { type: "mesh", mesh: place(mesh, boundary) },
           };
       }
-    }
 
     return {
       ...compiled.scene,
@@ -353,16 +420,6 @@ export function realizePartAppearance(
       materials,
     };
   });
-}
-
-/** Give a drawing at its stated size the reflection and the scale of its occurrence. */
-function placeDrawing(
-  mesh: IAutoMovieMesh,
-  owner: Parameters<typeof partDrawingScale>[0],
-): IAutoMovieMesh {
-  return owner.mirror !== undefined || owner.scale !== undefined
-    ? transformMesh(mesh, { scale: partDrawingScale(owner) })
-    : mesh;
 }
 
 /** Take a piece of a scaled part back to the size at which the part is stated. */

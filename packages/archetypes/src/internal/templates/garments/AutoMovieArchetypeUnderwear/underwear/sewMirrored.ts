@@ -1,5 +1,5 @@
-import { IPort } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
-import { join } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
+import type { AutoMovieArchetypeGarmentPiece } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import { AutoMovieArchetypeGarmentSeam } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentSeam";
 import type { IAutoMovieGarmentSeam } from "@automovie/interface";
 
 

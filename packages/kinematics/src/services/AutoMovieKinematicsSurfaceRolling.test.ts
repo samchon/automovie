@@ -65,11 +65,12 @@ describe("A round surface that rolls", (): void => {
     /** Whether it is the first side. */
     readonly first?: boolean;
     readonly hold?: IAutoMovieDirections;
+    readonly distance?: number;
 
     /** Changes its curves, which else have no jump. */
     readonly change?: (own: IAutoMovieResolvedPieces) => IAutoMovieResolvedPieces;
   }
-  const drive = ({ rig, place, attitude = [0, 0, 0, 1], values = {}, treads = ["tread"], first = false, hold = FREE, change = (own) => own }: IDrive) => {
+  const drive = ({ rig, place, attitude = [0, 0, 0, 1], values = {}, treads = ["tread"], first = false, hold = FREE, distance, change = (own) => own }: IDrive) => {
     const played = playStated({
       end: 2,
       bodies: [{ id: "ground", rig: GROUND_RIG, fixed: true }, { id: "cart", rig, place, attitude, values }],
@@ -77,6 +78,7 @@ describe("A round surface that rolls", (): void => {
         const [ground, tread] = [{ type: "body", body: "ground", frame: "top" }, { type: "body", body: "cart", frame }] as const;
         return {
           type: "relation", id: frame, meet: "surfaces",
+          ...(distance === undefined ? {} : { tolerance: { distance } }),
           during: { type: "interval", from: { type: "instant", id: "start" }, to: null }, a: first ? tread : ground, b: first ? ground : tread, hold,
         };
       }),
@@ -140,6 +142,128 @@ describe("A round surface that rolls", (): void => {
   /** The same body without its joint, so that it rolls as a whole. */
   const alone = ({ links, joints: _joints, ...rig }: IAutoMovieRig): IAutoMovieRig => ({ ...rig, links: [links[1]!], joints: [] });
   const ball = (radius: number, kind: "sphere" | "box" = "sphere"): IAutoMovieRig => alone(drawWheel({ kind, radius, rolls: false }));
+
+  test("a split tread accumulates lateral slip against its own distance", () => {
+    for (const distance of [0.0004, 0.001]) {
+      const driven = drive({
+        rig: drawWheel({ kind: "cylinder", radius: 0.25 }), distance,
+        place: [[0, 0.2], 0.25, [0, 0.0003]],
+      });
+      const [lead] = driven.lead();
+      const { answer, turnOf } = driven.roll([1, 0].map((start) => ({
+        ...lead!, interval: { start, end: start + 1 },
+      })));
+      assert.ok(answer.success);
+      near(turnOf("hub", 2), -0.4 / 0.25 * DEGREE, distance / 0.25 * DEGREE);
+      const warnings = answer.warnings ?? [];
+      assert.equal(warnings.length, distance < 0.0006 ? 1 : 0);
+      for (const warning of warnings) {
+        assert.equal(warning.kind, "undecided");
+        assert.deepEqual(warning.segments, ["statements", lead!.statement]);
+        assert.ok(typeof warning.value === "number" && warning.value >= 0.0006);
+      }
+    }
+  });
+
+  test("a barrel rolling and turning in the same attitude curve reports the unresolved edge", () => {
+    // The quaternion product of yaw and roll keeps the axle horizontal.
+    const driven = drive({
+      rig: drawWheel({ kind: "cylinder", radius: 0.25 }),
+      place: [[0, 0.2], 0.25, 0], attitude: [[0, 0, 0.02], [0, 0.1], [0, 0.2], 1],
+    });
+    const { answer } = driven.roll(driven.lead());
+    assert.ok(answer.success && answer.value.corrections.length > 0);
+    assert.deepEqual(answer.warnings?.map(({ kind, value }) => [kind, value]), [["undecided", null]]);
+  });
+
+  test.each([0.05, 0.25, 1])("a slowing drive on a changing heading with radius %f", (radius) => {
+    let reads = 0;
+    let walks = 0;
+    const driven = drive({
+      rig: drawCart([{ id: "front", radius, trail: 0 }]), treads: ["tread-front"],
+      place: [[0, 0.5], radius, [0, 0, 0.36, -0.12]],
+      attitude: [0, [0, 0.1], 0, 1],
+      change: (one) => ({ ...one, get place() { ++reads; return one.place; } }),
+    });
+    const [lead] = driven.lead();
+    const rolled = driven.roll([{ ...lead!, get coordinates() { ++walks; return lead!.coordinates; } }]);
+    assert.equal(walks, 1);
+    // One walk should use fewer reads than checking the two-second
+    // movement at every millisecond of the staging clock.
+    assert.ok(reads > 0 && reads < 2 / driven.staging.staging.tolerance.time, String(reads));
+    assert.ok(rolled.answer.success);
+    assert.deepEqual(rolled.answer.warnings ?? [], []);
+    // The root contributes a yaw of 2 atan(t/10) on top of the fork.
+    for (const second of [0.25, 0.75, 1.25, 1.75]) {
+      const heading = Math.atan2(0.36 * second * (2 - second), 0.5);
+      near(rolled.turnOf("fork-front", second), -(heading + 2 * Math.atan(second / 10)) * DEGREE, 0.1);
+    }
+  });
+
+  test("a slowing drive refines the first walk when its integrated travel falls short", () => {
+    const radius = 1;
+    const bend = 0.0032;
+    const driven = drive({
+      rig: drawCart([{ id: "front", radius, trail: 0, at: { x: 0, y: radius, z: 0 } }]), treads: ["tread-front"],
+      place: [[0, 0.01, bend, -bend / 3], 0, 0],
+    });
+    const [lead] = driven.lead();
+    let walks = 0;
+    const rolled = driven.roll([{ ...lead!, get coordinates() { ++walks; return lead!.coordinates; } }]);
+    assert.equal(walks, 2);
+    assert.ok(rolled.answer.success);
+    assert.deepEqual(rolled.answer.warnings ?? [], []);
+    // Two one-second trapezoids miss bend/3 metres. The final curve must
+    // follow the analytic integral even between the step times.
+    assert.ok(bend / 3 > DISTANCE);
+    for (let i = 1; i <= 128; ++i) {
+      const t = i / 64;
+      const travel = 0.01 * t + bend * t * t * (1 - t / 3);
+      near(-radius * rolled.turnOf("hub-front", t) / DEGREE, travel, DISTANCE);
+    }
+  });
+
+  test.each([1, -1])("a changing heading with a steering axis leaning %i degree reports the limiting quantity", (sign) => {
+    const lean = sign / DEGREE;
+    const radius = 0.25;
+    const cart = drawCart([{ id: "front", radius, trail: 0 }]);
+    const rig = {
+      ...cart, joints: cart.joints!.map((joint) =>
+        joint.id !== "fork-front" || joint.motion.type !== "axes" ? joint : {
+          ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis) => ({
+            ...axis, direction: { x: Math.sin(lean), y: Math.cos(lean), z: 0 },
+          })) },
+        }),
+    };
+    const driven = drive({ rig, place: [[0, 0.5], radius, [0, 0, 0.4]], treads: ["tread-front"] });
+    const { answer } = driven.roll(driven.lead());
+    // With the contact ahead of the inclined pin, the heading changes
+    // discontinuously as its projected trail vanishes. An unresolved
+    // step must refuse the correction and name the joint change.
+    if (sign > 0) {
+      assert.ok(!answer.success);
+      assert.deepEqual(answer.value.corrections, []);
+      assert.equal(answer.errors.length, 1);
+      const error = answer.errors[0]!;
+      assert.equal(error.kind, "undecided");
+      assert.ok(typeof error.value === "number" && error.value > 0);
+      assert.match(error.reason, /rate change times the step.*deg/);
+      return;
+    }
+    assert.ok(answer.success && answer.value.corrections.length > 0);
+    assert.equal(answer.warnings?.length, 1);
+    assert.equal(answer.warnings?.[0]?.kind, "undecided");
+  });
+
+  test("one held direction on the turning side keeps its correction and reports one gap", () => {
+    const driven = drive({
+      rig: drawWheel({ kind: "cylinder", radius: 0.25 }), first: true,
+      place: [[0, 0.2], 0.25, 0], hold: { ...FREE, x: OPEN },
+    });
+    const { answer } = driven.roll(driven.lead());
+    assert.ok(answer.success && answer.value.corrections.length > 0);
+    assert.deepEqual(answer.warnings?.map(({ kind, value }) => [kind, value]), [["undecided", null]]);
+  });
 
   test("a wheel that is led turns by its way over its radius, with whole turns", (): void => {
     for (const [radius, way] of [[0.3, 0.6 * Math.PI], [0.25, 2], [0.01, 2], [3, 2]] as const)
@@ -244,6 +368,7 @@ describe("A round surface that rolls", (): void => {
     });
     // Read back from the curve: its error at the farthest corner, and that of the reading.
     for (const { slip } of rolled.follow([1, 2])) assert.ok(Math.hypot(...slip) < (DISTANCE + SUMMED) * Math.SQRT2 + SUMMED);
+    assert.deepEqual(rolled.answer.warnings ?? [], []);
   });
 
   test("a wheel whose turn is stated leads its body", (): void => {
@@ -316,6 +441,7 @@ describe("A round surface that rolls", (): void => {
     });
     assert.equal(driven.read("tread-front").steers, true);
     const rolled = driven.roll(driven.lead());
+    assert.deepEqual(rolled.answer.warnings ?? [], []);
     for (const second of [0.5, 1, 1.9]) near(rolled.turnOf("fork-front", second), -Math.atan2(0.8 * second, 0.5) * DEGREE, 0.1);
     // The length of the parabola, in closed form.
     const slope: number = (0.8 * 2) / 0.5;
@@ -330,9 +456,20 @@ describe("A round surface that rolls", (): void => {
       terms: [{ coordinate: { of: "hub-small" }, factor: 1 }, { coordinate: { of: "hub-large" }, factor: -1 }],
     }]);
     const driven = drive({ rig: cart, place: [[0, 0.7], 0, 0], treads: ["tread-small", "tread-large"] });
-    const rolled = driven.roll(driven.lead());
+    let walks = 0;
+    const rolled = driven.roll(driven.lead().map((lead, index) => index ? lead : {
+      ...lead, get coordinates() { ++walks; return lead.coordinates; },
+    }));
     const turn: number = -((0.7 * (small + large)) / (small ** 2 + large ** 2)) * 2 * DEGREE;
     for (const of of ["hub-small", "hub-large"]) near(rolled.turnOf(of, 2), turn, (DISTANCE / small) * DEGREE);
+    assert.equal(walks, 1);
+    const warnings = rolled.answer.warnings ?? [];
+    assert.equal(warnings.length, 2);
+    for (const [index, radius] of [small, large].entries()) {
+      const warning = warnings[index]!;
+      assert.equal(warning.kind, "undecided");
+      assert.ok(typeof warning.value === "number" && warning.value >= Math.abs(1.4 + radius * turn / DEGREE));
+    }
   });
 
   test("a wheel turns on when it lifts off, goes on from there at the next touch, and gives way to a statement", (): void => {
@@ -506,15 +643,39 @@ describe("A round surface that rolls", (): void => {
     near(there.slip[1], -0.2 * (Math.PI / 2), SUMMED);
   });
 
+  test("a ball over a capsule retains the correction with one unknown bound", () => {
+    const low = drawWheel({ kind: "sphere", radius: 1 });
+    const driven = pairUp("tread", {
+      rig: {
+        ...low,
+        sites: [{
+          ...low.sites![0]!,
+          surface: { type: "line", closed: false, radius: 1, points: [{ x: -0.1, y: 0, z: 0 }, { x: 0.1, y: 0, z: 0 }] },
+        }],
+      },
+      values: { hub: [0, 30] },
+    }, { rig: drawWheel({ kind: "sphere", radius: 0.2 }) });
+    const asked = acceptStaged(AutoMovieKinematicsSurfaceRolling.read({ ...driven, stated: [] }));
+    assert.ok(asked);
+    const answer = AutoMovieKinematicsSurfaceRolling.roll({
+      ...driven, body: 1, taken: [],
+      leads: [{ statement: driven.statement, interval: { start: 0, end: 2 }, coordinates: asked.coordinates, shifts: false, turns: false, pivot: null }],
+    });
+    assert.ok(answer.success && answer.value.corrections.length > 0);
+    assert.deepEqual(answer.warnings?.map(({ kind, value }) => [kind, value]), [["undecided", null]]);
+  });
+
   test("a wheel turns with the one that drives it, by the share of both radii", (): void => {
     const driven = pairUp("tread", { rig: drawWheel({ kind: "sphere", radius: 1 }), values: { hub: [0, 30, 5] } }, { rig: drawWheel({ kind: "sphere", radius: 0.2 }) });
     const asked = acceptStaged(AutoMovieKinematicsSurfaceRolling.read({ ...driven, stated: [] }));
     assert.ok(asked);
     assert.deepEqual([asked.body, asked.flat, Array.from(asked.coordinates)], [1, 0, [0]]);
-    const { corrections } = acceptStaged(AutoMovieKinematicsSurfaceRolling.roll({
+    const answer = AutoMovieKinematicsSurfaceRolling.roll({
       ...driven, body: 1, taken: [],
       leads: [{ statement: driven.statement, interval: { start: 0, end: 2 }, coordinates: asked.coordinates, shifts: false, turns: false, pivot: null }],
-    }));
+    });
+    const { corrections } = acceptStaged(answer);
+    assert.deepEqual(answer.warnings ?? [], []);
     const turned: number = corrections.reduce((sum, { coordinates, interval }) =>
       (coordinates[0] && interval.start < 2 && interval.end >= 2 ? sum + readKnot(coordinates[0], 2, "left").value[0]! : sum), 0);
     near(turned, -80 / 0.2, (SUMMED / 0.2) * DEGREE);

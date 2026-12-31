@@ -24,6 +24,7 @@ import { measureSupportRowSizes } from "./measureSupportRowSizes";
 import { measureSupportRows } from "./measureSupportRows";
 import { prepareBoundedProgram } from "./prepareBoundedProgram";
 import type { preparePyramidSeparation } from "./preparePyramidSeparation";
+import { sameSupportContacts } from "./sameSupportContacts";
 import { solveActiveProjection } from "./solveActiveProjection";
 import { supportExtent } from "./supportExtent";
 
@@ -49,10 +50,37 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
   let projection: ReturnType<typeof prepareBoundedProgram> | undefined;
   let directional: ReturnType<typeof prepareBoundedProgram> | undefined;
   let prevFeasible: Float64Array | null = null;
+  let previous: {
+    readonly question: IBearingQuestion;
+    readonly line: ILevelPoint;
+    readonly feasible: boolean;
+  } | undefined;
   let active: IActiveProjectionState | null = null;
   let activePattern: AutoMovieGeometrySparseQuadratic.IPrepared | null = null;
 
   function testFeasible(
+    question: IBearingQuestion,
+    line: ILevelPoint,
+    separate?: ReturnType<typeof preparePyramidSeparation>,
+  ): boolean {
+    // Repeating the very same question needs neither a projection of
+    // the preceding witness nor another search for a separating plane.
+    // A negative answer concerns only the inscribed pyramid.
+    if (previous) {
+      const prior = previous.question;
+      if (Object.is(line.x, previous.line.x) && Object.is(line.z, previous.line.z) &&
+          Object.is(question.height, prior.height) && Object.is(question.twist, prior.twist) &&
+          Object.is(question.force.x, prior.force.x) && Object.is(question.force.y, prior.force.y) &&
+          Object.is(question.force.z, prior.force.z) && Object.is(question.near, prior.near) &&
+          Object.is(question.tolerance, prior.tolerance) && sameSupportContacts(question.contacts, prior.contacts))
+        return previous.feasible;
+    }
+    const feasible = solveFeasibility(question, line, separate);
+    previous = { question, line, feasible };
+    return feasible;
+  }
+
+  function solveFeasibility(
     question: IBearingQuestion,
     line: ILevelPoint,
     separate?: ReturnType<typeof preparePyramidSeparation>,
@@ -71,7 +99,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     )
       return true;
     if (prevFeasible !== null) {
-      const warm: Float64Array | null = tryWarmFeasible(
+      const warm: Float64Array | null = trySixEquations(
         question,
         about,
         length,
@@ -81,6 +109,13 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
         prevFeasible = warm;
         return true;
       }
+    }
+    // The six equations alone often answer inside every cone, which needs no program. Unlike the
+    // answer above this one has no history.
+    const direct: Float64Array | null = trySixEquations(question, about, length, null);
+    if (direct !== null) {
+      prevFeasible = direct;
+      return true;
     }
     feasibility ??= prepareBoundedProgram(0);
     const ready = feasibility(question, about, length, null);
@@ -395,15 +430,16 @@ function extractCornerForces(
 }
 
 /**
- * Attempt a chronological 0-LP minimum-norm 6x6 Gram projection of the previous feasible
- * 3D corner forces onto the new 6D wrench equilibrium, certifying exact unscaled 3D force,
- * moment, and per-corner round friction-cone laws with zero slack before skipping Clarabel.
+ * Attempt a 0-LP minimum-norm 6x6 Gram projection of corner forces onto the 6D wrench
+ * equilibrium, certifying exact unscaled 3D force, moment, and per-corner round friction-cone
+ * laws with zero slack before skipping Clarabel. It starts from the previous feasible forces,
+ * or without them from none, which gives the least forces that the six equations alone admit.
  */
-function tryWarmFeasible(
+function trySixEquations(
   question: IBearingQuestion,
   about: IAutoMovieVector3,
   length: number,
-  prevF: Float64Array,
+  previousForces: Float64Array | null,
 ): Float64Array | null {
   const { contacts, force, twist } = question;
   const size: number = AutoMovieGeometryVector3.length(force);
@@ -416,6 +452,7 @@ function tryWarmFeasible(
     if (isLimitedContact(contact)) return null;
     totalCorners += contact.corners.length;
   }
+  const prevF: Float64Array = previousForces ?? new Float64Array(3 * totalCorners);
   if (totalCorners === 0 || prevF.length !== 3 * totalCorners) return null;
 
   const along: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(force, 1 / size);
@@ -444,7 +481,7 @@ function tryWarmFeasible(
       }
     }
   }
-  if (loadedCount > 0 && loadedCount < totalCorners) {
+  if (previousForces !== null && loadedCount > 0 && loadedCount < totalCorners) {
     const loadedHit: Float64Array | null = projectWarmFeasible(
       question,
       about,

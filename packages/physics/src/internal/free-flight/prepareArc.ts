@@ -72,6 +72,7 @@ export function prepareArc({ state, start, end, pull, twist, sway = NONE, shift 
     end,
     knots: [],
     step: Infinity,
+    cubicCentre: true,
     pull: hasShift ? undefined : pull,
     extraSpeed: hasShift || hasSway
       ? (reach: number): number =>

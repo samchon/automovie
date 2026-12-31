@@ -20,6 +20,7 @@ import { withDressingWarnings } from "../dressing/withDressingWarnings";
 import type { IPartModelKey } from "./IPartModelKey";
 import type { IPartModelQueries } from "./IPartModelQueries";
 import type { PART_WEARER_PRODUCTS } from "./PART_WEARER_PRODUCTS";
+import { openPartQuery } from "./openPartQuery";
 
 type Product = (typeof PART_WEARER_PRODUCTS)[number];
 type Demand = Extract<IAutoMovieCompilerModel.IProduct[1], { type: Product }>;
@@ -33,21 +34,28 @@ interface IBinding {
   readonly surface?: string;
 }
 
+interface IPose {
+  readonly key: IPartModelKey;
+  readonly stance?: IAutoMovieCompilerModel.IWearer["stance"];
+}
+
 /** Share rest geometry across pose and reduction requests. A ring measurement needs neither. */
 export function partWearerQueries(
   registry: IAutoMovieCompilerRegistry,
   open: () => IPartModelQueries,
 ) {
-  const prepare = registry.register<IBinding, Carrier, IAutoMovieModelReader.Finding>({
+  const prepare = openPartQuery<IBinding, Carrier, IAutoMovieModelReader.Finding>(registry, () => ({
     name: "partModel.wearer",
+    frozen: true,
+    settled: true,
     execute: (_context, { input: { layout, scene, rig, surface } }) =>
       AutoMovieGeometryGarment.preparePartWearer(layout, scene, rig, surface),
-  });
-  const measure = registry.register<
+  }));
+  const measure = openPartQuery<
     { name: string; ring: IAutoMovieGarmentRing },
     IAutoMovieModelProducts["section"],
     IAutoMovieModelReader.Finding
-  >({
+  >(registry, () => ({
     name: "partModel.section",
     execute: (_context, { input: { name, ring } }) => {
       const center = AutoMovieGeometryGarment.ringCenter(ring);
@@ -59,12 +67,12 @@ export function partWearerQueries(
         )),
       };
     },
-  });
-  const reduce = registry.register<
+  }));
+  const reduce = openPartQuery<
     { mesh: Carrier["mesh"]; deviation: number },
     Pick<IAutoMovieModelProducts.IWearerSkin, "vertices" | "indices">,
     IAutoMovieModelReader.Finding
-  >({
+  >(registry, () => ({
     name: "partModel.wearerContact",
     execute: (context, { input: { mesh, deviation } }) => {
       const shared = AutoMovieGeometryGarment.garmentWearerRows(mesh);
@@ -80,31 +88,73 @@ export function partWearerQueries(
         release?.();
       }
     },
-  });
-  return (
+  }));
+  const selected = openPartQuery<IPartModelKey, Carrier, IAutoMovieModelReader.Finding>(registry, () => ({
+    name: "partModel.wearerCarrier",
+    frozen: true,
+    settled: true,
+    execute: (context, { input }) => readCarrier(context, input),
+  }));
+  const pose = openPartQuery<IPose, IAutoMovieModelProducts["wearer"], IAutoMovieModelReader.Finding>(registry, () => ({
+    name: "partModel.posedWearer",
+    frozen: true,
+    settled: true,
+    execute(context, { input: { key, stance } }) {
+      const source = selected(context, { input: key });
+      if (!source.success) return source;
+      const carrier = source.value;
+      const root = open().boundRoot(context, key).value;
+      const assembly = root?.part.type === "assembly" ? root.part : undefined;
+      const rings = AutoMovieGeometryGarment.readPartRings(
+        assembly?.wearerRings, root?.values ?? {}, root?.draw?.units ?? assembly?.draw?.units ?? {},
+        carrier.mesh.indices!.length / 3,
+      );
+      if (!rings.success) return withDressingWarnings(source.warnings, rings);
+      return withDressingWarnings(
+        [...source.warnings ?? [], ...rings.warnings ?? []],
+        AutoMovieGeometryGarment.posePartWearer(carrier, rings.value, { stance }),
+      );
+    },
+  }));
+  // The drawn model and skin are in rest coordinates, independent of stance.
+  const drawing = openPartQuery<
+    IPartModelKey,
+    NonNullable<IAutoMovieModelProducts["wearer"]["drawing"]>,
+    IAutoMovieModelReader.Finding
+  >(registry, () => ({
+    name: "partModel.wearerDrawing",
+    frozen: true,
+    settled: true,
+    execute(context, { input }) {
+      const source = selected(context, { input });
+      if (!source.success) return source;
+      const appearance = open().appearance(context, input);
+      if (!appearance.success) return { ...appearance, value: null };
+      const painted = new Map(appearance.value.parts.map((part) => [part.id, part]));
+      const { model, skin } = source.value;
+      const parts = model.parts.map((part) => {
+        const look = painted.get(part.id);
+        return look ? { ...part, material: look.material } : part;
+      });
+      return { success: true, value: { model: { ...appearance.value, parts, rig: model.rig }, skin } };
+    },
+  }));
+
+  function readCarrier(
     context: IAutoMovieCompilerQueryContext,
     key: IPartModelKey,
-    demand: Demand,
-  ): IAutoMovieResult<IAutoMovieModelProducts[Product], Finding, null> => {
+  ): IAutoMovieResult<Carrier, Finding, null> {
     const queries = open();
-    const root = queries.boundRoot(context, key);
-    const assembly = root?.part.type === "assembly" ? root.part : undefined;
-    const values = root?.values ?? {};
-    const units = root?.draw?.units ?? assembly?.draw?.units ?? {};
-    if (demand.type === "section") {
-      const rings = AutoMovieGeometryGarment.readPartRings(
-        assembly?.wearerRings, values, units, undefined, demand.name,
-      );
-      if (!rings.success) return rings;
-      return measure(context, { input: { name: demand.name, ring: rings.value[demand.name]! } });
-    }
     const compiled = queries.compile(context, key, "omit");
     if (!compiled.success) return { ...compiled, value: null };
+    // The structural compilation above already carries the binding findings.
+    const root = queries.boundRoot(context, key).value;
+    const assembly = root?.part.type === "assembly" ? root.part : undefined;
     const { features, links, rootLink } = compiled.value;
-    const drawing = queries.drawing(context, key);
-    if (!drawing.success) return { ...drawing, value: null };
+    const surface = queries.drawing(context, key);
+    if (!surface.success) return { ...surface, value: null };
     const made = queries.rig(context, compiled.value, []);
-    const warnings: Finding[] = [...drawing.warnings ?? []];
+    const warnings: Finding[] = [...surface.warnings ?? []];
     for (const warning of made.warnings ?? [])
       warnings.push({ ...dressingFinding("partModel.wearer", "unsupported", warning.segments,
         warning.expected, warning.reason), severity: "warning", fix: warning.fix });
@@ -116,12 +166,42 @@ export function partWearerQueries(
       })),
     };
     const carrier = prepare(context, { input: {
-      layout: { features, links, rootLink }, scene: drawing.value.scene, rig: made.value,
+      layout: { features, links, rootLink }, scene: surface.value.scene, rig: made.value,
       ...(assembly?.wearerSurface !== undefined && { surface: assembly.wearerSurface }),
     } });
-    if (!carrier.success) return withDressingWarnings(warnings, carrier);
-    const { mesh, rest, frames } = carrier.value;
+    return withDressingWarnings(warnings, carrier);
+  }
+  return (
+    context: IAutoMovieCompilerQueryContext,
+    key: IPartModelKey,
+    demand: Demand,
+  ): IAutoMovieResult<IAutoMovieModelProducts[Product], Finding, null> => {
+    if (demand.type === "section") {
+      const bound = open().boundRoot(context, key);
+      if (!bound.success && bound.value === null) return { ...bound, value: null };
+      const root = bound.value;
+      const assembly = root?.part.type === "assembly" ? root.part : undefined;
+      const rings = AutoMovieGeometryGarment.readPartRings(
+        assembly?.wearerRings, root?.values ?? {}, root?.draw?.units ?? assembly?.draw?.units ?? {},
+        undefined, demand.name,
+      );
+      const result = rings.success
+        ? withDressingWarnings(rings.warnings, measure(context, {
+            input: { name: demand.name, ring: rings.value[demand.name]! },
+          }))
+        : rings;
+      if (bound.success) return withDressingWarnings(bound.warnings, result);
+      return withDressingWarnings<IAutoMovieModelProducts["section"], Finding, null>(bound.warnings, {
+        success: false, value: null,
+        errors: result.success ? bound.errors : [...bound.errors, ...result.errors],
+        ...(result.warnings && { warnings: result.warnings }),
+      });
+    }
     if (demand.type === "wearerSkin") {
+      const source = selected(context, { input: key });
+      if (!source.success) return source;
+      const { mesh, rest, frames } = source.value;
+      const warnings: Finding[] = [...source.warnings ?? []];
       const admitted = AutoMovieGeometryGarment.readWearerDeviation("partModel.wearerSkin", demand.deviation);
       warnings.push(...admitted.warnings);
       const deviation = admitted.value;
@@ -133,28 +213,10 @@ export function partWearerQueries(
         ...(warnings.length && { warnings }),
       };
     }
-    const rings = AutoMovieGeometryGarment.readPartRings(
-      assembly?.wearerRings, values, units, mesh.indices!.length / 3,
-    );
-    if (!rings.success) return withDressingWarnings(warnings, rings);
-    const posed = AutoMovieGeometryGarment.posePartWearer(carrier.value, rings.value, demand);
-    if (!posed.success || !posed.value.drawing) return withDressingWarnings(warnings, posed);
-    // Painting cannot change the rest carrier or invalidate its reduction.
-    const appearance = queries.appearance(context, key);
-    if (!appearance.success) return { ...appearance, value: null, warnings };
-    const painted = new Map(appearance.value.parts.map((part) => [part.id, part]));
-    const { model, skin } = posed.value.drawing;
-    const parts = model.parts.map((part) => {
-      const look = painted.get(part.id);
-      return look ? { ...part, material: look.material } : part;
-    });
-    return {
-      success: true,
-      value: {
-        ...posed.value,
-        drawing: { model: { ...appearance.value, parts, rig: model.rig }, skin },
-      },
-      ...(warnings.length && { warnings }),
-    };
+    const posed = pose(context, { input: { key, ...(demand.stance?.length && { stance: demand.stance }) } });
+    if (!posed.success || !demand.draw) return posed;
+    const drawn = drawing(context, { input: key });
+    if (!drawn.success) return { ...drawn, warnings: posed.warnings };
+    return { ...posed, value: { ...posed.value, drawing: drawn.value } };
   };
 }

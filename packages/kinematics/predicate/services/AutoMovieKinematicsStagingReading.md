@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Returns the default `AutoMovieStagingRank` for a wish kind (`"relation"`, `"clearance"`, `"balance"`, or `"other"`) from `DEFAULT_RANKS` (`src/internal/staging-reading/DEFAULT_RANKS.ts`). Contains no motion-, action-, character-, or rig-specific branches. `src/internal/staging-reading/readStaging.test.ts` holds the order `relation < clearance < balance < other`, and `src/internal/contact-resting/appendTouches.test.ts` and `src/internal/target-solving/poseTarget.standing.test.ts` read the ranks. They have not run on the present source.
+Returns the default `AutoMovieStagingRank` for a wish kind (`"relation"`, `"clearance"`, `"balance"`, or `"other"`) from `DEFAULT_RANKS` (`src/internal/staging-reading/DEFAULT_RANKS.ts`). Contains no motion-, action-, character-, or rig-specific branches.
 
 - satisfied: true
 
@@ -27,25 +27,25 @@ Reads immutable `DEFAULT_RANKS` constant directly with no global caches or `Weak
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Maps a finding path (`segments`) in a mended resolved staging back to its original indices in the authored declaration by accounting for omitted entries in `staging.leftOut` (`src/internal/staging-reading/locateDeclared.ts`). Contains no motion-, action-, character-, or rig-specific branches. `src/internal/staging-reading/readStaging.test.ts` covers single, multiple and nested omitted entries and has not run on the present source.
+Maps a finding path (`segments`) in a mended resolved staging back to its original indices in the authored declaration by accounting for omitted entries in `staging.leftOut` (`src/internal/staging-reading/locateDeclared.ts`). Contains no motion-, action-, character-, or rig-specific branches.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
 
-- Demand: reviewed and applied. Returns `segments` directly by reference when `leftOut.length === 0`, doing zero work on clean stagings (`AutoMovieKinematicsStagingReadingControls.test.ts` demands `locate({ staging: clean, segments }) === segments` and nested edit/restore parity).
+- Demand: reviewed and applied. Returns `segments` directly by reference when `leftOut.length === 0`, doing zero work on clean stagings.
 - Direct calculation: reviewed and applied. Shifts numeric list indices directly using sorted per-parent omission lists with zero solving or simulation.
 - Solving: reviewed and not applicable. Zero solves or simulations run.
 - Decomposition: reviewed and applied. Separates `locateDeclared.prepare(leftOut)` indexing from O(depth) path remapping.
 - Bounds: reviewed and not applicable. Exact index offset adjustment.
-- Simplification: reviewed and applied. Internal batch callers (`reportPlayed.ts`) hoist `locateDeclared.prepare(staging.leftOut ?? [])` outside per-finding loops. A single question sorts the omissions of its own staging once and returns `segments` by identity on a clean one.
+- Simplification: reviewed and applied. A single question sorts the omissions of its own staging once and returns `segments` by identity on a clean one.
 - Approximation: reviewed and not applicable. Exact path index mapping.
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-Returns `segments` by identity when `leftOut` is empty (`AutoMovieKinematicsStagingReadingControls.test.ts`), internal batch callers (`reportPlayed.ts`) reuse `locateDeclared.prepare` directly, and uses no global caches or `WeakMap`, requiring zero playback solves.
+Returns `segments` by identity when `leftOut` is empty, internal batch callers (`reportPlayed.ts`) reuse `locateDeclared.prepare` directly, and uses no global caches or `WeakMap`, requiring zero playback solves.
 
 - satisfied: true
 
@@ -53,15 +53,19 @@ Returns `segments` by identity when `leftOut` is empty (`AutoMovieKinematicsStag
 
 ## @evidence .agents/skills/contracts/clauses.md#ownership-and-demand
 
-Turns a declared staging and its admitted rigs into one in which every occurrence, moment and name has a number, by [readStaging](../../src/internal/staging-reading/readStaging.ts). It opens groups, cycles and choices, reads numbers and names, bounds the moments and leaves out what cannot be read. Statement kinds are all it tells apart. `src/services/AutoMovieKinematicsStagingReading.test.ts#three stagings of unlike rigs are read without a name left`, `#no name has a meaning` and `#a machine with six legs walks from its declaration alone` hold it to that.
+[coordinateTracks](../../src/internal/staging-reading/coordinateTracks.ts) expands a declared oscillation in its own group, member or choice. [expandOscillation](../../src/internal/staging-reading/expandOscillation.ts) requires one initial key with literal excursions, an eased pace and an instant or edge with a literal offset. For n complete cycles and k values the expanded declaration contains 2n + 1 keys and k values per key. The clock uses the initial offset plus an integer multiple of the half period. Values follow the previous excursion times the negative square root of retention, with an optional zero at the final stop. All rates are zero at the extrema. There is no integration of physical forces in this expansion.
+
+Turns a declared staging and its admitted rigs into one in which every occurrence, moment and name has a number, by [readStaging](../../src/internal/staging-reading/readStaging.ts). It opens groups, cycles and choices, reads numbers and names, bounds the moments and leaves out what cannot be read. Statement kinds are all it tells apart.
 
 [compileStagingMotion](../../src/internal/staging-playing/compileStagingMotion.ts) reads a staging again with each decision through the injected `passes.readStaging`, and [AutoMovieKinematicsStagingOpening](../../src/services/AutoMovieKinematicsStagingOpening.ts) reads it first. Checks of numbers and reports belong to Geometry.
 
-[readBody](../../src/internal/staging-reading/readBody.ts) resolves a fitted sheet, its carrier and both moments in the staging scope. [boundMoments](../../src/internal/staging-reading/boundMoments.ts) relates the fit to both lifetimes and its closing duration. A missing carrier names the offending entry and [listRemedies](../../src/internal/staging-reading/listRemedies.ts) can omit that entry independently. [fittedSupports.test.ts](../../src/internal/loose-running/fittedSupports.test.ts) checks that a missing carrier leaves a valid fit on the same body. The focused case passed.
+A relation's exclusion can state `every` pass of a cycle. [listStatements](../../src/internal/staging-reading/listStatements.ts) writes such exclusions out once all statements of its call are listed, so a cycle behind the relation counts. [unrollExclusions](../../src/internal/staging-reading/unrollExclusions.ts) lets adjacent exclusions of one cycle take turns, pass by pass. A moment that names a statement of the cycle without `pass` means the present pass, `later` counts from it, and beyond the first or last pass it is the begin or end of the cycle. A name found outside the cycle and a numbered pass stay the same in every pass. Each written exclusion keeps its declared index, so parts are cut and bounded as if listed one by one while findings and remedies name declared places. A name that leads to no cycle is a finding on that exclusion. [readWhole](../../src/internal/staging-reading/readWhole.ts) reads the declared values once, through the first pass, and writes out the read values for the parts.
+
+[readBody](../../src/internal/staging-reading/readBody.ts) resolves a fitted sheet, its carrier and both moments in the staging scope. [boundMoments](../../src/internal/staging-reading/boundMoments.ts) relates the fit to both lifetimes and its closing duration. A missing carrier names the offending entry and [listRemedies](../../src/internal/staging-reading/listRemedies.ts) can omit that entry independently.
 
 A goal can state two unwrapped headings instead of a count of whole turns. Each heading is any number of a staging: a draw, a table over a manner, a length or a shared name. [settleWindings](../../src/internal/staging-reading/settleWindings.ts) reads both in the scope of the goal once all statements are listed, so a manner or a name behind the goal counts too. The goal is left out only then, where the short arc alone reaches the heading. Before, the headings took plain numbers and their sums alone, because they were counted while the statements were still being listed.
 
-Compiler supplies `placementStarts` only for defaults inferred from the named ground. [Body reading](../../src/internal/staging-reading/readBody.ts) lets a compatible earlier state supply a start at the opening and lets a selected change begin the body. A skipped change cannot make an otherwise absent body appear. [Continuation controls](../../src/internal/staging-playing/continueStaging.test.ts) cover declared starts and inherited speeds. No case has a default start in a frame away from the origin, for a body that is placed and for one that goes on.
+Compiler supplies `placementStarts` only for defaults inferred from the named ground. [Body reading](../../src/internal/staging-reading/readBody.ts) lets a compatible earlier state supply a start at the opening and lets a selected change begin the body. A skipped change cannot make an otherwise absent body appear.
 
 - satisfied: true
 
@@ -77,13 +81,11 @@ Compiler supplies `placementStarts` only for defaults inferred from the named gr
 
 [readStaging](../../src/internal/staging-reading/readStaging.ts) keeps the optional occurrence observer on the private reading. [readChoices](../../src/internal/staging-reading/readChoices.ts) charges each candidate before copying the reading. Nested trials inherit the observer even for a group checked only for faults. [listStatements](../../src/internal/staging-reading/listStatements.ts) counts a statement before assigning its address, including nested passes and phase outlines. A conditional cycle also spends its pass count before allocating moments. A refused product charges the preflight visits alone for its unopened children. A later pass needs a newly determined cycle count. The list of static declarations serves both replacement and placement checks for all passes on the same text.
 
-The [nested cycle controls](../../src/internal/staging-reading/listStatements.trial.test.ts) measured 10 and 18 calls. The initial instant and outer cycle account for two, and each outer pass adds an inner cycle and three instants. At `MAX_CYCLE_PASSES` the product was refused after the first two calls. With an end at three seconds and one second per pass, the provisional and final readings charged one and three passes and one renewal. [Nested alternate groups](../../../compiler/src/internal/job/createJobTrial.test.ts) charged 10 and 16 statements on a miss with two and four groups to check. Repeating the request added no opening or trial.
+Writing out recurring exclusions costs work and memory in proportion to the passes times the exclusions that recur, which `MAX_CYCLE_PASSES` bounds in its first factor and the declaration in its second. It is done twice for a relation, over the stated values to cut its parts and over the read values to fill them. Which declared names belong to the cycle is looked up once for each moment reference of one expansion, not once for each pass.
 
-`src/internal/staging-reading/readNumbers.test.ts#unwrapped angles keep whole turns and leave a short arc free` holds the count and its edges at 180 and 540 degrees for plain headings. No case has a heading that is drawn, read from a table or shared by two beats, a manner declared behind such a goal, or a heading that names an unknown value. They belong to the test stage. `readSum` is now read by `evaluateSum.test.ts` alone. The present source has not run.
+The initial instant and outer cycle account for two, and each outer pass adds an inner cycle and three instants. At `MAX_CYCLE_PASSES` the product was refused after the first two calls. With an end at three seconds and one second per pass, the provisional and final readings charged one and three passes and one renewal. Repeating the request added no opening or trial.
 
-`leastDistances.test.ts` compares every pair of moments with the whole row for chains, stated seconds, shares, cycles and contradictions, and counts the shares and rows that are read for 16 and 32 branches beside the asked one. `%i cycles one behind the other count the passes that the time of each can hold` in `readStaging.test.ts` holds the counts that follow from the text. Neither has run.
-
-The opening uses the same resolved moment number zero as [continueStaging](../../src/internal/staging-playing/continueStaging.ts). A later start keeps the placement unless a change gives a frame. No case compares an omitted start, an equal explicit start, a changed rig and a later existence interval through the public staging reader. That case, a run and an independent review are still to come.
+The opening uses the same resolved moment number zero as [continueStaging](../../src/internal/staging-playing/continueStaging.ts). A later start keeps the placement unless a change gives a frame.
 
 - satisfied: true
 
@@ -95,10 +97,10 @@ One reading keeps its state in the `IReading` that `createReading` makes for it,
 
 Headings go through `readNumber`, `readShared` and `admitManner` like every other number of a statement, so the reader has no evaluation of its own beside theirs. A manner whose time stays open for a goal is confirmed with the bounds when the goal is kept. For a goal that is left out it is told as open, because no bounds will come.
 
-The reading is written before playback, which reads the motion alone. An edited staging is read anew, and an undone edit gives the same text and so the same answer: draws depend on the seed, the key and the occurrence and never on other statements. `src/services/AutoMovieKinematicsStagingReadingControls.test.ts#until-moment cycle expansion checks tolerances and rig materials once across passes` counts the repeated checks, and has not run on the present source. Which played spans survive an edit is decided by `AutoMovieKinematicsStagingPlaying.play`.
+The reading is written before playback, which reads the motion alone. An edited staging is read anew, and an undone edit gives the same text and so the same answer: [drawNumber](../../src/internal/staging-reading/drawNumber.ts) derives each draw from the seed, the key and what `per` names, and never from other statements. `occurrence` names the statement's path with its passes, so each occurrence draws anew. `body` names the one body of the statement or of the seeding manner, and a shared input of a group adds its name. `pass` names the innermost cycle around the occurrence by its path, its own passes and the current pass, so two statements of one pass with one key draw the same, another pass or another cycle draws anew, and a staging outside every cycle is one pass. Which played spans survive an edit is decided by `AutoMovieKinematicsStagingPlaying.play`.
 
-All open cycles of one reading share the graph of their bounds and what leads to the last two begins. A moment or a bound that is added drops both, so no count rests on earlier bounds.
+All open cycles of one reading share the graph of their bounds and what leads to the last two begins.
 
-[readStaging](../../src/internal/staging-reading/readStaging.ts) forms one set of placement defaults per read outside the repair and cycle loops. [compileStagingMotion](../../src/internal/staging-playing/compileStagingMotion.ts) supplies the same ids to opening and decision reads through one bound `readStaging`, which the opening had not been given before. The ids are part of the input of the reading, so an answer without them is never taken for one with them. No case changes an authored start to the same placement frame and back, with a decision between them. That case, an independent review and CI are still to come.
+[readStaging](../../src/internal/staging-reading/readStaging.ts) forms one set of placement defaults per read outside the repair and cycle loops. [compileStagingMotion](../../src/internal/staging-playing/compileStagingMotion.ts) supplies the same ids to opening and decision reads through one bound `readStaging`, which the opening had not been given before. The ids are part of the input of the reading, so an answer without them is never taken for one with them.
 
 - satisfied: true

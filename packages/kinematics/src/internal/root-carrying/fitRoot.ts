@@ -24,6 +24,7 @@ import { multiplyVariation } from "../least-work/multiplyVariation";
 import { seenRates } from "../least-work/seenRates";
 import { shiftRates } from "../least-work/shiftRates";
 import type { ITimed } from "../leg-solving/ITimed";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import type { RateBound } from "../mass-movement/RateBound";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import type { ILaidRoot } from "./ILaidRoot";
@@ -129,6 +130,7 @@ export function fitRoot(props: {
     ...lateBends(bendsOf(staging, done, named), [holder, within]),
     ...(around?.knots ?? []),
     ...(base?.knots ?? []),
+    ...requestedInstants(timed.passes),
   ]);
   const open: IAutoMovieMotionInterval[] = [];
   const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({

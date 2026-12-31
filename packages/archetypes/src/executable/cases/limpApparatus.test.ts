@@ -13,15 +13,17 @@ import { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBenc
 import { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
 import { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
 import { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
-import { AutoMovieArchetypePlyoBox } from "../../models/gym/AutoMovieArchetypePlyoBox";
+import { AutoMovieArchetypePlyoBox } from "../../templates/gym/AutoMovieArchetypePlyoBox";
 import { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
-import { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
+import { AutoMovieArchetypeSpringboard } from "../../templates/gym/AutoMovieArchetypeSpringboard";
 import { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
-import { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
+import { AutoMovieArchetypeTrampoline } from "../../templates/gym/AutoMovieArchetypeTrampoline";
+import * as LegacyTrampoline from "../../models/gym/AutoMovieArchetypeTrampoline";
 import { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
 import { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
 import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
+import { asPartCase } from "./internal/asPartCase";
 import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 
 /** Authored values: no rope was measured. */
@@ -52,7 +54,7 @@ test("a rope, a strap or a bed is limp only when its matter is measured", (): vo
   for (const stiff of [
     AutoMovieArchetypeClimbingRope.create(rope),
     AutoMovieArchetypeStillRings.create(rings, 1),
-    AutoMovieArchetypeTrampoline.create(bed, 1),
+    LegacyTrampoline.AutoMovieArchetypeTrampoline.create(bed, 1),
     AutoMovieArchetypeLariat.create(lariat),
   ])
     assert.deepEqual(held(stiff), {}, stiff.name);
@@ -65,7 +67,7 @@ test("a rope, a strap or a bed is limp only when its matter is measured", (): vo
     "left-strap": ["leftStrapTop", "leftStrapFoot"],
     "right-strap": ["rightStrapTop", "rightStrapFoot"],
   });
-  assert.deepEqual(held(AutoMovieArchetypeTrampoline.create({ ...bed, cloth: CLOTH }, 1)), {
+  assert.deepEqual(held(LegacyTrampoline.AutoMovieArchetypeTrampoline.create({ ...bed, cloth: CLOTH }, 1)), {
     bed: ["leftHemEdge", "rightHemEdge", "frontHemEdge", "backHemEdge"],
   });
   assert.deepEqual(
@@ -76,7 +78,7 @@ test("a rope, a strap or a bed is limp only when its matter is measured", (): vo
 
 test("the bed of a trampoline goes down to the floor and its springs follow", (): void => {
   const { model, reader } = prepareArchetype(
-    AutoMovieArchetypeTrampoline.create({ ...GYM_INPUTS.trampoline }, 1),
+    asPartCase("case", AutoMovieArchetypeTrampoline.part({ ...GYM_INPUTS.trampoline, massKg: GYM_INPUTS.trampoline.mass }), { seed: 1 }),
   );
   const { height, bedThickness, dip } = model.dimensions as Record<string, number>;
   assertNear(dip!, height! - bedThickness!, "to the floor");
@@ -125,9 +127,9 @@ test("a lariat's loop closes as its hondo runs in, and the hand takes the rope",
 });
 
 test("springboard rows project each spring from its own base station to the turning deck", () => {
-  const board = prepareArchetype(AutoMovieArchetypeSpringboard.create({
-    ...GYM_INPUTS.springboard, rows: [0.75, 1], springs: 2, press: 3,
-  }, 1));
+  const board = prepareArchetype(asPartCase("case", AutoMovieArchetypeSpringboard.part({
+    massKg: GYM_INPUTS.springboard.mass, rows: [0.75, 1], springs: 2, press: 3,
+  }), { seed: 1 }));
   const { length, width, base, crest } = board.model.dimensions as Record<string, number>;
   assert.equal(board.model.spans.length, 4);
   for (const [row, share] of [0.75, 1].entries())
@@ -147,9 +149,9 @@ test("springboard rows project each spring from its own base station to the turn
 
 test("a trampoline uses the requested number of springs on each hem", () => {
   const springs = { side: 5, end: 3, radius: 0.007 };
-  const bed = prepareArchetype(AutoMovieArchetypeTrampoline.create({
-    ...GYM_INPUTS.trampoline, springs,
-  }, 1));
+  const bed = prepareArchetype(asPartCase("case", AutoMovieArchetypeTrampoline.part({
+    ...GYM_INPUTS.trampoline, massKg: GYM_INPUTS.trampoline.mass, springs,
+  }), { seed: 1 }));
   const lines = requireArchetypeFixture(archetypeFamilyCompiler.model.product(bed.publication, { type: "lines" }));
   assert.equal(lines.length, 16);
   for (const [edge, count] of [["left", 5], ["right", 5], ["front", 3], ["back", 3]] as const) {
@@ -200,7 +202,7 @@ test("a measured squeeze follows only the pad or the suspended bag", () => {
 });
 
 test("a box's board thickness reaches both caps and leaves room inside the walls", () => {
-  const box = prepareArchetype(AutoMovieArchetypePlyoBox.create({ ...GYM_INPUTS.plyo, board: 0.024 }, 1));
+  const box = prepareArchetype(asPartCase("case", AutoMovieArchetypePlyoBox.part({ ...GYM_INPUTS.plyo, massKg: GYM_INPUTS.plyo.mass, board: 0.024 }), { seed: 1 }));
   for (const cap of ["lid", "bottom"]) {
     assertNear(archetypeExtent(box.reader, "y", [cap]).size, 0.024, "board thickness");
     assertNear(archetypeExtent(box.reader, "x", [cap]).size, GYM_INPUTS.plyo.width - 0.048, "inside width");
@@ -230,7 +232,7 @@ test("a supplied ball form carries its own impact and rolling response", () => {
 test("Springboard reports the original springs count before expanding its members", () => {
   for (const springs of [0, 2.5, 0x1_0000_0000]) {
     const result = archetypeFamilyCompiler.model.compile(
-      AutoMovieArchetypeSpringboard.create({ ...GYM_INPUTS.springboard, springs }, 1),
+      asPartCase("case", AutoMovieArchetypeSpringboard.part({ massKg: GYM_INPUTS.springboard.mass, springs }), { seed: 1 }),
     );
     assert.ok(!result.success);
     assert.ok(result.errors.some(({ kind, segments, value }) =>
@@ -241,7 +243,7 @@ test("Springboard reports the original springs count before expanding its member
 test("Trampoline reports the original sideSprings count before expanding its members", () => {
   for (const sideSprings of [0, 2.5, 0x1_0000_0000]) {
     const result = archetypeFamilyCompiler.model.compile(
-      AutoMovieArchetypeTrampoline.create({ ...GYM_INPUTS.trampoline, springs: { side: sideSprings, end: 3 } }, 1),
+      asPartCase("case", AutoMovieArchetypeTrampoline.part({ ...GYM_INPUTS.trampoline, massKg: GYM_INPUTS.trampoline.mass, springs: { side: sideSprings, end: 3 } }), { seed: 1 }),
     );
     assert.ok(!result.success);
     assert.ok(result.errors.some(({ kind, segments, value }) =>

@@ -100,7 +100,7 @@ export function closureRows(loop: IClosure): IClosure.IResult {
    */
   function settle(driver: number, near: number, before: number): ISettled | null {
     if (loop.solve) {
-      const followed: number | null = loop.solve(driver);
+      const followed: number | null = loop.solve(driver, near);
       return followed === null ? null : { followed, slope: before };
     }
     let followed: number = near;

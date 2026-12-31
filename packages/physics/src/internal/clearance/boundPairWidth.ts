@@ -8,10 +8,12 @@ import type { IClearanceGround } from "./IClearanceGround";
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearanceSolid } from "./IClearanceSolid";
+import type { ITurnedHulls } from "./ITurnedHulls";
 import { lowerSum } from "./lowerSum";
 import { planeOffset } from "./planeOffset";
 import { projectCorner } from "./projectCorner";
 import { turnDirection } from "./turnDirection";
+import { turnHull } from "./turnHull";
 import { upperProduct } from "./upperProduct";
 import { upperSum } from "./upperSum";
 
@@ -42,6 +44,7 @@ export function boundPairWidth(
   scratch: Float64Array,
   widths?: Float64Array,
   reverseWidths?: Float64Array,
+  turned?: ITurnedHulls,
 ): number {
   const ground: IClearanceGround | undefined =
     findGround(a.solids) ?? findGround(b.solids);
@@ -140,17 +143,21 @@ export function boundPairWidth(
     }
     let pos: number = -Infinity;
     let neg: number = -Infinity;
+    const kept: Float64Array | null = turned === undefined ? null : turnHull(turned, places, link, a.link, hull);
+    const corner: Float64Array = kept ?? scratch;
     for (let at: number = 0; at < hull.length; at += 4) {
-      const scale: number = projectCorner(
-        places,
-        7 * link,
-        7 * a.link,
-        hull,
-        at,
-        scratch,
-      );
+      const base: number = kept === null ? 0 : at;
+      const scale: number = kept === null
+        ? projectCorner(places, 7 * link, 7 * a.link, hull, at, scratch)
+        : kept[at + 3]!;
+      // An overflowed corner must not disappear from the two maxima.
+      if (!(scale < Infinity)) {
+        scratch[0] = Infinity;
+        scratch[1] = Infinity;
+        return;
+      }
       const error: number = 512 * (Number.EPSILON * scale + Number.MIN_VALUE);
-      const dot: number = x * scratch[0]! + y * scratch[1]! + z * scratch[2]!;
+      const dot: number = x * corner[base]! + y * corner[base + 1]! + z * corner[base + 2]!;
       const pad: number = hull[at + 3]! + error;
       const p: number = dot + pad;
       const n: number = -dot + pad;
@@ -174,19 +181,17 @@ export function boundPairWidth(
       boxReachBoth(box, link, 7 * a.link, places, x, y, z, scratch);
       return sign === 1 ? scratch[0]! : scratch[1]!;
     }
+    const kept: Float64Array | null = turned === undefined ? null : turnHull(turned, places, link, a.link, hull);
+    const corner: Float64Array = kept ?? scratch;
     for (let at: number = 0; at < hull.length; at += 4) {
-      const scale: number = projectCorner(
-        places,
-        7 * link,
-        7 * a.link,
-        hull,
-        at,
-        scratch,
-      );
+      const base: number = kept === null ? 0 : at;
+      const scale: number = kept === null
+        ? projectCorner(places, 7 * link, 7 * a.link, hull, at, scratch)
+        : kept[at + 3]!;
       // The normal can pass through two more quaternion rotations in the carrier.
       const error: number = 512 * (Number.EPSILON * scale + Number.MIN_VALUE);
       most =
-        Math.max(most, sign * (x * scratch[0]! + y * scratch[1]! + z * scratch[2]!) + hull[at + 3]! + error);
+        Math.max(most, sign * (x * corner[base]! + y * corner[base + 1]! + z * corner[base + 2]!) + hull[at + 3]! + error);
     }
     return most;
   }

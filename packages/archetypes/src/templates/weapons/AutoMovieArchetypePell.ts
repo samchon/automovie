@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declarePellPart } from "../../../internal/templates/weapons/declarePellPart";
+import { declarePellPart } from "../../internal/templates/weapons/declarePellPart";
 
 /** A training pell on braced feet or set into the ground. */
 export namespace AutoMovieArchetypePell {

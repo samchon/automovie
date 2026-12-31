@@ -23,7 +23,7 @@ import { createState } from "./createState";
 import { layStart } from "./layStart";
 import { namePart } from "./namePart";
 import { readHinge } from "./readHinge";
-import { readRootFrame } from "./readRootFrame";
+import { prepareRootReads } from "./prepareRootReads";
 import { readSpeed } from "./readSpeed";
 import { readStartBases } from "./readStartBases";
 import { unpackLaps } from "./unpackLaps";
@@ -241,11 +241,10 @@ export function unpackMemory(
       createState(one, { places, speeds, rigids, turns }, second, one.rest),
       second,
     );
+    const rootOf: (index: number) => Float64Array | null = prepareRootReads(one, rigids, second, "right");
     for (const [number, { index, first, count }] of matters.entries()) {
       if (given[number] !== null) continue;
-      const root: Float64Array | null = held.has(number)
-        ? null
-        : readRootFrame(one, index, rigids, second, "right");
+      const root: Float64Array | null = held.has(number) ? null : rootOf(index);
       for (let at: number = 3 * first; at < 3 * (first + count); at += 3)
         speeds.set(root ? readSpeed(root, places.subarray(at, at + 3)) : led.subarray(at, at + 3), at);
     }

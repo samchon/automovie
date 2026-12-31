@@ -14,3 +14,10 @@ test("ox publishes poll, horns and hind targets and omits horns when polled", ()
     assert.ok(!polled.sites().includes("horns"));
   });
 });
+
+test("ox accepts authored massKg including nonpositive fault input", () => {
+  const custom = AutoMovieArchetypeOx.part({ rig: AutoMovieArchetypeOx.REFERENCE.rig, massKg: 450 });
+  assert.ok(JSON.stringify(custom).includes("450"));
+  const faulty = AutoMovieArchetypeOx.part({ rig: AutoMovieArchetypeOx.REFERENCE.rig, massKg: 0 });
+  assert.ok(JSON.stringify(faulty).includes('"totalKg":0'));
+});

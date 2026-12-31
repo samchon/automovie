@@ -51,7 +51,7 @@ export function declareMixerDeck(input: AutoMovieArchetypeMixer.IDeckParams = {}
         AutoMovieArchetypePart.ref("mixer", "base"),
       ),
     },
-    controls: input.hasStream === true ? { pouring: { channel: "pouring" } } : {},
+    controls: input.hasStream === true ? { pouring: AutoMovieArchetypePart.ref("mixer", "pouring") } : {},
     ports: {
       base: AutoMovieArchetypePart.ref("deck", "base"),
       top: AutoMovieArchetypePart.ref("deck", "top"),

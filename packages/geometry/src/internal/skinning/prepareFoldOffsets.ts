@@ -5,6 +5,7 @@ import type {
 
 import type { IPreparedFoldOffsets } from "./IPreparedFoldOffsets";
 import type { ISkinFoldTopology } from "./ISkinFoldTopology";
+import type { prepareJointTransforms } from "./prepareJointTransforms";
 import { prepareSkinFolds } from "./prepareSkinFolds";
 import { resolveFoldGroups } from "./resolveFoldGroups";
 
@@ -23,7 +24,7 @@ export function prepareFoldOffsets(
   mesh: IAutoMovieMesh,
   rest: readonly IAutoMovieResolvedBone[],
   topology?: ISkinFoldTopology,
-): IPreparedFoldOffsets {
+): IFoldReader {
   const source = topology?.source;
   if (source && source.indices !== mesh.indices) topology = undefined;
   const groups = topology && source && source.positions === mesh.positions &&
@@ -44,13 +45,19 @@ export function prepareFoldOffsets(
       exposed ??= groups.slice();
       return exposed;
     },
-    offsets: evaluate,
+    offsets: (posed) => evaluate(posed),
+    evaluate,
+    written,
     get short(): number {
       return short;
     },
   };
 
-  function evaluate(posed: readonly IAutoMovieResolvedBone[]): Float64Array {
+  function evaluate(
+    posed: readonly IAutoMovieResolvedBone[],
+    transforms?: ReturnType<typeof prepareJointTransforms>,
+    requested?: ArrayLike<number>,
+  ): Float64Array {
     for (const v of written) {
       const o: number = 3 * v;
       offsets[o] = 0;
@@ -58,7 +65,18 @@ export function prepareFoldOffsets(
       offsets[o + 2] = 0;
     }
     written.length = 0;
-    short = fair(posed, offsets, written);
+    short = fair(posed, offsets, written, transforms, requested);
     return offsets;
   }
+}
+
+/** The graph can reuse the enclosing read's pose and list exactly the rows it wrote. */
+interface IFoldReader extends IPreparedFoldOffsets {
+  /** With `requested` vertices, only their displacements are worked out. */
+  readonly evaluate: (
+    posed: readonly IAutoMovieResolvedBone[],
+    transforms?: ReturnType<typeof prepareJointTransforms>,
+    requested?: ArrayLike<number>,
+  ) => Float64Array;
+  readonly written: readonly number[];
 }

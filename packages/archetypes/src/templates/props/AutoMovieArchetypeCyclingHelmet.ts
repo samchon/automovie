@@ -1,10 +1,10 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { CYCLING_HELMET_COLORS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/CYCLING_HELMET_COLORS";
-import { WORN_PROP_DRAW_UNITS } from "../../internal/templates/props-equipment/legacy/wearable-geometry/WORN_PROP_DRAW_UNITS";
-import type { WornPropDrawDimension } from "../../internal/templates/props-equipment/legacy/wearable-geometry/WornPropDrawDimension";
+import { CYCLING_HELMET_COLORS } from "../../internal/templates/cycling-helmet/wearable-geometry/CYCLING_HELMET_COLORS";
+import { WORN_PROP_DRAW_UNITS } from "../../internal/templates/cycling-helmet/wearable-geometry/WORN_PROP_DRAW_UNITS";
+import type { WornPropDrawDimension } from "../../internal/templates/cycling-helmet/wearable-geometry/WornPropDrawDimension";
 
-import { declareCyclingHelmetPart } from "../../internal/templates/props-equipment/legacy/wearable-geometry/declareCyclingHelmetPart";
+import { declareCyclingHelmetPart } from "../../internal/templates/cycling-helmet/wearable-geometry/declareCyclingHelmetPart";
 
 
 export namespace AutoMovieArchetypeCyclingHelmet {

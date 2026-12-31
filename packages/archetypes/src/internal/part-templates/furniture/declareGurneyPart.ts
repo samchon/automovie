@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRunner } from "../../../templates/AutoMovieArchetypeRunner";
+import type { AutoMovieArchetypeRunner } from "../../../templates/mechanisms/AutoMovieArchetypeRunner";
 import { AutoMovieArchetypeGurney } from "../../../models/furniture/AutoMovieArchetypeGurney";
 import { BED_BANDS } from "../../bed-geometry/BED_BANDS";
 import type { PartMeasure } from "../mechanism/PartMeasure";

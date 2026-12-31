@@ -39,8 +39,8 @@ export function markTouch() {
       tally("let next: number = until;", "gaps");
     }
     files.add(name);
-    return code.finish() + '\nimport { channel as touchChannel } from "node:diagnostics_channel";\n' +
-      'const touchProbe = touchChannel("automovie.benchmark.owner");\n';
+    return code.finish() + '\nimport * as touchChannel from "node:diagnostics_channel";\n' +
+      'const touchProbe = touchChannel.channel("automovie.benchmark.owner");\n';
   }
   return {
     instrument,

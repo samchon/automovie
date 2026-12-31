@@ -34,6 +34,7 @@ export function reportPairs(
   near: boolean,
   measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[],
   clearanceFindings?: StagedFinding[],
+  passagesByStatement?: Parameters<typeof collectPairFindings>[4],
 ): readonly IAutoMovieStagingReportPair[] {
   const { motion, staging } = context;
   const { time } = staging.staging.tolerance;
@@ -42,6 +43,7 @@ export function reportPairs(
     near,
     measured,
     clearanceFindings,
+    passagesByStatement,
   );
   const rigFindings: IPairFinding[] = [];
   for (let body: number = 0; body < staging.bodies.length; ++body) {

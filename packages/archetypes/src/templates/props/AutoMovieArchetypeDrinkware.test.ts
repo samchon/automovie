@@ -71,3 +71,43 @@ test("mounts another handle where the mug has its own", () => {
     assert.ok(Math.abs(weigh("mug").mass - 0.33) <= 1e-9);
   });
 });
+
+test("accepts specimen beerBottle, custom form, fill output, colors and fracture", () => {
+  const specimen = AutoMovieArchetypeDrinkware.part({
+    kind: "beerBottle",
+    model: "specimen",
+    height: 0.246,
+    diameter: 0.069,
+    neckHeight: 0.06,
+    neckDiameter: 0.026,
+    wall: 0.0025,
+    mass: 0.285,
+    fullContents: 0.5,
+    fill: 1,
+    fracture: AutoMovieArchetypeDrinkware.BREAKING[1],
+    colors: { vessel: "#224466", drink: "#d79a2e" },
+    detail: "high",
+  });
+  assert.equal(specimen.totalKg, 0.285);
+  assert.ok(specimen.outputs?.length === 1 && specimen.outputs[0]?.channel === "filling");
+  assert.ok(specimen.flight && "outcome" in specimen.flight && specimen.flight.outcome?.fracture === 30);
+  assert.ok(specimen.fragments?.some(({ id }) => id === "shards"));
+  assert.equal(specimen.draw?.choices?.model?.value, "specimen");
+
+  const custom = AutoMovieArchetypeDrinkware.part({
+    form: { ...AutoMovieArchetypeDrinkware.FORMS.glass, name: "beer mug", handle: true },
+    height: 0.15,
+    diameter: 0.085,
+    wall: 0.004,
+    handleLoop: 0.08,
+    handleOpening: 0.03,
+    handleDiameter: 0.014,
+    fullContents: 0.5,
+    fill: 0.5,
+    mass: 0.6,
+  });
+  assert.equal(custom.totalKg, 0.6);
+  assert.ok(custom.sites !== undefined && "grip" in custom.sites && "body" in custom.sites);
+  assert.ok(custom.outputs?.length === 1);
+  assert.ok(custom.draw?.constraints && custom.draw.constraints.length === 15);
+});

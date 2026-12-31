@@ -25,6 +25,8 @@ export function renderSoundGraph(
   seed: number,
   limit: number,
   work?: IAutoMovieWorkObserver,
+  filters?: colourNoise.IFilters,
+  releases?: (() => void)[],
 ): Float64Array {
   const whole: number = Math.round(graph.seconds * sampleRate);
   const length: number = Math.min(whole, limit);
@@ -47,11 +49,16 @@ export function renderSoundGraph(
         readonly kind: "sum";
         readonly inputs: readonly AutoMovieSoundNode[];
         next: number;
-        readonly total: Float64Array;
+        total?: Float64Array;
       };
 
   const stack: IFrame[] = [{ kind: "visit", node: graph.node }];
   const values: Float64Array[] = [];
+  function allocate(): Float64Array {
+    if (work && releases)
+      releases.push(work.reserve(length * Float64Array.BYTES_PER_ELEMENT));
+    return new Float64Array(length);
+  }
 
   while (stack.length > 0) {
     const frame: IFrame = stack[stack.length - 1]!;
@@ -64,18 +71,18 @@ export function renderSoundGraph(
           const start: number = whole * noises++;
           work?.debit("operations", length);
           work?.debit("traversed", length * Float64Array.BYTES_PER_ELEMENT);
-          const white: Float64Array = new Float64Array(length);
+          const white: Float64Array = allocate();
           for (let index: number = 0; index < length; ++index)
             white[index] = seededNoise(stream, start + index);
           values.push(
-            node.power ? colourNoise(white, node.power, sampleRate) : white,
+            node.power ? colourNoise(white, node.power, sampleRate, filters ??= new Map(), work) : white,
           );
           break;
         }
         case "oscillator": {
           work?.debit("operations", length);
           work?.debit("traversed", length * Float64Array.BYTES_PER_ELEMENT);
-          const samples: Float64Array = new Float64Array(length);
+          const samples: Float64Array = allocate();
           const curve = node.hz;
           let segNext: number = 0;
           const readHz = (
@@ -229,12 +236,11 @@ export function renderSoundGraph(
           stack.push({ kind: "gain", node }, { kind: "visit", node: node.input });
           break;
         case "sum": {
-          const total: Float64Array = new Float64Array(length);
           if (node.inputs.length === 0) {
-            values.push(total);
+            values.push(allocate());
           } else {
             stack.push(
-              { kind: "sum", inputs: node.inputs, next: 1, total },
+              { kind: "sum", inputs: node.inputs, next: 1 },
               { kind: "visit", node: node.inputs[0]! },
             );
           }
@@ -277,17 +283,30 @@ export function renderSoundGraph(
     // Sum frame: fold the just-computed child into `total`, then either visit
     // the next child or finish the sum.
     const childSamples: Float64Array = values.pop()!;
-    const total: Float64Array = frame.total;
     work?.debit("operations", length);
-    work?.debit("traversed", 3 * total.byteLength);
-    for (let index: number = 0; index < length; ++index)
-      total[index] = total[index]! + childSamples[index]!;
+    if (!frame.total) {
+      // Keep the original addition to positive zero, including for a negative zero.
+      work?.debit("traversed", 2 * childSamples.byteLength);
+      for (let index: number = 0; index < length; ++index)
+        childSamples[index] = 0 + childSamples[index]!;
+      frame.total = childSamples;
+    } else {
+      const total = frame.total;
+      try {
+        work?.debit("traversed", 3 * total.byteLength);
+        for (let index: number = 0; index < length; ++index)
+          total[index] = total[index]! + childSamples[index]!;
+      } finally {
+        // Depth-first evaluation leaves the last child on top of the stack.
+        if (work && releases) releases.pop()!();
+      }
+    }
     if (frame.next < frame.inputs.length) {
       const nextNode: AutoMovieSoundNode = frame.inputs[frame.next++]!;
       stack.push({ kind: "visit", node: nextNode });
     } else {
       stack.pop();
-      values.push(total);
+      values.push(frame.total);
     }
   }
   return values.pop()!;

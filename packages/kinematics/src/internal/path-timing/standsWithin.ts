@@ -113,13 +113,15 @@ export function standsWithin(
     if (u <= lo || u >= hi) u = (lo + hi) / 2;
     const stopWidth: number =
       4 * Number.EPSILON * Math.max(1, Math.abs(lo), Math.abs(hi));
-    for (let iter: number = 0; iter < NEWTON_STEPS; ++iter) {
+    // Past the cap of Newton steps only halving is left, so no minimum is missed
+    // in a bracket that stayed open.
+    for (let iter: number = 0; ; ++iter) {
       const hu: number = evalH(u);
       if (hu === 0) break;
       if (hu < 0) lo = u;
       else hi = u;
       if (hi - lo <= stopWidth) break;
-      const hp: number = evalHp(u);
+      const hp: number = iter < NEWTON_STEPS ? evalHp(u) : 0;
       if (hp > 0) {
         const step: number = hu / hp;
         const next: number = u - step;
@@ -144,5 +146,5 @@ export function standsWithin(
 /** Float64 Horner cancellation guard on a non-negative quartic squared slope. */
 const ZERO_ROUNDING = 64 * Number.EPSILON;
 
-/** Iteration cap for safeguarded Newton on a monotone cubic derivative segment. */
+/** Newton steps on a monotone cubic derivative segment before only halving is left. */
 const NEWTON_STEPS = 24;

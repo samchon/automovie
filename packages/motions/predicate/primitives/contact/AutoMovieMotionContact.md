@@ -54,9 +54,19 @@ Declares a thing that passes from one hold to another. The author gives both joi
 
 Declares a frame that moves over a surface while it touches. The author states the held directions, the points of the way in the axes of the surface, the pace, the arrival and the duration. The result is the relation `touches` and a public `path` between the same two frames over the same interval.
 
-`led` copies points, attitude, rounding and pace into the path without reading them. The two frames are named by `sharedFrame`, so a surface that is shifted by a draw has the same place in the relation and in the path. `contact` and `end` come from `meets`, and the approach from `begin` stands before the author's own edge.
+`led` copies points, attitude, rounding and pace into the path without reading them. The two frames are named by `sharedFrame`, so a surface that is shifted by a draw has the same place in the relation and in the path. `contact` and `end` come from `meets`, and the approach from `begin` stands before the author's own edge. The relation, the moments and the stance are those of the local `wandering`, shared with `trace`.
 
 A way that leaves the surface, or that a hold forbids, still reaches the compiler as two statements that disagree. `Carrying`, `FingerActs`, `HeldTool`, `Face` and `Touch` use it for strokes and wipes. The two Contact suites cover the ordinary, rounded and missed ways, and a displaced stance that gives way to the slide. They have not run on this revision, and independent review is outstanding.
+
+- satisfied: true
+
+# src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.trace
+
+## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
+
+Declares a frame that goes over the surface of a site while it touches that site. The author states the site, the places on its surface, the attitude, the pace, the held directions, the arrival and the duration. The result is the relation `touches` and one public `path` with a `surface` course over the same interval.
+
+The places pass into the course unread, with their `unit`, so a place in shares and a place in metres mean what `IAutoMovieSurfacePlace` says, and the compiler turns shares into metres for the surface that is there. No size of a body enters the builder. A missing site, a share in a direction without an end and a place outside the surface reach the compiler as declared. The moments, the relation and the stance come from the local `wandering`, shared with `slide`. `AutoMovieMotionContact.test.ts` traces tops of two widths by the same shares, the shares in reverse and a way in metres. That case has not run, and nothing here has been type-checked.
 
 - satisfied: true
 

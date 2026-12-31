@@ -4,6 +4,7 @@ import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePh
 import { STATE } from "../free-flight/STATE";
 import { writeRoot } from "../free-flight/writeRoot";
 import type { ILooseCase } from "./ILooseCase";
+import type { ILooseCross } from "./ILooseCross";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
 import type { ILooseSettling } from "./ILooseSettling";
 import type { ILooseSpan } from "./ILooseSpan";
@@ -20,6 +21,7 @@ import { layStart } from "./layStart";
 import { leavesOf } from "./leavesOf";
 import { measureApart } from "./measureApart";
 import { namePart } from "./namePart";
+import { orderRestLayers } from "./orderRestLayers";
 import { prepareSpan } from "./prepareSpan";
 import { readBase } from "./readBase";
 import { readHinge } from "./readHinge";
@@ -83,17 +85,34 @@ export function settleLoose(
       )
         laid.parted[hold] = 1;
   }
+  // One inextensible strand hanging from one prescribed pin has
+  // no second target to fit. Its free legs need neither a
+  // contact layout nor a relaxation clock. A declared settling duration
+  // still asks for the evolution from the supplied initial state.
+  if (
+    props.settling === undefined && !initialStates?.length &&
+    one.cords.length === 1 && one.cords[0]!.strands.length === 1 &&
+    one.cords[0]!.cord.stretch === null && !one.cords[0]!.cord.closed &&
+    one.ties.length === 1 && !one.holds.length && !one.guides.length &&
+    !one.meshes && !one.rigids.length && !one.solids.length &&
+    !one.bends.length && !one.curls.length && !one.laws.length && !one.pushes.length &&
+    !props.contacts.length && !props.changes.length && !props.strands?.length &&
+    !props.supports?.length
+  ) {
+    const status = { exact: false };
+    const hanging = solveCatenaryRest(one, laid, status);
+    if (status.exact) return finish(hanging, true, laid.lengths);
+  }
   const size: number = readSize(one);
   const bound: ILooseSettling = boundRest(one, size);
   const { longest } = bound;
   const span: ILooseSpan = prepareSpan(one, start, start + longest, laid);
   const wide: Float64Array = fitReach(one, span, laid, [start]);
   const catenaryStatus: { exact: boolean } = { exact: false };
-  const warm: ILooseState = solveCatenaryRest(
-    one,
-    { ...laid, lengths: wide },
-    catenaryStatus,
-  );
+  const fitted: ILooseState = { ...laid, lengths: wide };
+  const warm: ILooseState = props.settling !== undefined || initialStates?.length
+    ? fitted
+    : solveCatenaryRest(one, fitted, catenaryStatus);
   // Do not report overlaps on the unsettled initial guess (e.g. free bodies laid at the origin before settling).
   const silent: ILooseCase = { ...one, report: one.report.open() };
   const initialMarks = turnMarks(silent, span, warm, start, true);
@@ -180,30 +199,34 @@ export function settleLoose(
     if (budget.left < 0) break;
   }
 
-  const { speeds, rigids } = carrySpeeds(moving, state, start);
-  const momenta: Float64Array = readMomenta(moving.rigids, rigids, start);
-  return {
-    rests,
-    state: {
-      ...state,
-      bases,
-      lengths: restoreLengths(state.lengths, laid.lengths, wide),
-      attitudesBefore: state.attitudes,
-      speeds,
-      before: state.places,
-      past: speeds,
-      rigids,
-      rigidsBefore: rigids,
-      momenta,
-      momentaBefore: momenta,
-      turnsBefore: state.turns,
-      step: 0,
-      jumped: false,
-      rest: state.places,
-      rigidsRest: rigids,
-      since: start,
-    },
-  };
+  return finish(state, rests, wide);
+
+  function finish(found: ILooseState, settled: boolean, fitted: Float64Array): ISettled {
+    const { speeds, rigids } = carrySpeeds(moving, found, start);
+    const momenta = readMomenta(moving.rigids, rigids, start);
+    return {
+      rests: settled,
+      state: {
+        ...found,
+        bases,
+        lengths: fitted === laid.lengths ? found.lengths : restoreLengths(found.lengths, laid.lengths, fitted),
+        attitudesBefore: found.attitudes,
+        speeds,
+        before: found.places,
+        past: speeds,
+        rigids,
+        rigidsBefore: rigids,
+        momenta,
+        momentaBefore: momenta,
+        turnsBefore: found.turns,
+        step: 0,
+        jumped: false,
+        rest: found.places,
+        rigidsRest: rigids,
+        since: start,
+      },
+    };
+  }
 }
 
 /** Where everything begins. */
@@ -227,39 +250,27 @@ function restLayers(one: ILooseCase, span: ILooseSpan): readonly ILooseSpan[] {
   if (!meshes || meshes.crosses.size === 0 || meshes.passes.size > 0 ||
     one.cords.length || one.rigids.length || one.holds.length || one.solids.length ||
     one.pushes.length || one.laws.length) return [span];
-  const below: Set<number>[] = one.matters.map(() => new Set<number>());
-  for (const { first, second, rule } of meshes.crosses.values()) {
-    if (first === second) continue;
-    if (rule.still === null) return [span];
-    if (rule.still === 0) below[second].add(first);
-    else below[first].add(second);
-  }
-  const waiting: Set<number> = new Set(one.matters.keys());
-  const layers: ILooseSpan[] = [];
-  while (waiting.size > 0) {
-    const active: Set<number> = new Set(
-      [...waiting].filter((matter) =>
-        [...below[matter]].every((lower) => !waiting.has(lower)),
-      ),
-    );
-    if (active.size === 0 || active.size === one.matters.length) return [span];
+  const order: ReturnType<typeof orderRestLayers> = orderRestLayers(one.matters.length, meshes.crosses.values());
+  if (order === null) return [span];
+  const layerOf: Int32Array = new Int32Array(one.matters.length);
+  for (const [layer, matters] of order.entries())
+    for (const matter of matters) layerOf[matter] = layer;
+  // Each pair moves with the part that lies over the other one, so one pass hands all of them out.
+  const crosses: Map<number, ILooseCross>[] = order.map(() => new Map());
+  for (const [key, cross] of meshes.crosses)
+    crosses[layerOf[cross.rule.still === 0 ? cross.second : cross.first]!]!.set(key, cross);
+  return order.map((_, layer): ILooseSpan => {
     const lightness: Float64Array = meshes.lightness.map((value, point) =>
-      active.has(one.owners[point]) ? value : 0,
+      layerOf[one.owners[point]!] === layer ? value : 0,
     );
     const own: ILooseMeshSpan = {
       ...meshes,
       lightness,
       led: Array.from(lightness, (value) => value === 0),
-      crosses: new Map(
-        [...meshes.crosses].filter(([, { first, second, rule }]) =>
-          active.has(rule.still === 0 ? second : first),
-        ),
-      ),
+      crosses: crosses[layer]!,
     };
-    layers.push({ ...span, meshes: own });
-    for (const matter of active) waiting.delete(matter);
-  }
-  return layers;
+    return { ...span, meshes: own };
+  });
 }
 
 /** Seconds that cords and bodies get to settle, however small they are, once all holds are shut and before the rest is watched. */

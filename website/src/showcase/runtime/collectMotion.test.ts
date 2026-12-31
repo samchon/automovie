@@ -137,8 +137,13 @@ test("Pour and return preserve the reverse miss, timed grip and continuous place
 
 test("A coated trolley takes the supplied link masses into playback without a guessed root load", () => {
   const { REFERENCE } = AutoMovieArchetypeShoppingTrolley;
-  const bare = AutoMovieArchetypeShoppingTrolley.create({ ...REFERENCE, id: "cart" }, 1);
-  const model = { ...bare, parts: bare.parts.map((part) => ({ ...part, roughness: 0.55 })) };
+  const model = AutoMovieArchetypePart.model(
+    "cart",
+    AutoMovieArchetypePart.use(AutoMovieArchetypeShoppingTrolley.part({ ...REFERENCE }), {
+      seed: 1,
+      coats: { ".": { roughness: 0.55 } },
+    }),
+  );
   const result = prepareMotion("parked", {
     actors: [], props: [{ model, fixed: true, start: place(0, 0, 0) }], statements: [], end: mark("start", 0.1),
     camera: { eye: { x: 0, y: 1, z: 3 }, target: { x: 0, y: 1, z: 0 } },

@@ -46,3 +46,30 @@ test.each([8, 16])("indexes %i staged bodies only when a site needs a separate r
   ]);
   assert.deepEqual([empty, compiled, reads], [0, 0, count]);
 });
+
+test("names an attachment by what it joins and when, whatever stands before it", () => {
+  const { id, root } = cubeModel("cube", 1);
+  const cube = AutoMovieGeometryModel.assemblePart({ id, root });
+  assert.ok(cube.success);
+  const parts = new Map([["shelf", cube.value], ["parcel", cube.value]]);
+  const attach = (port: string, from: string): IAutoMoviePartAttachment => ({
+    during: { type: "interval", from: { type: "instant", id: from }, to: null },
+    support: { body: "shelf", port },
+    base: { body: "parcel", port: "side" },
+  });
+  const names = (...rows: IAutoMoviePartAttachment[]): string[] => {
+    const errors: IAutoMovieCompilerFinding[] = [];
+    const built = buildAttachmentRelations(rows, parts, errors, (name) => name);
+    assert.deepEqual(errors, []);
+    assert.deepEqual([...built.metadataById.keys()], built.relations.map((relation) => relation.id));
+    return built.relations.map((relation) => relation.id);
+  };
+  const [held] = names(attach("middle", "drive/begin"));
+  // A statement name may not hold a slash, whatever the instants of its interval are called.
+  assert.equal(held!.includes("/"), false);
+  const [other, kept] = names(attach("side", "start"), attach("middle", "drive/begin"));
+  assert.equal(kept, held);
+  assert.notEqual(other, held);
+  // A slash and the text of its escape name two instants.
+  assert.notEqual(names(attach("middle", "drive\\u002fbegin"))[0], held);
+});

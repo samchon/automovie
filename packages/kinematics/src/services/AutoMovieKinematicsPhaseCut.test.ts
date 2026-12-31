@@ -17,6 +17,7 @@ import { clockSeconds } from "../internal/test/clockSeconds";
 import { readStaged } from "../internal/test/readStaged";
 import { missStaged } from "../internal/test/missStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
+import { stateBodies } from "../internal/test/stateBodies";
 import { AutoMovieKinematicsPhaseCut } from "./AutoMovieKinematicsPhaseCut";
 
 type IAnswer = ReturnType<typeof AutoMovieKinematicsPhaseCut.cut>;
@@ -81,6 +82,36 @@ const draws = (seed: number): (() => number) => {
 const relationsOf = ({ phases }: IAutoMovieResolvedSchedule): readonly (readonly number[])[] => phases.map((phase) => [...phase.relations]);
 
 describe("Phases between changes", (): void => {
+  test("a boundary observer can interrupt a changed cut without replacing the last answer", () => {
+    const given = stateBodies({
+      bodies: [], statements: [], instants: { start: 0, middle: 0.5, alias: 0.5, last: 1 },
+    });
+    const props = { staging: given.staging, seconds: given.seconds, missed: [] };
+    const bound = AutoMovieKinematicsPhaseCut.bind(AutoMovieKinematicsPhaseCut.cut);
+    const first = bound(props);
+    assert.ok(first.success);
+    let interrupted = 0;
+    const stop = new Error("boundary budget");
+    const onBoundary = (): void => {
+      if (++interrupted === 2) throw stop;
+    };
+    assert.equal(bound({ ...props, onBoundary }), first);
+    assert.equal(interrupted, 0);
+    const edited = { ...props, seconds: props.seconds.map((t) => t === 0.5 ? 0.75 : t) };
+    assert.throws(() => bound({ ...edited, onBoundary }), (error) => error === stop);
+    assert.equal(interrupted, 2);
+    assert.equal(bound(props), first);
+    let inserted = 0;
+    const count = (): void => { ++inserted; };
+    const retried = bound({ ...edited, onBoundary: count });
+    assert.deepEqual(retried, AutoMovieKinematicsPhaseCut.cut(edited));
+    assert.equal(inserted, 3);
+    assert.equal(bound({ ...edited, onBoundary }), retried);
+    assert.equal(interrupted, 2);
+    assert.deepEqual(bound({ ...props, onBoundary: count }), first);
+    assert.equal(inserted, 6);
+  });
+
   test("a bound phase cut reuses a reading until a clock edit and handles undo", () => {
     const staging = acceptStaged(readStaged(EXCAVATOR_DIGS_STAGING));
     const seconds = Float64Array.from(staging.moments, (moment, i) => i === 0 ? 0 : moment.second ?? 6);

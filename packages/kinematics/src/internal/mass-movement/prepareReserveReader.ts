@@ -17,6 +17,7 @@ import type {
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
 import type { IMovementPart } from "../least-work/IMovementPart";
+import { findPieces } from "../pose-joining/findPieces";
 import type { IBearingReader } from "./IBearingReader";
 import type { IContactMotion } from "./IContactMotion";
 import type { IMassLoad } from "./IMassLoad";
@@ -56,6 +57,9 @@ import { stepBeside } from "./stepBeside";
  * What a vessel holds counts by how full it is at the second. The mass that leaves it takes its own
  * movement along, so it gives no push here.
  *
+ * Links that stay fixed to each other throughout the phase are weighed as one, unless one comes off or the body holds a
+ * vessel. The walk then ends at the link nearest to the root.
+ *
  * Something without a mass, and a contact without a friction, are `missing`.
  */
 export function prepareReserveReader(
@@ -83,6 +87,7 @@ export function prepareReserveReader(
       { against },
     ) => against), passes?.along, passes?.least, passes?.most]),
   ];
+  const lookup = findPieces.prepare(pieces);
   const listedParts = listMovementParts(
     staging,
     pieces,
@@ -91,10 +96,11 @@ export function prepareReserveReader(
     schedule.phases[phase]!.interval,
     contacts.flatMap(({ slides }) =>
       (slides ?? []).flatMap(({ interval }) => [interval.start, interval.end])),
+    lookup.byBody,
   );
   // The fit supplies knots. Equal fitted values cannot establish rest of the original frame.
   const parts: readonly IMovementPart[] = original
-    ? listedParts.map((one) => one.still ? { ...one, still: false } : one)
+    ? listedParts.map((one) => one.still ? { ...one, still: false, fitted: true as const } : one)
     : listedParts;
   let shared: ReturnType<typeof prepareBoundedSupportSolver> | undefined;
   const supportSolver = {
@@ -123,20 +129,33 @@ export function prepareReserveReader(
   // only links with declared mass, vessels, or acting as carriers for another body
   // need to be swept for mass reading.
   const linksByBody: Map<number, Int32Array | null> = new Map();
+  const centresOnly = moved && parts.every((one) => !one.still);
   const prepared: ReturnType<typeof listMassParts> = listMassParts(
     staging,
     bodies,
     pieces,
-    moved && parts.every((one) => !one.still),
+    centresOnly,
     linksByBody,
+    schedule.phases[phase]!.interval,
   );
   if (!prepared.success) return prepared;
+  // Fixed parts keep their identity. A different vessel fill or a release
+  // supplies a new list, so the sum never crosses that change of mass.
+  let weighed: readonly IMassPart[] | undefined;
+  let kilograms = 0;
+  const totalOf = (masses: readonly IMassPart[]): number => {
+    if (masses !== weighed) {
+      kilograms = masses.reduce((sum, one) => sum + one.mass, 0);
+      weighed = masses;
+    }
+    return kilograms;
+  };
   let weigh: ReturnType<typeof prepared.value> = prepared.value(part.start);
   const weighAt = (
     second: number,
   ): IAutoMovieStagingResult<readonly IMassPart[]> =>
     weigh((body: number): ArrayLike<number> =>
-      readBodyValues(staging, pieces, body, part, second),
+      readBodyValues(staging, pieces, body, part, second, undefined, lookup),
     );
   const listed: IAutoMovieStagingResult<readonly IMassPart[]> = weighAt(
     part.start,
@@ -163,9 +182,11 @@ export function prepareReserveReader(
     MASS_READING,
     staging,
     pieces,
-    !(moved && parts.every((one) => !one.still)),
+    !centresOnly,
     linksByBody.size > 0 ? linksByBody : undefined,
     knots,
+    undefined,
+    lookup.byBody,
   );
   const sideFor = (second: number): AutoMovieCompilerSide =>
     second < part.end
@@ -260,6 +281,7 @@ export function prepareReserveReader(
       second === step.end,
       interior,
       short,
+      totalOf(masses),
     );
     const from: AutoMovieCompilerSide = second < part.end ? "right" : "left";
     return { success: true, value: {
@@ -337,6 +359,7 @@ export function prepareReserveReader(
     const found = readMassCentre(
       masses,
       phasePlacing(part, second, false, sideFor(second)),
+      totalOf(masses),
     );
     if (!found.success) return found;
     const { centre, mass } = found.value;
@@ -448,6 +471,7 @@ export function prepareReserveReader(
               asked.value.centre,
               asked.value.bearers,
               named,
+              (relation) => staging.statements[relation]?.address,
             )
           : [];
       },

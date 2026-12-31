@@ -52,8 +52,12 @@ export function timeReturn(
     const last = ways[ways.length - 1]!;
     const end = last.end;
     if (final) return null;
-    const pull = end > pending && finalPull(given, end);
+    // At a push the incoming velocity is not yet the initial velocity
+    // of the tail. Follow that event once before solving the parabola.
+    const push = end === pending && given.outside?.pushes.some(({ second }) => second === end);
+    const pull = end >= pending && !push && finalPull(given, end);
     let next = Math.min(horizon, end + (end - begin));
+    if (end < pending) next = Math.min(next, pending);
     if (pull) {
       const [place, rises] = read(last, end, "left");
       const after = findZero(place - ground, rises, AutoMovieGeometryVector3.dot(pull, up));

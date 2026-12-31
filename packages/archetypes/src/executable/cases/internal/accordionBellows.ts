@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeSkin } from "../../../templates/AutoMovieArchetypeSkin";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSkin } from "../../../templates/mechanisms/AutoMovieArchetypeSkin";
 
 /** Two accordion end boards with a drawn sleeve between their facing edges. */
 export function accordionBellows(): IAutoMoviePartAssembly {

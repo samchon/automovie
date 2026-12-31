@@ -500,6 +500,34 @@ describe("prepareMeshSelfContact", () => {
     check(edited, "after the edit in place");
   });
 
+  it("keeps the first list for the next measurement only when asked to retain it", () => {
+    const mesh = tori(16);
+    const expected = prepareMeshSelfContact(mesh)(mesh.positions);
+    assert.ok(expected.crossings.length > 0);
+    const raised: number[] = mesh.positions.map((value, k) =>
+      k >= mesh.positions.length - 60 && k % 3 === 1 ? value + 0.3 : value);
+    for (const retain of [true, false]) {
+      const measure = prepareMeshSelfContact(mesh);
+      assert.deepStrictEqual(measure(mesh.positions, { retain }), expected);
+      const sort = Array.prototype.sort;
+      let sorts: number = 0;
+      let again: IAutoMovieMeshSelfContact;
+      try {
+        Array.prototype.sort = function (this: unknown[], compare?: (a: unknown, b: unknown) => number) {
+          ++sorts;
+          return sort.call(this, compare);
+        } as typeof sort;
+        again = measure(mesh.positions, { retain });
+      } finally {
+        Array.prototype.sort = sort;
+      }
+      // A list kept for an unchanged pose is copied without ordering a new one.
+      assert.equal(sorts === 0, retain, `${sorts} sorts`);
+      assert.deepStrictEqual(again, expected);
+      assert.deepStrictEqual(measure(raised, { retain }), prepareMeshSelfContact(mesh)(raised));
+    }
+  });
+
   it("recovers from a pose that fails while it is read", () => {
     const mesh = tori(12);
     const options = { margin: 0.05 };

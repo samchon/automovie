@@ -26,6 +26,13 @@ export interface ISurfaceLineBody {
     along: IAutoMovieVector3,
   ) => ISurfaceCrossing | null;
 
+  /** Ordered crossings through the first possible meeting, including the sunk interval. */
+  readonly approach?: (
+    from: IAutoMovieVector3,
+    along: IAutoMovieVector3,
+    sunk: number,
+  ) => readonly ISurfaceCrossing[];
+
   /** How the normal turns with the place, as in a meeting. */
   readonly bend: (
     point: IAutoMovieVector3,

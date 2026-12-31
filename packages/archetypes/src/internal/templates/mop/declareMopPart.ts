@@ -104,12 +104,24 @@ export function declareMopPart(
     length: 0.1,
     radius,
   });
+  const suppliedHandle = params.handle !== undefined;
+  const rootSites: Record<string, AutoMovieArchetypeContact.Site> = suppliedHandle
+    ? {}
+    : { grip, upperGrip: upper, lowerGrip: lower };
   const ports: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
     tiltMount: { frame: tiltFrame, accepts: "base" },
     shaftMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, shaftBottom, 0], []), accepts: "base" },
   };
-  const root = AutoMovieArchetypePart.frame(ports, { grip, upperGrip: upper, lowerGrip: lower });
+  const root = AutoMovieArchetypePart.frame(ports, rootSites);
+  const handleDemand = {
+    mount: "base",
+    sites: {
+      grip: { surface: "point" as const },
+      upperGrip: { surface: "point" as const },
+      lowerGrip: { surface: "point" as const },
+    },
+  };
   const uses: Record<string, ReturnType<typeof AutoMovieArchetypePart.use>> = {
     root: AutoMovieArchetypePart.use(root),
     padUnit: AutoMovieArchetypePart.use(padUnit),
@@ -119,7 +131,10 @@ export function declareMopPart(
           "part" in params.handle ? params.handle.part : params.handle,
           {
             ...("part" in params.handle ? params.handle : {}),
-            slot: { demand: { mount: "base" } },
+            slot: {
+              ...("part" in params.handle ? (params.handle.slot ?? {}) : {}),
+              demand: handleDemand,
+            },
           },
         ),
   };
@@ -144,9 +159,9 @@ export function declareMopPart(
     ports: { base: AutoMovieArchetypePart.ref("root", "base") },
     sites: {
       face: AutoMovieArchetypePart.ref("padUnit", "face"),
-      grip: AutoMovieArchetypePart.ref("root", "grip"),
-      upperGrip: AutoMovieArchetypePart.ref("root", "upperGrip"),
-      lowerGrip: AutoMovieArchetypePart.ref("root", "lowerGrip"),
+      grip: AutoMovieArchetypePart.ref(suppliedHandle ? "shaft" : "root", "grip"),
+      upperGrip: AutoMovieArchetypePart.ref(suppliedHandle ? "shaft" : "root", "upperGrip"),
+      lowerGrip: AutoMovieArchetypePart.ref(suppliedHandle ? "shaft" : "root", "lowerGrip"),
     },
     ...(kg === undefined ? {} : { totalKg: kg }),
     draw: { family: "mop", units },

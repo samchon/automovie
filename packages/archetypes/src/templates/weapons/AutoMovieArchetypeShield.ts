@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareShieldPart } from "../../../internal/templates/weapons/declareShieldPart";
+import { declareShieldPart } from "../../internal/templates/weapons/declareShieldPart";
 
 /** A buckler, round shield or strapped stage shield with its face, edge and holds. */
 export namespace AutoMovieArchetypeShield {

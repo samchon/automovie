@@ -30,11 +30,15 @@ export function prepareTrees(
     solidTreeCache.tree === null &&
     one.links &&
     (pairs.length + meets.length > 0 || (meshes !== null && meshes.walls.size > 0))
-  )
-    fitBoxTree(
-      solidTreeCache,
-      boundLooseLinks(one, places, rigids, second, undefined, one.solids.length),
-    );
+  ) {
+    const release = one.work?.reserve(6 * one.solids.length * Float64Array.BYTES_PER_ELEMENT);
+    try {
+      const boxes = boundLooseLinks(one, places, rigids, second, undefined, one.solids.length);
+      fitBoxTree(solidTreeCache, boxes, one.storage);
+    } finally {
+      release?.();
+    }
+  }
   if (pieceTree.tree === null && weave.crosses.size > 0 && one.pieces.length > 2) {
     const { boxes } = pieceTree;
     for (let piece: number = 0; 6 * piece < boxes.length; ++piece)
@@ -44,7 +48,7 @@ export function prepareTrees(
         boxes[6 * piece + axis] = Math.min(a, b);
         boxes[6 * piece + axis + 3] = Math.max(a, b);
       }
-    fitBoxTree(pieceTree, boxes);
+    fitBoxTree(pieceTree, boxes, one.storage);
   }
   if (meshes === null) return;
 

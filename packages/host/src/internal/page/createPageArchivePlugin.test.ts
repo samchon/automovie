@@ -2069,6 +2069,38 @@ describe("createPageArchivePlugin", () => {
         }
       });
     });
+
+    test("resolves the installation of an entry once, and searches again after a resolution that failed", async () => {
+      await withRoot(async (root: string): Promise<void> => {
+        fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "monorepo-root", private: true }));
+        const member: string = path.join(root, "packages", "sub");
+        fs.mkdirSync(path.join(member, "src"), { recursive: true });
+        fs.writeFileSync(path.join(member, "src", "prepare.ts"), "export const prepareArchive = () => 1;\n");
+        playChildren();
+        const server: IServer = await startServer(root);
+        async function prepare(resolution: number, replace: boolean = false): Promise<number> {
+          const spec = { resolution };
+          return (await server.request("POST", PREPARE, {
+            headers: writeHeaders(server.port),
+            body: JSON.stringify({
+              identity: digestSpec(spec), entry: "packages/sub/src/prepare.ts", spec, replace,
+            }),
+          })).status;
+        }
+        try {
+          assert.equal(await prepare(1), 501);
+          const builds: () => number = linkEsbuild(member);
+          assert.equal(await prepare(1), 200);
+          assert.equal(builds(), 1);
+          // Without its manifest a second search would pass the member by and find no esbuild.
+          fs.rmSync(path.join(member, "package.json"));
+          assert.equal(await prepare(2, true), 200);
+          assert.equal(builds(), 2);
+        } finally {
+          await server.close();
+        }
+      });
+    });
   });
 
   describe("preparations of resolved inputs", (): void => {

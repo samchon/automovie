@@ -23,7 +23,7 @@ export function writeArchive(
   });
   const encoded: Uint8Array = AutoMovieGeometryPlainContentOperations.encodePlainContent({
     format: 2, reads: table.reads, rows: indexed,
-  }).bytes;
+  }, undefined, undefined, trial).bytes;
   const release = trial?.hold(encoded.buffer);
   const drop = trial?.reserve(32 + encoded.length);
   try {

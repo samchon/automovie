@@ -82,7 +82,7 @@ export function turnRoot(
     if (hit !== undefined) return hit;
     let raw: Float64Array | null = null;
     if (massOf !== undefined) {
-      const there = massOf(phaseBodies)(second, side);
+      const there = (massOf.turned ?? massOf)(phaseBodies)(second, side);
       if (there.success)
         raw = inertiaOfMasses(there.value.masses, there.value.pose.bodies, body);
     } else {

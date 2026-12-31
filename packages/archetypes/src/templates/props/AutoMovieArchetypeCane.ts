@@ -1,12 +1,12 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
-import { declareCanePart } from "../../internal/templates/props-equipment/legacy/aid-parts/declareCanePart";
+import { declareCanePart } from "../../internal/templates/cane/aid-parts/declareCanePart";
 
-import { CANE_BANDS } from "../../internal/templates/props-equipment/legacy/mobility-aid-geometry/CANE_BANDS";
-import { CANE_COLORS } from "../../internal/templates/props-equipment/legacy/mobility-aid-geometry/CANE_COLORS";
-import type { IMobilityAidInputs } from "../../internal/templates/props-equipment/legacy/mobility-aid-geometry/IMobilityAidInputs";
+import { CANE_BANDS } from "../../internal/templates/cane/mobility-aid-geometry/CANE_BANDS";
+import { CANE_COLORS } from "../../internal/templates/cane/mobility-aid-geometry/CANE_COLORS";
+import type { IMobilityAidInputs } from "../../internal/templates/cane/mobility-aid-geometry/IMobilityAidInputs";
 
-import { MOBILITY_AID_UNITS } from "../../internal/templates/props-equipment/legacy/mobility-aid-geometry/MOBILITY_AID_UNITS";
+import { MOBILITY_AID_UNITS } from "../../internal/templates/cane/mobility-aid-geometry/MOBILITY_AID_UNITS";
 
 
 export namespace AutoMovieArchetypeCane {
@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeCane {
    * The cane as a composable part, at the sizes of {@link REFERENCE} and the middle of
    * {@link BANDS} where the author states no other.
    *
-   * It stands as {@link create} stands it and has the same places. The reference mass holds
+   * It stands on its rubber foot with its handle toward `+Z`. The reference mass holds
    * for the reference sizes, and any other cane weighs by its matter unless `kg` states it.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {

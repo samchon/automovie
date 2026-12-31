@@ -66,6 +66,7 @@ export function prepareStagedMotion(
         terminals.push({
           second,
           slot: size,
+          width,
           values: repeats ? terminal.map((value, i) => value + pass * repeats.rise[i]!) : terminal,
         });
       }
@@ -132,6 +133,7 @@ export function prepareStagedMotion(
     still,
     only,
   );
+  if (!only && terminals.length > 1) terminals.sort((a, b) => a.second - b.second);
   const active = demand === null && (groups.length > 0 || terminals.length > 0) &&
     cuts.sections.some((section) => section.placements !== cuts.sections[0]!.placements ||
       section.order !== cuts.sections[0]!.order)

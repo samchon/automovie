@@ -1,31 +1,30 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMovieModelBand, IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { LADDER_CONSTANTS } from "../../internal/templates/AutoMovieArchetypeLadder/LADDER_CONSTANTS";
+const { LADDER_BANDS, LADDER_COLOR, LADDER_KINDS, LADDER_LEANS, LADDER_UNITS } = LADDER_CONSTANTS;
 import { declareLadderPart } from "../../internal/templates/AutoMovieArchetypeLadder/declareLadderPart";
 
-/** Fixed or leaning ladder with side rails and numbered rung contacts */
+/** Declares a fixed or leaning aluminium ladder. */
 export namespace AutoMovieArchetypeLadder {
-  /** A measure or symbolic expression passed to the compiler unchanged. */
-  export type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+  export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
+  export type Kind = "fixed" | "leaning";
+  export const KINDS: readonly Kind[] = LADDER_KINDS;
+  export type Dimension = keyof typeof LADDER_UNITS;
+  export type Affordance = "leftRail" | "rightRail" | `rung${number}`;
+  export const COLOR = LADDER_COLOR;
+  export const LEANS: Readonly<Record<Kind, number>> = LADDER_LEANS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = LADDER_UNITS;
+  export const BANDS: Readonly<Record<Kind, Readonly<Record<"spacing", IAutoMovieModelBand>>>> = LADDER_BANDS;
+  export const CHOICES = { kind: KINDS } as const;
 
-  /** Authored inputs of one Ladder construction. */
-  export interface IInput {
-    readonly [key: string]: unknown;
-    readonly kind?: string;
-    readonly rungs?: Measure;
-    readonly spacing?: Measure;
-    readonly width?: Measure;
-    readonly rungDiameter?: Measure;
-    readonly lean?: Measure;
-    readonly height?: Measure;
-    readonly mass?: Measure;
-    readonly colors?: Readonly<Record<string, string>>;
+  export interface IPartParams extends Readonly<Partial<Record<Dimension, Measure>>> {
+    readonly kind?: Kind;
+    readonly color?: string;
   }
+  export type IInput = IPartParams;
 
-  /** Accepted authoring inputs. */
-  export type IPartParams = IInput;
-
-  /** Fixed or leaning ladder with side rails and numbered rung contacts */
-  export function part(input: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareLadderPart(input);
+  /** Declare a fixed or leaning ladder as a composable part. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLadderPart(params);
   }
 }

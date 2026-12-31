@@ -103,12 +103,18 @@ export function prepareHoldSamples(
     // and the omitted radial maximum, since distance is convex on a chord.
     // A standing site has its rates instead: a chord over the part `w` of the gap misses by at most
     // `w / 2` times the first or `w^2 / 8` times the second one.
+    // The mean turn is reported separately from the fitted positions. No
+    // two physical attitudes can differ by more than half a revolution.
+    // Site travel still includes every rotation of its lever arm.
+    const turnLimit = site && tolerance.angle < 180
+      ? 2 * AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(tolerance.angle) / 8)
+      : null;
     const bounded = (lo: number, hi: number, width: number): boolean => {
       if (site) {
         const chord = (rates: Float64Array): number =>
           Math.min(((hi - lo) / 2) * rates[1]!, rates[2] === 0 ? 0 : ((hi - lo) * (hi - lo) / 8) * rates[2]!);
         return chord(site.place) <= tolerance.distance / 4 &&
-          chord(site.turn) <= 2 * AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(Math.min(180, tolerance.angle)) / 8);
+          (turnLimit === null || chord(site.turn) <= turnLimit);
       }
       if (!support) return false;
       const { piece, factor } = support;
@@ -138,7 +144,9 @@ export function prepareHoldSamples(
             integrate(centre, hi, mid, last, q);
             return;
           }
-          if (site) {
+          // Keep the original Simpson weights when the whole chord is
+          // certified. The quarter points still witness any larger peak.
+          if (site && !bounded(lo, hi, width)) {
             emit(first, width / 3);
             emit(last, width / 3);
             emit(p, width / 12);

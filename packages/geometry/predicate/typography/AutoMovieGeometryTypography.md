@@ -281,7 +281,9 @@ The production ID and the asset records come from the `ledger` that the author d
 
 This function reads no file. In a film, Render asks the page server for a font file with the digest of its record. The server admits only a path and digest that the asset records of the project declare, reads the file and compares its bytes with that digest. A file without a record is not read, and its text is drawn in the font of the system with a finding.
 
-The checks are those of the record types: base64, digest, origin, path, licence and typed use. None names a font or a production. The public ledger case specifies the paths and reasons for bad data, digest, origin, a repeated ID and a missing asset.
+The checks are those of the record types: base64, digest, origin, path, licence, typed use and, on a record that carries one, the eligibility decision. None names a font or a production. The public ledger case specifies the paths and reasons for bad data, digest, origin, a repeated ID and a missing asset.
+
+`src/internal/model-validation/findRefusedEligibility.ts` judges a decision for this function and for the texture admission of `checkAsset.ts`, so both refuse the same record. It refuses a decision made on other bytes, and an acquisition, adaptation of a processed file or output of the ledger's production that is not permitted. `findRefusedEligibility.test.ts` specifies these cases.
 
 Film's `src/internal/reader/fontFindings.test.ts` lists the ordered findings of eight fonts by field, and separates unknown records from an empty list. Render's `src/internal/surface-graphics/createProjectAssetReader.test.ts` expects no request for a file without a record. Host's `src/internal/page/createAssetPlugin.test.ts` asks the route for undeclared paths, other digests and changed bytes.
 

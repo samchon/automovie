@@ -23,6 +23,7 @@ export function placeFixed(
   second: number,
   side: AutoMovieCompilerSide,
   seen?: Map<number, IAutoMovieResolvedPose.IBody>,
+  pieceIndex?: Parameters<typeof poseBody>[7],
 ): IPlaceState | string {
   const own: IPlaceState = { at: transform, velocity: REST_VELOCITY };
   if (body < 0) return own;
@@ -35,6 +36,7 @@ export function placeFixed(
     seen ?? new Map(),
     // Bodies that others read as well are read whole.
     seen === undefined ? coordinatesOnWay(staging, pieces, [wayToLink(staging, body, link)]) : undefined,
+    pieceIndex,
   );
   if (typeof pose === "string") return pose;
   const swept = AutoMovieKinematicsTreeSweep.sweep({

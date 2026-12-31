@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 
 import type { Swing } from "./Swing";
 
@@ -18,7 +21,7 @@ export function prepareSwing(
   start: number,
   speed: number,
 ): Swing {
-  const { cos, exp, sin } = AutoMovieGeometryMath;
+  const { exp } = AutoMovieGeometryMath;
   if (damping > 1) {
     const fast: number = omega *
       (damping +
@@ -46,12 +49,20 @@ export function prepareSwing(
   }
   const swinging: number = omega * Math.sqrt((1 - damping) * (1 + damping));
   const dying: number = damping * omega;
+  const trig: Float64Array = new Float64Array(2);
   return (seconds) => {
     const size: number = exp(-dying * seconds);
     const angle: number = swinging * seconds;
-    const [even, answer]: readonly [number, number] = angle === 0
-      ? [size, size * seconds]
-      : [size * cos(angle), (size * sin(angle)) / swinging];
+    let even: number;
+    let answer: number;
+    if (angle === 0) {
+      even = size;
+      answer = size * seconds;
+    } else {
+      AutoMovieGeometryBinary64Operations.writeSineCosine(angle, trig, 0);
+      even = size * trig[1]!;
+      answer = (size * trig[0]!) / swinging;
+    }
     return [
       start * (even + dying * answer) + speed * answer,
       speed * (even - dying * answer) - omega * omega * start * answer,

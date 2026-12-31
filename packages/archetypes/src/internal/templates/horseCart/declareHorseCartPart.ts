@@ -1,8 +1,10 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeCart } from "../../../templates/vehicles/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../../templates/vehicles/AutoMovieArchetypeCart";
+import { declareCartPart } from "../transport/part-templates/land/declareCartPart";
 
-/** A HorseCart built on the drawn carriage template. */
-export function declareHorseCartPart(params: Omit<AutoMovieArchetypeCart.IPartParams, "kind">): IAutoMoviePartAssembly {
-  return AutoMovieArchetypeCart.part({ ...params, kind: "cart" });
+export type IHorseCartPartInput = Omit<AutoMovieArchetypeCart.IHorseCartPartParams, "kind">;
+
+export function declareHorseCartPart(params: IHorseCartPartInput = {}): IAutoMoviePartAssembly {
+  return declareCartPart({ ...params, kind: "cart" });
 }

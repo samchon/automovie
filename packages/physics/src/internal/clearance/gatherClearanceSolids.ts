@@ -1,6 +1,7 @@
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { CYLINDER_SIDES } from "./CYLINDER_SIDES";
 import type { IClearanceSolid } from "./IClearanceSolid";
+import type { IRoundForm } from "./IRoundForm";
 import { encloseCylinder } from "./encloseCylinder";
 import { packGround } from "./packGround";
 import { packSurface } from "./packSurface";
@@ -12,12 +13,14 @@ import { planCylinder } from "./planCylinder";
  * @param bodies The prepared links. Each solid has a distance by {@link clearanceFault}.
  * @param spread Metres by which a prism may stand out of its cylinder. Absent, the
  *   prepared one is taken.
+ * @param forms Angles and faces that the prisms of one preparation share.
  */
 export function gatherClearanceSolids(
   { links, cores, trees }: AutoMoviePhysicsClearancePreparing.IPrepared,
   link: number,
   spread?: number,
   surface: typeof packSurface = packSurface,
+  forms: Map<number, IRoundForm> = new Map(),
 ): IClearanceSolid[] {
   return links[link]!.solids.map((solid, number): IClearanceSolid => {
     if (solid.kind === "terrain" && solid.ground.depth === undefined) {
@@ -40,7 +43,7 @@ export function gatherClearanceSolids(
     return {
       type: "convex",
       solid,
-      corners: sides === CYLINDER_SIDES ? cores[link]![number]! : encloseCylinder(solid, sides),
+      corners: sides === CYLINDER_SIDES ? cores[link]![number]! : encloseCylinder(solid, sides, forms),
       spread: excess,
     };
   });

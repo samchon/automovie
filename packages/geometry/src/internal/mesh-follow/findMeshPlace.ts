@@ -13,6 +13,7 @@ import { measureMeshFace } from "./measureMeshFace";
  * @param within Exclusive upper bound on squared distance.
  * @param offsets Change in half thickness from the nominal surface, by retained face.
  * @param extra Upper bound of the offsets, for spatial exclusion.
+ * @param rounding Squared-distance allowance when matching a direct face walk.
  */
 export function findMeshPlace(
   root: IAutoMovieMeshQueryHierarchy<boxMeshSheet.IEntry>,
@@ -22,6 +23,7 @@ export function findMeshPlace(
   within: number = Infinity,
   offsets?: Float64Array,
   extra: number = Infinity,
+  rounding: number = 0,
 ): IMeshPlace | null {
   const weights: Float64Array = new Float64Array(3);
   let shares: [number, number, number] = [0, 0, 0];
@@ -34,6 +36,7 @@ export function findMeshPlace(
     node: IAutoMovieMeshQueryHierarchy<boxMeshSheet.IEntry>,
     bound: number,
   ): void {
+    if (rounding > 0) bound = bound === Infinity ? 0 : Math.max(0, bound - rounding);
     if (bound >= within || (offsets ? Math.sqrt(bound) - extra > gap : bound > least)) return;
     if (node.type === "branch") {
       const left: number = boundMeshQueryPoint(node.left, point);
@@ -49,7 +52,8 @@ export function findMeshPlace(
     }
     for (const entry of node.triangles) {
       const cutoff: number = offsets ? within : least;
-      const lower: number = boundMeshQueryPoint(entry, point, cutoff);
+      let lower = boundMeshQueryPoint(entry, point, cutoff);
+      if (rounding > 0) lower = lower === Infinity ? 0 : Math.max(0, lower - rounding);
       if (
         lower >= within ||
         (offsets

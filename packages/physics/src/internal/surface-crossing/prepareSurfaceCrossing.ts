@@ -10,7 +10,6 @@ import { doCrossingBoxesMeet } from "./doCrossingBoxesMeet";
 import { isCrossingBoxOpen } from "./isCrossingBoxOpen";
 import { isTouchByBoxes } from "./isTouchByBoxes";
 import { measureCrossingExtent } from "./measureCrossingExtent";
-import { poseCrossingPart } from "./poseCrossingPart";
 import { prepareBoxTree } from "./prepareBoxTree";
 import { prepareCrossingLaw } from "./prepareCrossingLaw";
 import { readCrossingPair } from "./readCrossingPair";
@@ -355,8 +354,8 @@ export function prepareSurfaceCrossing(
       const answer: ICrossingAnswer | null = clear
         ? { type: "clear" }
         : readCrossingPair(
-            poseCrossingPart(one),
-            poseCrossingPart(other),
+            one,
+            other,
             lawFor(key, a),
             tolerance,
             budget,

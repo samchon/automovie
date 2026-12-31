@@ -2,7 +2,7 @@
 
 ## No hidden calculation
 
-Adjudicate this clause strictly from actual source and all private helpers, tracing every parameter, choice, variant, control, table, callback and fallback to the emitted declaration without requiring tests, runtime runs or visual checks.
+Trace every parameter, choice, variant, control, table, callback and fallback through the primitive's source and all private helpers to the emitted declaration.
 
 Verify that primitives and their helpers in `src/internal/primitives/` compose only shared `@automovie/interface` declarations and other public primitives without cycles, never calling any template or another builder's private implementation.
 

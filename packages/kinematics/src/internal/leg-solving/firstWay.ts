@@ -14,7 +14,10 @@ import { overwriteCurve } from "../curve-writing/overwriteCurve";
 import { locateStatement } from "../finding-placing/locateStatement";
 import { tellAt } from "../finding-placing/tellAt";
 import { readPose } from "../frame-moving/readPose";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { borneBodies } from "../frame-owners/borneBodies";
 import { ledInStep } from "../mass-leading/ledInStep";
+import { groupPieces } from "../piece-joining/groupPieces";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { approachOf } from "../target-solving/approachOf";
 import type { IMovement } from "./IMovement";
@@ -41,6 +44,7 @@ export function firstWay(
   const { passes, staging, schedule } = timed;
   const stated: IAutoMovieResolvedPieces[] = [...movement.stated];
   const led: IMovement.ILed[] = [...movement.led];
+  const piecesByBody = groupPieces(movement.pieces);
   // A wish behind the time of this step tells where the way goes, so it is laid to the end.
   for (const { body, interval } of ledInStep(timed, step)) {
     const section: IMovement.ILed = { body, interval };
@@ -51,18 +55,20 @@ export function firstWay(
     const read = (
       second: number,
       side: "left" | "right",
+      bodies: Iterable<number>,
     ): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
       readPose({
         passes,
         staging,
         pieces: movement.pieces,
-        bodies: staging.bodies.keys(),
+        bodies,
         second,
         side,
       });
     const begin: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
       interval.start,
       interval.start === life.start ? "right" : "left",
+      [body],
     );
     if (!begin.success) return begin;
     const places: IPlace[] = [
@@ -71,9 +77,15 @@ export function firstWay(
 
     for (const { second, wish } of listWishes(timed, section, inputs.wishes.get(body) ?? [])) {
       if (places.at(-1)!.second === second) continue;
+      const needed: ReadonlySet<number> = borneBodies(staging, piecesByBody, [
+        body,
+        ...bodiesOfFrame(wish.frames[0]!),
+        ...bodiesOfFrame(wish.frames[1]!),
+      ]);
       const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
         second,
         "left",
+        needed,
       );
       if (!there.success) return there;
       const { root } = places.at(-1)!;
@@ -113,6 +125,7 @@ export function firstWay(
       const next: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
         interval.end,
         "right",
+        [body],
       );
       if (!next.success) return next;
       places.push({ second: interval.end, root: rootOf(next.value, body) });

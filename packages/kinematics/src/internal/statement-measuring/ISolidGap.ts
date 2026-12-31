@@ -22,4 +22,7 @@ export interface ISolidGap {
 
   /** Whether the last entry of `change` is known. */
   readonly drifts: boolean;
+
+  /** Set where `change` is zero because the reader said that nobody asks for it at this distance. */
+  readonly beyond?: true;
 }

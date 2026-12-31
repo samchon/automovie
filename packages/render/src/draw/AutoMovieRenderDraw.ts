@@ -335,11 +335,12 @@ export namespace AutoMovieRenderDraw {
    * and changes in what the object does or in its support split segments.
    *
    * An empty trail request takes no placements. Invalid time rejects before
-   * placement. Selection first places the drawn second; sampling then
-   * shares one awaited placement across paths at each planned second. The
-   * caller must place the drawn second again before observing or painting it.
-   * An optional current check stops obsolete work between placements and
-   * discards its results.
+   * placement. Sampling shares one awaited placement across paths at each
+   * planned second and places the drawn second last, so the subject stands at
+   * it afterwards. The paths are those of the drawn second; when its scene
+   * holds other paths than the one standing before the sampling, the other
+   * seconds are placed again. An optional current check stops obsolete work
+   * between placements and discards its results.
    */
   export function samplePlayedTrails(
     name: string,

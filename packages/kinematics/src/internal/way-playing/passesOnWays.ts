@@ -1,10 +1,13 @@
 import type {
   IAutoMovieResolvedDuration,
+  IAutoMovieStagingAddress,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
+import { locateStatement } from "../finding-placing/locateStatement";
 import { groundTracks } from "../frame-moving/groundTracks";
+import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IWorld } from "../leg-solving/IWorld";
 import { passesAside } from "../leg-solving/passesAside";
@@ -22,10 +25,13 @@ import { secondCovered } from "./secondCovered";
  * frame covers no whole way any more, the last pass lasts to the end of its cycle, and those behind it
  * want nothing.
  *
+ * @param unproven Takes the warning for a covered way that is not proven, placed at its statement.
+ *   The caller tells it, because the round that reads the ways is timed again.
  * @returns Nothing without such a cycle, and then no movement is laid.
  */
 export function passesOnWays(
   timed: ITimed,
+  unproven: IPasses["tell"],
 ): readonly AutoMovieKinematicsMomentTimes.IWanted[] {
   const { staging, passes, schedule: { seconds } } = timed;
   const { tolerance } = staging.staging;
@@ -53,7 +59,7 @@ export function passesOnWays(
     const { path, passes: numbers } = one.statement;
     const cycle: string = addressKey({ path, passes: numbers.slice(0, -1) });
     const run: IRun | undefined = runs.get(cycle) ??
-      open(cycle, way, seconds[one.from]!);
+      open(cycle, way, seconds[one.from]!, one.statement);
     if (run === undefined) continue;
     runs.set(cycle, run);
     const { covered, end, next: start } = run;
@@ -76,6 +82,7 @@ export function passesOnWays(
     cycle: string,
     way: IAutoMovieResolvedDuration.IWay,
     start: number,
+    statement: IAutoMovieStagingAddress,
   ): IRun | undefined {
     if (start === Infinity) return undefined;
     const last: number = seconds[1]!;
@@ -88,6 +95,10 @@ export function passesOnWays(
       covered.errors.forEach((error) => passes.tell(error));
       return undefined;
     }
+    covered.warnings?.forEach((warning) => unproven({
+      ...warning,
+      segments: locateStatement(staging.staging.statements, statement),
+    }));
     const until: number = seconds[cycles.get(cycle) ?? 1]!;
     return {
       covered: covered.value,

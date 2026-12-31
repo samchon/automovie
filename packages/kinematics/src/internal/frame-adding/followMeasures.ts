@@ -19,6 +19,7 @@ import { createContext } from "../motion-measuring/createContext";
 import { traceMotion } from "../motion-measuring/traceMotion";
 import { carryRoots } from "../root-carrying/carryRoots";
 import { readsForce } from "../target-solving/readsForce";
+import type { IFollowedMeasure } from "./IFollowedMeasure";
 
 /**
  * Read what additions follow from the movement below them, each over the time of its addition.
@@ -39,14 +40,14 @@ export function followMeasures(
   stated: readonly IAutoMovieResolvedPieces[],
   numbers: readonly number[],
   { led, masses, before, factors: known = [] }: Pick<IMovement, "led" | "masses"> & {
-    readonly before: readonly AutoMovieKinematicsMotionAddition.IFollowed[];
+    readonly before: readonly IFollowedMeasure[];
     /** How far factors may be wrong, as an earlier movement at the same seconds has told. */
     readonly factors?: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[] | undefined;
   },
 ): IFollows {
   const { passes, staging, reads, schedule, tracks } = timed;
   const findings: IPasses.IFinding[] = [];
-  const follows: AutoMovieKinematicsMotionAddition.IFollowed[] = [];
+  const follows: IFollowedMeasure[] = [];
   let surfaced: ITimed["staging"] | undefined;
   let written: IAutoMovieStagedMotion | null | undefined;
   let measureContext: IMeasureContext | undefined;
@@ -62,13 +63,14 @@ export function followMeasures(
     if (statement.type !== "addition" || statement.follows === undefined)
       continue;
     const { factors, measure } = statement.follows;
-    const kept: AutoMovieKinematicsMotionAddition.IFollowed | undefined = readsForce(
+    const kept: IFollowedMeasure | undefined = readsForce(
       measure,
     )
       ? before.find(({ addition }) => addition === number)
       : undefined;
     if (kept !== undefined) {
       follows.push(kept);
+      if (kept.findings) findings.push(...kept.findings);
       continue;
     }
     if (
@@ -108,16 +110,22 @@ export function followMeasures(
         tracks,
         statement: number,
         measure: 0,
+        ...(passes.requestedSecond === undefined ? {} : { instants: [passes.requestedSecond] }),
         interval,
         tolerance: toleranceOf(factors, allowed),
       },
       measureContext,
     );
-    findings.push(
-      ...findingsOf(traced).map((one) => ({ ...one, segments: [...locateStatement(staging.staging.statements, address), "follows"] })),
-    );
+    const located: readonly IPasses.IFinding[] = findingsOf(traced).map((one) => ({
+      ...one, segments: [...locateStatement(staging.staging.statements, address), "follows"],
+    }));
+    findings.push(...located);
     if (traced.value !== null)
-      follows.push({ addition: number, values: traced.value.values });
+      follows.push({
+        addition: number,
+        values: traced.value.values,
+        ...(located.length > 0 && readsForce(measure) && { findings: located }),
+      });
   }
   return { follows, factors: tolerances ?? known, findings };
 
@@ -145,7 +153,7 @@ export function followMeasures(
 
 /** The measures over time, and what is wrong with them. */
 interface IFollows {
-  readonly follows: readonly AutoMovieKinematicsMotionAddition.IFollowed[];
+  readonly follows: readonly IFollowedMeasure[];
 
   /** How far their factors may be wrong. Empty when none was measured. */
   readonly factors: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[];

@@ -76,7 +76,9 @@ export function changedBodies(props: {
   tracked.forEach((statement) => add(after, statement));
   // A choice can split a shared phase without changing a statement on
   // this body. Its rates and common mass still read the new partition.
-  const cuts = changedBoundaries(before.schedule, after.schedule);
+  // The decision itself is the seam of the legs. A cut there leaves what
+  // lies behind it in one phase, which is only shorter than before.
+  const cuts = changedBoundaries(before.schedule, after.schedule).filter((cut) => cut > second);
   const moving = cuts.length ? new Set([...movingOf(before), ...movingOf(after)]) : undefined;
   const earlierBodies = new Map(before.staging.bodies.map((body) => [body.id, body]));
   for (const { id, from, to, pickup, fittings } of after.staging.bodies) {

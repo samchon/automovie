@@ -55,7 +55,7 @@ import { checkEnvironmentFinishes } from "./checkEnvironmentFinishes";
 import { environmentLooks } from "./environmentLooks";
 import { environmentReader } from "./environmentReader";
 import { environmentReport } from "./environmentReport";
-import { environmentScene } from "./environmentScene";
+import { prepareEnvironmentScene } from "./prepareEnvironmentScene";
 import { environmentShape } from "./environmentShape";
 import { environmentStates } from "./environmentStates";
 import { evaluateDeclaredSights } from "./evaluateDeclaredSights";
@@ -142,6 +142,8 @@ export function installEnvironment(
     readonly routes: () => ReturnType<typeof bindRoutes>;
     /** Carriers may name a state, but only their cars have placements. */
     readonly placementOf: ReturnType<typeof environmentStates>["placementOf"];
+    /** Ground availability and ordered solids at the time of a route. */
+    readonly sceneAt: ReturnType<typeof prepareEnvironmentScene>;
     /** Only routes need the grounds of moved models. A pose uses the layout's own ground pass. */
     readonly movingGrounds: (id: string) => readonly IEnvironmentState.IGround[];
   }
@@ -214,15 +216,22 @@ export function installEnvironment(
     before: environmentElementResults.ISnapshot,
     after: environmentElementResults.ISnapshot,
   ): boolean => {
-    if (before === after || before.state === after.state) return true;
+    if (before === after) return true;
+    // Equal frames can result from a different parent. Preserve the new
+    // dependency even when every published geometry row was reusable.
+    if (before.state === after.state && before.fullKey !== null) return true;
     if (before.fullKey !== after.fullKey || before.fullKey !== null) return false;
-    if (before.state.layout.key !== after.state.layout.key) return false;
+    // A refused rule can change its diagnostics without adding a law.
+    if (before.ruleKey !== after.ruleKey || before.selectionKey !== after.selectionKey ||
+      before.state.layout.key !== after.state.layout.key)
+      return false;
     if (before.elements.size !== after.elements.size || before.children.size !== after.children.size)
       return false;
     for (const [id, prev] of before.elements) {
       const next = after.elements.get(id);
       if (
         !next ||
+        prev.parentAnchorPath !== next.parentAnchorPath ||
         prev.structuralKey !== next.structuralKey ||
         prev.appearanceKey !== next.appearanceKey ||
         prev.frameKey !== next.frameKey ||
@@ -546,15 +555,6 @@ export function installEnvironment(
           return { ...link, sections };
         }) : state.links;
         return links;
-
-
-
-
-
-
-
-
-
       },
     };
     let prepared: ReturnType<typeof prepareLinkRouteGraph> | undefined;
@@ -635,6 +635,7 @@ export function installEnvironment(
       return bound;
     };
     let roomFacesReader: ReturnType<typeof prepareRoomFaces> | undefined;
+    let scene: ReturnType<typeof prepareEnvironmentScene> | undefined;
     let groundsByEntry: Map<string, IEnvironmentState.IGround[]> | undefined;
     const grounds: Map<string, ReturnType<IPlace["groundOf"]>> = new Map();
     // The first layer query builds this index for both direct queries and prepared readers.
@@ -746,6 +747,7 @@ export function installEnvironment(
       },
       routes,
       placementOf: (path) => stateTargets().placementOf(path),
+      sceneAt: (at, moved) => (scene ??= prepareEnvironmentScene(state))(at, moved),
       movingGrounds: (id) => {
         if (!groundsByEntry) {
           groundsByEntry = new Map();
@@ -993,7 +995,7 @@ export function installEnvironment(
       route({ environment, at = 0, states = [], ...asked }) {
         const result = resolve(environment);
         if (result.value === null) return unanswered(result);
-        const { state, modelOf, moves: moveThings, placementOf, movingGrounds } = result.value;
+        const { sceneAt, modelOf, moves: moveThings, placementOf, movingGrounds } = result.value;
         const errors: Told[] = result.success ? [] : [...result.errors];
         const warnings: Told[] = [...(result.warnings ?? [])];
         const selected: Result<ReturnType<IPlace["moves"]>> = environmentAttempt("environment.route",
@@ -1013,7 +1015,7 @@ export function installEnvironment(
           if (shapes.value !== null) moved.set(placement.id, shapes.value);
         }
         // The scene holds the second already, so equal scenes share one plan.
-        const scene = environmentScene(state, at, moved);
+        const scene = sceneAt(at, moved);
         const plan = request.run({}, (context) => way(context, { input: { ...asked, scene } }));
         // The planner tells what is wrong in its own answer, so a plan without one gave nothing.
         if (plan.warnings) warnings.push(...plan.warnings);

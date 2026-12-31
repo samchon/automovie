@@ -220,6 +220,31 @@ test("a weighted pass share keeps the phase and clamps at the last pass", (): vo
   });
 });
 
+test("a number drawn for each pass is shared by the statements of one pass and drawn anew for the next", (): void => {
+  const read = (per: "pass" | "occurrence") => {
+    const mark = (id: string): IAutoMovieStagingStatement => {
+      const value: IAutoMovieStagingNumber = { type: "drawn", law: "even", mean: 1, deviation: 0.35, per, seed: 5, key: "gap" };
+      return { type: "instant", id, bounds: [{ after: atMoment("begin"), least: value, most: value }] };
+    };
+    const resolved = acceptStaged(readStaged(createDrive([
+      {
+        type: "cycle", id: "drive", from: atMoment("begin"), until: { type: "passes", count: 2 },
+        period: { least: 1, most: 1 }, members: [{ phase: 0, statements: [mark("first"), mark("second")] }],
+      },
+    ])));
+    return ["first", "second"].map((id) => resolved.durations
+      .filter(({ statement }) => statement?.path.at(-1) === id)
+      .map(({ least }) => least));
+  };
+  const [first, second] = read("pass");
+  assert.equal(first!.length, 2);
+  assert.deepEqual(first, second);
+  assert.notEqual(first![0], first![1]);
+  // Drawn for each occurrence, two statements of one pass part.
+  const [one, other] = read("occurrence");
+  assert.notEqual(one![0], other![0]);
+});
+
 test("equal least and most sum-wrapped unkeyed draws align across seeds even when cloned", (): void => {
   const makeDrawn = (seed: number, key?: string): IAutoMovieNumberDrawn => ({
     type: "drawn",

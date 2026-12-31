@@ -15,17 +15,20 @@ export function leastRows(
   read: ReadRows,
   start: readonly number[],
   tolerance: number = 0,
+  answer?: (rows: readonly number[], slopes: number[][] | undefined) => void,
 ): readonly number[] {
   let at: readonly number[] = start;
   const first = read(at);
   if (!first) return at;
   let rows: readonly number[] = first;
+  let finalSlopes: number[][] | undefined;
   let damping: number = 1e-3;
   for (let round: number = 0; round < 100; ++round) {
     const cost: number = rowDot(rows, rows);
     if (!cost) break;
     if (tolerance > 0 && rows.every((row) => Math.abs(row) <= tolerance)) break;
     const slopes: number[][] = slopesOf(read, at, rows);
+    finalSlopes = slopes;
     const dim: number = at.length;
     const rowCount: number = rows.length;
     const fall: number[] = new Array<number>(dim);
@@ -64,6 +67,7 @@ export function leastRows(
       if (!escaped) break;
       at = escaped.at;
       rows = escaped.rows;
+      finalSlopes = undefined;
       damping = 1e-3;
       continue;
     }
@@ -86,7 +90,9 @@ export function leastRows(
     const next = advance(open, square, size, fall, cost);
     if (!next) break;
     ({ at, rows } = next);
+    finalSlopes = undefined;
   }
+  answer?.(rows, finalSlopes);
   return at;
 
   /** The first damped step that leaves less missing, or none where no step does. */

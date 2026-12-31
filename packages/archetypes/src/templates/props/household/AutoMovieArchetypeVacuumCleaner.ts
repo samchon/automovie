@@ -1,5 +1,6 @@
 import type {
   AutoMovieModelUnit,
+  IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
@@ -51,7 +52,7 @@ export namespace AutoMovieArchetypeVacuumCleaner {
   };
 
   /** No measured range; the author states every value. */
-  export const BANDS: Readonly<Partial<Record<Dimension, import("@automovie/interface").IAutoMovieModelBand>>> = {};
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> = {};
 
   /** One layout for display and for callers without a measured cleaner. */
   export const REFERENCE: Readonly<Record<Dimension, number>> = {

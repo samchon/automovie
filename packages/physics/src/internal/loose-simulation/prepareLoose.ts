@@ -17,6 +17,7 @@ import type { ILooseMatter } from "./ILooseMatter";
 import type { ILooseMover } from "./ILooseMover";
 import type { ILoosePush } from "./ILoosePush";
 import type { IPartMesh } from "./IPartMesh";
+import { SAME } from "./SAME";
 import { bendCords } from "./bendCords";
 import { createLooseTrees } from "./createLooseTrees";
 import { crossJoints } from "./crossJoints";
@@ -32,6 +33,7 @@ import { measurePair } from "./measurePair";
 import { namesPart } from "./namesPart";
 import { prepareFacetQueries } from "./prepareFacetQueries";
 import { prepareGuides } from "./prepareGuides";
+import { weighMatter } from "./weighMatter";
 import { prepareHolds } from "./prepareHolds";
 import { prepareLoops } from "./prepareLoops";
 import { prepareMeshes } from "./prepareMeshes";
@@ -132,24 +134,37 @@ export function prepareLoose(
   for (const [number, matter] of matters.entries()) {
     const { declared, first, count, radius, mesh: { cells, parents } } = matter;
     const width: number = cells.length / parents.length;
-    storage?.work.debit("operations", parents.length);
-    const weights = listed.masses[number];
-    const fabrics = isLooseSheet(matter) ? matter.fabrics : null;
-    for (let cell: number = 0; cell < parents.length; ++cell) {
-      const share: number = weights[cell] / width;
-      const reach: number = fabrics ? fabrics[cell]!.thickness / 2 : radius;
-      for (let corner: number = 0; corner < width; ++corner) {
-        const point: number = first + cells[width * cell + corner];
-        masses[point] += share;
-        // Where plies meet, the thickest one keeps things apart.
-        if (fabrics) radii[point] = Math.max(radii[point], reach);
+    const weights = listed.masses[number]!;
+    if (weights instanceof Float64Array) {
+      storage?.work.debit("operations", parents.length);
+      const fabrics = isLooseSheet(matter) ? matter.fabrics : null;
+      for (let cell: number = 0; cell < parents.length; ++cell) {
+        const share: number = weights[cell] / width;
+        const reach: number = fabrics ? fabrics[cell]!.thickness / 2 : radius;
+        for (let corner: number = 0; corner < width; ++corner) {
+          const point: number = first + cells[width * cell + corner];
+          masses[point] += share;
+          // Where plies meet, the thickest one keeps things apart.
+          if (fabrics) radii[point] = Math.max(radii[point], reach);
+        }
       }
-    }
-    if (!fabrics) radii.fill(radius, first, first + count);
-    if (declared.carries?.length) {
-      if (!loads) storage?.doubles(masses.length);
-      loads ??= new Float64Array(masses.length);
-      loadPoints(matter, loads, masses, radii);
+      if (!fabrics) radii.fill(radius, first, first + count);
+      if (declared.carries?.length) {
+        if (!loads) storage?.doubles(masses.length);
+        loads ??= new Float64Array(masses.length);
+        loadPoints(matter, loads, masses, radii);
+      }
+    } else {
+      // Offsets can move when another part gains points. These entries
+      // already include all attached loads in the original cell order.
+      masses.set(weights.masses, first);
+      radii.set(weights.radii, first);
+      if (declared.carries?.length) {
+        if (!loads) storage?.doubles(masses.length);
+        loads ??= new Float64Array(masses.length);
+        loads.set(weights.loads, first);
+      }
+      storage?.work.debit("traversed", 2 * count * (declared.carries?.length ? 3 : 2) * Float64Array.BYTES_PER_ELEMENT);
     }
     if (declared.type !== "cord") continue;
     const strands: Map<number, number[]> = new Map();
@@ -230,7 +245,11 @@ export function prepareLoose(
     }
     if (law.type === "fluid")
       for (const number of reached)
-        if (matters[number].declared.type !== "cord") displaced[number] = listed.masses[number];
+        if (matters[number].declared.type !== "cord") {
+          const weights = listed.masses[number]!;
+          displaced[number] = weights instanceof Float64Array
+            ? weights : weights.displaced ?? weighMatter(matters[number]!);
+        }
     const wave = law.type === "fluid" && law.waves
       ? waveCache.read(law.statement, law.waves, props.gravity, (warnings) => {
           for (const warning of warnings) {
@@ -358,6 +377,7 @@ export function prepareLoose(
   return {
     report,
     props,
+    ...(stretched.length && { sourceLaws: given.laws }),
     matters,
     cords,
     guides,
@@ -470,7 +490,24 @@ function keepChanges(
   carried: readonly ILooseMatter[],
   groups: readonly ILooseGroup[],
 ): readonly AutoMoviePhysicsLooseSimulation.IChange[] {
-  return changes.flatMap((
+  /** The new rest shapes of each part that are kept so far. */
+  const shaping: Map<AutoMoviePhysicsLooseSimulation.IPart, AutoMoviePhysicsLooseSimulation.IShaped[]> = new Map();
+  /** Two rest shapes cannot be reached by one part over one time. The one that is stated first is. */
+  function alone(change: AutoMoviePhysicsLooseSimulation.IChange): boolean {
+    if (change.type !== "shape") return true;
+    const { during: { start, end }, part, statement } = change;
+    const own = shaping.get(part);
+    const first = own?.find(({ during }) =>
+      Math.abs(during.end - end) <= SAME || (start < during.end && during.start < end));
+    if (first === undefined) {
+      if (own) own.push(change);
+      else shaping.set(part, [change]);
+      return true;
+    }
+    report.tell("range", [statement, first.statement], "one new rest shape of a part at a time", `Changes ${first.statement} and ${statement} give one loose part of body ${part.body} two rest shapes at the same time. Change ${statement} is left out.`, "State the second shape after the first one is reached.", [statement]);
+    return false;
+  }
+  const made = changes.flatMap((
     change,
   ): readonly AutoMoviePhysicsLooseSimulation.IChange[] => {
     const { statement, part } = change;
@@ -515,4 +552,5 @@ function keepChanges(
       matter,
     ) => ({ ...change, part: matter.part }));
   });
+  return made.filter(alone);
 }

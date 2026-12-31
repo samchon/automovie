@@ -1,7 +1,10 @@
+import type { IAutoMovieCompilerJobRequest } from "../../session";
 import type { ISourcePin } from "./ISourcePin";
 
 /** Active synchronous dependency-trace collector pushed by `request.trace`. */
 export interface ITrace {
+  /** Keep one allowance through nested reads and final dependency encoding. */
+  readonly trial?: IAutoMovieCompilerJobRequest.ITrial | undefined;
   /** `IStore.recordDepth` at the point where this trace scope began. */
   readonly depth: number;
   /** Canonical deduplicated direct input read tokens observed at `depth`. */

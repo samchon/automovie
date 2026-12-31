@@ -3,8 +3,8 @@ import type { IAutoMoviePart, IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBicycle } from "./AutoMovieArchetypeBicycle";
 
 const compiler = new AutoMovieCompiler();
@@ -18,30 +18,59 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("Bicycle declares its default sites and mass", () => {
-  const product = read(AutoMovieArchetypeBicycle.part());
-  assert.ok(product.sites?.some(({ id }) => id === "seat"), "published site");
+test("Bicycle declares steering, crank, counter-rotating spindles, spoked wheels and sites", () => {
+  const part = AutoMovieArchetypeBicycle.part();
+  const product = read(part);
+  for (const id of ["seat", "leftGrip", "rightGrip", "leftPedal", "rightPedal"]) {
+    assert.ok(product.sites?.some((s) => s.id === id), `site: ${id}`);
+  }
+  for (const c of ["steering", "crank", "leftSpindle", "rightSpindle", "frontSpin", "rearSpin"]) {
+    assert.ok(product.controls !== null && c in product.controls, `control: ${c}`);
+  }
+  assert.ok(product.couplings?.some((c) =>
+    c.type === "sum" &&
+    c.terms.some(({ coordinate, factor }) => coordinate.of === "leftSpindle" && factor === 1) &&
+    c.terms.some(({ coordinate, factor }) => coordinate.of === "crank" && factor === 1),
+  ), "leftSpindle follows crank");
+  assert.ok(product.couplings?.some((c) =>
+    c.type === "sum" &&
+    c.terms.some(({ coordinate, factor }) => coordinate.of === "rightSpindle" && factor === 1) &&
+    c.terms.some(({ coordinate, factor }) => coordinate.of === "crank" && factor === 1),
+  ), "rightSpindle follows crank");
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
 
-test("Bicycle responds to chainstay", () => {
-  const base = read(AutoMovieArchetypeBicycle.part());
-  const changed = read(AutoMovieArchetypeBicycle.part({ chainstay: 1.1 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
+test("Bicycle exposes required running-gear part names and high-detail drawings", () => {
+  const part = AutoMovieArchetypeBicycle.part();
+  assert.equal(part.type, "assembly");
+  const inner = part.uses.drawn?.part;
+  assert.ok(inner && inner.type === "assembly");
+  for (const id of [
+    "handlebar",
+    "stem",
+    "pedal-left",
+    "pedal-right",
+    "wheel-front",
+    "wheel-rear",
+    "wheel-front-rim",
+    "wheel-rear-rim",
+    "wheel-front-hub",
+    "wheel-rear-hub",
+  ]) {
+    assert.ok(id in inner.uses, `use: ${id}`);
+  }
 });
 
-test("Bicycle binds symbolic chainstay from its enclosing draw", () => {
-  const numeric = read(AutoMovieArchetypeBicycle.part({ chainstay: 1.1 }));
-  const symbolic = read(AutoMovieArchetypePart.use(
-    AutoMovieArchetypeBicycle.part({ chainstay: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 1.1 } } },
-  ));
-  for (const axis of ["x", "y", "z"] as const) {
-    assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
-  }
+test("Bicycle responds to wheelbase-affecting chainstay and binds symbolic wheelDiameter", () => {
+  const base = read(AutoMovieArchetypeBicycle.part());
+  const numeric = read(AutoMovieArchetypeBicycle.part({ chainstay: 0.48 }));
+  assert.ok(Math.abs(numeric.bounds!.size.z - base.bounds!.size.z) > 1e-6, "chainstay changes length");
+  const symbolic = read(
+    AutoMovieArchetypePart.use(AutoMovieArchetypeBicycle.part({ wheelDiameter: { dimension: "outer" } }), {
+      draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 0.72 } },
+    }),
+  );
+  assert.ok((symbolic.weight?.mass ?? 0) > 0, "symbolic wheelDiameter compiles");
 });
 
 test("Bicycle forwards faulty wheelDiameter to the compiler", () => {

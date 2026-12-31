@@ -9,25 +9,24 @@ import { evaluateEnvironmentAxisChanges } from "../staging-compilation/evaluateE
 import { readJoin } from "./readJoin";
 
 /**
- * Make the join one computation of the session. Every request that goes on from the same
- * second of the same motion reads one state and hears the same findings.
+ * Keep the incoming state and its findings for consumers of this join.
  *
- * Compare the playback inputs even when two callers supply the same digest.
- * Picture history is attached after compilation and is never sampled by the
- * state reader. Keep it out of the key so a chain does not copy every prefix.
+ * The writer versions playback data, including the curve bytes and tie changes.
+ * Coverage can differ independently. A motion without a version has to supply
+ * the actual left limit on each lookup. Neither key retains a track or history.
  */
 export function recordJoin(records: IAutoMovieCompilerRecords): (
   context: IAutoMovieCompilerQueryContext,
   continues: IAutoMovieStagingContinuation | undefined,
 ) => IJoin {
-  const ask = records.record<IAutoMovieStagingContinuation, IKeptJoin, never, IKeptJoin>({
+  const ask = records.record<IIncoming, IKeptJoin, never, IKeptJoin>({
     name: "stagingCompilation.join",
     // Held by the session alone. In a stored result it would stand for the earlier motion,
     // whose change behind the join must leave that result right.
     opaque: true,
-    key: ({ motion, second }) => [motion, second],
-    compute(_context, continues) {
-      const { state, findings }: IJoin = readJoin(continues);
+    key: ({ key }) => key,
+    compute(_context, { motion, second, sample }) {
+      const { state, findings } = sample ?? readJoin({ motion, second });
       return {
         success: true,
         value: {
@@ -40,19 +39,14 @@ export function recordJoin(records: IAutoMovieCompilerRecords): (
   });
   return (context, continues) => {
     if (!continues) return readJoin(continues);
-    // A retained record can own its input as well as its key. Keep the
-    // caller's chain out of both, including on a miss or a later revalidation.
-    const { history: _history, ...motion } = continues.motion;
-    const { bodies, relations, findings }: IKeptJoin = ask(context, {
-      motion,
-      second: continues.second,
-    }).value;
-    const { start, end } = continues.motion.interval;
+    const { motion, second } = continues;
+    const { bodies, relations, findings } = ask(context, incoming(context, { motion, second })).value;
+    const { start, end } = motion.interval;
     const effectiveSecond: number =
-      continues.second >= start ? Math.min(continues.second, end) : start;
-    const carriedEnv = continues.motion.environmentStates
+      second >= start ? Math.min(second, end) : start;
+    const carriedEnv = motion.environmentStates
       ? evaluateEnvironmentAxisChanges.sampleState(
-          continues.motion.environmentStates,
+          motion.environmentStates,
           effectiveSecond,
         )?.choices
       : undefined;
@@ -60,7 +54,7 @@ export function recordJoin(records: IAutoMovieCompilerRecords): (
       state: {
         bodies: bodies.map((body, index) => ({
           ...body,
-          rig: continues.motion.bodies[index]!.rig,
+          rig: motion.bodies[index]!.rig,
         })),
         relations,
         ...(carriedEnv ? { environmentStates: carriedEnv } : {}),
@@ -70,7 +64,38 @@ export function recordJoin(records: IAutoMovieCompilerRecords): (
   };
 }
 
+/** Read each structural version once. An absent version requires the actual state. */
+function incoming(
+  context: IAutoMovieCompilerQueryContext,
+  { motion, second }: IAutoMovieStagingContinuation,
+): IIncoming {
+  const digest: string = motion.digest;
+  if (digest) {
+    const work = context.work?.();
+    const versions: [string, string][] = [];
+    for (const { id, rig } of motion.bodies) {
+      work?.debit("dependencies");
+      const version = rig.structure ?? rig.digest;
+      if (!version) break;
+      versions.push([id, version]);
+    }
+    if (versions.length === motion.bodies.length)
+      return {
+        motion,
+        second,
+        key: [motion.staging, digest, second, motion.interval, motion.unread, versions],
+      };
+  }
+  const sample = context.service("stagingCompilation.incoming", readJoin, { motion, second });
+  return { motion, second, sample, key: [null, second, context.digest(sample)] };
+}
+
 type IJoin = ReturnType<typeof readJoin>;
+
+interface IIncoming extends IAutoMovieStagingContinuation {
+  readonly key: readonly unknown[];
+  readonly sample?: IJoin;
+}
 
 interface IKeptJoin extends Pick<IAutoMovieStagedState, "relations"> {
   readonly bodies: readonly Omit<IAutoMovieStagedState.IBody, "rig">[];

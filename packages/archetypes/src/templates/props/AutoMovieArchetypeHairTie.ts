@@ -1,10 +1,10 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/props-equipment/legacy/authored-measures/kindsOf";
-import { HAIR_TIE_REFERENCE } from "../../internal/templates/props-equipment/legacy/hair-tie/HAIR_TIE_REFERENCE";
-import { HAIR_TIE_UNITS } from "../../internal/templates/props-equipment/legacy/hair-tie/HAIR_TIE_UNITS";
+import { kindsOf } from "../../internal/templates/hair-tie/authored-measures/kindsOf";
+import { HAIR_TIE_REFERENCE } from "../../internal/templates/hair-tie/hair-tie/HAIR_TIE_REFERENCE";
+import { HAIR_TIE_UNITS } from "../../internal/templates/hair-tie/hair-tie/HAIR_TIE_UNITS";
 
-import { declareHairTiePart } from "../../internal/templates/props-equipment/legacy/hair-tie/declareHairTiePart";
+import { declareHairTiePart } from "../../internal/templates/hair-tie/hair-tie/declareHairTiePart";
 
 
 export namespace AutoMovieArchetypeHairTie {

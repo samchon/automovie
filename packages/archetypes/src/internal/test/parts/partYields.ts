@@ -2,7 +2,7 @@ import type { IAutoMovieModelYield, IAutoMoviePartAssembly } from "@automovie/in
 import assert from "node:assert/strict";
 
 import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { requireArchetypeFixture } from "../archetypes/requireArchetypeFixture";
 
 /** Read the material laws and their attachments after assembling a public part. */

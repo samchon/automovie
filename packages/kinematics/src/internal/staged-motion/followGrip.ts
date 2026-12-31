@@ -29,6 +29,7 @@ export function followGrip(
   const value = new Float64Array(1);
   const speed = new Float64Array(1);
   const ends = new Map<number, readonly [ILooseTrack["sites"], ILooseTrack["sites"]]>();
+  let spans: ILooseSpan["block"][] | undefined;
   return (block, second, side) => {
     AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, value, speed, 0);
     const distance = value[0]!;
@@ -52,12 +53,17 @@ export function followGrip(
     let pair = ends.get(a);
     if (!pair) {
       // Include both vertices at either end to get the same neighbourhood.
-      const follow = (weight: number) => AutoMovieGeometryLooseSiteOperations.followLooseSite(
+      const b = (a + 1) % count;
+      spans ??= blocks.map(({ block }) => block);
+      const followed = AutoMovieGeometryLooseSiteOperations.followLooseSites(
         cord,
-        [{ index: a, weight: 1 - weight }, { index: (a + 1) % count, weight }],
-        blocks.map(({ block }) => block),
+        [
+          { points: [{ index: a, weight: 1 }, { index: b, weight: 0 }] },
+          { points: [{ index: a, weight: 0 }, { index: b, weight: 1 }] },
+        ],
+        spans,
       );
-      pair = [follow(0), follow(1)];
+      pair = [followed[0]!, followed[1]!];
       ends.set(a, pair);
     }
     const left = pair[0][block];

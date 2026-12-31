@@ -11,6 +11,10 @@ interface ITail {
   weights: number[][];
   change?: (attributes: Record<string, number>, node: Record<string, number>) => void;
   storage?: Partial<packAccessors.IAccessorFixture>;
+  /** Extensions of the one primitive. */
+  extensions?: Record<string, unknown>;
+  /** Attribute whose accessor has no buffer view, as a compressed one. */
+  compressed?: string;
 }
 
 interface IRead {
@@ -19,7 +23,7 @@ interface IRead {
 }
 
 /** One mesh on a skin of the joints 3, 4 and 5, bound by two nodes. */
-function read({ joints, weights, change, storage }: ITail): IRead {
+function read({ joints, weights, change, storage, extensions, compressed }: ITail): IRead {
   const vertices: number = weights[0]!.length / 4;
   const attributes: Record<string, number> = { POSITION: 0 };
   const fixtures: packAccessors.IAccessorFixture[] = [
@@ -33,19 +37,22 @@ function read({ joints, weights, change, storage }: ITail): IRead {
   }
   const node: Record<string, number> = { mesh: 0, skin: 0 };
   change?.(attributes, node);
+  const source: ReturnType<typeof packAccessors> = packAccessors(fixtures);
+  if (compressed !== undefined)
+    delete (source.accessors[attributes[compressed]!] as Record<string, unknown>).bufferView;
   const findings: IAutoMovieGltfInspection.IFinding[] = [];
   const skins: IAutoMovieGltfInspection.ISkin[] = readGltfSkins(
     {
       format: "gltf",
       document: {},
       nodes: [node, node, {}, {}, {}, {}],
-      meshes: [{ primitives: [{ attributes }] }],
+      meshes: [{ primitives: [{ attributes, extensions }] }],
       skins: [{ name: "tail", joints: [3, 4, 5] }],
       animations: [],
       parentByIndex: [],
       extensions: [],
       resources: [],
-      source: packAccessors(fixtures),
+      source,
     },
     findings,
   );
@@ -102,6 +109,25 @@ describe("readGltfSkins", (): void => {
       assert.deepEqual(skins[0]!.weighted, weighted);
       assert.deepEqual(findings.map((finding): string => finding.path), [path]);
       assert.match(findings[0]!.reason, reason);
+    }
+  });
+
+  test("reads the fallback bytes beside Draco and reports influences that only Draco holds", (): void => {
+    const extensions: Record<string, unknown> = { KHR_draco_mesh_compression: {} };
+    const tail: ITail = { joints: [[1, 0, 0, 0]], weights: [[1, 0, 0, 0]], extensions };
+    const fallback: IRead = read(tail);
+    assert.deepEqual(fallback.skins[0]!.weighted, [4]);
+    assert.deepEqual(fallback.findings, []);
+    for (const compressed of ["JOINTS_0", "WEIGHTS_0"]) {
+      const { skins, findings }: IRead = read({ ...tail, compressed });
+      assert.deepEqual(skins[0]!.joints, [3, 4, 5]);
+      assert.deepEqual(skins[0]!.weighted, []);
+      assert.deepEqual(findings, [
+        {
+          path: "meshes[0].primitives[0]",
+          reason: "KHR_draco_mesh_compression holds the influences. No weight of the primitive was read.",
+        },
+      ]);
     }
   });
 

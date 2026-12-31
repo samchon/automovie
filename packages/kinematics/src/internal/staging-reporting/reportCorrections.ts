@@ -43,7 +43,7 @@ export function reportCorrections(
     readonly into?: (facts: ICorrectionFacts) => void;
   },
 ): readonly IAutoMovieStagingReportCorrection[] {
-  const { laid, motion, staging } = context;
+  const { laid, motion, staging, work } = context;
   if (laid === null) return [];
   const { tolerance } = staging.staging;
   const nextCells: Map<string, readonly ICubicExcursion[]> | undefined =
@@ -84,12 +84,13 @@ export function reportCorrections(
       !pending || pending.some((base) => start < base.end && end > base.start);
     if (pending && !times.some(needed)) return [];
     const coordinates: IAutoMovieStagingReportCorrection[] = [];
+    work?.debit("dependencies", rig.coordinates.length + times.length);
     for (const [coordinate, { unit }] of rig.coordinates.entries()) {
       if (isSameNumber(motion, laid, number, coordinate)) continue;
       const near: number = coordinateTolerance(rig, coordinate, tolerance);
       for (const time of times) {
         if (!needed(time)) continue;
-        const changes = compareCoordinate(motion, laid, number, coordinate, near, time, coordReuse, pending);
+        const changes = compareCoordinate(motion, laid, number, coordinate, near, time, coordReuse, pending, work);
         for (const { interval, most, worst, local } of changes) {
           coordinates.push({
             ...(local ? { local } : {}),

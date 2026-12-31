@@ -1,13 +1,16 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../../../templates/animals/AutoMovieArchetypeQuadrupedBody";
+import { QUADRUPED_BODY_TAIL, QUADRUPED_LIMBS } from "../quadruped-anatomy/QUADRUPED_BODY_CONSTANTS";
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 import { scaled } from "../authored-measures/scaled";
 import type { IBoneTree } from "../part-templates/IBoneTree";
 import { asPartUse } from "../part-templates/asPartUse";
 import { declareBoneTree } from "../part-templates/declareBoneTree";
 import { forwarded } from "../part-templates/mechanism/forwarded";
-import { passedOn } from "../part-templates/mechanism/passedOn";
 import { tinted } from "../part-templates/tinted";
 import type { IQuadrupedFigure } from "./IQuadrupedFigure";
 import type { IQuadrupedFitting } from "./IQuadrupedFitting";
@@ -16,6 +19,7 @@ import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 import { declareQuadrupedBarrel } from "./declareQuadrupedBarrel";
 import { declareQuadrupedHeadBones } from "./declareQuadrupedHeadBones";
 import { declareQuadrupedLimbBones } from "./declareQuadrupedLimbBones";
+import { declareQuadrupedWearerRings } from "./declareQuadrupedWearerRings";
 import { measureQuadrupedFigure } from "./measureQuadrupedFigure";
 
 /**
@@ -35,13 +39,13 @@ export function declareQuadrupedPart(
     ...declareQuadrupedHeadBones(figure, input),
     ...Object.assign(
       {},
-      ...AutoMovieArchetypeQuadrupedBody.LIMBS.map((limb) =>
+      ...QUADRUPED_LIMBS.map((limb) =>
         declareQuadrupedLimbBones(limb, figure, input),
       ),
     ),
   };
   const { coat, tail } = input.colors;
-  const tails: ReadonlySet<string> = new Set(AutoMovieArchetypeQuadrupedBody.TAIL);
+  const tails: ReadonlySet<string> = new Set(QUADRUPED_BODY_TAIL);
   const bones: Record<string, IBoneTree.IBone> = Object.fromEntries(
     Object.entries(body).map(([name, bone]) => [
       name,
@@ -125,12 +129,24 @@ export function declareQuadrupedPart(
 
   const { bindings, units, laws } = figure.directions;
   // A fitting can depend on a dimension of the body, such as the head's radius.
+  const mountDrawn = (
+    part: IAutoMoviePartAssembly,
+    options: Omit<IAutoMoviePartUse, "part">,
+  ): IAutoMoviePartAssembly =>
+    AutoMovieArchetypePart.assemble({
+      base: "drawn",
+      uses: { drawn: AutoMovieArchetypePart.use(part, options) },
+      joins: {},
+      ...forwarded("drawn", part),
+    });
   const fitted = figure.fittings.reduce<IAutoMoviePartAssembly>(
-    (part, draw) => passedOn(part, draw),
+    (part, draw) => mountDrawn(part, draw),
     { ...skeleton, rig: { couplings: skeleton.rig?.couplings } },
   );
+  const wearerRings = declareQuadrupedWearerRings(figure);
   const animal: IAutoMoviePartAssembly = {
-    ...passedOn(fitted, { bindings, draw: { family: "jointFrames", units, laws } }),
+    ...mountDrawn(fitted, { bindings, draw: { family: "jointFrames", units, laws } }),
+    wearerRings,
     rig: { symmetries: skeleton.rig?.symmetries },
     groups,
   };
@@ -148,5 +164,6 @@ export function declareQuadrupedPart(
       attached.map(([port]) => [port, AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("animal", port), AutoMovieArchetypePart.ref(port, "base"))]),
     ),
     ...forwarded("animal", animal),
+    wearerRings,
   });
 }

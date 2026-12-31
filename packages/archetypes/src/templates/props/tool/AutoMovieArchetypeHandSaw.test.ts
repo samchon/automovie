@@ -26,3 +26,12 @@ test("hand saw follows a longer blade and reports faulty dimensions", () => {
   const faulty = readPartProducts(compiler, AutoMovieArchetypeHandSaw.part({ bladeWidth: -0.1 }));
   assert.ok(faulty.errors.length > 0, "negative blade width reports a finding");
 });
+
+test("hand saw emits toothed blade outline and omits teeth when count is invalid", () => {
+  const toothed = AutoMovieArchetypeHandSaw.part({ teeth: 10 });
+  const blade = toothed.uses.blade?.part;
+  assert.ok(blade?.type === "leaf" && blade.element.shape.type === "extrusion");
+  const invalid = AutoMovieArchetypeHandSaw.part({ teeth: 1 });
+  const flatBlade = invalid.uses.blade?.part;
+  assert.ok(flatBlade?.type === "leaf" && flatBlade.element.shape.type === "box");
+});

@@ -328,7 +328,7 @@ test("draw choices, clauses and constraints select and check compiled dimensions
     ],
   }));
   assert.ok(refused.errors.some(({ path, reason }) =>
-    path.includes("constraints.0") && reason.includes("Width stays above its lower limit."),
+    path.includes("constraints[0]") && reason.includes("Width stays above its lower limit."),
   ), JSON.stringify(refused.errors));
 });
 

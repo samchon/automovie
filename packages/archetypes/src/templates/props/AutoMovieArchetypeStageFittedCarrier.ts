@@ -1,7 +1,7 @@
 import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { STAGE_FITTED_CARRIER_COLORS } from "../../internal/templates/props-equipment/stage-prop-geometry/STAGE_FITTED_CARRIER_COLORS";
 import { STAGE_FITTED_CARRIER_REFERENCE } from "../../internal/templates/props-equipment/stage-prop-geometry/STAGE_FITTED_CARRIER_REFERENCE";
-import { declareStageFittedCarrierPart } from "../../internal/templates/props-equipment/stage-prop-geometry/declareStageFittedCarrierPart";
+import { declareStageFittedCarrierPart } from "../../internal/templates/stageFittedCarrier/declareStageFittedCarrierPart";
 
 /** A carrier fitted to the padded two-handed sword. */
 export namespace AutoMovieArchetypeStageFittedCarrier {
@@ -82,8 +82,11 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
   /** What has a colour of its own. */
   export type Colored = "base" | "sides" | "ends";
 
+  /** The authored colours map type. */
+  export type Colors = Readonly<Record<Colored, string>>;
+
   /** The authored colours of a fitted display carrier whose author states none. */
-  export const COLORS: Readonly<Record<Colored, string>> = STAGE_FITTED_CARRIER_COLORS;
+  export const COLORS: Colors = STAGE_FITTED_CARRIER_COLORS;
 
   /** A size of a part in metres, or an expression over the enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
@@ -92,11 +95,12 @@ export namespace AutoMovieArchetypeStageFittedCarrier {
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly mass?: PartMeasure;
     readonly kg?: number;
   }
 
   /** Declare a fitted stage carrier standing on its base with `mouth`, `seated`, `opening` and `belt`. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareStageFittedCarrierPart(params);
+    return declareStageFittedCarrierPart(params, REFERENCE, COLORS);
   }
 }

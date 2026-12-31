@@ -1,12 +1,12 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareInfusionStandPart } from "../../internal/templates/props-equipment/legacy/hand-prop-parts/declareInfusionStandPart";
-import type { IMobilityAidInputs } from "../../internal/templates/props-equipment/legacy/mobility-aid-geometry/IMobilityAidInputs";
-import { INFUSION_STAND } from "../../internal/templates/props-equipment/legacy/mobility-aid-geometry/INFUSION_STAND";
-import { INFUSION_STAND_BANDS } from "../../internal/templates/props-equipment/legacy/mobility-aid-geometry/INFUSION_STAND_BANDS";
-import { INFUSION_STAND_COLORS } from "../../internal/templates/props-equipment/legacy/mobility-aid-geometry/INFUSION_STAND_COLORS";
+import { declareInfusionStandPart } from "../../internal/templates/infusion-stand/hand-prop-parts/declareInfusionStandPart";
+import type { IMobilityAidInputs } from "../../internal/templates/infusion-stand/mobility-aid-geometry/IMobilityAidInputs";
+import { INFUSION_STAND } from "../../internal/templates/infusion-stand/mobility-aid-geometry/INFUSION_STAND";
+import { INFUSION_STAND_BANDS } from "../../internal/templates/infusion-stand/mobility-aid-geometry/INFUSION_STAND_BANDS";
+import { INFUSION_STAND_COLORS } from "../../internal/templates/infusion-stand/mobility-aid-geometry/INFUSION_STAND_COLORS";
 
-import { MOBILITY_AID_UNITS } from "../../internal/templates/props-equipment/legacy/mobility-aid-geometry/MOBILITY_AID_UNITS";
+import { MOBILITY_AID_UNITS } from "../../internal/templates/infusion-stand/mobility-aid-geometry/MOBILITY_AID_UNITS";
 
 
 export namespace AutoMovieArchetypeInfusionStand {
@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeInfusionStand {
    * The stand as a composable part, the published one at the middle of its height range where
    * the author states no other.
    *
-   * It stands as {@link create} stands it, with the same places and controls and a tread on
+   * It stands on its wheeled base with its named places and controls and a tread on
    * each castor. Ports `swivel0` and `axle0` follow the first fork and wheel.
    * The sliding `hook` port carries the crown. Each wire exposes its own
    * `bagHook0`, `bagHook1` and subsequent ports at the matching contact.

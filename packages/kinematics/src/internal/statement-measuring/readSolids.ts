@@ -27,6 +27,7 @@ import { relativeColumns } from "./relativeColumns";
  *   distance is wanted.
  * @param skipped The number of already answered valid pairs before each request in the full list.
  * @param readMoves The same link columns that bound the step of this pose.
+ * @param beyond Whether a pair needs no change at an exact distance. It is returned with a zero change then, and marked.
  */
 export function readSolids(
   scene: IMeasuringScene,
@@ -36,6 +37,7 @@ export function readSolids(
   findings: StagedFinding[],
   skipped?: readonly number[],
   readMoves?: Parameters<typeof moveFrameColumns>[2],
+  beyond?: (pair: number, distance: number) => boolean,
 ): readonly ISolidGap[] {
   const { bodies, first, pairs } = solids;
   if (numbers.length === 0) return [];
@@ -274,6 +276,15 @@ export function readSolids(
   };
   const count: number = scene.width + 1;
   let sharedZeroChange: Float64Array | null = null;
+  // A shared witness can serve several ranks. Elide its derivative only
+  // when every use lies beyond its own reach, keeping movement findings.
+  const active = beyond && new Uint8Array(uniquePairs.length);
+  if (active && beyond)
+    for (let index = 0; index < valid.length; ++index) {
+      const u = placedToUnique[index]!;
+      const reading = readUnique[u];
+      if (reading && (!reading.exact || !beyond(valid[index]!, reading.distance))) active[u] = 1;
+    }
   const uniqueGaps: {
     readonly gap: Omit<ISolidGap, "pair"> | null;
     readonly findings: readonly StagedFinding[];
@@ -314,6 +325,14 @@ export function readSolids(
         pairFindings.length === 0
           ? EMPTY_GAP_ENTRY
           : { gap: null, findings: pairFindings };
+      continue;
+    }
+    if (active && !active[u]) {
+      sharedZeroChange ??= new Float64Array(count);
+      uniqueGaps[u] = {
+        gap: { distance, reading, exact, change: sharedZeroChange, drifts: false, beyond: true },
+        findings: pairFindings,
+      };
       continue;
     }
     const change: Float64Array = new Float64Array(count);

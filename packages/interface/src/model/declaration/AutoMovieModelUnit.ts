@@ -12,6 +12,7 @@ export type AutoMovieModelUnit =
   | "m3"
   | "s"
   | "m/s"
+  | "m3/s"
   | "kg"
   | "kg/m3"
   | "kg/m2"

@@ -26,7 +26,10 @@ export function pieceLeaf(
     },
     ports: {
       ...piece.ports,
-      base: placedPort({ at: piece.mount }),
+      base: placedPort({
+        at: piece.mount,
+        ...(piece.holdTurn === undefined ? {} : { turn: piece.holdTurn }),
+      }),
       ...Object.fromEntries(
         Object.entries(piece.pins ?? {}).map(([name, { own }]) => [name, placedPort({ at: own })]),
       ),

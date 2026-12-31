@@ -197,6 +197,40 @@ describe("openCaptureSession", () => {
     );
   });
 
+  test("quotes the latest step of a stage when the session fails, though it was not printed", async () => {
+    const lines: string[] = [];
+    const original: typeof console.error = console.error;
+    const now = performance.now;
+    console.error = (text: string): void => void lines.push(text);
+    // One instant, so every step between the first and the last shares its line.
+    performance.now = (): number => 0;
+    try {
+      let tell: ((event: object) => void) | undefined;
+      const fixture: IFixture = createFixture(async (props): Promise<never> => {
+        const leave: () => void = props.progress!((): void => undefined);
+        for (const done of [2, 3])
+          tell!({ type: "stage", producer: "cloth", subject: "s01", stage: "bake", count: { done, total: 5 } });
+        leave();
+        throw new Error("draw timeout");
+      });
+      fixture.page.exposeFunction = async (
+        _name: string,
+        callback: (...args: never[]) => unknown,
+      ): Promise<void> => {
+        tell = callback as unknown as (event: object) => void;
+      };
+      await assert.rejects(
+        openCaptureSession(fixture.host, { subject: "s01", props: null }),
+        /draw timeout/u,
+      );
+    } finally {
+      console.error = original;
+      performance.now = now;
+    }
+    assert.equal(lines[0], "cloth: s01 bake 2/5");
+    assert.match(lines[1]!, /last reported "cloth: s01 bake 3\/5"/u);
+  });
+
   test("forwards the page's own initialization error instead of waiting out the budget", async () => {
     const fixture: IFixture = createFixture(
       (): Promise<never> => new Promise<never>((): void => undefined),

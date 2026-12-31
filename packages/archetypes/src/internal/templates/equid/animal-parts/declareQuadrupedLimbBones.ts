@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeQuadrupedBody } from "../../../../templates/animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../../../templates/animals/AutoMovieArchetypeQuadrupedBody";
+import { QUADRUPED_BONES } from "../quadruped-anatomy/QUADRUPED_BODY_CONSTANTS";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
@@ -32,7 +33,7 @@ export function declareQuadrupedLimbBones(
   { joints, ranges, material, footMaterial }: IQuadrupedPartInput,
 ): IBoneTree["bones"] {
   const { across, end, blade, side } = QUADRUPED_LIMB_PLACES[limb];
-  const names = AutoMovieArchetypeQuadrupedBody.BONES[limb];
+  const names = QUADRUPED_BONES[limb];
   const { height, bars, rim } = figure[end];
   const { barrel, scapula } = figure;
   const track: Measure = MEASURE.times(across, figure.track);

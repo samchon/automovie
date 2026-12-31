@@ -110,6 +110,29 @@ describe("AutoMovieIngestMidi", (): void => {
     ]);
   });
 
+  test("states a meter once that several tracks of one piece repeat", (): void => {
+    const three: number[] = [0x00, 0xff, 0x58, 0x04, 3, 2, 24, 8];
+    const two: number[] = [0x00, 0xff, 0x58, 0x04, 2, 2, 24, 8];
+    const sounded: number[] = [0x00, 0x90, 60, 90, 0x60, 0x80, 60, 0, ...END];
+    const stated = (score: IAutoMovieDecodedScore): number[][] =>
+      score.meters.map(({ tick, numerator, denominator }) => [tick, numerator, denominator]);
+
+    const shared: IAutoMovieDecodedScore = AutoMovieIngestMidi.read(file(1, 96,
+      [...three, 0x00, ...tempo(500_000), ...END],
+      [...three, ...sounded],
+      [...three, ...END],
+    ));
+    assert.deepEqual(stated(shared), [[0, 3, 4]]);
+
+    // Another meter at the same tick is no repeat, and neither is the return.
+    const changed: IAutoMovieDecodedScore = AutoMovieIngestMidi.read(file(1, 96,
+      [...three, 0x00, ...tempo(500_000), ...END],
+      [...two, ...sounded],
+      [...three, ...END],
+    ));
+    assert.deepEqual(stated(changed), [[0, 3, 4], [0, 2, 4], [0, 3, 4]]);
+  });
+
   test("beats bars from each meter to the last release: 6/8 twice a bar, 3/4 three times", (): void => {
     // Two ticks a quarter: a 6/8 bar is 6 ticks, beating each dotted quarter
     // (music21's fast 6/8); 3/4 from tick 12 beats each quarter.

@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryModel,
-  type IAutoMovieGeometryPartCompiled,
-} from "@automovie/geometry";
+import type { IAutoMovieGeometryPartCompiled } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerModelProvider,
@@ -17,33 +14,32 @@ import type {
 import type { IPartModelKey } from "./IPartModelKey";
 import type { IPartModelQueries } from "./IPartModelQueries";
 import { PART_WEARER_PRODUCTS } from "./PART_WEARER_PRODUCTS";
+import { partKey } from "./partKey";
 import { partWearerQueries } from "./partWearerQueries";
 
 type ProductProjectors = {
-  readonly [Name in keyof IAutoMovieModelProducts]?: (
-    compiled: IAutoMovieGeometryPartCompiled,
-  ) => IAutoMovieModelProducts[Name] | null;
+  readonly [Name in keyof IAutoMovieModelProducts]?: Name extends "scene"
+    ? "appearance"
+    : Name extends "freedoms" | "sites" | "fills" | "restExtent"
+      ? Name
+      : (compiled: IAutoMovieGeometryPartCompiled) => IAutoMovieModelProducts[Name] | null;
 };
 
 const PRODUCT_PROJECTORS: ProductProjectors = {
   joints: (compiled) => compiled.joints,
-  freedoms: AutoMovieGeometryModel.partFreedoms,
+  freedoms: "freedoms",
   fixedParts: (compiled) => compiled.fixedParts,
   solids: (compiled) => compiled.solids,
   forms: (compiled) => compiled.forms ?? [],
   affordances: (compiled) => compiled.model.affordances,
-  sites: ({ sites, model }) =>
-    model.affordances.map((affordance) => {
-      const { link, frame } = sites[affordance.id]!;
-      return { id: affordance.id, link, affordance: { ...affordance, frame } };
-    }),
+  sites: "sites",
   contacts: (compiled) => compiled.contacts,
   rollingBands: (compiled) => compiled.bands,
   entity: () => null,
   masses: (compiled) => compiled.masses,
   moments: (compiled) => compiled.moments,
   unweighed: (compiled) => compiled.unknownMass ?? compiled.unweighed,
-  fills: () => [],
+  fills: "fills",
   features: (compiled) => compiled.features,
   lines: (compiled) => compiled.model.spans,
   webs: (compiled) => (compiled.webs ? Object.values(compiled.webs) : []),
@@ -55,11 +51,8 @@ const PRODUCT_PROJECTORS: ProductProjectors = {
   substances: (compiled) => compiled.substances,
   statedRig: (compiled) => compiled.statedRig,
   body: (compiled) => compiled.scene.body,
-  scene: (compiled) => compiled.scene,
-  restExtent: (compiled) =>
-    compiled.scene.parts.length > 0
-      ? AutoMovieGeometryModel.restExtent(compiled.scene.parts)
-      : null,
+  scene: "appearance",
+  restExtent: "restExtent",
   dimensions: (compiled) => compiled.model.dimensions,
   provenance: (compiled) => compiled.model.provenance,
   properties: (compiled) => compiled.model.properties,
@@ -116,31 +109,11 @@ export function partModelProvider(
           }
           if (type === "relations" || type === "fits" || type === "acoustic" || type === "frictions" || type === "beams")
             return request.run(site, (context) => open().law(context, key, type));
-          if (demand.type === "scene") {
-            return request.run(site, (context: IAutoMovieCompilerQueryContext) =>
-              open().appearance(context, key),
+          const project = PRODUCT_PROJECTORS[type];
+          if (typeof project === "string")
+            return request.run<unknown, IAutoMovieModelReader.Finding, unknown>(
+              site, (context) => open()[project](context, key),
             );
-          }
-          if (demand.type === "fills") {
-            return request.run(site, (context: IAutoMovieCompilerQueryContext) =>
-              open().fills(context, key),
-            );
-          }
-          if (demand.type === "restExtent") {
-            return request.run(site, (context: IAutoMovieCompilerQueryContext) =>
-              open().restExtent(context, key),
-            );
-          }
-          if (demand.type === "sites") {
-            return request.run(site, (context: IAutoMovieCompilerQueryContext) =>
-              open().sites(context, key),
-            );
-          }
-          if (demand.type === "freedoms") {
-            return request.run(site, (context: IAutoMovieCompilerQueryContext) =>
-              open().freedoms(context, key),
-            );
-          }
           return request.run<unknown, IAutoMovieModelReader.Finding, unknown>(
             site,
             (
@@ -162,7 +135,6 @@ export function partModelProvider(
               if (demand.type === "forms" && compiled.value?.forms?.length)
                 compiled = open().compile(context, key, "model");
               if (compiled.value === null) return compiled;
-              const project = PRODUCT_PROJECTORS[demand.type];
               const projected: unknown =
                 project === undefined ? null : project(compiled.value);
               if (compiled.success) {
@@ -199,7 +171,7 @@ function select(
       const { id, scope } = source;
       return {
         success: true,
-        value: { site: { selection: source }, key: { id, ...(scope?.length && { scope }) } },
+        value: { site: { selection: source }, key: partKey(id, scope) },
       };
     }
     if ("type" in source && source.type === "part-model")

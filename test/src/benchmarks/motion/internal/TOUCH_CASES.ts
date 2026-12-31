@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { createTouchStage } from "./createTouchStage.ts";
+import { declareArchetype } from "./declareArchetype.ts";
 
 /** Something that comes to a block which stands still, by the name of the case. */
 export const TOUCH_CASES = {
@@ -48,7 +49,10 @@ export const TOUCH_CASES = {
   },
   /** A ball flies evenly through a wall. */
   ball: (compiler, { archetypes, sdkCruise, sdkFrames, sdkStage }) => {
-    const model = archetypes.AutoMovieArchetypeBall.create({ id: "ball", diameter: 0.22, mass: 0.43 });
+    const model = declareArchetype(archetypes, "Ball", "ball", {
+      create: { id: "ball", diameter: 0.22, mass: 0.43 },
+      part: { diameter: 0.22, massKg: 0.43 },
+    });
     const seconds = 0.5;
     return {
       subject: "ball",
@@ -68,10 +72,21 @@ export const TOUCH_CASES = {
   },
   /** The leaf of a door swings through a low block that stands in its way. */
   door: (compiler, { archetypes, motions, sdkFrames, sdkStage }) => {
-    const model = archetypes.AutoMovieArchetypeDoor.create({
-      id: "door", hinge: "right", hardware: "plate", backset: 0.07,
-      nominalWidth: "3ft0in", nominalHeight: "6ft8in", nominalThickness: "1-3/4in",
-    }, 1);
+    const model = declareArchetype(archetypes, "Door", "door", {
+      create: {
+        id: "door", hinge: "right", hardware: "plate", backset: 0.07,
+        nominalWidth: "3ft0in", nominalHeight: "6ft8in", nominalThickness: "1-3/4in",
+      },
+      seed: 1,
+      part: {
+        hinge: "right",
+        hardware: "plate",
+        backset: 0.07,
+        nominalWidth: "3ft0in",
+        nominalHeight: "6ft8in",
+        nominalThickness: "1-3/4in",
+      },
+    });
     return {
       subject: "door",
       counterpart: "block",

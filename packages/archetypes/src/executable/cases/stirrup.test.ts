@@ -2,7 +2,7 @@ import { test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeHorse } from "../../templates/animals/AutoMovieArchetypeHorse";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 
 test("a stirrup's tread follows its leather's drop one for one", (): void => {

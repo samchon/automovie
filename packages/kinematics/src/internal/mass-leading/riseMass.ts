@@ -11,6 +11,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassReader } from "./IMassReader";
+import { prepareMassInputs } from "./prepareMassInputs";
 import type { prepareMassReaders } from "./prepareMassReaders";
 
 /**
@@ -21,21 +22,23 @@ import type { prepareMassReaders } from "./prepareMassReaders";
  * height and the centre rises, so the legs do not bend for it.
  */
 export function riseMass(
-  { passes, staging }: ITimed,
+  timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   { body }: Pick<IMassGroup, "body">,
   { bodies, interval }: IMassGroup.IPhase,
   massOf: ReturnType<typeof prepareMassReaders>,
+  inputs: ReturnType<typeof prepareMassInputs> = prepareMassInputs(timed, pieces),
 ): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
-  const read: IMassReader = massOf(bodies);
+  const { passes, staging } = timed;
+  const read: IMassReader<IMassReader.IMoved> = (massOf.moved ?? massOf)(bodies);
   return fitCurve({
     kind: "place",
     seconds: secondsWithin(
       interval,
-      bendsOf(staging, pieces, bodies, body, interval),
+      bendsOf(staging, inputs.byBody(), bodies, body, interval),
     ),
     read: (second, side) => {
-      const found: ReturnType<IMassReader> = read(second, side);
+      const found: ReturnType<typeof read> = read(second, side);
       if (!found.success) return found;
       const { pose, mass } = found.value;
       const { root, velocity } = pose.bodies.find((one) => one.body === body)!;

@@ -18,6 +18,7 @@ import { prepareUnmoved } from "../frame-owners/prepareUnmoved";
 import type { ILook } from "../leg-solving/ILook";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import type { ILooseFollowed } from "./ILooseFollowed";
 import { followLoose } from "./followLoose";
 import { knownOfLoose } from "./knownOfLoose";
@@ -100,7 +101,13 @@ export function trackLoose(
     ): readonly AutoMovieKinematicsFrameReading.ITrack[] => {
       const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
         interval,
-        bends: [...seconds, ...bendsOf(staging, pieces, [frame.body]), ...bends, ...cuts],
+        bends: [
+          ...seconds,
+          ...bendsOf(staging, pieces, [frame.body]),
+          ...bends,
+          ...cuts,
+          ...requestedInstants(passes),
+        ],
         read: (second, side) => motionOf(frame, second, side),
         bound: (kind, start, end) => bound(frame, kind, start, end),
         tolerance: fineTolerance(staging.staging.tolerance),

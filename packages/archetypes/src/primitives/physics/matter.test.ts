@@ -82,12 +82,19 @@ test("matter shared cubes divide a stated mass by relative density", () => {
     for (const [index, kg] of expected.entries())
       assert.ok(Math.abs(masses[index]! - kg) <= 1e-9, `${totalKg}: ${masses.join(", ")}`);
   }
-  for (const totalKg of [8.6, 17.2]) {
-    const masses = massesOf(readPartProducts(compiler, pair((kind) => AutoMovieArchetypeMatter.weighed(kind), totalKg)));
-    assert.equal(masses.length, 2);
-    for (const [index, kg] of [0.75, 7.85].entries())
-      assert.ok(Math.abs(masses[index]! - kg) <= 1e-9, `weighed ${totalKg}: ${masses.join(", ")}`);
-  }
+  const matching = massesOf(readPartProducts(compiler, pair((kind) => AutoMovieArchetypeMatter.weighed(kind), 8.6)));
+  assert.equal(matching.length, 2);
+  for (const [index, kg] of [0.75, 7.85].entries())
+    assert.ok(Math.abs(matching[index]! - kg) <= 1e-9, `weighed 8.6: ${matching.join(", ")}`);
+
+  const residual = readPartProducts(compiler, pair((kind) => AutoMovieArchetypeMatter.weighed(kind), 17.2));
+  assert.ok(residual.errors.some(({ kind, path, reason }) =>
+    kind === "range" && path === "$.root.totalKg" && reason.includes("no allocated recipient"),
+  ), JSON.stringify(residual.errors));
+  const weighedMasses = Object.values(residual.masses ?? {}).filter((mass) => mass > 0).sort((a, b) => a - b);
+  assert.equal(weighedMasses.length, 2);
+  for (const [index, kg] of [0.75, 7.85].entries())
+    assert.ok(Math.abs(weighedMasses[index]! - kg) <= 1e-9, `weighed 17.2: ${weighedMasses.join(", ")}`);
 });
 
 test("matter shared matter fits a multi-leaf solid", () => {

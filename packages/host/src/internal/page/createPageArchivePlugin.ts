@@ -57,6 +57,7 @@ import { publishPageArchive } from "./publishPageArchive";
 import { readPageArchiveLimit } from "./readPageArchiveLimit";
 import { readPageArchiveProgram } from "./readPageArchiveProgram";
 import { resolvePageArchive } from "./resolvePageArchive";
+import { resolvePrepareEsbuild } from "./resolvePrepareEsbuild";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
 import { runResolvedArchive } from "./runResolvedArchive";
 import { streamPageArchive } from "./streamPageArchive";
@@ -219,6 +220,22 @@ export function createPageArchivePlugin(
   const active: Map<IncomingMessage, Promise<void>> = new Map();
   const holds: IPageArchiveHolds = createPageArchiveHolds(resolvedRoot);
 
+  // A replacement rebuilds the program, but the server still owns the same
+  // installation. A failed resolution must not poison a later preparation.
+  const installations = new Map<string, ReturnType<typeof resolvePrepareEsbuild>>();
+  function resolveBuild(root: string, entry: string): ReturnType<typeof resolvePrepareEsbuild> {
+    const known = installations.get(entry);
+    if (known) return known;
+    const pending = resolvePrepareEsbuild(root, entry);
+    installations.set(entry, pending);
+    const forget = (): void => {
+      if (installations.get(entry) === pending) installations.delete(entry);
+    };
+    void pending.then((result) => {
+      if (!result.success) forget();
+    }, forget);
+    return pending;
+  }
   /** Bundle an entry as its sources stand now, or anew for a replacement. */
   async function programOf(
     entry: string,
@@ -231,6 +248,7 @@ export function createPageArchivePlugin(
       sdk,
       bundles.open(sdk, replace),
       replace,
+      resolveBuild,
     );
   }
 
@@ -316,6 +334,7 @@ export function createPageArchivePlugin(
     writtenScripts.clear();
     scriptFiles.clear();
     finish(() => bundles.close());
+    installations.clear();
     for (const result of results)
       if (result.status === "rejected") failures.push(result.reason);
     if (failures.length === 1) throw failures[0];

@@ -3,11 +3,13 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { IClearancePart } from "./IClearancePart";
 import type { IClearanceSolid } from "./IClearanceSolid";
+import type { IRoundForm } from "./IRoundForm";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { centreDifference } from "./centreDifference";
 import { findOwnAxes } from "./findOwnAxes";
 import { gatherClearanceSolids } from "./gatherClearanceSolids";
 import { lowerSum } from "./lowerSum";
+import { packSurface } from "./packSurface";
 import { upperHypot3 } from "./upperHypot3";
 import { upperSum } from "./upperSum";
 
@@ -21,16 +23,20 @@ import { upperSum } from "./upperSum";
  * @param slack Metres of the proof. Request an eighth per cylinder and
  *   retain its actual excess. Infinity uses the prepared motion enclosure
  *   for an analytic wall without building a finer prism.
+ * @param forms Angles and faces that the prisms of one preparation share.
  */
 export function prepareClearancePart(
   bodies: AutoMoviePhysicsClearancePreparing.IPrepared,
   link: number,
   slack: number,
+  forms?: Map<number, IRoundForm>,
 ): Omit<IClearancePart, "spins"> {
   const solids: IClearanceSolid[] = gatherClearanceSolids(
     bodies,
     link,
     slack === Infinity ? undefined : slack / 8,
+    packSurface,
+    forms,
   );
   const ball: Float64Array = bodies.balls.slice(4 * link, 4 * link + 4);
   const hull: number[] = [];

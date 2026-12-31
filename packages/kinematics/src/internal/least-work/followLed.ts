@@ -29,6 +29,7 @@ import { readKnot } from "./readKnot";
  * @param tolerance Greatest difference of two values of the coordinate that are one.
  * @param shortest Seconds below which nothing is halved any more.
  * @param open Receives both ends of what was written without a proof.
+ * @param instants Seconds at which the curve has the value and the rate of the law itself.
  */
 export function followLed(
   rig: IAutoMovieResolvedRig,
@@ -39,6 +40,7 @@ export function followLed(
   shortest: number,
   tablePiece: ReturnType<typeof prepareTablePieces> | undefined,
   open: IFitProof["open"],
+  instants: readonly number[] = [],
 ): IAutoMovieStagedCurve | Float64Array | null {
   const curves: readonly (IAutoMovieStagedCurve | null)[] = leaders.map(
     (leader: number) => coordinates[leader]!,
@@ -74,7 +76,7 @@ export function followLed(
       { leader, falling, growing },
     ): number => sum + sign * step[leader]! * (step[leader]! < 0 ? falling : growing), 0);
     return { second, value: [value], rate: [rate] };
-  }, cutSeconds(curves, life, []), tolerance, shortest, curves.some((curve) => !!curve?.terminal),
+  }, cutSeconds(curves, life, instants), tolerance, shortest, curves.some((curve) => !!curve?.terminal),
   boundLaw(rig, { coupling, follower, leaders }, curves, still, open));
   return typeof written === "string" ? null : foldCurve(written);
 }

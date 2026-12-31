@@ -1,14 +1,46 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 import { buildAssembly } from "./buildAssembly";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Part = Parameters<typeof buildAssembly>[0]["parts"][string];
 
-/** Declare a long gun with its barrel, stock, action and trigger controls. */
+interface IModelDefaults {
+  readonly length?: number;
+  readonly barrel?: number;
+  readonly mass?: number;
+}
+
+const MODEL_DEFAULTS: Readonly<Record<string, Readonly<Record<string, IModelDefaults>>>> = {
+  carbine: {
+    r0977hb: { mass: 3.13 },
+    r0979: { mass: 2.95 },
+    cr6921: { mass: 2.9 },
+  },
+  musket: {
+    shortLand: {
+      length: 147.3 * AutoMovieArchetypeUnits.CENTIMETRE,
+      barrel: 106.8 * AutoMovieArchetypeUnits.CENTIMETRE,
+    },
+  },
+  rifle: {
+    m1903: {
+      length: 43.46 * AutoMovieArchetypeUnits.INCH,
+      mass: 8.69 * AutoMovieArchetypeUnits.POUND,
+    },
+    kar98k: {
+      length: 43.5 * AutoMovieArchetypeUnits.INCH,
+      barrel: 23.4 * AutoMovieArchetypeUnits.INCH,
+      mass: 9 * AutoMovieArchetypeUnits.POUND,
+    },
+  },
+};
+
+/** Declare a long gun with model-specific dimensions, distinct feature sites and trigger controls. */
 export function declareLongGunPart(input: {
   readonly kind?: "carbine" | "shotgun" | "musket" | "rifle" | "leverAction";
   readonly model?: string;
@@ -26,9 +58,12 @@ export function declareLongGunPart(input: {
     rifle: { length: 1.1049, mass: 4.082, barrel: 0.5969 },
     leverAction: { length: 0.9811, mass: 3.402, barrel: 0.508 },
   }[kind]!;
-  const length = input.length ?? defaults.length;
-  const barrel = input.barrel ?? defaults.barrel;
-  const halfBarrel = AutoMovieArchetypeMeasure.product([0.5, barrel]);
+  const kindModels = MODEL_DEFAULTS[kind];
+  const preset = input.model !== undefined && kindModels !== undefined && Object.hasOwn(kindModels, input.model)
+    ? kindModels[input.model]
+    : undefined;
+  const length = input.length ?? preset?.length ?? defaults.length;
+  const barrel = input.barrel ?? preset?.barrel ?? defaults.barrel;
   const stockLength = AutoMovieArchetypeMeasure.difference(length, barrel);
   const stockColor = input.colors?.stock ?? "#6b4a2f";
   const steel = input.colors?.steel ?? "#2c2f33";
@@ -55,7 +90,7 @@ export function declareLongGunPart(input: {
       motion: { type: "slide", range: [0, 0.006], control: "trigger" },
     },
   };
-  const sites: Record<string, IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.ISurface, string>> = {
+  const sites: Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>> = {
     butt: AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.turns([0, -0.075, 0], []) }),
     foreEnd: AutoMovieArchetypeContact.grip({
       frame: AutoMovieArchetypeLocalFrame.facing([0, -0.015, AutoMovieArchetypeMeasure.product([0.6, barrel])], [0, -1, 0], [0, 0, 1]),
@@ -136,13 +171,29 @@ export function declareLongGunPart(input: {
       material: "steel", color: steel, weight: { type: "allocated" },
       motion: { type: "slide", range: [0, 0.3], control: "ramrod" },
     };
-    for (const name of ["bayonet", "bayonetEntry", "cock", "frizzen", "pan", "pipe", "ramrod", "spur"]) {
-      sites[name] = AutoMovieArchetypeContact.point({
-        frame: AutoMovieArchetypeLocalFrame.turns([-0.03, 0.02, AutoMovieArchetypeMeasure.product([0.3, barrel])], []),
-      });
-    }
+    sites.bayonet = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.facing([0, 0, barrel], [0, 0, 1], [0, 1, 0]),
+    });
     sites.bayonetEntry = AutoMovieArchetypeContact.point({
       frame: AutoMovieArchetypeLocalFrame.facing([0, 0, AutoMovieArchetypeMeasure.sum([barrel, 0.12])], [0, 0, 1], [0, 1, 0]),
+    });
+    sites.cock = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([-0.03, 0.02, AutoMovieArchetypeMeasure.product([0.3, barrel])], []),
+    });
+    sites.frizzen = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([-0.03, 0.02, AutoMovieArchetypeMeasure.product([0.32, barrel])], []),
+    });
+    sites.pan = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.facing([-0.03, 0.008, AutoMovieArchetypeMeasure.product([0.33, barrel])], [0, 1, 0], [1, 0, 0]),
+    });
+    sites.pipe = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0, -0.045, AutoMovieArchetypeMeasure.product([0.5, barrel])], []),
+    });
+    sites.ramrod = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0, -0.045, barrel], []),
+    });
+    sites.spur = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([-0.03, 0.035, AutoMovieArchetypeMeasure.product([0.28, barrel])], []),
     });
   } else if (kind === "rifle") {
     parts.bolt = {
@@ -157,11 +208,18 @@ export function declareLongGunPart(input: {
       material: "steel", color: steel, weight: { type: "allocated" },
       motion: { type: "slide", range: [0, 0.09], control: "boltSlide" },
     };
-    for (const name of ["bolt", "boltSlide", "chamber", "magazine"]) {
-      sites[name] = AutoMovieArchetypeContact.point({
-        frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.9, barrel])], []),
-      });
-    }
+    sites.bolt = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0.02, 0.01, AutoMovieArchetypeMeasure.product([0.85, barrel])], []),
+    });
+    sites.boltSlide = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0.02, 0, AutoMovieArchetypeMeasure.product([0.9, barrel])], []),
+    });
+    sites.chamber = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.92, barrel])], []),
+    });
+    sites.magazine = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0, -0.045, AutoMovieArchetypeMeasure.product([0.88, barrel])], []),
+    });
   } else {
     parts.lever = {
       shape: { type: "box", width: 0.01, height: 0.01, depth: 0.1 },
@@ -175,15 +233,25 @@ export function declareLongGunPart(input: {
       material: "steel", color: steel, weight: { type: "allocated" },
       motion: { type: "hinge", range: [0, 40], control: "hammer" },
     };
-    for (const name of ["action", "chamber", "ejection", "hammer", "lever"]) {
-      sites[name] = AutoMovieArchetypeContact.point({
-        frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.95, barrel])], []),
-      });
-    }
+    sites.action = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0, -0.01, AutoMovieArchetypeMeasure.product([0.95, barrel])], []),
+    });
+    sites.chamber = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0, 0, AutoMovieArchetypeMeasure.product([0.96, barrel])], []),
+    });
+    sites.ejection = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0.015, 0.01, AutoMovieArchetypeMeasure.product([0.95, barrel])], []),
+    });
+    sites.hammer = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0, 0.05, AutoMovieArchetypeMeasure.product([0.92, barrel])], []),
+    });
+    sites.lever = AutoMovieArchetypeContact.point({
+      frame: AutoMovieArchetypeLocalFrame.turns([0, -0.07, AutoMovieArchetypeMeasure.product([0.9, barrel])], []),
+    });
   }
   return buildAssembly({
     parts,
     sites,
-    totalKg: input.kg ?? defaults.mass,
+    totalKg: input.kg ?? preset?.mass ?? defaults.mass,
   });
 }

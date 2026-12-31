@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerJobRequest } from "@automovie/compiler";
+import { createHash } from "node:crypto";
 import { open, rm, type FileHandle } from "node:fs/promises";
 
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
@@ -23,7 +24,7 @@ export async function runResolvedArchive(
   > & { readonly trial?: IAutoMovieCompilerJobRequest.ITrial },
 ): ReturnType<IAutoMovieCompilerJobRequest["run"]> {
   if (!bundle.success) return { stage: "build", message: bundle.message };
-  const { trial, ...request } = options;
+  const { trial, stages, ...request } = options;
   const { output, signal } = request;
   signal?.throwIfAborted();
   let release: (() => void) | undefined;
@@ -32,6 +33,10 @@ export async function runResolvedArchive(
     const report: IPageArchiveOutcome = await runPageArchivePreparation({
       ...request,
       ...(trial && { trial }),
+      // The entry lists no stage, so the whole script stands for each stage's program.
+      ...(stages && {
+        stages: { ...stages, whole: createHash("sha256").update(bundle.script).digest("hex") },
+      }),
       root: bundle.root,
       entry: RESOLVED_ARCHIVE_ENTRY,
       spec: { producer, preparation },

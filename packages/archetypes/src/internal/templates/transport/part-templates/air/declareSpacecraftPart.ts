@@ -1,383 +1,225 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf, IAutoMoviePartPort } from "@automovie/interface";
 
-import { AutoMovieArchetypeSpacecraft } from "../../../../../templates/vehicles/AutoMovieArchetypeSpacecraft";
-import { PART_FRAMES } from "../PART_FRAMES";
-import { product } from "../mechanism/product";
-import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";
-import type { IPartContact } from "../mechanism/IPartContact";
-import type { IPartMember } from "../mechanism/IPartMember";
-import type { IPartSolid } from "../mechanism/IPartSolid";
-import type { PartMeasure } from "../mechanism/PartMeasure";
-import type { PartPoint } from "../mechanism/PartPoint";
-import { blockSolid } from "../mechanism/blockSolid";
-import { boxSolid } from "../mechanism/boxSolid";
-import { declareDrawnPart } from "../mechanism/declareDrawnPart";
-import { declareMechanismPart } from "../mechanism/declareMechanismPart";
-import { facing } from "../mechanism/facing";
-import { gripContact } from "../mechanism/gripContact";
-import { minus } from "../mechanism/minus";
-import { padContact } from "../mechanism/padContact";
-import { plus } from "../mechanism/plus";
-import { seatContact } from "../mechanism/seatContact";
-import { tilted } from "../mechanism/tilted";
-import { times } from "../mechanism/times";
-import { tubeSolid } from "../mechanism/tubeSolid";
+import { AutoMovieArchetypeDraw } from "../../../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypeLocalFrame } from "../../../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
+import { AutoMovieArchetypeMeasure } from "../../../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeMatter } from "../../../../../primitives/physics/AutoMovieArchetypeMatter";
+import type { AutoMovieArchetypeSpacecraft } from "../../../../../templates/vehicles/AutoMovieArchetypeSpacecraft";
+import { SPACECRAFT_BANDS } from "../../vehicle-structures/SPACECRAFT_BANDS";
+import { SPACECRAFT_BUILD } from "../../vehicle-structures/SPACECRAFT_BUILD";
 
+type E = IAutoMovieModelDeclaration.IExpression<string>;
+type Pt = readonly [E, E, E];
 type Dimension = AutoMovieArchetypeSpacecraft.DrawnDimension | "noseRun" | "taper" | "cheek" | "angle";
+
+const sum = (...t: readonly E[]): E =>
+  t.length === 0 ? 0 : t.length === 1 ? t[0]! : AutoMovieArchetypeMeasure.sum([t[0]!, t[1]!, ...t.slice(2)]);
+const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+const prod = (...f: readonly E[]): E =>
+  f.length === 0 ? 1 : f.length === 1 ? f[0]! : AutoMovieArchetypeMeasure.product([f[0]!, f[1]!, ...f.slice(2)]);
+const half = (v: E): E => prod(0.5, v);
+const neg = (v: E): E => prod(-1, v);
+const idFrame = (xyz: Pt = [0, 0, 0]): IAutoMoviePartPort["frame"] => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
+const SIDES = [["port", 1], ["starboard", -1]] as const;
 
 /** Declare a fictional spacecraft with a hollow cabin, a rear hatch and a crew station. */
 export function declareSpacecraftPart(
   params: AutoMovieArchetypeSpacecraft.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { walkway = true, engines = false, build: stated, drawings, ...sizes } = params;
-  const { walkwayLength, ...hull } = AutoMovieArchetypeSpacecraft.BANDS;
-  const build: AutoMovieArchetypeSpacecraft.IBuild = { ...AutoMovieArchetypeSpacecraft.BUILD, ...stated };
-  return declareDrawnPart<Dimension>(
-    {
-      family: "spacecraft",
-      units: {
-        length: "m",
-        width: "m",
-        cabinHeight: "m",
-        hatchWidth: "m",
-        hatchHeight: "m",
-        walkwayLength: "m",
-        noseRun: "m",
-        taper: "m",
-        cheek: "m",
-        angle: "degrees",
-      },
-      laws: {
-        noseRun: { operator: "*", left: build.nose.length, right: { dimension: "length" } },
-        taper: { operator: "*", left: { operator: "*", left: 0.5, right: { operator: "-", left: 1, right: build.nose.width } }, right: { dimension: "width" } },
-        cheek: { type: "distance", offsets: ["noseRun", "taper"] },
-        angle: { type: "inclination", rise: "taper", run: "noseRun" },
-      },
-      bands: { ...hull, ...(walkway ? { walkwayLength } : {}) },
+  const { walkwayLength, ...hull } = SPACECRAFT_BANDS;
+  const build: AutoMovieArchetypeSpacecraft.IBuild = { ...SPACECRAFT_BUILD, ...stated };
+
+  const bindings: Record<string, E> = {};
+  for (const [k, v] of Object.entries(sizes)) {
+    if (v !== undefined) bindings[k] = v;
+  }
+  const draw = AutoMovieArchetypeDraw.draw<Dimension>({
+    family: "spacecraft",
+    units: {
+      length: "m", width: "m", cabinHeight: "m", hatchWidth: "m", hatchHeight: "m",
+      walkwayLength: "m", noseRun: "m", taper: "m", cheek: "m", angle: "degrees",
     },
-    sizes,
-    (size) => craft(size, build, { walkway, engines }, drawings),
+    laws: {
+      noseRun: AutoMovieArchetypeMeasure.product<Dimension>([build.nose.length, AutoMovieArchetypeMeasure.quantity("length")]),
+      taper: AutoMovieArchetypeMeasure.product<Dimension>([0.5, AutoMovieArchetypeMeasure.difference(1, build.nose.width), AutoMovieArchetypeMeasure.quantity("width")]),
+      cheek: { type: "distance", offsets: ["noseRun", "taper"] },
+      angle: { type: "inclination", rise: "taper", run: "noseRun" },
+    },
+    bands: { ...hull, ...(walkway ? { walkwayLength } : {}) },
+    unseeded: "midpoint",
+  });
+
+  const q = (d: Dimension): E => AutoMovieArchetypeMeasure.quantity(d);
+  const inner = buildCraft(
+    {
+      length: q("length"), width: q("width"), cabinHeight: q("cabinHeight"),
+      hatchWidth: q("hatchWidth"), hatchHeight: q("hatchHeight"), walkwayLength: q("walkwayLength"),
+      noseRun: q("noseRun"), taper: q("taper"), cheek: q("cheek"), angle: q("angle"),
+    },
+    build,
+    { walkway, engines },
+    drawings,
   );
+  const portKeys = Object.keys(inner.ports ?? {});
+  const siteKeys = Object.keys(inner.sites ?? {});
+  const ctrlKeys = Object.keys(inner.controls ?? {});
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: { drawn: AutoMovieArchetypePart.use(inner, { draw, bindings }) },
+    joins: {},
+    ports: Object.fromEntries(portKeys.map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+    sites: Object.fromEntries(siteKeys.map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+    controls: Object.fromEntries(ctrlKeys.map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+  });
 }
 
-const SIDES = [
-  ["port", 1],
-  ["starboard", -1],
-] as const;
-
-function craft(
-  size: Readonly<Record<Dimension, PartMeasure>>,
+function buildCraft(
+  size: Readonly<Record<Dimension, E>>,
   build: AutoMovieArchetypeSpacecraft.IBuild,
   options: Readonly<{ walkway: boolean; engines: boolean }>,
   drawings: AutoMovieArchetypeSpacecraft.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { skin, nose: snout, hatch, handrail, grip, seat, console: desk, controls, engine } = build;
   const { length, cabinHeight, hatchWidth, hatchHeight, walkwayLength } = size;
-  const half = times(0.5, size.width);
-  const inside = minus(half, skin);
-  const stern = times(-0.5, length);
-  const bow = times(0.5, length);
-  const cabin = minus(length, size.noseRun);
-  const shoulder = plus(stern, cabin);
-  const mouth = times(0.5, hatchWidth);
-  const tip = minus(half, size.taper);
-  const sill = times(snout.sill, cabinHeight);
-  const pane = plus(sill, times(snout.windscreen, cabinHeight));
-  // The furniture keeps the line from the hatch to the crew station clear.
-  const station = minus(half, seat.fromSide);
-  const brow = minus(shoulder, seat.behindNose);
+  const hw = half(size.width);
+  const inside = diff(hw, skin);
+  const stern = prod(-0.5, length);
+  const bow = half(length);
+  const cabin = diff(length, size.noseRun);
+  const shoulder = sum(stern, cabin);
+  const mouth = half(hatchWidth);
+  const tip = diff(hw, size.taper);
+  const sill = prod(snout.sill, cabinHeight);
+  const pane = sum(sill, prod(snout.windscreen, cabinHeight));
+  const station = diff(hw, seat.fromSide);
+  const brow = diff(shoulder, seat.behindNose);
 
-  const shell: Record<string, IPartSolid> = {};
-  const sites: Record<string, IPartContact> = {};
+  const uses: Record<string, import("@automovie/interface").IAutoMoviePartUse> = {};
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+  const frames: Record<string, Record<string, IAutoMoviePartPort>> = {
+    body: { base: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
+    boardingHatch: { root: AutoMovieArchetypeLocalFrame.port(idFrame([neg(mouth), half(hatchHeight), stern]), "base") },
+    attitudePitch: { root: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([sum(station, prod(-0.5, controls.apart)), desk.height, sum(shoulder, diff(desk.ahead, controls.aft))], [1, 0, 0]), "base") },
+    attitudeRoll: { root: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([sum(station, prod(-0.5, controls.apart)), desk.height, sum(shoulder, diff(desk.ahead, controls.aft))], [0, 0, -1]), "base") },
+    thrust: { root: AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing([sum(station, half(controls.apart)), desk.height, sum(shoulder, diff(desk.ahead, controls.aft))], [0, 0, 1]), "base") },
+  };
+  const sites: Record<string, Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>>> = {
+    body: {}, boardingHatch: {}, attitudeRoll: {}, thrust: {},
+  };
+  const pubPorts: Record<string, IAutoMoviePartAssembly.IRef> = { base: AutoMovieArchetypePart.ref("body", "base") };
+  const pubSites: Record<string, IAutoMoviePartAssembly.IRef> = {};
+
+  const addLeaf = (member: string, key: string, shape: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Shape, string>, matter: AutoMovieArchetypeMatter.Kind, frame: ReturnType<typeof idFrame>, extra?: Partial<AutoMovieArchetypeMatter.Matter>) => {
+    const id = `${member}-${key}`;
+    frames[member]![id] = AutoMovieArchetypeLocalFrame.port(frame, "support");
+    uses[id] = AutoMovieArchetypePart.use(
+      AutoMovieArchetypePart.leaf({
+        element: { ...AutoMovieArchetypeMatter.shared(matter), ...extra, shape },
+        ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
+        ...(drawings?.[id] === undefined ? {} : { drawing: drawings[id] }),
+      }),
+    );
+    joins[id] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(member, id), AutoMovieArchetypePart.ref(id, "origin"));
+  };
+  const addBox = (member: string, key: string, w: E, h: E, d: E, at: Pt, matter: AutoMovieArchetypeMatter.Kind = "aluminium", turn = idFrame(at), extra?: Partial<AutoMovieArchetypeMatter.Matter>) =>
+    addLeaf(member, key, { type: "box", width: w, height: h, depth: d }, matter, turn, extra);
+  const addBlock = (member: string, key: string, lo: Pt, hi: Pt, matter: AutoMovieArchetypeMatter.Kind = "aluminium", extra?: Partial<AutoMovieArchetypeMatter.Matter>) =>
+    addBox(member, key, diff(hi[0], lo[0]), diff(hi[1], lo[1]), diff(hi[2], lo[2]), [half(sum(lo[0], hi[0])), half(sum(lo[1], hi[1])), half(sum(lo[2], hi[2]))], matter, undefined, extra);
+  const addSite = (member: string, key: string, site: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>) => {
+    sites[member]![key] = site;
+    frames[member]![key] = AutoMovieArchetypeLocalFrame.port(site.frame, "both");
+    pubSites[key] = AutoMovieArchetypePart.ref(member, key);
+    pubPorts[key] = AutoMovieArchetypePart.ref(member, key);
+  };
+
+  // Cabin floor, roof, lintel, nose, windscreen, seat, console and walkway.
+  addBlock("body", "deck", [neg(hw), neg(skin), stern], [hw, 0, shoulder]);
+  addBlock("body", "roof", [neg(hw), cabinHeight, stern], [hw, sum(cabinHeight, skin), shoulder]);
+  addBlock("body", "lintel", [neg(mouth), hatchHeight, stern], [mouth, cabinHeight, sum(stern, skin)]);
+  addBlock("body", "noseDeck", [neg(tip), neg(skin), shoulder], [tip, 0, bow]);
+  addBlock("body", "noseRoof", [neg(tip), cabinHeight, shoulder], [tip, sum(cabinHeight, skin), bow]);
+  addBlock("body", "noseSill", [neg(tip), 0, diff(bow, skin)], [tip, sill, bow]);
+  addBlock("body", "windscreen", [neg(tip), sill, diff(bow, skin)], [tip, pane, bow], "acrylic", { opacity: 0.3, roughness: 0.08 });
+  addBlock("body", "noseBrow", [neg(tip), pane, diff(bow, skin)], [tip, cabinHeight, bow]);
+  addBox("body", "seatPan", seat.width, skin, seat.depth, [station, diff(seat.height, half(skin)), diff(brow, half(seat.depth))], "polyurethaneFoam");
+  addBox("body", "seatBase", seat.base, diff(seat.height, skin), seat.base, [station, half(diff(seat.height, skin)), diff(brow, half(seat.depth))]);
+  addBox("body", "seatBack", seat.width, seat.back, skin, [station, sum(seat.height, half(seat.back)), diff(brow, diff(seat.depth, half(skin)))], "polyurethaneFoam");
+  addBox("body", "consoleTop", desk.width, skin, desk.depth, [station, diff(desk.height, half(skin)), sum(shoulder, desk.ahead)]);
+  addBox("body", "consoleBase", desk.base, diff(desk.height, skin), desk.base, [station, half(diff(desk.height, skin)), sum(shoulder, desk.ahead)]);
+  if (options.walkway) {
+    addBlock("body", "walkway", [neg(mouth), neg(skin), diff(stern, walkwayLength)], [mouth, 0, stern]);
+    addSite("body", "boardingWalkway", AutoMovieArchetypeContact.pad({ frame: idFrame([0, 0, diff(stern, half(walkwayLength))]), width: hatchWidth, depth: walkwayLength }));
+  }
+
   for (const [side, sign] of SIDES) {
-    shell[`${side}Wall`] = boxSolid(
-      "aluminium",
-      [skin, cabinHeight, cabin],
-      [
-        times(sign, minus(half, times(0.5, skin))),
-        times(0.5, cabinHeight),
-        times(0.5, plus(stern, shoulder)),
-      ],
-    );
-    shell[`${side}Jamb`] = boxSolid(
-      "aluminium",
-      [minus(inside, mouth), cabinHeight, skin],
-      [product(times(0.5, sign), plus(inside, mouth)), times(0.5, cabinHeight), plus(stern, times(0.5, skin))],
-    );
-    // The cheek runs from the cabin's side to the narrower windscreen.
-    shell[`${side}Cheek`] = boxSolid(
-      "aluminium",
-      [
-        skin,
-        cabinHeight,
-        size.cheek,
-      ],
-      [
-        product(times(0.5, sign), minus(plus(half, tip), skin)),
-        times(0.5, cabinHeight),
-        times(0.5, plus(shoulder, bow)),
-      ],
-      {
-        turn: tilted("y", times(-sign, size.angle)),
-      },
-    );
-    if (options.engines)
-      shell[`${side}Engine`] = {
-        material: "aluminium",
-        // Its bell stands on the middle of the jamb, clear of the open hatch.
-        at: [product(times(0.5, sign), plus(inside, mouth)), engine.height, stern],
-        turn: facing("-z"),
-        shape: {
-          type: "tube",
-          stations: [
-            { y: 0, outer: engine.throat, inner: minus(engine.throat, engine.wall) },
-            { y: engine.length, outer: engine.mouth, inner: minus(engine.mouth, engine.wall) },
-          ],
-        },
-      };
+    addBox("body", `${side}Wall`, skin, cabinHeight, cabin, [prod(sign, diff(hw, half(skin))), half(cabinHeight), half(sum(stern, shoulder))]);
+    addBox("body", `${side}Jamb`, diff(inside, mouth), cabinHeight, skin, [prod(0.5, sign, sum(inside, mouth)), half(cabinHeight), sum(stern, half(skin))]);
+    addBox("body", `${side}Cheek`, skin, cabinHeight, size.cheek, [prod(0.5, sign, diff(sum(hw, tip), skin)), half(cabinHeight), half(sum(shoulder, bow))], "aluminium", AutoMovieArchetypeLocalFrame.turns([prod(0.5, sign, diff(sum(hw, tip), skin)), half(cabinHeight), half(sum(shoulder, bow))], [{ axis: "y", degrees: prod(-sign, size.angle) }]));
+    if (options.engines) {
+      addLeaf("body", `${side}Engine`, { type: "tube", stations: [{ y: 0, outer: engine.throat, inner: diff(engine.throat, engine.wall) }, { y: engine.length, outer: engine.mouth, inner: diff(engine.mouth, engine.wall) }] }, "aluminium", AutoMovieArchetypeLocalFrame.facing([prod(0.5, sign, sum(inside, mouth)), engine.height, stern], [0, 0, -1]));
+    }
   }
-  for (const [name, setback] of [
-    ["aftHandrail", handrail.aft],
-    ["forwardHandrail", handrail.forward],
-  ] as const) {
-    const x = plus(times(-1, inside), handrail.standoff);
-    const z = plus(stern, setback);
-    shell[name] = tubeSolid(
-      "steel",
-      [grip, 0],
-      handrail.length,
-      [x, handrail.height, minus(z, times(0.5, handrail.length))],
-      { turn: facing("+z") },
-    );
-    for (const [end, way] of [
-      ["Aft", -1],
-      ["Fore", 1],
-    ] as const)
-      shell[`${name}${end}`] = boxSolid(
-        "steel",
-        [handrail.standoff, times(2, grip), times(2, grip)],
-        [
-          minus(x, times(0.5, handrail.standoff)),
-          handrail.height,
-          plus(z, product(times(0.5, way), handrail.length)),
-        ],
-      );
-    sites[name] = gripContact(
-      handrail.length,
-      grip,
-      [x, handrail.height, z],
-      facing("+x", "+z"),
-    );
+  for (const [name, setback] of [["aftHandrail", handrail.aft], ["forwardHandrail", handrail.forward]] as const) {
+    const x = sum(neg(inside), handrail.standoff);
+    const z = sum(stern, setback);
+    addLeaf("body", name, { type: "tube", stations: [{ y: 0, outer: grip, inner: 0 }, { y: handrail.length, outer: grip, inner: 0 }] }, "steel", AutoMovieArchetypeLocalFrame.facing([x, handrail.height, diff(z, half(handrail.length))], [0, 0, 1]));
+    for (const [end, way] of [["Aft", -1], ["Fore", 1]] as const) {
+      addBox("body", `${name}${end}`, handrail.standoff, prod(2, grip), prod(2, grip), [diff(x, half(handrail.standoff)), handrail.height, sum(z, prod(0.5, way, handrail.length))], "steel");
+    }
+    addSite("body", name, AutoMovieArchetypeContact.grip({ frame: AutoMovieArchetypeLocalFrame.facing([x, handrail.height, z], [1, 0, 0], [0, 0, 1]), length: handrail.length, radius: grip }));
   }
 
-  /** An upright control on the console, seen from its foot. */
-  const foot = (aside: PartMeasure): PartPoint => [
-    plus(station, aside),
-    desk.height,
-    plus(shoulder, minus(desk.ahead, controls.aft)),
-  ];
-  const neck: PartMeasure = minus(controls.length, controls.grip);
-  const handled = (name: string, at: PartPoint): Pick<IPartMember, "solids" | "sites"> => ({
-    solids: {
-      stem: tubeSolid("steel", [times(0.5, controls.radius), 0], neck, at),
-      grip: tubeSolid("rubber", [controls.radius, 0], controls.grip, [
-        at[0],
-        plus(at[1], neck),
-        at[2],
-      ]),
-    },
-    sites: {
-      [name]: gripContact(
-        controls.grip,
-        controls.radius,
-        [at[0], plus(at[1], plus(neck, times(0.5, controls.grip))), at[2]],
-        facing("-z", "+y"),
-      ),
-    },
-  });
-  // The seated crew faces the nose, so the right hand lies toward starboard.
-  const stick: PartPoint = foot(times(-0.5, controls.apart));
-  const lever: PartPoint = foot(times(0.5, controls.apart));
-  const held: PartPoint = [
-    minus(mouth, hatch.gripInset),
-    hatch.gripHeight,
-    minus(stern, plus(skin, times(2, grip))),
-  ];
+  addSite("body", "cabinTop", AutoMovieArchetypeContact.pad({ frame: idFrame([0, 0, half(sum(stern, shoulder))]), width: hatchWidth, depth: cabin }));
+  addSite("body", "boardingMouth", AutoMovieArchetypeContact.opening({ frame: idFrame([0, 0, stern]), width: hatchWidth, height: hatchHeight, depth: skin }));
+  addSite("body", "crewSeat", AutoMovieArchetypeContact.seat({ frame: idFrame([station, seat.height, brow]), width: seat.width, depth: seat.depth }));
+  addSite("body", "controlConsole", AutoMovieArchetypeContact.pad({ frame: idFrame([station, desk.height, sum(shoulder, desk.ahead)]), width: desk.width, depth: desk.depth }));
 
-  return declareMechanismPart({
-    base: { at: [0, 0, 0] },
-    members: {
-      body: {
-        solids: {
-          deck: blockSolid(
-            "aluminium",
-            [times(-1, half), times(-1, skin), stern],
-            [half, 0, shoulder],
-          ),
-          roof: blockSolid(
-            "aluminium",
-            [times(-1, half), cabinHeight, stern],
-            [half, plus(cabinHeight, skin), shoulder],
-          ),
-          lintel: blockSolid(
-            "aluminium",
-            [times(-1, mouth), hatchHeight, stern],
-            [mouth, cabinHeight, plus(stern, skin)],
-          ),
-          noseDeck: blockSolid(
-            "aluminium",
-            [times(-1, tip), times(-1, skin), shoulder],
-            [tip, 0, bow],
-          ),
-          noseRoof: blockSolid(
-            "aluminium",
-            [times(-1, tip), cabinHeight, shoulder],
-            [tip, plus(cabinHeight, skin), bow],
-          ),
-          noseSill: blockSolid(
-            "aluminium",
-            [times(-1, tip), 0, minus(bow, skin)],
-            [tip, sill, bow],
-          ),
-          windscreen: blockSolid(
-            "acrylic",
-            [times(-1, tip), sill, minus(bow, skin)],
-            [tip, pane, bow],
-            CLEAR_PANE,
-          ),
-          noseBrow: blockSolid(
-            "aluminium",
-            [times(-1, tip), pane, minus(bow, skin)],
-            [tip, cabinHeight, bow],
-          ),
-          seatPan: boxSolid(
-            "polyurethaneFoam",
-            [seat.width, skin, seat.depth],
-            [station, minus(seat.height, times(0.5, skin)), minus(brow, times(0.5, seat.depth))],
-          ),
-          seatBase: boxSolid(
-            "aluminium",
-            [seat.base, minus(seat.height, skin), seat.base],
-            [station, times(0.5, minus(seat.height, skin)), minus(brow, times(0.5, seat.depth))],
-          ),
-          seatBack: boxSolid(
-            "polyurethaneFoam",
-            [seat.width, seat.back, skin],
-            [station, plus(seat.height, times(0.5, seat.back)), minus(brow, minus(seat.depth, times(0.5, skin)))],
-          ),
-          consoleTop: boxSolid(
-            "aluminium",
-            [desk.width, skin, desk.depth],
-            [station, minus(desk.height, times(0.5, skin)), plus(shoulder, desk.ahead)],
-          ),
-          consoleBase: boxSolid(
-            "aluminium",
-            [desk.base, minus(desk.height, skin), desk.base],
-            [station, times(0.5, minus(desk.height, skin)), plus(shoulder, desk.ahead)],
-          ),
-          ...(options.walkway
-            ? {
-                walkway: blockSolid(
-                  "aluminium",
-                  [times(-1, mouth), times(-1, skin), minus(stern, walkwayLength)],
-                  [mouth, 0, stern],
-                ),
-              }
-            : {}),
-          ...shell,
-        },
-        sites: {
-          ...sites,
-          cabinTop: padContact(
-            [hatchWidth, cabin],
-            [0, 0, times(0.5, plus(stern, shoulder))],
-            PART_FRAMES.IDENTITY,
-          ),
-          boardingMouth: {
-            at: [0, 0, stern],
-            turn: PART_FRAMES.IDENTITY,
-            surface: { type: "rectangle", width: hatchWidth, depth: skin },
-            width: hatchWidth,
-            height: hatchHeight,
-          },
-          crewSeat: seatContact([seat.width, seat.depth], [station, seat.height, brow]),
-          controlConsole: padContact(
-            [desk.width, desk.depth],
-            [station, desk.height, plus(shoulder, desk.ahead)],
-            PART_FRAMES.IDENTITY,
-          ),
-          ...(options.walkway
-            ? {
-                boardingWalkway: padContact(
-                  [hatchWidth, walkwayLength],
-                  [0, 0, minus(stern, times(0.5, walkwayLength))],
-                  PART_FRAMES.IDENTITY,
-                ),
-              }
-            : {}),
-        },
-      },
-      // The leaf closes on the wall's outer face, so it swings clear of the jambs.
-      boardingHatch: {
-        joint: {
-          type: "hinge",
-          at: [times(-1, mouth), times(0.5, hatchHeight), stern],
-          turn: PART_FRAMES.IDENTITY,
-          range: [0, hatch.swing],
-        },
-        solids: {
-          leaf: blockSolid(
-            "aluminium",
-            [times(-1, mouth), 0, minus(stern, skin)],
-            [mouth, hatchHeight, stern],
-          ),
-          grip: tubeSolid("steel", [grip, 0], hatch.grip, [
-            held[0],
-            minus(hatch.gripHeight, times(0.5, hatch.grip)),
-            held[2],
-          ]),
-          ...Object.fromEntries(
-            [-1, 1].map((end): [string, IPartSolid] => [
-              end === 1 ? "upperBracket" : "lowerBracket",
-              boxSolid(
-                "steel",
-                [times(2, grip), times(2, grip), times(2, grip)],
-                [held[0], plus(hatch.gripHeight, product(times(0.5, end), hatch.grip)), minus(stern, plus(skin, grip))],
-              ),
-            ]),
-          ),
-        },
-        sites: { boardingGrip: gripContact(hatch.grip, grip, held, facing("-z", "+y")) },
-        ports: { hatchEdge: { at: [mouth, 0, stern] } },
-      },
-      attitudePitch: {
-        joint: {
-          type: "hinge",
-          at: stick,
-          turn: facing("+x"),
-          range: [times(-1, controls.tilt), controls.tilt],
-        },
-      },
-      attitudeRoll: {
-        on: "attitudePitch",
-        joint: {
-          type: "hinge",
-          at: stick,
-          turn: facing("-z"),
-          range: [times(-1, controls.tilt), controls.tilt],
-        },
-        ...handled("attitudeGrip", stick),
-      },
-      thrust: {
-        joint: {
-          type: "slide",
-          at: lever,
-          turn: facing("+z"),
-          range: [times(-1, controls.slide), controls.slide],
-        },
-        ...handled("thrustGrip", lever),
-      },
+  // Boarding hatch.
+  const held: Pt = [diff(mouth, hatch.gripInset), hatch.gripHeight, diff(stern, sum(skin, prod(2, grip)))];
+  addBlock("boardingHatch", "leaf", [neg(mouth), 0, diff(stern, skin)], [mouth, hatchHeight, stern]);
+  addLeaf("boardingHatch", "grip", { type: "tube", stations: [{ y: 0, outer: grip, inner: 0 }, { y: hatch.grip, outer: grip, inner: 0 }] }, "steel", idFrame([held[0], diff(hatch.gripHeight, half(hatch.grip)), held[2]]));
+  addBox("boardingHatch", "upperBracket", prod(2, grip), prod(2, grip), prod(2, grip), [held[0], sum(hatch.gripHeight, half(hatch.grip)), diff(stern, sum(skin, grip))], "steel");
+  addBox("boardingHatch", "lowerBracket", prod(2, grip), prod(2, grip), prod(2, grip), [held[0], diff(hatch.gripHeight, half(hatch.grip)), diff(stern, sum(skin, grip))], "steel");
+  addSite("boardingHatch", "boardingGrip", AutoMovieArchetypeContact.grip({ frame: AutoMovieArchetypeLocalFrame.facing(held, [0, 0, -1], [0, 1, 0]), length: hatch.grip, radius: grip }));
+  frames.boardingHatch!.hatchEdge = AutoMovieArchetypeLocalFrame.port(idFrame([mouth, 0, stern]), "both");
+  pubPorts.hatchEdge = AutoMovieArchetypePart.ref("boardingHatch", "hatchEdge");
+
+  // Controls: stick (pitch + roll) and thrust lever.
+  const neck = diff(controls.length, controls.grip);
+  const stick: Pt = [sum(station, prod(-0.5, controls.apart)), desk.height, sum(shoulder, diff(desk.ahead, controls.aft))];
+  const lever: Pt = [sum(station, half(controls.apart)), desk.height, sum(shoulder, diff(desk.ahead, controls.aft))];
+  for (const [member, siteName, at] of [["attitudeRoll", "attitudeGrip", stick], ["thrust", "thrustGrip", lever]] as const) {
+    addLeaf(member, "stem", { type: "tube", stations: [{ y: 0, outer: half(controls.radius), inner: 0 }, { y: neck, outer: half(controls.radius), inner: 0 }] }, "steel", idFrame(at));
+    addLeaf(member, "grip", { type: "tube", stations: [{ y: 0, outer: controls.radius, inner: 0 }, { y: controls.grip, outer: controls.radius, inner: 0 }] }, "rubber", idFrame([at[0], sum(at[1], neck), at[2]]));
+    addSite(member, siteName, AutoMovieArchetypeContact.grip({ frame: AutoMovieArchetypeLocalFrame.facing([at[0], sum(at[1], neck, half(controls.grip)), at[2]], [0, 0, -1], [0, 1, 0]), length: controls.grip, radius: controls.radius }));
+  }
+
+  frames.body!.hatchPivot = AutoMovieArchetypeLocalFrame.port(idFrame([neg(mouth), half(hatchHeight), stern]), "support");
+  frames.body!.pitchPivot = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing(stick, [1, 0, 0]), "support");
+  frames.attitudePitch!.rollPivot = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing(stick, [0, 0, -1]), "support");
+  frames.body!.thrustPivot = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing(lever, [0, 0, 1]), "support");
+
+  for (const m of Object.keys(frames)) uses[m] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(frames[m]!, sites[m]));
+  joins.boardingHatch = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", "hatchPivot"), AutoMovieArchetypePart.ref("boardingHatch", "root"), [0, hatch.swing]);
+  joins.attitudePitch = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", "pitchPivot"), AutoMovieArchetypePart.ref("attitudePitch", "root"), [neg(controls.tilt), controls.tilt]);
+  joins.attitudeRoll = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("attitudePitch", "rollPivot"), AutoMovieArchetypePart.ref("attitudeRoll", "root"), [neg(controls.tilt), controls.tilt]);
+  joins.thrust = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("body", "thrustPivot"), AutoMovieArchetypePart.ref("thrust", "root"), [neg(controls.slide), controls.slide]);
+
+  return AutoMovieArchetypePart.assemble({
+    base: "body",
+    uses,
+    joins,
+    ports: pubPorts,
+    sites: pubSites,
+    controls: {
+      boardingHatch: { joint: "boardingHatch" },
+      attitudePitch: { joint: "attitudePitch" },
+      attitudeRoll: { joint: "attitudeRoll" },
+      thrust: { joint: "thrust" },
     },
-    drawings,
   });
 }

@@ -37,7 +37,12 @@ export function declareWeaponLoopPart(input: {
   return buildAssembly({
     parts: {
       loop: {
-        shape: { type: "torus", radius: ringRadius, tube: halfWall },
+        shape: {
+          type: "torus",
+          radius: ringRadius,
+          tube: halfWall,
+          ...(input.section === "square" ? { sides: 4 } : {}),
+        },
         at: [0, 0, 0],
         material: "leather", color, weight: { type: "allocated" },
       },

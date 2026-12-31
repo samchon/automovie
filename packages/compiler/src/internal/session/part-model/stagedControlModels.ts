@@ -3,6 +3,7 @@ import type { IAutoMovieCompilerQueryContext, IAutoMovieStaging } from "@automov
 
 import { scopedDeclarationKey } from "../../records/scopedDeclarationKey";
 import type { IPartModelQueries } from "./IPartModelQueries";
+import { partKey } from "./partKey";
 
 /** Read the controls only when a command or sample names one. Rig reading owns model failures. */
 export function stagedControlModels(
@@ -33,10 +34,7 @@ export function stagedControlModels(
         const key = scopedDeclarationKey(rig.id, scope ?? []);
         answer = known.get(key);
         if (answer === undefined) {
-          const compiled = open().compile(context, {
-            id: rig.id,
-            ...(scope === undefined ? {} : { scope }),
-          }, "omit");
+          const compiled = open().compile(context, partKey(rig.id, scope), "omit");
           // Retain partial compiled control maps so surviving controls still resolve
           // while rig-reading owns the model's compilation errors.
           answer = compiled.value;

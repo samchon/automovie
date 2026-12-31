@@ -93,11 +93,7 @@ export async function drawSessionFrame(
       };
     },
   );
-  try {
-    return await Promise.all(pending);
-  } catch (cause) {
-    // Sibling passes can still own page readbacks after the first refusal.
-    await Promise.allSettled(pending);
-    throw cause;
-  }
+  // The session drains outstanding page readbacks at close. A refused pass
+  // can report its failure while a sibling still owns a readback.
+  return Promise.all(pending);
 }

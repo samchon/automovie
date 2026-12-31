@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
@@ -26,23 +25,6 @@ export namespace AutoMovieArchetypeBookcase {
    * onward from the bottom.
    */
   export type Affordance = "push" | "top" | `shelf${number}`;
-
-  /** Optional scene ID, sizes, mass and count of shelves. */
-  export interface IParams {
-    location?: IAutoMovieCompilerLocation;
-    id?: string;
-    colors?: Readonly<
-      Partial<Record<"case" | "front" | "lining" | "slides" | "pulls", string>>
-    >;
-    detail?: "low" | "high";
-    shelves?: number;
-    width?: number;
-    depth?: number;
-    height?: number;
-    panel?: number;
-    plinth?: number;
-    mass?: number;
-  }
 
   /** Reference empty mass in kilograms. */
   export const REFERENCE = { mass: 34 } as const;

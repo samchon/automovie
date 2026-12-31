@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
+import { AutoMovieArchetypeSpectacles } from "../../templates/props/AutoMovieArchetypeSpectacles";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { facingPromise } from "./internal/facingPromise";
@@ -26,7 +26,7 @@ const pair = (
     >
   > = {},
 ) =>
-  AutoMovieArchetypeSpectacles.create({
+  AutoMovieArchetypeSpectacles.part({
     ...REFERENCE,
     ...changes,
   });

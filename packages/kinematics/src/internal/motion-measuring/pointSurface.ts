@@ -1,4 +1,4 @@
-import {
+﻿import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";

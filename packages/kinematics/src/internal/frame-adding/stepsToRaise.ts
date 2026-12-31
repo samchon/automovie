@@ -64,28 +64,81 @@ export function stepsToRaise(
     });
   });
 
-  // What one takes on can join it to another, so this goes on until nothing changes.
-  for (let changed: boolean = true; changed;) {
-    changed = false;
-    for (let i: number = 0; i < found.length; ++i)
-      for (let j: number = i + 1; j < found.length; ++j) {
-        const [a, b]: readonly [IFound, IFound] = [found[i]!, found[j]!];
-        if (
-          ![...a.bodies].some((body) => b.bodies.has(body)) ||
-          !a.steps.some((
-          one,
-        ) => b.steps.includes(one))
-        )
-          continue;
-        const all: readonly number[] = [...new Set([...a.steps, ...b.steps])].sort(
-          (one, other) => one - other,
-        );
-        if (all.length === a.steps.length && all.length === b.steps.length)
-          continue;
-        found[i] = { ...a, steps: all };
-        found[j] = { ...b, steps: all };
-        changed = true;
+  // What one takes on can join it to another, so propagate along entries sharing a body via a worklist.
+  const n: number = found.length;
+  if (n > 1) {
+    const stepSets: Set<number>[] = found.map(({ steps: s }) => new Set(s));
+    const byBody: Map<number, number[]> = new Map();
+    for (let i: number = 0; i < n; ++i) {
+      for (const body of found[i]!.bodies) {
+        let list: number[] | undefined = byBody.get(body);
+        if (list === undefined) {
+          list = [];
+          byBody.set(body, list);
+        }
+        list.push(i);
       }
+    }
+    const neighbors: number[][] = Array.from({ length: n }, () => []);
+    for (const list of byBody.values()) {
+      if (list.length < 2) continue;
+      for (let a: number = 0; a < list.length; ++a) {
+        const u: number = list[a]!;
+        for (let b: number = a + 1; b < list.length; ++b) {
+          const v: number = list[b]!;
+          neighbors[u]!.push(v);
+          neighbors[v]!.push(u);
+        }
+      }
+    }
+    const inQueue: Uint8Array = new Uint8Array(n).fill(1);
+    const queue: number[] = Array.from({ length: n }, (_, i) => i);
+    for (let head: number = 0; head < queue.length; ++head) {
+      const i: number = queue[head]!;
+      inQueue[i] = 0;
+      const setA: Set<number> = stepSets[i]!;
+      for (const j of neighbors[i]!) {
+        const setB: Set<number> = stepSets[j]!;
+        let shared: boolean = false;
+        const [smaller, larger]: readonly [Set<number>, Set<number>] =
+          setA.size <= setB.size ? [setA, setB] : [setB, setA];
+        for (const s of smaller) {
+          if (larger.has(s)) {
+            shared = true;
+            break;
+          }
+        }
+        if (!shared) continue;
+        const beforeA: number = setA.size;
+        const beforeB: number = setB.size;
+        if (beforeA === beforeB) {
+          let allSame: boolean = true;
+          for (const s of setA) {
+            if (!setB.has(s)) {
+              allSame = false;
+              break;
+            }
+          }
+          if (allSame) continue;
+        }
+        for (const s of setB) setA.add(s);
+        for (const s of setA) setB.add(s);
+        if (setA.size > beforeA && inQueue[i] === 0) {
+          inQueue[i] = 1;
+          queue.push(i);
+        }
+        if (setB.size > beforeB && inQueue[j] === 0) {
+          inQueue[j] = 1;
+          queue.push(j);
+        }
+      }
+    }
+    for (let i: number = 0; i < n; ++i) {
+      const own: IFound = found[i]!;
+      const merged: Set<number> = stepSets[i]!;
+      if (merged.size > own.steps.length)
+        found[i] = { ...own, steps: [...merged].sort((one, other) => one - other) };
+    }
   }
   return found;
 }

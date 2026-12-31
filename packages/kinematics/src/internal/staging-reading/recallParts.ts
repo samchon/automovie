@@ -31,18 +31,37 @@ export function recallParts(
     entry.number = parts[0]!;
     numbered.push(entry);
     if (node.type !== "relation" || node.except === undefined) continue;
-    const { from } = statements[parts[0]!]!;
-    const named: number = findMoment(quiet, entry, node.during.from, [...segments, "during", "from"]);
-    const isBegun: boolean = named === from || durations.some((one): boolean =>
-      one.from === named && one.to === from && one.least === 0 && one.most === 0);
+    const [begin, end] = (["from", "to"] as const).map((side): number => {
+      const stated = node.during[side];
+      return stated === null ? 1 : findMoment(quiet, entry, stated, [...segments, "during", side]);
+    }) as [number, number];
+    // Some exclusions count with their neighbour or not at all, so the place of
+    // a part does not tell which of them bound it. Its moments do.
+    const edges: readonly (readonly number[])[] = (entry.exclusions ?? []).map(({ origin, value }) =>
+      (["from", "to"] as const).map((side): number => {
+        const stated = value[side];
+        return stated === null ? 1 : findMoment(quiet, entry, stated, [...segments, "except", origin, side]);
+      }),
+    );
+    const isSame = (first: number, second: number): boolean => first === second || durations.some((one): boolean =>
+      ((one.from === first && one.to === second) || (one.from === second && one.to === first)) &&
+      one.least === 0 && one.most === 0);
     const own: IReadingEntry[] = [entry];
-    const partOf = (index: number): IReadingPart => ({
-      whole: { entries: own },
-      from: index === 0 && isBegun ? null : index,
-      to: index === parts.length - 1 ? null : index,
-      ordered: false,
-      empty: false,
-    });
+    const partOf = (index: number): IReadingPart => {
+      const { from, to } = statements[parts[index]!]!;
+      let after: number | null = null;
+      let before: number | null = null;
+      if (!isSame(begin, from))
+        edges.forEach(([, over], place): void => {
+          if (isSame(over!, from)) after = place;
+        });
+      if (!isSame(end, to)) {
+        const place: number = edges.findIndex(([first]) => isSame(first!, to));
+        if (place >= 0) before = place;
+      }
+      // Only the part that holds the end of a covered relation has neither.
+      return { whole: { entries: own }, from: after, to: before, ordered: false, empty: index > 0 && after === null && before === null };
+    };
     entry.part = partOf(0);
     parts.slice(1).forEach((number: number, index: number): void => {
       const part: IReadingEntry = {

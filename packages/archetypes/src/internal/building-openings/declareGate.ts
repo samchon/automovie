@@ -13,7 +13,7 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { releaseChannel } from "../rig-ties/releaseChannel";
-import { AutoMovieArchetypeDrive } from "../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeCoupling } from "../../primitives/physics/AutoMovieArchetypeCoupling";
 import { tieTripodArms } from "../turnstile/tieTripodArms";
 import { GATE_COLORS } from "./GATE_COLORS";
 
@@ -287,7 +287,7 @@ export function declareGate(
       : {
           channels: [releaseChannel("release")],
           couplings: sides.map(({ joint }) =>
-            AutoMovieArchetypeDrive.hold({
+            AutoMovieArchetypeCoupling.hold({
               id: `${joint}Catch`, held: joint,
               while: [{ by: "release", from: 0, to: 0 }],
             }),

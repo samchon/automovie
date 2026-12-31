@@ -28,12 +28,14 @@ import { curveVariation } from "../least-work/curveVariation";
 import { statementInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import type { RateBound } from "../mass-movement/RateBound";
 import { listCurveKnots } from "../mass-movement/listCurveKnots";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
 import { holdsAt } from "../staged-motion/holdsAt";
 import type { IFrameShift } from "./IFrameShift";
 import type { IMovedFrame } from "./IMovedFrame";
+import type { IMovedSource } from "./IMovedSource";
 import { boundShift } from "./boundShift";
 import { coversShift } from "./coversShift";
 import { frameSlots } from "./frameSlots";
@@ -57,6 +59,7 @@ import { swingOn } from "./swingOn";
 export function wantedFrames(
   timed: ITimed,
   { pieces, added }: Pick<IMovement, "pieces" | "added">,
+  sources?: Map<IMovedFrame, IMovedSource>,
 ): readonly IMovedFrame[] {
   const groups = new Map<number, IPart[]>();
   const slots = new Map<number, ReturnType<typeof frameSlots>>();
@@ -122,7 +125,7 @@ export function wantedFrames(
       for (const list of row.coordinates)
         for (const number of list) readers.add(number);
     }
-    const moments: number[] = [];
+    const moments: number[] = [...requestedInstants(passes)];
     for (const number of readers) {
       const one = staging.statements[number]!;
       for (const moment of [one.from, one.to, ...one.moments, ...one.cuts])
@@ -134,6 +137,7 @@ export function wantedFrames(
         for (const at of listCurveKnots(curve, interval.start, interval.end))
           own.push(at);
     const bounds: ReturnType<typeof boundFrames> = boundFrames(timed, pieces, frames);
+    const timeline = { ...timed, framePieces: bounds.framePieces };
     // The place and the attitude are fitted one after the other over the same parts.
     const known = new Map<string, RateBound>();
     const ratesOf = (start: number, end: number): RateBound => {
@@ -154,9 +158,32 @@ export function wantedFrames(
       }
       return rates;
     };
+    const cuts: readonly number[] = [
+      ...frameBends(staging, seconds, pieces, frames, interval, own),
+      ...bounds.knots,
+    ];
+    const placements = new Map<string, IAutoMovieStagingResult<IMoving>>();
+    const original = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<IMoving> => {
+      const key: string = `${side}/${Object.is(second, -0) ? "-0" : second}`;
+      const previous = placements.get(key);
+      if (previous !== undefined) return previous;
+      const read = frameMotion(timeline, pieces, frames, second, side);
+      for (const warning of read.warnings ?? [])
+        passes.tell(placeFinding(staging, statement, warning), second);
+      if (!read.success) {
+        placements.set(key, read);
+        return read;
+      }
+      const [place, ...axes] = read.value as readonly [IMoving, ...IMoving[]];
+      const value = shiftFrame(place, parts.map((part, index) => readShift(axes[index]!, part, second, side)));
+      const result: IAutoMovieStagingResult<IMoving> = { success: true, value };
+      placements.set(key, result);
+      return result;
+    };
+    let needsSource = false;
     const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
       interval,
-      bends: [...frameBends(staging, seconds, pieces, frames, interval, own), ...bounds.knots],
+      bends: cuts,
       bound: (kind, start, end) => {
         const rates: RateBound = ratesOf(start, end);
         if (rates === null) return null;
@@ -164,22 +191,15 @@ export function wantedFrames(
         return kind === "place" ? rates.place : rates.turn;
       },
       read: (second, side) => {
-        const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, frames, second, side);
-        for (const warning of read.warnings ?? [])
-          passes.tell(placeFinding(staging, statement, warning), second);
-        if (!read.success) return read;
-        const [place, ...axes] = read.value as readonly [IMoving, ...IMoving[]];
-        return {
-          success: true,
-          value: relativeMotion(WORLD, shiftFrame(place, parts.map((
-            part,
-            index,
-          ) => readShift(axes[index]!, part, second, side)))),
-        };
+        const read = original(second, side);
+        return read.success ? { success: true, value: relativeMotion(WORLD, read.value) } : read;
       },
       tolerance: fineTolerance(staging.staging.tolerance),
       name: "The frame that additions move",
-      tell: (finding) => passes.tell(placeFinding(staging, statement, finding)),
+      tell: (finding) => {
+        if (finding.kind === "undecided") needsSource = true;
+        passes.tell(placeFinding(staging, statement, finding));
+      },
     });
     if (!curves.success) {
       curves.errors.forEach((error) =>
@@ -190,7 +210,7 @@ export function wantedFrames(
     const [shift, turns]: readonly [boolean, boolean] = [parts.some((part) => part.shift), parts.some((
       part,
     ) => part.turns)];
-    return [{
+    const moved: IMovedFrame = {
       group,
       targets: parts.map((
         { statement: number, target, interval: time, move, turn: about },
@@ -208,7 +228,25 @@ export function wantedFrames(
         attitude: turns ? curves.value.attitude : null,
       })),
       seconds: secondsWithin(interval, own),
-    }];
+    };
+    if (needsSource && sources) {
+      const reported = new Set<IAutoMovieStagingResult<IMoving>>();
+      sources.set(moved, {
+        cuts,
+        rates: ratesOf,
+        read: (second, side) => {
+          const read = original(second, side);
+          if (read.success) return read.value;
+          if (!reported.has(read)) {
+            reported.add(read);
+            for (const error of read.errors)
+              passes.tell(placeFinding(staging, statement, error), second);
+          }
+          return null;
+        },
+      });
+    }
+    return [moved];
   }
 }
 

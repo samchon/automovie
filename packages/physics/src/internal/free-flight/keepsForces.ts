@@ -4,6 +4,7 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightWay } from "./IFlightWay";
 import { STATE } from "./STATE";
+import { afterKnot } from "./afterKnot";
 import { boundRoot } from "./boundRoot";
 import { writeRoot } from "./writeRoot";
 
@@ -31,12 +32,14 @@ export function keepsForces(
   const shape: Float64Array = new Float64Array(15);
   body.read(start, shape);
   const isCentred: boolean = stands && shape[0] === 0 && shape[1] === 0 && shape[2] === 0;
-  const marks: readonly number[] = [...changes.knots.filter((second) => second > start && second < end), end];
+  const { knots } = changes;
+  const first = new Float64Array(STATE), last = new Float64Array(STATE);
   let from: number = start;
-  for (const mark of marks) {
+  for (let index = afterKnot(knots, start); ; ++index) {
+    const mark = Math.min(knots[index] ?? end, end);
+    if (mark <= from && mark < end) continue;
     // The law of a mark belongs to what lies behind it.
     const to: number = Math.max(from, AutoMovieGeometryMath.adjacentFloat64(mark, false));
-    const [first, last]: [Float64Array, Float64Array] = [new Float64Array(STATE), new Float64Array(STATE)];
     way.read(from, first, "right");
     way.read(to, last, "left");
     const isTurning: boolean = [first, last].some((state) => state[10] !== 0 || state[11] !== 0 || state[12] !== 0);
@@ -56,7 +59,7 @@ export function keepsForces(
     const isIdle: boolean = isNone(force) && isNone(moment);
     if (!isIdle && !(stands && isStill(force) && isStill(moment) && (isTurning ? isCentred && isNone(moment) : true)))
       return false;
+    if (index >= knots.length || mark === end) return true;
     from = mark;
   }
-  return true;
 }

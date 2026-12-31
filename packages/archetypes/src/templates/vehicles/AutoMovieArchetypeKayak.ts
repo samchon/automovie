@@ -1,32 +1,44 @@
-import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
-import { declareKayakPart } from "../../internal/templates/kayak/declareKayakPart";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
 
-/** A sit-inside kayak with an open cockpit and sliding footbraces. */
+import {
+  KAYAK_BANDS,
+  KAYAK_BUILD,
+  KAYAK_COLORS,
+  KAYAK_REFERENCE,
+  KAYAK_UNITS,
+  declareKayakPart,
+  type IKayakBuild,
+  type KayakColored,
+  type KayakDimension,
+} from "../../internal/templates/kayak/declareKayakPart";
+
+/** A sit-inside kayak floating at its waterline with cockpit coaming and sliding footbraces. */
 export namespace AutoMovieArchetypeKayak {
   export type Affordance = "seat" | "leftFoot" | "rightFoot" | "leftFootSlide" | "rightFootSlide";
-  export type Dimension =
-    | "length" | "beam" | "depth" | "draft" | "mass" | "cockpitLength" | "cockpitWidth"
-    | "seatHeight" | "seatWidth" | "seatDepth" | "seatAstern" | "footAhead"
-    | "footSpacing" | "footTravel" | "plateWidth" | "plateHeight";
-  export type Colored = "hull" | "fittings" | "seat";
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    hull: "#e8a33d", fittings: "#2d3136", seat: "#202326",
-  };
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    length: "m", beam: "m", depth: "m", draft: "m", mass: "kg", cockpitLength: "m",
-    cockpitWidth: "m", seatHeight: "m", seatWidth: "m", seatDepth: "m", seatAstern: "m",
-    footAhead: "m", footSpacing: "m", footTravel: "m", plateWidth: "m", plateHeight: "m",
-  };
-  export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    length: 3.66, beam: 0.74, depth: 0.38, draft: 0.1, mass: 22, cockpitLength: 1.2,
-    cockpitWidth: 0.5, seatHeight: 0.2, seatWidth: 0.38, seatDepth: 0.32, seatAstern: 0.13,
-    footAhead: 0.53, footSpacing: 0.24, footTravel: 0.2, plateWidth: 0.12, plateHeight: 0.3,
-  };
-  export interface IPartParams extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+  export type Dimension = KayakDimension;
+  export type Colored = KayakColored;
+  export type IBuild = IKayakBuild;
+
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> = KAYAK_BANDS;
+  export const BUILD: Readonly<IBuild> = KAYAK_BUILD;
+  export const COLORS: Readonly<Record<Colored, string>> = KAYAK_COLORS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = KAYAK_UNITS;
+  export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = KAYAK_REFERENCE;
+
+  export interface IPartParams
+    extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+    readonly build?: Readonly<Partial<IBuild>>;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareKayakPart(params, { colors: COLORS, reference: REFERENCE });
+
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareKayakPart(params);
   }
 }

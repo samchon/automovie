@@ -20,6 +20,7 @@ import { resolveScreenLayerClock } from "./resolveScreenLayerClock";
 import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 import { shareFontFindings } from "./shareFontFindings";
 import { surfaceKey } from "./surfaceKey";
+import { uniqueTargets } from "./uniqueTargets";
 
 interface IPreparedDynamicLayer {
   readonly index: number;
@@ -62,33 +63,28 @@ export function surfaceGraphics(
     warnings: [...admitted.warnings],
   };
   const fonts: ReadonlySet<string> = new Set(shot.fonts?.map(({ id }): string => id));
+  const drawing = uniqueTargets<IAutoMovieCompilerEnvironment.IDraw>((item) => item.placement);
+  const affordance = uniqueTargets<IAutoMovieModelPlace>((item) => item.id);
+  const part = uniqueTargets<IAutoMovieModel["parts"][number]>((item) => item.id);
   /** Why a track has no surface of its own. */
   function misplaced(
     { node, surface }: ITrack,
     used: ReadonlySet<string>,
   ): string | null {
-    const matches: IAutoMovieCompilerEnvironment.IDraw[] = draws.filter(
-      (item): boolean => item.placement === node,
-    );
-    if (matches.length !== 1 || used.has(surface))
+    const selected = drawing(draws, node);
+    if (!selected || used.has(surface))
       return "Unknown placement or duplicate target.";
-    const model: IAutoMovieModel = matches[0]!.model;
-    const faces: IAutoMovieModelPlace[] = (model.affordances ?? []).filter(
-      (item): boolean => item.id === surface,
-    );
-    const face: IAutoMovieModelPlace | undefined = faces[0];
-    if (faces.length !== 1 || !face ||
+    const model: IAutoMovieModel = selected.model;
+    const face = model.affordances && affordance(model.affordances, surface);
+    if (!face ||
       face.width === undefined || face.depth === undefined || face.width <= 0 || face.depth <= 0)
       return "The selected affordance has no unique positive surface.";
     if (face.rides === undefined) return null;
-    const drivers: IAutoMovieModelPlace[] = model.affordances!.filter(
-      (item): boolean => item.id === face.rides,
-    );
-    const parts: string[] = drivers[0]?.parts ?? [];
+    const driver = affordance(model.affordances!, face.rides);
+    const parts: string[] = driver?.parts ?? [];
     const carrier: string | undefined = face.materialPart ??
       (parts.length === 1 ? parts[0] : undefined);
-    return drivers.length !== 1 || !carrier || !parts.includes(carrier) ||
-      model.parts.filter((item): boolean => item.id === carrier).length !== 1 ?
+    return !driver || !carrier || !parts.includes(carrier) || !part(model.parts, carrier) ?
       "The articulated surface has no unique carrier part." : null;
   }
   function invalidPlaybackTiming(

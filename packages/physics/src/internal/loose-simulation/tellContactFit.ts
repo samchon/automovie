@@ -26,12 +26,13 @@ export function tellContactFit(
   stored: readonly (readonly IAutoMovieStagedLoose[])[],
   pieces: readonly IAutoMovieResolvedPieces[],
   initial?: ILooseState["swingErrors"],
-  reactions?: ReadonlyMap<ILooseHit, number>,
+  reactions?: ReadonlyMap<ILooseHit, number | null>,
 ): void {
   let compare: ReturnType<typeof prepareContactFrames> | undefined;
   const cursor: number[] = [];
   let incoming = initial;
   let unknown: boolean = false;
+  let interrupted = false;
   let worst: number = distance;
   let at: number = 0;
   let subject: string = "";
@@ -95,8 +96,20 @@ export function tellContactFit(
         if (rule.kind === "passes") continue;
         check(a);
         check(b);
+        const reaction = reactions?.get(hit);
+        if (reaction === null && !interrupted) {
+          interrupted = true;
+          report.tell(
+            "undecided", [second, a, b],
+            "a continuous history of forces and impulses through contact",
+            `At second ${second} the accumulated centre error for solids ${a} and ${b} has no finite reaction bound.`,
+            "Check the support motion and the balance of reactions before this contact.",
+            [], "warning",
+          );
+        }
         if (!firm(rule)) continue;
-        const residual = upperSum(depth, reactions?.get(hit) ?? 0);
+        // A missing history still leaves the measured depth and fit to check.
+        const residual = reaction === null ? depth : upperSum(depth, reaction ?? 0);
         const upper = upperSum(residual, upperSum(rootError(a), rootError(b)));
         if (upper > worst) {
           worst = upper;

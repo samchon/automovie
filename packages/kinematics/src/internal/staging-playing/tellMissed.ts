@@ -44,9 +44,12 @@ export function tellMissed(props: {
     if (!places.has(name)) places.set(name, { ...place, answers: [] });
     places.get(name)!.answers.push(...missed);
   };
-  const bodyNumber = (id: string): number => staging.bodies.findIndex(
-    (body) => body.id === id,
-  );
+  const bodyIndex: Map<string, number> = new Map();
+  for (let index: number = 0; index < staging.bodies.length; ++index) {
+    const id: string = staging.bodies[index]!.id;
+    if (!bodyIndex.has(id)) bodyIndex.set(id, index);
+  }
+  const bodyNumber = (id: string): number => bodyIndex.get(id) ?? -1;
 
   staging.statements.forEach(({ statement, address }, number) => {
     const isDemand: boolean = (statement.type === "goal" || statement.type === "condition") && statement.required === true;

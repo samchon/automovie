@@ -206,12 +206,31 @@ export function prepareInfluences(
     return seat;
   }
 
+  // Rates, gap bounds and ordinary samples must use the same resolved
+  // stream. Keep the declaration itself as the key for rival selection.
+  const fluids = new Map<Fluid, Fluid>();
+  function resolveFluid(source: Fluid): Fluid {
+    const known = fluids.get(source);
+    if (known) return known;
+    const { density, viscosity, flow, shear, gusts, ...rest } = source;
+    const resolved: Fluid = {
+      ...rest,
+      density,
+      viscosity,
+      flow: { x: flow.x, y: flow.y, z: flow.z },
+      ...(shear && { shear: { reference: shear.reference, exponent: shear.exponent } }),
+      ...(gusts && { gusts: { ...gusts } }),
+    };
+    fluids.set(source, resolved);
+    return resolved;
+  }
+
   const streams: Map<Fluid, IStreamShare | null> = new Map();
   /** The factor of the stream of a fluid, whose gusts are drawn once for all bodies. */
   function readStreamOf(law: Fluid): IStreamShare | null {
     let stream: IStreamShare | null | undefined = streams.get(law);
     if (stream === undefined) {
-      stream = prepareStream(law);
+      stream = prepareStream(resolveFluid(law));
       streams.set(law, stream);
     }
     return stream;
@@ -435,23 +454,24 @@ export function prepareInfluences(
       }
       const own: readonly IFlowSolid[] = readSolids(body, law);
       if (law.only && own.length === 0) continue;
+      const fluid = resolveFluid(law);
       if (
         law.bounded &&
-        law.density > THIN &&
+        fluid.density > THIN &&
         own.some(({ volume }) => volume === 0)
       )
         told.push(createFinding(producer, "missing", [statement, given.body, 0], "solids that bound a volume", `The fluid of statement ${statement} bears body ${given.body} by its volume, and one of its meshes is open. That mesh is assumed to displace 0 cubic metres.`, "Close the mesh, or give the link another solid for its volume."));
       const plain: readonly number[] = [...new Set(own.map(({ link }) => link))].filter(
         (link) => given.links[link].flow?.drag === undefined,
       );
-      if (law.density > 0 && plain.length > 0)
+      if (fluid.density > 0 && plain.length > 0)
         told.push(createFinding(
           producer, "missing", [statement, given.body, DRAG, ...plain], "how strongly a stream pushes each link",
           `Nobody states how strongly the fluid of statement ${statement} pushes ${plain.length === 1 ? "link" : "links"} ${plain.join(", ")} of body ${given.body}. ${DRAG} times half of the density times the squared speed and the area that is shown is taken.`,
           "State the `drag` of these links, where a trial tells another number.",
         ));
       /** The links that displace some of a fluid with a weight. */
-      const borne: readonly number[] = law.density > 0
+      const borne: readonly number[] = fluid.density > 0
         ? [...new Set(own.flatMap(({ link, volume }) => (volume > 0 ? [link] : [])))]
         : [];
       // Only these swing on its surface.
@@ -473,7 +493,7 @@ export function prepareInfluences(
         others,
         reads: list(body, [frame, ...others.flatMap(({ frame: one }) => (one ? [one] : []))]),
         law: prepareFluidLaw(
-          law,
+          fluid,
           body,
           bodies,
           own,

@@ -18,7 +18,11 @@ import { directedSum } from "./directedSum";
  * The velocity differs from its chord by at most the jerk times the squared duration over eight.
  * The line between speeds lies above the norm of that chord. Its excess over any prefix is at most
  * its total excess, bounded by subtracting the norm of the integrated chord from the integrated line.
- * Neither estimate divides by speed, so they hold through a stop.
+ * With acceleration bound A, speed lies below the two lines rising from the ends
+ * at slope A and above the two falling lines. Relative to the speed chord,
+ * either envelope is a triangle of base h and height at most A h / 2.
+ * Its entire area bounds the corresponding signed error of every prefix.
+ * A speed bound alone bounds both nonnegative speeds and hence their difference.
  */
 export function traceTravel(
   track: ITrack,
@@ -50,7 +54,12 @@ export function traceTravel(
       const quadratic = (right - left) / span / 2;
       // Include the rate lost to rounding the quadratic, even at very small coefficients.
       const lost = Math.abs((right - left) - 2 * quadratic * span);
-      const rest = span * (chordRest(rates.place[3]!, span) + bend + lost);
+      const deviation = Math.min(
+        chordRest(rates.place[3]!, span) + bend,
+        rates.place[2]! * span / 4,
+        Math.max(rates.place[1]!, left, right),
+      );
+      const rest = span * (deviation + lost);
       const local = rest + BOUND_ROUNDING * (distance + span * (left + right) + rest) + Number.MIN_VALUE;
       if (local <= tolerance * (span / (end - begun))) {
         error = directedSum(error, local, true);

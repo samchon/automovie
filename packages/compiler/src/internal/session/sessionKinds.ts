@@ -20,24 +20,22 @@ type OwnerKeys<Owner> = Owner extends unknown ? keyof Owner : never;
 type InstalledKind = keyof RegisteredKinds extends OwnerKeys<typeof OWNERS[number]>
   ? IRegisteredKind : never;
 
-/** Bind the schema and staging capabilities to the same owner for the session. */
+/**
+ * Bind the schema and staging capabilities to the same owner for the session.
+ * Generators come from `snapshotGenerator`, so their readers are already bound
+ * and their rows are private to the session.
+ */
 export function sessionKinds(
   generators: readonly IAutoMovieCompilerGenerator[],
 ): ReadonlyMap<string, IRegisteredKind> {
-  const defaults = new Map<string, InstalledKind>();
-  for (const group of OWNERS)
-    for (const [name, kind] of Object.entries(group)) {
-      if (defaults.has(name)) throw new Error(`Duplicate declaration kind: ${name}`);
-      defaults.set(name, kind as IRegisteredKind);
-    }
-  if (!generators.length) return defaults;
-  const kinds = new Map<string, IRegisteredKind>();
+  // Generator names take their places first, then the built-ins they leave.
+  const kinds = new Map<string, InstalledKind>();
   for (const { products, rows, durability, staging } of generators) {
-    for (const [name, offered] of Object.entries(products)) {
+    for (const name of Object.keys(products)) {
+      const offered = products[name as keyof typeof products];
       const readers = staging && Object.hasOwn(staging, name) ? staging[name] : undefined;
-      const { rig: read, drawn, requiresDrawn, coverField, wearerField } = readers ?? {};
-      const rig = read?.bind(readers) ?? (offered?.includes("rig") ? readProductRig : undefined);
-      const builtin = defaults.get(name);
+      const rig = readers?.rig ?? (offered?.includes("rig") ? readProductRig : undefined);
+      const builtin = builtinKind(name);
       if (builtin) {
         // A model product alone may extend a built-in declaration. The
         // built-in owner still supplies the schema and its staging readers.
@@ -47,23 +45,35 @@ export function sessionKinds(
         continue;
       }
       const binding: IAutoMovieCompilerGenerator.IStaging = {
+        ...readers,
         ...(rig && { rig }),
-        ...(drawn && { drawn: drawn.bind(readers) }),
-        ...(requiresDrawn !== undefined && { requiresDrawn }),
-        ...(coverField !== undefined && { coverField }),
-        ...(wearerField !== undefined && { wearerField }),
       };
       const tier = durability && Object.hasOwn(durability, name) ? durability[name] : undefined;
       kinds.set(name, {
-        rows: rows && Object.hasOwn(rows, name) ? structuredClone(rows[name]!) : {},
+        rows: rows && Object.hasOwn(rows, name) ? rows[name]! : {},
         ...(tier !== undefined && { durability: tier }),
         bind: kinds.has(name) ? conflict(name) : () => binding,
       });
     }
   }
-  for (const [name, owner] of defaults)
-    if (!kinds.has(name)) kinds.set(name, owner);
+  for (let at: number = 0; at < OWNERS.length; ++at) {
+    const group: Readonly<Record<string, IRegisteredKind>> = OWNERS[at] as Readonly<Record<string, IRegisteredKind>>;
+    for (const name in group) {
+      for (let before: number = 0; before < at; ++before)
+        if (Object.hasOwn(OWNERS[before]!, name))
+          throw new Error(`Duplicate declaration kind: ${name}`);
+      if (!kinds.has(name)) kinds.set(name, group[name]!);
+    }
+  }
   return kinds;
+}
+
+/** The built-in owner of a name, if it has one. */
+function builtinKind(name: string): IRegisteredKind | undefined {
+  for (const group of OWNERS)
+    if (Object.hasOwn(group, name))
+      return (group as Readonly<Record<string, IRegisteredKind>>)[name];
+  return undefined;
 }
 
 /** Report the same conflict as the model family when staging first needs its readers. */

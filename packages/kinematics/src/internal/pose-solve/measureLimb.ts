@@ -65,5 +65,5 @@ export function measureLimb(
         ),
       )
     : { x: 0, y: 0, z: 0 };
-  return { placed, from, arm, most: hung.most };
+  return { placed, from, arm, least: hung.least, most: hung.most };
 }

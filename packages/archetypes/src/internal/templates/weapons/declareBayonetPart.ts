@@ -7,7 +7,7 @@ import { buildAssembly } from "./buildAssembly";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 
-/** Declare a socket bayonet with its blade offset over the slotted socket. */
+/** Declare a socket bayonet with its triangular spine-ridged blade offset over the slotted socket. */
 export function declareBayonetPart(input: {
   readonly blade?: Measure;
   readonly socket?: Measure;
@@ -27,7 +27,12 @@ export function declareBayonetPart(input: {
   const wall = input.wall ?? 0.0015;
   const crank = input.crank ?? 0.02;
   const width = input.width ?? 0.022;
+  const back = input.back ?? 0.008;
+  const ridge = input.ridge ?? 0.014;
+  const slot = input.slot ?? 0.004;
   const outer = AutoMovieArchetypeMeasure.sum([barrelRadius, wall]);
+  const halfWidth = AutoMovieArchetypeMeasure.product([0.5, width]);
+  const halfBack = AutoMovieArchetypeMeasure.product([0.5, back]);
   const socketColor = input.colors?.socket ?? "#55595f";
   const bladeColor = input.colors?.blade ?? "#9aa1a8";
   return buildAssembly({
@@ -40,9 +45,22 @@ export function declareBayonetPart(input: {
         frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([-1, socket]), 0], []),
         material: "steel", color: socketColor, weight: { type: "allocated" },
       },
+      socketSlot: {
+        shape: { type: "box", width: slot, height: AutoMovieArchetypeMeasure.product([0.5, socket]), depth: wall },
+        at: [0, AutoMovieArchetypeMeasure.product([-0.75, socket]), outer],
+        material: "steel", color: socketColor, weight: { type: "drawing" },
+      },
       blade: {
-        shape: { type: "box", width, height: blade, depth: 0.008 },
-        at: [0, AutoMovieArchetypeMeasure.product([0.5, blade]), crank],
+        shape: {
+          type: "extrusion",
+          outer: [
+            { x: AutoMovieArchetypeMeasure.product([-1, halfWidth]), y: AutoMovieArchetypeMeasure.product([-1, halfBack]) },
+            { x: halfWidth, y: AutoMovieArchetypeMeasure.product([-1, halfBack]) },
+            { x: 0, y: ridge },
+          ],
+          depth: blade,
+        },
+        frame: AutoMovieArchetypeLocalFrame.turns([0, 0, crank], [{ axis: "x", degrees: -90 }]),
         material: "steel", color: bladeColor, weight: { type: "allocated" },
       },
     },

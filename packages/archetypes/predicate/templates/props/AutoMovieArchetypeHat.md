@@ -2,6 +2,13 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/props-equipment/legacy/hat-style/declareHatPart`. That helper and the exclusive helpers in `src/internal/templates/props-equipment/legacy/` compose only shared `@automovie/interface` declarations, public primitives and their own declaration helpers; no reach into `src/models` or an unrelated builder's private implementation remains. The authored parameter record and reference values pass unchanged into the helper, which names parts, declares fixed or moving connections, public ports, sites, controls, bands, yields, drawings and symbolic draw relations through `AutoMovieArchetypePart`, `AutoMovieArchetypeSketch`, `AutoMovieArchetypeDraw` and `AutoMovieArchetypeMeasure`. Geometry, placement, joint travel, mass, clearance and findings remain the compiler and geometry owners' work; the template performs no local solve or physical verdict. `src/templates/props/AutoMovieArchetypeHat.test.ts` contains the migrated part cases covering the template's capabilities; execution and independent review remain unverified here.
+`AutoMovieArchetypeHat.part` delegates directly to `declareHatPart` in `src/internal/templates/hat/hat-style/declareHatPart.ts` with `params` and `REFERENCE`. All private helpers live exclusively under `src/internal/templates/hat/`, composing `@automovie/interface` and public `AutoMovieArchetypePart` and `AutoMovieArchetypeSketch`.
+
+`declareHatPart` dispatches by `params.style` to only the active hat builder:
+- `brimHat` (default): closed loft `brim` and `crown` plus flat `top` loft using symbolic `MEASURE`/`quotient` (with `Math.PI` as an AST literal for `headRound / Math.PI`), with `grip`, `leftBrim`, `frontBrim`, and `seatSites` (`wear`, `crownTop`, `band`).
+- `baseballCap`: closed loft `side`, `dome` `crown`, and multi-station loft `visor` whose root/tip coordinates come from symbolic `ellipsePoints("capVisor")`, plus `visorPinch` group sites, bound via `cap.bind(hat)`.
+- `beanie`: closed loft `cuff` and `dome` `crown`, optionally attaching `{ type: "sheet", along: "y", ...params.knit }` yield and mounting `cuff` from `crown`'s `cuff` port when `params.knit` is supplied.
+
+The Model Compiler and geometry/physics engines evaluate loft/dome meshes, visor ellipse projections, sheet yield drape, mass allocation, and site frames; no local solving, tolerances, hidden repairs, or stores run here. Inactive styles are omitted.
 
 - satisfied: true

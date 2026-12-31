@@ -33,6 +33,7 @@ import { statedStart } from "./statedStart";
  * @param named Coordinates that a base states.
  * @param tell Receives a coordinate and both ends of what was written of its law without a proof
  *   between the seconds at which it was read.
+ * @param instants Seconds at which every fit reads its law.
  */
 export function followCouplings(
   staging: IAutoMovieResolvedStaging,
@@ -41,6 +42,7 @@ export function followCouplings(
   named: ReadonlySet<number>,
   laid: IJoints,
   tell?: (coordinate: number, start: number, end: number) => void,
+  instants: readonly number[] = [],
 ): IJoints {
   const { rig } = staging.bodies[body]!;
   const { tolerance } = staging.staging;
@@ -116,6 +118,7 @@ export function followCouplings(
         tolerance.time,
         tablePiece ?? undefined,
         (start: number, end: number): void => tell?.(follower, start, end),
+        instants,
       );
       return own === null ? [] : [[follower, own]];
     }
@@ -131,7 +134,7 @@ export function followCouplings(
     }, (start: number, end: number): void => {
       tell?.(first, start, end);
       tell?.(second, start, end);
-    });
+    }, instants);
     return both === null
       ? []
       : [
@@ -192,6 +195,7 @@ export function followCouplings(
         near,
         tolerance.time,
         tell,
+        instants,
       );
       if (pushed === undefined) continue;
       ranges.delete(index);

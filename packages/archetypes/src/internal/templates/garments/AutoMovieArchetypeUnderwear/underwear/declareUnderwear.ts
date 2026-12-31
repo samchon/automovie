@@ -5,7 +5,9 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeDressing } from "../../../../../primitives/garment/AutoMovieArchetypeDressing";
-import { AutoMovieArchetypeUnderwear } from "../../../../../templates/garments/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../../../../../templates/garments/AutoMovieArchetypeUnderwear";
+import { UNDERWEAR_COVERAGE } from "./UNDERWEAR_COVERAGE";
+import { underwearPanels } from "./underwearPanels";
 
 /**
  * A fitted sports set on the skin: the chosen lower and upper garment in one
@@ -23,7 +25,7 @@ export function declareUnderwear(
     name === "none"
       ? []
       : [
-          AutoMovieArchetypeDressing.layer({
+          AutoMovieArchetypeDressing.layer<AutoMovieArchetypeUnderwear.ILayer>({
             id: name,
             location,
             color,
@@ -32,7 +34,7 @@ export function declareUnderwear(
               density,
               fabric,
               spacing,
-              parts: [AutoMovieArchetypeUnderwear.block(name, draft)],
+              parts: [underwearPanels(name, draft)],
             }),
             ...support,
             ...uses?.[name],
@@ -44,8 +46,8 @@ export function declareUnderwear(
   return {
     layers,
     coverage: {
-      ...AutoMovieArchetypeUnderwear.COVERAGE,
-      regions: AutoMovieArchetypeUnderwear.COVERAGE.regions.filter((region) =>
+      ...UNDERWEAR_COVERAGE,
+      regions: UNDERWEAR_COVERAGE.regions.filter((region) =>
         region.by.some((layer) => chosen.has(layer)),
       ),
     },

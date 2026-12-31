@@ -66,17 +66,31 @@ export function divideNear(
       break;
     }
     const next: typeof open = [];
-    for (const triangle of open) {
+    for (let t: number = 0; t < open.length; ++t) {
+      const triangle: ITriangle = open[t]!;
       const { corners, near }: ITriangle = triangle;
-      const cut: readonly (number | null)[] = corners.map((corner, side) => {
-        const other: number = corners[(side + 1) % 3]!;
-        return marks.has(pair(spot[corner]!, spot[other]!))
-          ? middle(corner, other)
-          : null;
-      });
-      const parts: readonly (readonly number[])[] = split(corners, cut);
-      if (parts.length === 1) next.push(triangle);
-      else for (const part of parts) next.push(triangleOf(part, meeting(part, near)));
+      const c0: number = corners[0]!;
+      const c1: number = corners[1]!;
+      const c2: number = corners[2]!;
+      const s0: number = spot[c0]!;
+      const s1: number = spot[c1]!;
+      const s2: number = spot[c2]!;
+      const cut01: boolean = marks.has(pair(s0, s1));
+      const cut12: boolean = marks.has(pair(s1, s2));
+      const cut20: boolean = marks.has(pair(s2, s0));
+      if (!cut01 && !cut12 && !cut20) {
+        next.push(triangle);
+        continue;
+      }
+      const parts: readonly (readonly number[])[] = split(corners, [
+        cut01 ? middle(c0, c1) : null,
+        cut12 ? middle(c1, c2) : null,
+        cut20 ? middle(c2, c0) : null,
+      ]);
+      for (let p: number = 0; p < parts.length; ++p) {
+        const part: readonly number[] = parts[p]!;
+        next.push(triangleOf(part, meeting(part, near)));
+      }
     }
     open = next;
   }

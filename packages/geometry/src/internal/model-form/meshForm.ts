@@ -182,15 +182,83 @@ export function meshForm(
     points.push({ x: mesh.positions[i]!, y: mesh.positions[i + 1]!, z: mesh.positions[i + 2]! });
   const form: IModelForm = convexForm(points);
   const hull = form.cell!.hull;
+  const hullFaces = hull.faces;
+  const hullTol: number = hull.tolerance;
+  const facesByVertex: Map<IAutoMovieVector3, number[]> = new Map();
+  for (let f: number = 0; f < hullFaces.length; ++f) {
+    const loop = hullFaces[f]!.loop;
+    for (let k: number = 0; k < loop.length; ++k) {
+      const corner: IAutoMovieVector3 = loop[k]!;
+      let list: number[] | undefined = facesByVertex.get(corner);
+      if (list === undefined) {
+        list = [];
+        facesByVertex.set(corner, list);
+      }
+      list.push(f);
+    }
+  }
+  const onHullFace = (
+    faceIndex: number,
+    p0: IAutoMovieVector3,
+    p1: IAutoMovieVector3,
+    p2: IAutoMovieVector3,
+  ): boolean => {
+    const { normal, offset } = hullFaces[faceIndex]!;
+    return (
+      Math.abs(normal.x * p0.x + normal.y * p0.y + normal.z * p0.z - offset) <= hullTol &&
+      Math.abs(normal.x * p1.x + normal.y * p1.y + normal.z * p1.z - offset) <= hullTol &&
+      Math.abs(normal.x * p2.x + normal.y * p2.y + normal.z * p2.z - offset) <= hullTol
+    );
+  };
   // Every oriented triangle must lie in one actual supporting plane. Merely
   // finding a hull of all vertices would silently fill a concavity.
-  for (let i: number = 0; i < (mesh.indices?.length ?? n); i += 3) {
-    const triangle: IAutoMovieVector3[] = [i, i + 1, i + 2].map(
-      (j: number): IAutoMovieVector3 => points[mesh.indices?.[j] ?? j]!,
-    );
-    if (!hull.faces.some(({ normal, offset }): boolean => triangle.every(
-      (p: IAutoMovieVector3): boolean => Math.abs(normal.x * p.x + normal.y * p.y + normal.z * p.z - offset) <= hull.tolerance,
-    ))) return only("Its shell is not convex, and only convex shells are solids");
+  const indexCount: number = mesh.indices?.length ?? n;
+  for (let i: number = 0; i < indexCount; i += 3) {
+    const p0: IAutoMovieVector3 = points[mesh.indices?.[i] ?? i]!;
+    const p1: IAutoMovieVector3 = points[mesh.indices?.[i + 1] ?? i + 1]!;
+    const p2: IAutoMovieVector3 = points[mesh.indices?.[i + 2] ?? i + 2]!;
+    let matched: boolean = false;
+    const f0: number[] | undefined = facesByVertex.get(p0);
+    if (f0 !== undefined) {
+      for (let k: number = 0; k < f0.length; ++k) {
+        if (onHullFace(f0[k]!, p0, p1, p2)) {
+          matched = true;
+          break;
+        }
+      }
+    }
+    if (!matched) {
+      const f1: number[] | undefined = facesByVertex.get(p1);
+      if (f1 !== undefined) {
+        for (let k: number = 0; k < f1.length; ++k) {
+          if (onHullFace(f1[k]!, p0, p1, p2)) {
+            matched = true;
+            break;
+          }
+        }
+      }
+    }
+    if (!matched) {
+      const f2: number[] | undefined = facesByVertex.get(p2);
+      if (f2 !== undefined) {
+        for (let k: number = 0; k < f2.length; ++k) {
+          if (onHullFace(f2[k]!, p0, p1, p2)) {
+            matched = true;
+            break;
+          }
+        }
+      }
+    }
+    if (!matched) {
+      for (let f: number = 0; f < hullFaces.length; ++f) {
+        if (onHullFace(f, p0, p1, p2)) {
+          matched = true;
+          break;
+        }
+      }
+    }
+    if (!matched)
+      return only("Its shell is not convex, and only convex shells are solids");
   }
   return { ...form, geometry: { type: "mesh", mesh } };
 

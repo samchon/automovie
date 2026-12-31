@@ -22,11 +22,12 @@ export function readBodyValues(
   interval: IAutoMovieMotionInterval,
   second: number,
   side?: AutoMovieCompilerSide,
+  lookup?: ReturnType<typeof findPieces.prepare>,
 ): Float64Array {
   const { rig, start } = bodies[body]!;
   const own: IAutoMovieResolvedPieces | null | undefined = side
-    ? findPieces(pieces, body, second, side)
-    : findBodyPieces(pieces, body, interval);
+    ? lookup ? lookup.at(body, second, side) : findPieces(pieces, body, second, side)
+    : findBodyPieces(pieces, body, interval, lookup?.byBody);
   if (!own)
     return start?.values ??
       Float64Array.from(rig.coordinates, ({ rest }) => rest);

@@ -1,7 +1,17 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelYieldSheet, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartDeclaredFrame,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartMount,
+  IAutoMoviePartUse,
+} from "@automovie/interface";
 import { HALTER_BUILD } from "../../internal/templates/equid/tack/HALTER_BUILD";
 import { HALTER_COLORS } from "../../internal/templates/equid/tack/HALTER_COLORS";
 import type { PartMeasure } from "../../internal/templates/equid/animal-parts/PartMeasure";
+import { attachHalter } from "../../internal/templates/equid/animal-parts/attachHalter";
 import { declareHalterPart } from "../../internal/templates/equid/animal-parts/declareHalterPart";
 
 /** A halter fitted to one equid's head. */
@@ -101,8 +111,26 @@ export namespace AutoMovieArchetypeHalter {
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
+  /** Options for mounting a halter onto a separately declared carrier with clearance settling. */
+  export interface IAttachOptions extends IPartParams {
+    readonly site?: string;
+    readonly frame?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
+    readonly clearParts?: readonly string[];
+    readonly toward?: readonly [number, number, number];
+    readonly gap?: number;
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
   /** Declare a pure composable equid halter assembly with hinged unbuckling crown (`open`). */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareHalterPart(params);
+  }
+
+  /** Mount a halter onto a wearer's head site through `AutoMovieArchetypePart.attach`. */
+  export function attach(
+    wearer: IAutoMoviePartMount["wearer"],
+    options?: IAttachOptions,
+  ): IAutoMoviePartUse {
+    return attachHalter(wearer, options);
   }
 }

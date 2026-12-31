@@ -204,7 +204,7 @@ test("the recoil and both wheels slow uniformly to rest from two keys", () => {
   assert.equal(gun.count, 2);
 });
 
-test("the neck rolls twice through both sides without a pause", () => {
+test("the neck rolls twice with flexion a quarter cycle from abduction, without a pause", () => {
   const neck = keyedMotion(selfCases(), "self-neck-roll", "rolls", "way/plays");
   const flexion = neck.axis("neck", "flexion");
   const abduction = neck.axis("neck", "abduction");
@@ -212,9 +212,21 @@ test("the neck rolls twice through both sides without a pause", () => {
     const second = 0.4 + step / 10;
     const rates = neck.rates(second);
     assert.ok(AutoMovieGeometryMath.hypot(rates[flexion]!, rates[abduction]!) > 0, `rest at ${second}`);
+    assert.ok(Math.abs(neck.value("neck", second, "flexion")) <= 15.01, `tilt beyond its turn at ${second}`);
+    assert.ok(Math.abs(neck.value("neck", second, "abduction")) <= 12.01, `side beyond its turn at ${second}`);
   }
-  for (const second of [0.8, 1.2, 2, 2.4]) {
-    assertNear(neck.value("neck", second, "flexion"), -8, "tilt", 0.01);
-    assertNear(neck.value("neck", second, "abduction"), second === 0.8 || second === 2 ? -12 : 12, "side", 0.01);
+  // Front, left, back and right, 0.3 s apart in a cycle of 1.2 s.
+  const poses = [[15, 0], [0, -12], [-15, 0], [0, 12]] as const;
+  for (let quarter = 0; quarter <= 8; ++quarter) {
+    const second = 0.4 + quarter * 0.3;
+    const [tilt, side] = poses[quarter % 4]!;
+    assertNear(neck.value("neck", second, "flexion"), tilt, `tilt at ${second}`, 0.01);
+    assertNear(neck.value("neck", second, "abduction"), side, `side at ${second}`, 0.01);
+    // The first and the last front join the upright neck, where a coordinate has not moved yet or comes to rest.
+    if (quarter === 0 || quarter === 8) continue;
+    const rates = neck.rates(second);
+    const [turns, passes] = quarter % 2 === 0 ? [flexion, abduction] : [abduction, flexion];
+    assertNear(rates[turns]!, 0, `turning point at ${second}`, 0.001);
+    assert.ok(Math.abs(rates[passes]!) > 0, `both arrest at ${second}`);
   }
 });

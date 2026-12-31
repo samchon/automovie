@@ -254,10 +254,11 @@ test("modelSolve solves x^3 = 2 over [0, 3] within 1e-9 with bounded evaluations
   });
   assert.ok(cubicOutline.success, JSON.stringify(cubicOutline));
   assert.ok(Math.abs(cubicOutline.value.dimensions.x! - Math.cbrt(2)) <= 1e-9);
-  // 1 mention-scan (1 read) + 17 stations (51 reads) + <= 6 Brent closing trials (18 reads) <= 72 reads.
+  // The stations lie 3/16 apart, so the eighth at 1.3125 is the first one past cbrt(2) and the scan
+  // ends there. 1 mention-scan (1 read) + 8 stations (24 reads) + <= 6 closing trials (18 reads) <= 45.
   assert.ok(
-    outlineCubicReads > 51 && outlineCubicReads <= 72,
-    `expected per-station cubic outline reads in (51, 72], got ${outlineCubicReads}`,
+    outlineCubicReads > 24 && outlineCubicReads <= 45,
+    `expected per-station cubic outline reads in (24, 45], got ${outlineCubicReads}`,
   );
 });
 
@@ -350,6 +351,7 @@ test("modelSolve bounds the inverse variable to 1e-9 on flat slopes, refines ste
   const hullRes = drawModel(hullInput);
   assert.ok(hullRes.success);
   assert.ok(Math.abs(hullRes.value.dimensions.half! - 1) <= 1e-9);
-  // 1 scan (outlineEntryMentions) + 17 stations + <= 5 Illinois steps to 1e-9 bracket <= 24.
-  assert.ok(outlineEvals <= 24, `expected <= 24 outline evaluations, got ${outlineEvals}`);
+  // The breadth of 1 lies between the third and fourth stations, (pi + 3) / 16 apart, where the scan
+  // ends. 1 scan (outlineEntryMentions) + 4 stations + <= 5 Illinois steps to 1e-9 bracket <= 11.
+  assert.ok(outlineEvals <= 11, `expected <= 11 outline evaluations, got ${outlineEvals}`);
 });

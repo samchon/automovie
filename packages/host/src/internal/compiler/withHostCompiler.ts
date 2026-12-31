@@ -5,7 +5,12 @@ import { types } from "node:util";
 export function withHostCompiler<Value>(
   run: (compiler: AutoMovieCompiler) => Value,
   trial?: IAutoMovieCompilerJobRequest.ITrial,
+  keep?: NonNullable<ConstructorParameters<typeof AutoMovieCompiler>[0]>["keep"],
 ): Value {
-  using compiler = new AutoMovieCompiler({ brands: types, ...(trial && { trial: () => trial }) });
+  using compiler = new AutoMovieCompiler({
+    brands: types,
+    ...(trial && { trial: () => trial }),
+    ...(keep && { keep }),
+  });
   return run(compiler);
 }

@@ -151,7 +151,8 @@ test("a straight frame skips unrelated moments and keeps a velocity corner on bo
         movement: { ...world.movement, pieces: world.movement.pieces.map((piece) =>
           piece.body === 0 ? { ...piece, place } : piece) },
       }));
-      assert.equal(visits, corner ? 10 : 5);
+      // The bound of a line leaves only both ends and the middle of each piece to read.
+      assert.equal(visits, corner ? 6 : 3);
       assert.deepEqual([...track.place.times], corner ? [0, 2, 4] : [0, 4]);
       for (const side of ["left", "right"] as const) {
         const { at, velocity } = readFrameCurves(track.place, track.attitude, 2, side);
@@ -167,14 +168,17 @@ test("a straight frame shared by many readers sweeps once per sample and reports
   withTimed(createDrive([reach("first", "begin", base), reach("last", "end", base)]), (timed) => {
     const { movement } = valueOf(groundMovement(timed));
     const frame = listBaseReads(timed)[0]!.frame.of[0]!;
-    const pieces = movement.pieces.map((piece) => piece.body !== 0 ? piece : {
-      ...piece, place: lineCurve("place", 0, 4, [0, 0, 0], [0, 0, 4]),
-    });
+    const place = lineCurve("place", 0, 4, [0, 0, 0], [0, 0, 4]);
+    // The chord of a quarter turn. Its direction turns unevenly, so the bound needs the quarters too.
+    const turn = lineCurve("attitude", 0, 4, [0, 0, 0, 1], [0, 0, Math.SQRT1_2, Math.SQRT1_2]);
     const warning = stagingFinding({
       kind: "undecided", severity: "warning", segments: ["frames", 0], value: null,
       expected: "A direction", reason: "The direction is assumed.", fix: "State a direction.",
     });
-    for (const count of [1, 32, 64]) {
+    for (const [count, turns] of [1, 32, 64].flatMap((count) => [[count, false], [count, true]] as const)) {
+      const pieces = movement.pieces.map((piece) => piece.body !== 0 ? piece : {
+        ...piece, place, ...(turns && { attitude: turn }),
+      });
       let visits = 0;
       const told: (number | undefined)[] = [];
       const tracks = valueOf(trackFrames({
@@ -190,8 +194,11 @@ test("a straight frame shared by many readers sweeps once per sample and reports
         interval: { start: 0, end: 4 }, name: "cart",
         tell: (one, second) => { assert.deepEqual(one, warning); told.push(second); },
       }));
-      assert.equal(visits, 5);
-      assert.deepEqual(told, [0, 4, 2, 1, 3]);
+      // The line needs both ends and the middle. The turn adds the quarters first.
+      if (turns) assert.deepEqual(told.slice(0, 5), [0, 4, 2, 1, 3]);
+      else assert.deepEqual(told, [0, 4, 2]);
+      assert.equal(visits, told.length);
+      assert.equal(new Set(told).size, told.length);
       assert.equal(tracks.length, count);
       for (const { place, attitude } of tracks) {
         const { at, velocity } = readFrameCurves(place, attitude, 3, "right");

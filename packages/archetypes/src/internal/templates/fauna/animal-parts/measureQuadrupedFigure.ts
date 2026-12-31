@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeQuadrupedBody } from "../../../../templates/animals/AutoMovieArchetypeQuadrupedBody";
+import { QUADRUPED_BODY_TAIL, QUADRUPED_SCAPULA } from "../quadruped-anatomy/QUADRUPED_BODY_CONSTANTS";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import type { IQuadrupedProportionsRay } from "../quadruped-anatomy/IQuadrupedProportionsRay";
@@ -131,7 +131,7 @@ export function measureQuadrupedFigure({
 
   const { poll, nose } = body.head;
   const { dock } = body.tail;
-  const blade = body.scapula ?? AutoMovieArchetypeQuadrupedBody.SCAPULA;
+  const blade = body.scapula ?? QUADRUPED_SCAPULA;
   const tail: IQuadrupedFigure.IBar = bar(
     "tail",
     body.tail.radius,
@@ -167,7 +167,7 @@ export function measureQuadrupedFigure({
     ),
     tail: {
       ...tail,
-      length: { operator: "/", left: tail.length, right: AutoMovieArchetypeQuadrupedBody.TAIL.length },
+      length: { operator: "/", left: tail.length, right: QUADRUPED_BODY_TAIL.length },
     },
     dock: typeof dock === "number"
       // Equally far up and back from the centre of the rump's rounded end.

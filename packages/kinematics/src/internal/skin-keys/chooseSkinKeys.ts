@@ -45,7 +45,7 @@ const LEVER_SHARE: number = 1 / 50;
  * blend stays as near as the picture can show.
  *
  * The poses are read once for each picture. The choice of keys solves only those that it needs.
- * The pictures at which nothing proves the blend are told as undecided, once for each skin.
+ * A picture left open by the selector is solved before any blend is delivered.
  */
 export function chooseSkinKeys(
   { motion: whole, body: number, model, prepared, interval, pictures: requested }: AutoMovieKinematicsSkinKeys.IProps,
@@ -61,8 +61,7 @@ export function chooseSkinKeys(
         fix: "Name a body that the motion has.",
       }),
     ]);
-  // An interval cut ends on the incoming side. Requested pictures use
-  // the original outgoing piece even at the end of the requested window.
+  // Requested pictures need only the outgoing pose at those times.
   const motion: IAutoMovieStagedMotion = requested !== undefined || isAlreadyCut(whole, number, interval)
     ? whole
     : cutSkinMotion(whole, number, interval);
@@ -104,7 +103,7 @@ export function chooseSkinKeys(
   // cannot rule out a fold between them or a rise on a later pass.
   const constant: boolean = requested === undefined && activeCurves.every(({ curve }) =>
     !(curve.repeats?.rise[0]) &&
-    (curve.terminal === undefined || Object.is(curve.terminal[0], curve.coefficients[0])) &&
+    (curve.terminal === undefined || curve.times.at(-1) === interval.end || Object.is(curve.terminal[0], curve.coefficients[0])) &&
     curve.coefficients.every(
       (value, index) => value === (index % 4 === 0 ? curve.coefficients[0] : 0),
     ),
@@ -165,7 +164,7 @@ export function chooseSkinKeys(
       new Set(reads),
     );
 
-    /** Seconds of the pictures at which nothing proves the blend, rising. */
+    /** Pictures that needed the original solver because the moving span stayed open. */
     const unproven: number[] = [];
     const keys: readonly IAutoMovieSkinTrack.IKey[] = parts.flatMap(splitHolds);
     if (unproven.length > 0)
@@ -175,8 +174,8 @@ export function chooseSkinKeys(
         segments: ["model", "parts", skin.part],
         value: unproven.length,
         expected: "A solved surface, or one that nothing moves, at every picture",
-        reason: `Between ${unproven[0]!} and ${unproven.at(-1)!} s the skin of "${skin.part}" is blended at ${unproven.length} pictures that were not solved. How far a contact or a fold leaves the blend there is estimated and not proven.`,
-        fix: `Ask for each second at which the surface has to be certain as an interval without length. It is solved at that second. An interval of at most ${AutoMovieGeometryMotionSampling.FRAME_STEP} s is solved at both of its ends.`,
+        reason: `The skin of "${skin.part}" needed direct evaluation at ${unproven.length} pictures from ${unproven[0]!} to ${unproven.at(-1)!} s. The blend between moving pictures remains undecided.`,
+        fix: "Supply the actual exposure seconds as pictures to prepare their surfaces directly.",
       }));
     return { part: skin.part, reach, keys };
 
@@ -278,16 +277,52 @@ export function chooseSkinKeys(
         return holdsPose(movers, pictureAt(from), pictureAt(to));
       };
       const bound = (from: number, to: number): number => holds(from, to) ? solved.get(from)! : Infinity;
-      const chosen = AutoMovieGeometryMotionKeys.select(poses, (pose) => {
+      const surfaces = new Map<number, AutoMovieGeometrySkinKeys.ISurface>();
+      const surfaceAt = (pose: number): AutoMovieGeometrySkinKeys.ISurface => {
+        const known = surfaces.get(pose);
+        if (known !== undefined) return known;
         const made: ISolve = solveAt(pictureAt(pose).posed);
         if (pose === count) ended = made;
         solved.set(pose, made.rounding);
+        surfaces.set(pose, made.surface);
         return made.surface;
-      }, miss, 1, signals, bound);
-      for (const pose of listUnprovenPictures(chosen, solved.keys(), bound)) unproven.push(pictureAt(pose).second);
-      return chosen.map(({ pose, value }, index) => {
+      };
+      const chosen = AutoMovieGeometryMotionKeys.select(poses, surfaceAt, miss, 1, signals, bound);
+      const pending = listUnprovenPictures(chosen, solved.keys(), bound);
+      for (const pose of pending) {
+        unproven.push(pictureAt(pose).second);
+        surfaceAt(pose);
+      }
+      // An inserted key changes both adjacent lines. Keep every measured
+      // point on a failed line so no earlier comparison is lost.
+      const kept: { pose: number; value: AutoMovieGeometrySkinKeys.ISurface }[] = [];
+      const measured = pending.length ? [...surfaces.keys()].sort((a, b) => a - b) : [];
+      let cursor = 0;
+      for (const [index, next] of chosen.entries()) {
+        const previous = chosen[index - 1];
+        if (previous && !next.certified) {
+          while (cursor < measured.length && measured[cursor]! <= previous.pose) ++cursor;
+          const begin = cursor;
+          let failed = false;
+          while (cursor < measured.length && measured[cursor]! < next.pose) {
+            const pose = measured[cursor++]!;
+            if (failed) continue;
+            const from = pictureAt(previous.pose).second;
+            const to = pictureAt(next.pose).second;
+            const at = pictureAt(pose).second;
+            if (to <= from || miss(previous.value, next.value, (at - from) / (to - from), surfaces.get(pose)!) > 1)
+              failed = true;
+          }
+          if (failed) for (let i = begin; i < cursor; ++i) {
+            const pose = measured[i]!;
+            kept.push({ pose, value: surfaces.get(pose)! });
+          }
+        }
+        kept.push(next);
+      }
+      return kept.map(({ pose, value }, index) => {
         const { second, posed } = pictureAt(pose);
-        const next = chosen[index + 1];
+        const next = kept[index + 1];
         // A certified error bound need not mean that the surface itself holds.
         const until = next && holds(pose, next.pose) ? pictureAt(next.pose).second : undefined;
         return {

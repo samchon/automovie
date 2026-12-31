@@ -35,8 +35,10 @@ import { placedRoot } from "../least-work/placedRoot";
 import { statementMoments } from "../least-work/statementMoments";
 import type { ITimed } from "../leg-solving/ITimed";
 import { sameValue } from "../motion-measuring/sameValue";
+import { findPieces } from "../pose-joining/findPieces";
+import { MET } from "../pose-solve/MET";
+import { meetsPose } from "../pose-solve/meetsPose";
 import { RIG_SHARE } from "../pose-solve/RIG_SHARE";
-import { chooseTurn } from "../statement-measuring/chooseTurn";
 import { basesAt } from "../root-carrying/basesAt";
 import type { IRateBound } from "../schedule-setting/IRateBound";
 import { borderSpeed } from "../schedule-setting/borderSpeed";
@@ -54,6 +56,7 @@ import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { solvedPrefix } from "../span-correcting/solvedPrefix";
 import type { IBodyHolder } from "../staging-reading/IBodyHolder";
 import { listUnknowns } from "../staging-reading/listUnknowns";
+import { chooseTurn } from "../statement-measuring/chooseTurn";
 import { waysAt } from "../way-playing/waysAt";
 import type { IPoseSolids } from "./IPoseSolids";
 import type { RepeatsAnswer } from "./RepeatsAnswer";
@@ -64,6 +67,7 @@ import { joinEnding } from "./joinEnding";
 import { listHung } from "./listHung";
 import { openOwnMoment } from "./openOwnMoment";
 import { partLeaders } from "./partLeaders";
+import { participantStatement } from "./participantStatement";
 import { prepareCarriedMoves } from "./prepareCarriedMoves";
 import { prepareTargetReader } from "./prepareTargetReader";
 import { proveTargets } from "./proveTargets";
@@ -99,6 +103,8 @@ export function solveSecond(
     readonly participants?: Int32Array | undefined;
     readonly second: number;
     readonly pieces: readonly IAutoMovieResolvedPieces[];
+    /** Sided reader of precisely these pieces, shared by knots of one correction. */
+    readonly framePieces?: Parameters<typeof readPose>[0]["framePieces"];
     /** What may move. */
     readonly open: readonly IAutoMovieResolvedPart.IUnknown[];
     /** Which freedoms the movement states. The comfort of the rig decides any other. */
@@ -133,10 +139,16 @@ export function solveSecond(
     readonly rated?: AutoMovieCompilerSide | "both";
     /** Statements that ask nothing of the rates, as a stronger one has them. */
     readonly silent?: ReadonlySet<number>;
+    /**
+     * Called for each part that `near`, or the movement itself, does not give all it asks within `MET` of each
+     * tolerance. With it nothing is searched and every place stays, so the second is only judged.
+     */
+    readonly probe?: () => void;
   },
 ): IAutoMovieStagingResult<ISolvedKnot> {
   const { reads, schedule } = timed;
   const { second, pieces } = props;
+  const framePieces = props.framePieces ?? findPieces.reader(pieces);
   const rated: AutoMovieCompilerSide | undefined = props.rated === "both"
     ? undefined
     : props.rated;
@@ -146,6 +158,10 @@ export function solveSecond(
   const passes: ITimed["passes"] = {
     ...timed.passes,
     solvePose: (unit, request) => {
+      if (props.probe !== undefined) {
+        if (!meetsPose(request, request.near, MET)) props.probe();
+        return timed.passes.solvePose(unit, { ...request, rounds: 0 });
+      }
       if (rated !== undefined)
         return timed.passes.solvePose(unit, { ...request, rounds: 0 });
       if (props.rated === "both")
@@ -205,6 +221,7 @@ export function solveSecond(
       passes,
       staging: timed.staging,
       pieces,
+      framePieces,
       bodies: props.participants ?? timed.staging.bodies.keys(),
       second: at,
       side,
@@ -216,13 +233,9 @@ export function solveSecond(
   // A closed group contains every owner of a statement or none of them.
   // An unrelated contact must not select the tangent side or refresh a
   // held frame on a pose that intentionally omits that contact's owners.
-  const members = props.participants && new Set(props.participants);
-  const present = members ? all.filter((number) => {
-    const use = reads.statements[number]!;
-    const owner = use.unknowns[0]?.body ?? use.may[0]?.body ?? use.ends[0]?.body ??
-      use.masses[0] ?? timed.staging.statements[number]!.bodies[0];
-    return owner === undefined || owner < 0 || members.has(owner);
-  }) : all;
+  const present = props.participants
+    ? all.filter(participantStatement(timed, props.participants))
+    : all;
   const counted: Int32Array = present.filter((statement) => props.silent?.has(statement) !== true &&
     (rated === undefined || countsOnSide(timed, statement, second, rated) ||
       borderSpeed(timed.staging.statements[statement]!, seconds, second, rated) !== null));
@@ -399,7 +412,7 @@ export function solveSecond(
     for (const body of staging.bodies.keys())
       if (solids.solids.first[body]! >= 0 && !presentBodies.has(body) && alive(body)) missing.push(body);
     if (missing.length > 0) {
-      const others = readPose({ passes, staging, pieces, bodies: missing, second, side });
+      const others = readPose({ passes, staging, pieces, framePieces, bodies: missing, second, side });
       if (!others.success) return others;
       const placed = standLocked(others.value, locked);
       near = { bodies: [...near.bodies, ...placed.bodies] };

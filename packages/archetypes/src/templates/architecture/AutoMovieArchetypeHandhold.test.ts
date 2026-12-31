@@ -21,3 +21,11 @@ test("Pole or strap handhold with grip, rail and swing contacts preserves symbol
   const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypeHandhold.part(), { mirror: "x" });
   assert.equal(mirrored.mirror, "x");
 });
+
+test("Handhold places its rail port at the part origin while keeping swing at run", () => {
+  const assembly = AutoMovieArchetypeHandhold.part({ run: 0.45 });
+  const body = assembly.uses.body?.part;
+  assert.ok(body && body.type === "leaf");
+  assert.deepEqual(body.ports.rail?.frame.xyz, [0, 0, 0]);
+  assert.deepEqual(body.ports.swing?.frame.xyz, [0, 0.45, 0]);
+});

@@ -1,7 +1,7 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelLine, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareCordPart } from "../../internal/templates/props-equipment/legacy/hand-prop-parts/declareCordPart";
-import { CORD_UNITS } from "../../internal/templates/props-equipment/legacy/textile-geometry/CORD_UNITS";
+import { declareCordPart } from "../../internal/templates/rope-line/hand-prop-parts/declareCordPart";
+import { CORD_UNITS } from "../../internal/templates/rope-line/textile-geometry/CORD_UNITS";
 
 
 export namespace AutoMovieArchetypeRopeLine {
@@ -9,7 +9,7 @@ export namespace AutoMovieArchetypeRopeLine {
    * The straight line as a composable part, the rope of {@link REFERENCE} where the
    * author states no other.
    *
-   * It lies as {@link create} lays it. Each end is a site to hold and a port of the same name
+   * It lies straight on the floor along `X`. Each end is a site to hold and a port of the same name
    * that points out past the end, where a device or a bollard is joined.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {

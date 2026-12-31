@@ -19,7 +19,7 @@ import { VALVE_COLORS } from "../plumbing-fixtures/VALVE_COLORS";
 import { VALVE_MODELS } from "../plumbing-fixtures/VALVE_MODELS";
 import { VALVE_UNITS } from "../plumbing-fixtures/VALVE_UNITS";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
-import { AutoMovieArchetypeDrive } from "../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeCoupling } from "../../primitives/physics/AutoMovieArchetypeCoupling";
 import { dressOf } from "../sport-parts/dressOf";
 import { roundSite } from "./roundSite";
 
@@ -310,7 +310,7 @@ export function declareValvePart(
         },
         rig: {
           couplings: [
-            AutoMovieArchetypeDrive.follow(
+            AutoMovieArchetypeCoupling.follow(
               { id: "gateGear", leader: "wheel", follower: "gate" },
               { operator: "/", left: stemLead, right: 360 },
             ),

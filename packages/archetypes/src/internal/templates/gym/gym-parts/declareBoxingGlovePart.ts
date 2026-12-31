@@ -60,7 +60,7 @@ export function declareBoxingGlovePart(
   if (input.weight === "specimen")
     return specimenPart<"massKg">(
       "boxingGlove", { massKg: "kg" }, input,
-      (sizes) => build(input, sizes.massKg),
+      (size) => build(input, size("massKg")),
     );
   const weightKey = input.weight ?? "10oz";
   return build(input, input.massKg ?? BOXING_GLOVE_WEIGHTS[weightKey].mass);

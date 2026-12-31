@@ -26,32 +26,53 @@ export function nearestPlace(
     (most, { x, z, size }) => Math.max(most, Math.abs(x), Math.abs(z), Math.abs(size)),
     Math.max(Math.abs(wanted.x), Math.abs(wanted.z)),
   );
-  const isAllowed = (place: IPlanePoint): boolean =>
-    shapes.every((shape) => excessOver(shape, place) <= slack) &&
-    taken.every((area) => farthest(area, place) >= -slack);
-  // Nothing is nearer than the wanted place itself, so the others are listed only without it.
-  if (isAllowed(wanted))
-    return { x: wanted.x, z: wanted.z, moved: 0, by: null };
-
-  let found: INearestPlace | null = null;
   const fromWanted = ({ x, z }: IPlanePoint): number => {
     const [dx, dz] = [wanted.x - x, wanted.z - z];
     return Math.sqrt(dx * dx + dz * dz);
-  };
-  // Equal distances keep the first allowed place, just as a stable distance sort would.
-  const add = (place: IPlanePoint, one: IBroken, other?: IBroken): void => {
-    const moved: number = fromWanted(place);
-    if ((found !== null && moved >= found.moved) || !isAllowed(place)) return;
-    const by = other !== undefined && other.excess > one.excess
-      ? other.by
-      : one.by;
-    found = { x: place.x, z: place.z, moved, by };
   };
   const limits: readonly IBroken[] = shapes.map((shape) => ({
     by: shape.by,
     excess: excessOver(shape, wanted),
   }));
+  const shapeMinDist: readonly number[] = shapes.map((shape, index) => {
+    if (shape.type === "edge") return Math.abs(limits[index]!.excess);
+    return shape.size >= 0 ? Math.abs(fromWanted(shape) - shape.size) : Infinity;
+  });
+  const takenExcesses: readonly (readonly number[])[] = taken.map((area) =>
+    area.map((edge) => excessOver(edge, wanted)),
+  );
+  const takenOutDist: readonly number[] = takenExcesses.map((excesses) => {
+    let most: number = Number.NEGATIVE_INFINITY;
+    for (let i: number = 0; i < excesses.length; ++i)
+      if (excesses[i]! > most) most = excesses[i]!;
+    return most;
+  });
+  const isAllowed = (place: IPlanePoint, moved: number): boolean => {
+    for (let i: number = 0; i < shapes.length; ++i)
+      if (excessOver(shapes[i]!, place) > slack) return false;
+    for (let i: number = 0; i < taken.length; ++i) {
+      // A convex taken area whose distance from `wanted` exceeds `moved + slack` cannot contain `place`.
+      if (takenOutDist[i]! > moved + slack) continue;
+      if (farthest(taken[i]!, place) < -slack) return false;
+    }
+    return true;
+  };
+  // Nothing is nearer than the wanted place itself, so the others are listed only without it.
+  if (isAllowed(wanted, 0))
+    return { x: wanted.x, z: wanted.z, moved: 0, by: null };
+
+  let found: INearestPlace | null = null;
+  // Equal distances keep the first allowed place, just as a stable distance sort would.
+  const add = (place: IPlanePoint, one: IBroken, other?: IBroken): void => {
+    const moved: number = fromWanted(place);
+    if ((found !== null && moved >= found.moved) || !isAllowed(place, moved)) return;
+    const by = other !== undefined && other.excess > one.excess
+      ? other.by
+      : one.by;
+    found = { x: place.x, z: place.z, moved, by };
+  };
   shapes.forEach((shape, index) => {
+    if (found !== null && shapeMinDist[index]! > found.moved + slack) return;
     const { type, x, z, size } = shape;
     const own: IBroken = limits[index]!;
     if (type === "edge")
@@ -61,25 +82,41 @@ export function nearestPlace(
       const toward: IPlanePoint = distance === 0 ? aside : { x: (wanted.x - x) / distance, z: (wanted.z - z) / distance };
       add({ x: x + size * toward.x, z: z + size * toward.z }, own);
     }
-    for (let before = 0; before < index; ++before)
+    for (let before = 0; before < index; ++before) {
+      if (found !== null && shapeMinDist[before]! > found.moved + slack) continue;
       for (const place of meetShapes(shapes[before]!, shape, slack))
         add(place, limits[before]!, own);
+    }
   });
-  const depths: IBroken[] = [];
+  const depths: IBroken[] = taken.map((area, index) => ({
+    by: area[0]!.by,
+    excess: -takenOutDist[index]!,
+  }));
   taken.forEach((area, index) => {
-    const excesses = area.map((edge) => excessOver(edge, wanted));
-    const own: IBroken = { by: area[0]!.by, excess: -excesses.reduce((a, b) => Math.max(a, b), -Infinity) };
-    depths.push(own);
+    // A convex taken area strictly beyond `found.moved + slack` from `wanted` is disjoint
+    // from the closed ball around `wanted` of radius `found.moved` and cannot bind a closer optimum.
+    if (found !== null && takenOutDist[index]! > found.moved + slack) return;
+    const excesses = takenExcesses[index]!;
+    const own: IBroken = depths[index]!;
     area.forEach((edge, at) => {
       const excess: number = excesses[at]!;
+      if (found !== null && Math.abs(excess) > found.moved + slack) return;
       add({ x: wanted.x - excess * edge.x, z: wanted.z - excess * edge.z }, own);
-      for (const [i, shape] of shapes.entries())
+      for (const [i, shape] of shapes.entries()) {
+        if (found !== null && shapeMinDist[i]! > found.moved + slack) continue;
         for (const place of meetShapes(shape, edge, slack))
           add(place, limits[i]!, own);
-      for (let before = 0; before < index; ++before)
-        for (const line of taken[before]!)
-          for (const place of meetShapes(line, edge, slack))
+      }
+      for (let before = 0; before < index; ++before) {
+        if (found !== null && takenOutDist[before]! > found.moved + slack) continue;
+        const priorArea = taken[before]!;
+        const priorExcesses = takenExcesses[before]!;
+        for (let bAt: number = 0; bAt < priorArea.length; ++bAt) {
+          if (found !== null && Math.abs(priorExcesses[bAt]!) > found.moved + slack) continue;
+          for (const place of meetShapes(priorArea[bAt]!, edge, slack))
             add(place, depths[before]!, own);
+        }
+      }
     });
   });
   return found;

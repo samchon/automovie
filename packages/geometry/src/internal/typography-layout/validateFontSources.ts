@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieGeometryTypography } from "../../typography/AutoMovieGeometryTypography";
 import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
+import { findRefusedEligibility } from "../model-validation/findRefusedEligibility";
 import { isPaddedBase64 } from "../picture-encoding/isPaddedBase64";
 
 type IRecord = AutoMovieGeometryTypography.IFontSourceRecord;
@@ -114,6 +115,17 @@ export function validateFontSources(
         "type",
         `${at}.asset`,
         `font asset "${pathOfAsset}" has no licence in its provenance; a font file needs a licence record`,
+        pathOfAsset,
+      );
+    const refused: string | null = findRefusedEligibility(
+      record,
+      ledger.production,
+    );
+    if (refused !== null)
+      collector.push(
+        "type",
+        `${at}.asset`,
+        `font asset "${pathOfAsset}" may not be used: ${refused}`,
         pathOfAsset,
       );
     if (!hasUse(record, source.id, ledger.production))

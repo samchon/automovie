@@ -1,8 +1,9 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMovieModelBand } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { types } from "node:util";
 import { test } from "vitest";
 
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
@@ -10,11 +11,10 @@ import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { stationerySite } from "../../internal/test/archetypes/stationerySite";
 import { assertDrawnSizes } from "../../internal/test/equipment-parts/assertDrawnSizes";
 import { assertPlantedOnGround } from "../../internal/test/equipment-parts/assertPlantedOnGround";
-import { prepareMobilityAid } from "../../internal/test/equipment-parts/prepareMobilityAid";
+import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import * as equipment from "../../models/props/equipment/AutoMovieArchetypeCane";
 import { AutoMovieArchetypeCane } from "./AutoMovieArchetypeCane";
 
 const HEIGHT = AutoMovieArchetypeCane.BANDS.height as IAutoMovieModelBand;
@@ -83,20 +83,23 @@ test("bears on the ground only while the cane is planted", () =>
 
 test("sets the cane shaft diameter independently of the length and diameter of its grip", () => {
   const sizes = { height: 0.91, diameter: 0.022, handleDiameter: 0.036, handleLength: 0.144 };
-  const colors = { shaft: "#4c453c", handle: "#1b2d31" };
-  const { reader, model } = prepareMobilityAid(
-    equipment.AutoMovieArchetypeCane.create({ sizes: "specimen", ...sizes, mass: 0.48, colors }), 0.48, colors,
-    { shaft: ["shaft"], handle: ["handle"] },
-  );
-  assertNear(archetypeExtent(reader, "x", ["shaft"]).size, 0.022, "shaft");
-  assertNear(archetypeExtent(reader, "y").high, 0.91, "top");
-  assert.equal(stationerySite(model, "grip").aperture, 0.036);
-  assert.equal(stationerySite(model, "grip").length, 0.144);
-  const cane = AutoMovieArchetypeCane.part(sizes);
+  const cane = AutoMovieArchetypeCane.part({ ...sizes, kg: 0.48 });
+  const compiler = new AutoMovieCompiler({ brands: types });
+  try {
+    const products = readPartProducts(compiler, cane);
+    assert.deepEqual(products.errors, []);
+    const model = { affordances: products.sites! };
+    assert.equal(stationerySite(model, "grip").aperture, 0.036);
+    assert.equal(stationerySite(model, "grip").length, 0.144);
+    assertNear(products.weight!.mass, 0.48, "cane mass");
+  } finally {
+    compiler.close();
+  }
   readPartPieces(cane, (piece) => {
     assertNear(piece("shaft").x.size, 0.022, "mounted shaft");
     assertNear(piece("handle").y.size, 0.036, "mounted grip");
     assertNear(piece("handle").z.size, 0.144, "mounted handle");
+    assertNear(piece("handle").y.high, 0.91, "top");
   });
   readObjects({ cane }, ({ site }) =>
     assertTriple(site("cane", "grip").at, [0, 0.892, 0.061], "handle over the shaft"));

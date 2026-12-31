@@ -260,7 +260,16 @@ export function prepareSheetRelaxing(
     // Where the sheet still stands as it was looked at, its way adds nothing.
     if (away) swing(step, slope);
     const stands: number = pull(places, away ? drift(places) : 0);
-    stiffen();
+    // With no contact equations an exactly zero slope already gives
+    // the zero step. Keep the energy and acceptance tests unchanged.
+    let balanced: boolean = !away && gaps.length === 0;
+    if (balanced)
+      for (let k: number = 0; k < size; ++k)
+        if (slope[k] !== 0 || Object.is(places[k], -0)) {
+          balanced = false;
+          break;
+        }
+    if (!balanced) stiffen();
     allDirty = true;
     drawn.set(slope);
     tried.set(places);
@@ -284,7 +293,7 @@ export function prepareSheetRelaxing(
       past.set(step);
       was.set(tells);
       slope.set(drawn);
-      brace();
+      if (!balanced) brace();
       // Only what bears where it begins makes the slope there.
       if (change === 0) {
         rises.set(slope);
@@ -295,7 +304,7 @@ export function prepareSheetRelaxing(
             Math.abs(drawn[k]!) + Math.abs(rises[k]!) + Math.abs(pushes[k]!);
         rounds = ROUNDED * Number.EPSILON * (size * Math.abs(before) + coarse);
       }
-      turn += solve(levels, change === 0) + 1;
+      turn += balanced ? 1 : solve(levels, change === 0) + 1;
       let shows: number = show();
       const whole: boolean = shows <= shown + rounds;
       if (!whole) {
@@ -325,8 +334,11 @@ export function prepareSheetRelaxing(
         tell(places, tells);
       }
       const lost: number = before - weigh(places) - lean(tells);
-      if (lost >= ENOUGH * share * gains - rounds)
+      if (lost >= ENOUGH * share * gains - rounds) {
+        if (balanced && half === 0)
+          return { turns: turn + 1, accepted: true, gain: 1, balanced: true };
         return { turns: turn + 1, accepted: true, gain: half > 0 ? 0 : promised > rounds ? lost / promised : 1 };
+      }
     }
     // No share of the way gains, so the sheet stays where it was.
     places.set(tried);
@@ -336,6 +348,7 @@ export function prepareSheetRelaxing(
 
     /** Go to the end of the step, and read what it adds as the slope and the stiffness show it. */
     function show(): number {
+      if (balanced) return 0;
       for (let k: number = 0; k < size; ++k) places[k] = tried[k]! + step[k]!;
       act(step, blocks);
       tell(places, tells);

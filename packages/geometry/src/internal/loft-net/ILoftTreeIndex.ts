@@ -5,7 +5,8 @@ import type { ILoftComposition } from "../loft-solid/ILoftComposition";
  *
  * Captures part occurrences, blend radii, and parent links once so callers can query
  * sides and join radii in O(log(depth + 1)) and compile walks from the
- * parent links without rebuilding a pair matrix.
+ * parent links without rebuilding a pair matrix. A pair's common ancestor is
+ * found at its first question and kept for the next.
  */
 export interface ILoftTreeIndex {
   readonly parts: readonly ILoftComposition.IPart[];

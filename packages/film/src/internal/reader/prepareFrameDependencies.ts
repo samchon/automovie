@@ -139,8 +139,9 @@ export function prepareFrameDependencies(props: {
     if (!play || !deps?.length) return failed;
     const digests: string[] = [];
     for (const dep of deps) {
-      if (!dep.complete || dep.digest === null) return failed;
-      digests.push(dep.digest);
+      const digest = dep.complete ? dep.digest : null;
+      if (digest === null) return failed;
+      digests.push(digest);
     }
     const screens: IEdge[] = [];
     const files = new Set<string>();
@@ -172,7 +173,8 @@ export function prepareFrameDependencies(props: {
             }
           } else if (layer.kind === "shot") {
             const targetId: string = layer.shot;
-            const id = play.screenTargets?.get(targetId)?.entryId;
+            const declaration = play.screenTargets?.get(targetId);
+            const id = declaration?.entryId;
             if (!targetId.trim() || id === undefined || id !== placed.get(targetId)) {
               return failed;
             }
@@ -189,7 +191,7 @@ export function prepareFrameDependencies(props: {
             const duration = displayTime(subtractTime(range.end, range.start));
             const end = Math.min(layer.trimEnd ?? duration, duration);
             const rate = layer.rate ?? 1;
-            if (play.screenTargets?.get(targetId)?.duration !== duration ||
+            if (declaration?.duration !== duration ||
                 !(rate > 0 && rate < Infinity)) return failed;
             const showing = play.binding.range;
             const shown = displayTime(subtractTime(showing.end, showing.start));

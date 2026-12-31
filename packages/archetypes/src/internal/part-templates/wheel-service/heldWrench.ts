@@ -8,7 +8,7 @@ import type {
 import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeWheelService } from "../../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
-import { AutoMovieArchetypeHeldTool } from "../../../templates/AutoMovieArchetypeHeldTool";
+import { AutoMovieArchetypeHeldTool } from "../../../templates/mechanisms/AutoMovieArchetypeHeldTool";
 import { facing } from "../mechanism/facing";
 import { partPort } from "../partPort";
 

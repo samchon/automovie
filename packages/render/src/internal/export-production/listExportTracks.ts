@@ -169,26 +169,116 @@ export function listExportTracks(
     const size: THREE.Vector3 = new THREE.Vector3();
     const step: THREE.Matrix4 = new THREE.Matrix4();
     const place: THREE.Matrix4 = new THREE.Matrix4();
+    const cachedPosition: THREE.Vector3 = new THREE.Vector3();
+    const cachedRotation: THREE.Quaternion = new THREE.Quaternion();
+    const cachedSize: THREE.Vector3 = new THREE.Vector3();
+    let chainNodes: THREE.Object3D[] | undefined;
+    let snapshot: Float64Array | undefined;
+    let hasSnapshot: boolean = false;
     function read(): void {
+      // Reuse the composed/decomposed transform across translation, rotation,
+      // and scale reads whenever the ancestor chain and its local transforms match.
+      if (hasSnapshot && chainNodes !== undefined && snapshot !== undefined) {
+        let same: boolean = true;
+        let node: THREE.Object3D = object;
+        let idx: number = 0;
+        let off: number = 0;
+        while (node !== target.object) {
+          if (idx >= chainNodes.length || chainNodes[idx] !== node) {
+            same = false;
+            break;
+          }
+          const p = node.position;
+          const q = node.quaternion;
+          const s = node.scale;
+          if (
+            snapshot[off] !== p.x ||
+            snapshot[off + 1] !== p.y ||
+            snapshot[off + 2] !== p.z ||
+            snapshot[off + 3] !== q.x ||
+            snapshot[off + 4] !== q.y ||
+            snapshot[off + 5] !== q.z ||
+            snapshot[off + 6] !== q.w ||
+            snapshot[off + 7] !== s.x ||
+            snapshot[off + 8] !== s.y ||
+            snapshot[off + 9] !== s.z
+          ) {
+            same = false;
+            break;
+          }
+          ++idx;
+          off += 10;
+          node = node.parent!;
+        }
+        if (same && idx === chainNodes.length) {
+          const tp = target.object.position;
+          const tq = target.object.quaternion;
+          if (
+            snapshot[off] === tp.x &&
+            snapshot[off + 1] === tp.y &&
+            snapshot[off + 2] === tp.z &&
+            snapshot[off + 3] === tq.x &&
+            snapshot[off + 4] === tq.y &&
+            snapshot[off + 5] === tq.z &&
+            snapshot[off + 6] === tq.w
+          )
+            return;
+        }
+      }
+      const nodes: THREE.Object3D[] = [];
       place.identity();
       for (
         let node: THREE.Object3D = object;
         node !== target.object;
         node = node.parent!
-      )
+      ) {
+        nodes.push(node);
         place.premultiply(step.compose(node.position, node.quaternion, node.scale));
+      }
       place.premultiply(
         step.compose(target.object.position, target.object.quaternion, UNIT),
       );
-      place.decompose(position, rotation, size);
+      place.decompose(cachedPosition, cachedRotation, cachedSize);
+      const neededLen: number = nodes.length * 10 + 7;
+      if (snapshot === undefined || snapshot.length !== neededLen)
+        snapshot = new Float64Array(neededLen);
+      let off: number = 0;
+      for (let i: number = 0; i < nodes.length; ++i) {
+        const node = nodes[i]!;
+        const p = node.position;
+        const q = node.quaternion;
+        const s = node.scale;
+        snapshot[off] = p.x;
+        snapshot[off + 1] = p.y;
+        snapshot[off + 2] = p.z;
+        snapshot[off + 3] = q.x;
+        snapshot[off + 4] = q.y;
+        snapshot[off + 5] = q.z;
+        snapshot[off + 6] = q.w;
+        snapshot[off + 7] = s.x;
+        snapshot[off + 8] = s.y;
+        snapshot[off + 9] = s.z;
+        off += 10;
+      }
+      const tp = target.object.position;
+      const tq = target.object.quaternion;
+      snapshot[off] = tp.x;
+      snapshot[off + 1] = tp.y;
+      snapshot[off + 2] = tp.z;
+      snapshot[off + 3] = tq.x;
+      snapshot[off + 4] = tq.y;
+      snapshot[off + 5] = tq.z;
+      snapshot[off + 6] = tq.w;
+      chainNodes = nodes;
+      hasSnapshot = true;
     }
     bind(kind, name, "translation", (): number[] => {
       read();
-      return position.toArray();
+      return cachedPosition.toArray();
     });
     bind(kind, name, "rotation", (): number[] => {
       read();
-      return rotation.toArray();
+      return cachedRotation.toArray();
     });
     bind(
       kind,
@@ -196,6 +286,7 @@ export function listExportTracks(
       "scale",
       (): number[] => {
         read();
+        size.copy(cachedSize);
         return hides?.() ? [0, 0, 0] : size.toArray();
       },
       resizes(kind, name) ? "sampled" : "STEP",

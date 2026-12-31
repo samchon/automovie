@@ -61,6 +61,9 @@ describe("installInstructions", () => {
     const commands = await hostOptions();
     const { scripts }: { scripts: Record<string, string> } = JSON.parse(files["package.json"]!);
     withGuideExports(files, pages, (hasExport) => {
+      assert.ok(hasExport("IAutoMovieSequenceShot.continuity", "@automovie/interface"));
+      assert.ok(hasExport("IAutoMovieSequenceShot.IContinuity", "@automovie/interface"));
+      assert.equal(hasExport("IAutoMovieSequenceShot.missing", "@automovie/interface"), false);
       const check = (code: string, sourceLine: string): string[] => {
         const errors = commandErrors(code, sourceLine, scripts, commands);
         const from = /(?:from|in) `(@automovie\/[a-z-]+)`/u.exec(sourceLine)?.[1];
@@ -73,6 +76,8 @@ describe("installInstructions", () => {
       for (const [page, original, broken] of [
         ["AGENTS.md", "#intake", "#missing-heading"],
         ["AGENTS.md", "production/director.md", "production/missing.md"],
+        [".agents/skills/3d-modeling/archetypes.md", "AutoMovieArchetypeMeasure.sum", "AutoMovieArchetypeMeasure.missing"],
+        [".agents/skills/production/assembly.md", "IAutoMovieSequenceShot.continuity", "IAutoMovieSequenceShot.missing"],
         [".agents/skills/3d-modeling/conditioning.md", "AutoMovieIngestGltf.inspect", "AutoMovieIngestGltf.missing"],
         [".agents/skills/3d-modeling/conditioning.md", "@automovie/exchange", "@automovie/film"],
         [".agents/skills/production/checks.md", "--only", "--missing-option"],

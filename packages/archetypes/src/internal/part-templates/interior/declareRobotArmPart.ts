@@ -12,7 +12,7 @@ import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { facing } from "../mechanism/facing";
-import { AutoMovieArchetypeDrive } from "../../../templates/AutoMovieArchetypeDrive";
+import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { heft } from "../mechanism/heft";
 import { minus } from "../mechanism/minus";
 import { plus } from "../mechanism/plus";
@@ -150,7 +150,7 @@ export function declareRobotArmPart(params: AutoMovieArchetypeRobotArm.IPartPara
       rightFinger: finger(-1, "follower"),
     },
     couplings: [
-      AutoMovieArchetypeDrive.follow({ id: "rightFingerFollows", leader: "leftFinger", follower: "rightFinger" }),
+      AutoMovieArchetypeCoupling.follow({ id: "rightFingerFollows", leader: "leftFinger", follower: "rightFinger" }),
     ],
     totalKg: mass,
     drawings,

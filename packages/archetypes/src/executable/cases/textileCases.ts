@@ -1,20 +1,21 @@
 import { HAND_TOOL_DRAW_MODELS } from "../../internal/hand-tool-geometry/HAND_TOOL_DRAW_MODELS";
 import { TEXTILE_INPUTS } from "./internal/TEXTILE_INPUTS";
 import { TOOL_INPUTS } from "./internal/TOOL_INPUTS";
-import { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
-import { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
-import { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
-import { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
-import { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
+import { AutoMovieArchetypeRopeLine } from "../../templates/props/AutoMovieArchetypeRopeLine";
+import { AutoMovieArchetypeScenicParadeBanner } from "../../templates/props/AutoMovieArchetypeScenicParadeBanner";
+import { AutoMovieArchetypeScenicStandard } from "../../templates/props/AutoMovieArchetypeScenicStandard";
+import { AutoMovieArchetypeCloth } from "../../templates/props/AutoMovieArchetypeCloth";
+import { AutoMovieArchetypeTableKnife } from "../../templates/props/tool/AutoMovieArchetypeTableKnife";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { faultyCases } from "./internal/faultyCases";
+import { asPartCase } from "./internal/asPartCase";
 
 /** A short, thick standard with a large banner, of an author's own sizes. */
 function ownStandard(
   change: Partial<Record<AutoMovieArchetypeScenicStandard.StatedDimension, number>>,
 ) {
-  return AutoMovieArchetypeScenicStandard.create({
+  return AutoMovieArchetypeScenicStandard.part({
     kind: "banner",
     length: 2.4,
     shaftDiameter: 0.05,
@@ -29,7 +30,7 @@ function ownStandard(
 function ownParadeBanner(
   change: Partial<AutoMovieArchetypeScenicParadeBanner.IParams>,
 ) {
-  return AutoMovieArchetypeScenicParadeBanner.create({
+  return AutoMovieArchetypeScenicParadeBanner.part({
     width: 4,
     panelHeight: 1.1,
     depth: 0.003,
@@ -84,7 +85,7 @@ function at(
 /** A towel or sheet laid flat, pinched at its four corners. */
 function flat(model: "towel" | "sheet"): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeCloth.create({ ...TEXTILE_INPUTS.cloth[model] }),
+    create: () => AutoMovieArchetypeCloth.part({ ...TEXTILE_INPUTS.cloth[model] }),
     promises: [
       RESTING,
       measures("x", "width"),
@@ -101,7 +102,7 @@ function flat(model: "towel" | "sheet"): IArchetypeCase {
 /** A line laid straight along X with a hold at each end. */
 function line(model: "rope" | "lace"): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeCord.create({ ...TEXTILE_INPUTS.cord[model] }),
+    create: () => AutoMovieArchetypeRopeLine.part({ ...TEXTILE_INPUTS.cord[model] }),
     promises: [
       RESTING,
       measures("x", "length"),
@@ -113,8 +114,8 @@ function line(model: "rope" | "lace"): IArchetypeCase {
 }
 
 /** A thick mooring rope of an author's sizes. */
-function ownRope(change: Partial<AutoMovieArchetypeCord.IParams>) {
-  return AutoMovieArchetypeCord.create({
+function ownRope(change: Partial<AutoMovieArchetypeRopeLine.IParams>) {
+  return AutoMovieArchetypeRopeLine.part({
     id: "mooring-rope",
     model: "rope",
     name: "mooring rope",
@@ -130,7 +131,7 @@ function ownRope(change: Partial<AutoMovieArchetypeCord.IParams>) {
 function standard(
   kind: AutoMovieArchetypeScenicStandard.Kind,
   create: IArchetypeCase["create"] = () =>
-    AutoMovieArchetypeScenicStandard.create({
+    AutoMovieArchetypeScenicStandard.part({
       kind,
       ...TEXTILE_INPUTS.standard,
     }),
@@ -257,9 +258,9 @@ function standard(
 /** A parade banner carried by its two poles, its face on the panel front. */
 function paradeBanner(
   create: IArchetypeCase["create"] = () =>
-    AutoMovieArchetypeScenicParadeBanner.create({
-      ...TEXTILE_INPUTS.parade,
-    }, 1),
+    asPartCase("case", AutoMovieArchetypeScenicParadeBanner.part({
+      ...TEXTILE_INPUTS.parade, kg: TEXTILE_INPUTS.parade.mass,
+    }), { seed: 1 }),
 ): IArchetypeCase {
   const dimension = (id: string): IArchetypePromise.Bound => ({
     read: { type: "dimension", id },
@@ -425,7 +426,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
   "textile-towel": flat("towel"),
   "textile-sheet": flat("sheet"),
   "textile-flag": {
-    create: () => AutoMovieArchetypeCloth.create({ ...TEXTILE_INPUTS.cloth.flag }),
+    create: () => AutoMovieArchetypeCloth.part({ ...TEXTILE_INPUTS.cloth.flag }),
     promises: [
       RESTING,
       measures("y", "staffLength"),
@@ -501,7 +502,7 @@ export const textileCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "textile-table-knife": {
-    create: () => AutoMovieArchetypeTableKnife.create({ ...TOOL_INPUTS.knife, model: "eichenlaub" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeTableKnife.part({ ...TOOL_INPUTS.knife, model: "eichenlaub" }), { seed: 1 }),
     promises: [
       RESTING,
       measures("y", "length"),

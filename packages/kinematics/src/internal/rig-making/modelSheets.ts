@@ -3,7 +3,6 @@ import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometrySheetMeshOperations,
-  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalShape,
@@ -27,6 +26,7 @@ import { carriedParts } from "./carriedParts";
 import { limpParts } from "./limpParts";
 import { looseId } from "./looseId";
 import { partPlace } from "./partPlace";
+import { readCarryingPoints } from "./readCarryingPoints";
 import { rigFinding } from "./rigFinding";
 import { rigLosses } from "./rigLosses";
 import { rigProperty } from "./rigProperty";
@@ -92,6 +92,7 @@ export function modelSheets(
   const pointToRoot = AutoMovieGeometryRigidTransform.prepareLocalPoint(
     tree.frames.get(tree.root)!,
   );
+  const readPlace = partPlace.reader(source);
   const sheets: readonly ILaidSheet[] = limpParts(source, "sheet").flatMap(
     (limp): readonly ILaidSheet[] => {
       const { id: part, give } = limp;
@@ -109,55 +110,72 @@ export function modelSheets(
   );
   report.push(...rigLosses(losses));
   if (!sheets.length) return { parts: stated, sites, loose: [] };
-  const parts: ReadonlySet<string> = new Set([
-    ...sheets.flatMap((sheet) => [...sheet.parts, ...carriedBy(sheet)]),
-    ...stated,
-  ]);
+  const parts = new Set<string>();
+  for (const sheet of sheets)
+    for (const part of sheet.members) parts.add(part);
+  for (const part of stated) parts.add(part);
   const firm: boolean = sheets.length !== 1 || !isAlone(parts);
-  const lying: readonly ILying[] = sheets.map((sheet) => ({
+  const lying: readonly ILying[] = firm ? sheets.map((sheet) => ({
     sheet,
-    parts: new Set([...sheet.parts, ...carriedBy(sheet)]),
     held: new Set(sheet.give.held.map((id) => siteId(tree, id))),
-  }));
+  })) : [];
   /** The parts whose contacts lie at each site. */
   const touched: Map<string, string[]> = new Map();
-  for (
-    const [id, part] of
-    new Map(source.contacts.map((contact) => [contact.id, contact.part]))
-  ) {
-    const site: string = siteId(tree, id);
-    const own: string[] | undefined = touched.get(site);
-    if (own === undefined) touched.set(site, [part]);
-    else own.push(part);
+  if (firm && sites.length) {
+    const contacts = new Map<string, string>();
+    for (const { id, part } of source.contacts) contacts.set(id, part);
+    for (const [id, part] of contacts) {
+      const site: string = siteId(tree, id);
+      const own: string[] | undefined = touched.get(site);
+      if (own === undefined) touched.set(site, [part]);
+      else own.push(part);
+    }
   }
   return {
     parts,
     sites: sites.map((site): IAutoMovieRigSite => {
-      const own: readonly string[] = touched.get(site.id) ?? [];
-      const sheet: ILaidSheet | undefined = lying.find((one) =>
-        !firm || (!one.held.has(site.id) && own.some((part) => one.parts.has(part))))?.sheet;
-      if (sheet === undefined || site.on.type !== "link") return site;
+      if (site.on.type !== "link") return site;
+      const own = touched.get(site.id);
+      const sheet = !firm ? sheets[0] : own && lying.find((one) =>
+        !one.held.has(site.id) && own.some((part) => one.sheet.members.has(part)))?.sheet;
+      if (sheet === undefined) return site;
       const { position, rotation } = placeOf(site.on.id, site.on.frame);
       return {
         ...site,
         on: {
           type: "loose",
           id: sheet.id,
-          points: AutoMovieGeometrySheetMeshOperations.carryingPoints(
-            sheet.points,
-            sheet.triangles,
-            position,
-          ),
+          points: sheet.carrying(position),
           rotation,
         },
       };
     }),
     loose: sheets.map((sheet): IAutoMovieRigLooseSheet => {
       const { carries, density, give: { fabric, open } } = sheet;
+      const rest = new Float64Array(3 * sheet.points.length);
+      let offset = 0;
+      for (const point of sheet.points) {
+        rest[offset++] = point.x;
+        rest[offset++] = point.y;
+        rest[offset++] = point.z;
+      }
+      const thread = new Float64Array(sheet.triangles.length);
+      let thickness = -Infinity;
+      offset = 0;
+      for (const { form, triangles } of sheet.pieces) {
+        thickness = Math.max(thickness, form.thickness);
+        const { x, y, z } = form.along;
+        const end = offset + triangles.length;
+        while (offset < end) {
+          thread[offset++] = x;
+          thread[offset++] = y;
+          thread[offset++] = z;
+        }
+      }
       return {
         type: "sheet",
         id: sheet.id,
-        rest: Float64Array.from(sheet.points.flatMap((point) => AutoMovieGeometryVector3.toTuple(point))),
+        rest,
         fixed: firm ? fixedBy(sheet) : [],
         material: sheet.material,
         parts: sheet.parts,
@@ -165,14 +183,13 @@ export function modelSheets(
         ...(open === undefined ? {} : { open }),
         ...(carries.length === 0 ? {} : { carries }),
         triangles: sheet.triangles,
-        thickness: Math.max(...sheet.pieces.map(({ form }) => form.thickness)),
+        thickness,
         density,
         stretch: fabric.warp ?? null,
         across: fabric.weft ?? null,
         shear: fabric.shear ?? null,
         bend: fabric.bending,
-        thread: Float64Array.from(sheet.pieces.flatMap(({ form, triangles }) =>
-          Array.from({ length: triangles.length / 3 }, () => AutoMovieGeometryVector3.toTuple(form.along)).flat())),
+        thread,
       };
     }),
   };
@@ -223,11 +240,21 @@ export function modelSheets(
       forms.push(panel);
     }
     // What the sheet carries also contributes to its bending load.
-    const lying: readonly string[] = carriedBy({ parts: own, give });
-    const placed: readonly string[] = lying.filter((one) => weighsAtPlace(source, one));
-    const carried: number = weigh(placed);
-    const mass: number = bare + weigh(lying.filter((one) => !placed.includes(one)));
-    const sitesHeld: readonly IHeldPlace[] = isAlone(new Set([...own, ...lying])) ? [] :
+    const members = new Set(own);
+    const lying = (give.carries ?? []).filter((one) => !members.has(one));
+    const placed: string[] = [];
+    let carried = 0;
+    let distributed = 0;
+    for (const one of lying) {
+      members.add(one);
+      const weight = source.masses[one] ?? 0;
+      if (weighsAtPlace(source, one, readPlace)) {
+        carried += weight;
+        if (accuracy === undefined) placed.push(one);
+      } else distributed += weight;
+    }
+    const mass = bare + distributed;
+    const sitesHeld: readonly IHeldPlace[] = isAlone(members) ? [] :
       give.held.flatMap(heldPlaces);
     // A continuous hem spans the whole blank even when its seams split the mesh.
     const places = forms.length === 1 || strips ? joinHem(sitesHeld) : sitesHeld;
@@ -291,15 +318,16 @@ export function modelSheets(
         fix: "Check the seams, holds and motion bounds for the final scaled sheet.",
       }));
     const { points, pieces, held } = laid;
-    const triangles: Uint32Array = Uint32Array.from(
-      pieces.flatMap((piece) => [...piece.triangles]),
+    const triangles = new Uint32Array(pieces.reduce((sum, piece) => sum + piece.triangles.length, 0));
+    let offset = 0;
+    for (const piece of pieces) {
+      triangles.set(piece.triangles, offset);
+      offset += piece.triangles.length;
+    }
+    const carrying = readCarryingPoints(points, triangles);
+    const { carries, spread } = carriedParts(
+      source, lying, (place) => carrying(pointToRoot(place)), readPlace,
     );
-    const { carries, spread } = carriedParts(source, lying, (place) =>
-      AutoMovieGeometrySheetMeshOperations.carryingPoints(
-        points,
-        triangles,
-        pointToRoot(place),
-      ));
     const density: number | null = read(
       AutoMoviePhysicsSheetMechanics.density({ mass: bare, spread, points, triangles }),
     );
@@ -331,11 +359,13 @@ export function modelSheets(
     return {
       part,
       parts: own,
+      members,
       id: looseId(part, taken),
       give,
       points,
       pieces,
       triangles,
+      carrying,
       holds: places.map(({ link }, index) => ({ link, points: held[index]! })),
       density,
       carries,
@@ -404,7 +434,7 @@ export function modelSheets(
       placed === null ? null : {
         spread,
         placed: placed.map((part) => {
-          const point = partPlace(source, part);
+          const point = readPlace(part);
           return { mass: source.masses[part] ?? 0, place: point === null ? null : pointToRoot(point) };
         }),
       },
@@ -413,9 +443,12 @@ export function modelSheets(
 
   /** Whether the model has nothing rigid beside some parts and those of its stated rig. */
   function isAlone(parts: ReadonlySet<string>): boolean {
-    return tree.joints.length === 0 && [...riding.values()].flat().every((part) =>
-      parts.has(part) || stated.has(part) ||
-      ((source.masses[part] ?? 0) <= 0 && (source.solids[part] ?? []).length === 0));
+    if (tree.joints.length) return false;
+    for (const group of riding.values())
+      for (const part of group)
+        if (!parts.has(part) && !stated.has(part) &&
+          !((source.masses[part] ?? 0) <= 0 && (source.solids[part] ?? []).length === 0)) return false;
+    return true;
   }
 
   /** A frame of a link in the root. */
@@ -432,9 +465,6 @@ export function modelSheets(
 /** What a site is asked of each sheet. */
 interface ILying {
   readonly sheet: ILaidSheet;
-
-  /** Its own parts and those that lie on it. */
-  readonly parts: ReadonlySet<string>;
 
   /** The sites that hold it. */
   readonly held: ReadonlySet<string>;
@@ -483,13 +513,6 @@ function joinHem(places: readonly IHeldPlace[]): readonly IHeldPlace[] {
     end = to;
   }
   return [{ ...first, corners: [segments[0]!.from, end] }];
-}
-
-/** The other parts that lie on a sheet. */
-function carriedBy(
-  { parts, give }: Pick<ILaidSheet, "give" | "parts">,
-): readonly string[] {
-  return (give.carries ?? []).filter((part) => !parts.includes(part));
 }
 
 /** The corners of the surface of a site in its frame. */

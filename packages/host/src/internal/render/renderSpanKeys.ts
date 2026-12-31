@@ -27,7 +27,7 @@ export async function renderSpanKeys(
   // a shot also reads it. Include every file outside the projection too.
   const directory: string = await fs.realpath(root);
   const checked = new Map<string, string | null>();
-  async function asset(file: string): Promise<string | null> {
+  async function asset(file: string, supplied?: string): Promise<string | null> {
     const known = checked.get(file);
     if (known !== undefined) return known;
     // Cache refusals too. Many spans may name the same missing file.
@@ -36,7 +36,7 @@ export async function renderSpanKeys(
       /[\\:]/u.test(file) || file.includes("\0") ||
       file.split("/").some((part) => !part || part === "." || part === "..")
     ) return null;
-    const digest = inputs.files.get(file);
+    const digest = supplied ?? inputs.files.get(file);
     if (digest === undefined || !/^[a-f0-9]{64}$/u.test(digest)) return null;
     const actual = await fs.realpath(path.join(root, file)).catch(() => null);
     const value = actual !== null && isProductionCheckPathWithin(directory, actual) &&
@@ -48,9 +48,10 @@ export async function renderSpanKeys(
 
   // The owner can prove an immutable asset has no consumer in this edit.
   // The span list alone cannot prove that, nor rule out a construction read.
-  const projected = new Set<string>();
-  for (const file of inputs.projectedAssets ?? [])
-    if (await asset(file) !== null) projected.add(file);
+  const commonFiles: [string, string][] = [];
+  for (const [file, digest] of inputs.files)
+    if (!inputs.projectedAssets?.has(file) || await asset(file, digest) === null)
+      commonFiles.push([file, digest]);
   const dependencies: ([string, string][] | null)[] = [];
   for (const span of spans) {
     const { identity, files } = span;
@@ -72,7 +73,6 @@ export async function renderSpanKeys(
     }
     dependencies.push(assets);
   }
-  const commonFiles = [...inputs.files].filter(([file]) => !projected.has(file));
   const common = hashBytes(AutoMovieCompiler.encode([
     4, inputs.environment, commonFiles, request, backend,
     // The delivered cut is reported from the new subject. Its play clocks

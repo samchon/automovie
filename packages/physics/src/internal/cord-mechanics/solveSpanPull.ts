@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 /**
  * Find the pull with which a loaded chain of straight pieces leaves its first hold.
@@ -19,6 +20,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
  * @param across Horizontal distance of the holds over the length of the chain, above 0.
  * @param rise Height of the second hold over the first one, over the same length.
  *   Without `soft` the holds are nearer to each other than the length of the chain.
+ * @param work Charged the pieces of the chain before each pass over them.
  */
 export function solveSpanPull(
   shares: Float64Array,
@@ -26,6 +28,7 @@ export function solveSpanPull(
   soft: number,
   across: number,
   rise: number,
+  work?: IAutoMovieWorkObserver,
 ): solveSpanPull.IPull | solveSpanPull.IFolded {
   const count: number = shares.length;
   let mean: number = 0;
@@ -89,6 +92,7 @@ export function solveSpanPull(
 
   /** Read the sum, its size, its gradient and its second derivatives in one pass. */
   function read(out: Float64Array, x: number, y: number): void {
+    work?.debit("operations", count);
     out.fill(0);
     for (let i: number = 0; i < count; ++i) {
       const share: number = shares[i]!;

@@ -3,8 +3,8 @@ import { test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
-import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypePackLoad } from "../../models/animals/equid/AutoMovieArchetypePackLoad";
+import { AutoMovieArchetypeHorse } from "../../templates/animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypePackLoad } from "../../templates/animals/AutoMovieArchetypePackLoad";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 
 const { pack: pad } = EQUID_INPUTS.equipment.pack;

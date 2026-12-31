@@ -10,6 +10,7 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieRigidTransform,
   IAutoMovieStagedCurve,
+  IAutoMovieTolerance,
 } from "@automovie/interface";
 
 import type { IPlaceState } from "../least-work/IPlaceState";
@@ -48,6 +49,7 @@ export function writeRolled({
   movesRoot,
   jumps,
   reach,
+  tolerance = staging.staging.tolerance,
 }: {
   readonly staging: IAutoMovieResolvedStaging;
   readonly pieces: readonly IAutoMovieResolvedPieces[];
@@ -57,9 +59,10 @@ export function writeRolled({
   readonly movesRoot: boolean;
   readonly jumps: ReadonlySet<number>;
   readonly reach: number;
+  readonly tolerance?: IAutoMovieTolerance;
 }): readonly IAutoMovieResolvedPieces[] | string {
   const { rig } = staging.bodies[body]!;
-  const { distance, angle, time } = staging.staging.tolerance;
+  const { distance, angle, time } = tolerance;
   const { degrees, radians } = AutoMovieGeometryMath;
   const corrections: IAutoMovieResolvedPieces[] = [];
   for (const entry of pieces.filter((one): boolean => one.body === body)) {

@@ -50,19 +50,18 @@ export function fitPanels(
     pending.add(unknown.id);
   }
   /** The drafting of each piece, which keeps what a changed unknown does not reach. */
-  const drafts: Map<string, (values: ICutSource<number>) => ICutChart> = new Map();
-  const cache: Map<string, ICutChart> = new Map();
-  const panelDeps: Map<string, Set<string>> = new Map();
+  const drafts: Map<string, ReturnType<typeof draftPanel>> = new Map();
+  /** Pieces that are drawn whole with the present values, and what each read. */
+  const cache: Map<string, IDrawn<ICutChart>> = new Map();
+  /** Lengths that the fitting in hand reads from pieces that are not drawn whole. */
+  const measured: Map<string, IDrawn<ReadonlyMap<string, number>>> = new Map();
+  /** The runs of each piece that the lengths of the fitting in hand name. */
+  const wanted: Map<string, Set<string>> = new Map();
 
   function invalidateFor(changed: readonly string[]): void {
-    for (const [panelId, deps] of panelDeps) {
-      for (const name of changed) {
-        if (deps.has(name)) {
-          cache.delete(panelId);
-          break;
-        }
-      }
-    }
+    for (const drawn of [cache, measured])
+      for (const [panelId, { deps }] of drawn)
+        if (changed.some((name) => deps.has(name))) drawn.delete(panelId);
   }
 
   const steps: IAutoMovieGarmentDeclaration.IFitting[] = (garment.solve ?? []).filter(
@@ -94,10 +93,20 @@ export function fitPanels(
       );
       continue;
     }
+    wanted.clear();
+    measured.clear();
+    for (const { piece, run } of refs(step)) {
+      let runs: Set<string> | undefined = wanted.get(piece);
+      if (!runs) wanted.set(piece, runs = new Set());
+      runs.add(run);
+    }
     let iteration: number = 0;
     let converged: boolean = false;
+    // The pieces are drawn whole at the start and at each accepted step. A trial draws only
+    // the runs that the lengths read.
+    const undrawable: RangeError | undefined = wholeFault(step);
     while (iteration < MAX_FIT_ITERATIONS) {
-      const errors: number[] | RangeError = tryResiduals(step);
+      const errors: number[] | RangeError = undrawable ?? tryResiduals(step);
       if (errors instanceof RangeError) {
         failed.add(step);
         faults.push(`Cannot fit ${names.join(", ")}: ${errors.message}`);
@@ -171,7 +180,7 @@ export function fitPanels(
     function reaches(size: number): boolean {
       // A step can run past what a piece can be drawn with, such as a dart beyond its run.
       const errors: number[] | RangeError = tryResiduals(step);
-      return !(errors instanceof RangeError) && largest(errors) <= size;
+      return !(errors instanceof RangeError) && largest(errors) <= size && !wholeFault(step);
     }
   }
   for (const unknown of garment.unknowns ?? []) {
@@ -235,31 +244,65 @@ export function fitPanels(
   }
 
   function chart(name: string): ICutChart {
-    const previous: ICutChart | undefined = cache.get(name);
-    if (previous) return previous;
+    return drawnWith(cache, name, (draft, read) => draft.draw(read));
+  }
+
+  /** The lengths of a piece, drawing no more of it than the fitting in hand reads. */
+  function lengthsOf(name: string): ReadonlyMap<string, number> {
+    return cache.get(name)?.result.lengths ??
+      drawnWith(measured, name, (draft, read) => draft.measure(read, wanted.get(name)!));
+  }
+
+  /** Draw something of a piece once for the present values, and note what it read. */
+  function drawnWith<T>(
+    drawn: Map<string, IDrawn<T>>,
+    name: string,
+    make: (draft: ReturnType<typeof draftPanel>, read: ICutSource<number>) => T,
+  ): T {
+    const previous: IDrawn<T> | undefined = drawn.get(name);
+    if (previous) return previous.result;
     const piece: IAutoMovieGarmentDeclaration.IPiece | undefined = pieces.get(
       name,
     );
     if (!piece) throw new RangeError(`Unknown piece ${name}`);
     const deps: Set<string> = new Set();
-    let draw: ((values: ICutSource<number>) => ICutChart) | undefined = drafts.get(name);
-    if (!draw) drafts.set(name, draw = draftPanel(piece));
-    const current: ICutChart = draw({
+    let draft: ReturnType<typeof draftPanel> | undefined = drafts.get(name);
+    if (!draft) drafts.set(name, draft = draftPanel(piece));
+    const result: T = make(draft, {
       get: (key) => {
         deps.add(key);
         return values.get(key);
       },
     });
-    panelDeps.set(name, deps);
-    cache.set(name, current);
-    return current;
+    drawn.set(name, { deps, result });
+    return result;
+  }
+
+  /** The runs that the lengths of a fitting name. */
+  function refs(
+    step: IAutoMovieGarmentDeclaration.IFitting,
+  ): readonly IAutoMovieGarmentDeclaration.IRunName[] {
+    return step.lengths.flatMap(({ runs, equals }) =>
+      typeof equals === "object" ? [...runs, ...equals.runs] : [...runs]);
+  }
+
+  /** Why a piece that a fitting reads cannot be drawn whole with the present values. */
+  function wholeFault(step: IAutoMovieGarmentDeclaration.IFitting): RangeError | undefined {
+    try {
+      for (const ref of refs(step))
+        if (cutPresent(values, ref.when)) chart(ref.piece);
+    } catch (error) {
+      if (error instanceof RangeError) return error;
+      throw error;
+    }
+    return undefined;
   }
 
   function sum(runs: readonly IAutoMovieGarmentDeclaration.IRunName[]): number {
     let length: number = 0;
     for (const ref of runs) {
       if (!cutPresent(values, ref.when)) continue;
-      const value: number | undefined = chart(ref.piece).lengths.get(ref.run);
+      const value: number | undefined = lengthsOf(ref.piece).get(ref.run);
       if (value === undefined)
         throw new RangeError(`Unknown fitting run ${ref.piece}.${ref.run}`);
       length += value;
@@ -289,6 +332,12 @@ export function fitPanels(
 }
 
 const MAX_FIT_ITERATIONS: number = 64;
+
+/** Something drawn of a piece, with the names of the figures that it read. */
+interface IDrawn<T> {
+  readonly deps: ReadonlySet<string>;
+  readonly result: T;
+}
 
 function largest(errors: readonly number[]): number {
   return errors.reduce((most, error) => Math.max(most, Math.abs(error)), 0);

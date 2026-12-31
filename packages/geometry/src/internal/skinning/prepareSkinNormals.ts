@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ISkinNormalChange } from "./ISkinNormalChange";
+import type { prepareJointTransforms } from "./prepareJointTransforms";
 import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
 import { prepareSkinNormalChange } from "./prepareSkinNormalChange";
 import { resolveSmoothVertices } from "./resolveSmoothVertices";
@@ -38,6 +39,7 @@ export function prepareSkinNormals(
   offsets: Float64Array,
   out: Float64Array,
   longest?: number,
+  transforms?: ReturnType<typeof prepareJointTransforms>,
 ) => number {
   if (!vertices.length) return () => 0;
   const size: number = mesh.positions.length;
@@ -50,8 +52,8 @@ export function prepareSkinNormals(
   const base: Float64Array = new Float64Array(size);
   const blends: Float64Array = new Float64Array(9 * vertices.length);
 
-  return (posed, offsets, out, longest): number => {
-    const read = evaluate(posed, undefined, offsets);
+  return (posed, offsets, out, longest, transforms): number => {
+    const read = evaluate(posed, undefined, offsets, transforms);
     read(vertices, blends, points, undefined, undefined, undefined, base);
     if (rim.length) read(rim, undefined, points, undefined, undefined, undefined, base);
     return write(base, points, blends, out, longest);

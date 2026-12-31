@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
@@ -120,7 +121,7 @@ export namespace AutoMovieArchetypeTissueBox {
   /** Source position and optional scene ID of any kind. */
   export interface IShared
     extends Record<SharedDimension, number>, Partial<Record<Lesser, number>> {
-    location?: import("@automovie/interface").IAutoMovieCompilerLocation;
+    location?: IAutoMovieCompilerLocation;
     id?: string;
     colors?: Readonly<Partial<Record<Colored, string>>>;
     sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;

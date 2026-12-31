@@ -53,7 +53,7 @@ export function openMesh(
       around.get(mesh.cells[at])?.push(cell);
   }
 
-  const due: ILooseMesh.ISide[] = mesh.sides.filter(
+  let due: ILooseMesh.ISide[] = mesh.sides.filter(
     (side) => side.second <= second,
   );
   for (;;) {
@@ -93,15 +93,53 @@ export function openMesh(
       }
     }
 
-    const pieces: readonly number[] = labelPieces(cells, width, origins.length);
-    const crumb: number = due.findIndex((side) =>
-      holders
-        .get(keyOf(cornersOfSide(side)))!
-        .some((cell) => pieces[cells[width * cell]] >= known),
-    );
-    if (crumb >= 0) {
-      due.splice(crumb, 1);
-      continue;
+    if (due.length) {
+      const pieces = [...labelPieces(cells, width, origins.length)];
+      // Closing a side can only join pieces. A side already kept cannot
+      // acquire a crumb later, so examine them once in declaration order.
+      const left = new Map<number, number>();
+      const incident = new Map<number, number>();
+      for (const side of due) {
+        const corners = cornersOfSide(side);
+        const key = keyOf(corners);
+        left.set(key, (left.get(key) ?? 0) + 1);
+        for (const point of corners) incident.set(point, (incident.get(point) ?? 0) + 1);
+      }
+      function least(cell: number): number {
+        let point = cells[width * cell]!;
+        while (pieces[point] !== point) {
+          pieces[point] = pieces[pieces[point]!]!;
+          point = pieces[point]!;
+        }
+        return point;
+      }
+      function join(group: readonly number[]): void {
+        if (group.length < 2) return;
+        let first = least(group[0]!);
+        for (let i = 1; i < group.length; ++i) {
+          const next = least(group[i]!);
+          pieces[Math.max(first, next)] = Math.min(first, next);
+          first = Math.min(first, next);
+        }
+      }
+      const kept = due.filter((side) => {
+        const corners = cornersOfSide(side);
+        const key = keyOf(corners);
+        const beside = holders.get(key)!;
+        if (!beside.some((cell) => least(cell) >= known)) return true;
+        left.set(key, left.get(key)! - 1);
+        if (left.get(key) === 0) join(beside);
+        for (const point of corners) {
+          incident.set(point, incident.get(point)! - 1);
+          // An untouched point keeps a single number even on a pinched mesh.
+          if (incident.get(point) === 0) join(around.get(point)!);
+        }
+        return false;
+      });
+      if (kept.length < due.length) {
+        due = kept;
+        continue;
+      }
     }
 
     /** Find the corners of a side in the new numbers, or `null` when it lies open. */

@@ -10,25 +10,25 @@ import { readArchetypeMigration } from "./readArchetypeMigration";
 
 /** Standalone composable part builders whose method name is not `"part"`. */
 const EXTRA_PART_KEYS: ReadonlySet<string> = new Set([
-  "models/architecture/building/AutoMovieArchetypePanel.ts#AutoMovieArchetypePanel.doubleSwing",
-  "models/architecture/interior/AutoMovieArchetypeMixer.ts#AutoMovieArchetypeMixer.compose",
-  "models/gym/AutoMovieArchetypeSleeve.ts#AutoMovieArchetypeSleeve.create",
-  "models/props/tool/AutoMovieArchetypeShear.ts#AutoMovieArchetypeShear.create",
-  "models/vehicles/land/AutoMovieArchetypeWheelModule.ts#AutoMovieArchetypeWheelModule.compose",
-  "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partHub",
-  "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partWheel",
-  "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partFastener",
-  "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partWrench",
-  "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partJack",
-  "models/vehicles/rail/AutoMovieArchetypeRailCarriage.ts#AutoMovieArchetypeRailCarriage.partPlatform",
-  "models/weapons/AutoMovieArchetypeStageCarriage.ts#AutoMovieArchetypeStageCarriage.create",
+  "templates/architecture/AutoMovieArchetypePanel.ts#AutoMovieArchetypePanel.doubleSwing",
+  "templates/architecture/AutoMovieArchetypeMixer.ts#AutoMovieArchetypeMixer.compose",
+  "templates/gym/AutoMovieArchetypeSleeve.ts#AutoMovieArchetypeSleeve.part",
+  "templates/props/tool/AutoMovieArchetypeShear.ts#AutoMovieArchetypeShear.part",
+  "templates/vehicles/AutoMovieArchetypeWheelModule.ts#AutoMovieArchetypeWheelModule.compose",
+  "templates/vehicles/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partHub",
+  "templates/vehicles/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partWheel",
+  "templates/vehicles/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partFastener",
+  "templates/vehicles/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partWrench",
+  "templates/vehicles/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partJack",
+  "templates/vehicles/AutoMovieArchetypeRailCarriage.ts#AutoMovieArchetypeRailCarriage.partPlatform",
+  "templates/weapons/AutoMovieArchetypeStageCarriage.ts#AutoMovieArchetypeStageCarriage.part",
 ]);
 
 /** Minimal explicit inputs for part builders that require parameters beyond a single discriminant. */
 const REQUIRED_PART_INPUTS: Readonly<Record<string, () => object>> = {
-  "models/animals/domestic/AutoMovieArchetypeQuadrupedBody.ts#AutoMovieArchetypeQuadrupedBody.part":
+  "templates/animals/AutoMovieArchetypeQuadrupedBody.ts#AutoMovieArchetypeQuadrupedBody.part":
     () => ({ withersHeight: 1.5, girth: 1.8, massKg: 450 }),
-  "models/animals/equid/AutoMovieArchetypeLoadMount.ts#AutoMovieArchetypeLoadMount.part":
+  "templates/animals/AutoMovieArchetypeLoadMount.ts#AutoMovieArchetypeLoadMount.part":
     () => {
       // The bare frame has no drawable geometry. Exercise both load sockets.
       const pack = (kg: number) => Archetypes.AutoMovieArchetypeLoadMount.loadBox({
@@ -39,9 +39,9 @@ const REQUIRED_PART_INPUTS: Readonly<Record<string, () => object>> = {
       });
       return { halfSpan: 0.28, padLength: 0.55, leftLoad: pack(12), rightLoad: pack(18) };
     },
-  "models/gym/AutoMovieArchetypeSleeve.ts#AutoMovieArchetypeSleeve.create":
+  "templates/gym/AutoMovieArchetypeSleeve.ts#AutoMovieArchetypeSleeve.part":
     () => ({ length: 0.415, diameter: 0.05, collarWidth: 0.03, kg: 3.5 }),
-  "models/props/tool/AutoMovieArchetypeShear.ts#AutoMovieArchetypeShear.create":
+  "templates/props/tool/AutoMovieArchetypeShear.ts#AutoMovieArchetypeShear.part":
     () => ({
       bladeLength: 0.09,
       bladeWidth: 0.016,
@@ -51,12 +51,13 @@ const REQUIRED_PART_INPUTS: Readonly<Record<string, () => object>> = {
       rimWidth: 0.006,
       opening: 45,
     }),
-  "models/weapons/AutoMovieArchetypeStageCarriage.ts#AutoMovieArchetypeStageCarriage.create":
+  "templates/weapons/AutoMovieArchetypeStageCarriage.ts#AutoMovieArchetypeStageCarriage.part":
     () => {
       const wheel = Archetypes.AutoMovieArchetypeStageCarriage.wheel({
         radius: 0.45,
         boreRadius: 0.02,
         width: 0.06,
+        kg: 40,
       });
       return {
         track: 0.9,
@@ -96,11 +97,9 @@ export function collectCommittedPartFamilies(
   for (const entry of inventory) {
     if (entry.classification === "retired" || entry.method === null || !include(entry.module)) continue;
     const key: string = `${entry.module}#${entry.exportName}.${entry.method}`;
-    const isModelPart: boolean =
-      entry.module.startsWith("models/") &&
-      !entry.module.startsWith("models/core/") &&
-      entry.method === "part";
-    if (!isModelPart && !EXTRA_PART_KEYS.has(key)) continue;
+    const isTemplatePart: boolean =
+      entry.module.startsWith("templates/") && entry.method === "part";
+    if (!isTemplatePart && !EXTRA_PART_KEYS.has(key)) continue;
 
     const ownerNs: unknown = root[entry.exportName];
     const fn: unknown =

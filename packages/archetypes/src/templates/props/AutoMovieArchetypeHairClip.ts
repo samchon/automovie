@@ -1,13 +1,13 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { kindsOf } from "../../internal/templates/props-equipment/legacy/authored-measures/kindsOf";
+import { kindsOf } from "../../internal/templates/hair-clip/authored-measures/kindsOf";
 
-import { HAIR_CLIP_BUILDS } from "../../internal/templates/props-equipment/legacy/hair-clip/HAIR_CLIP_BUILDS";
-import { HAIR_CLIP_COLORS } from "../../internal/templates/props-equipment/legacy/hair-clip/HAIR_CLIP_COLORS";
+import { HAIR_CLIP_BUILDS } from "../../internal/templates/hair-clip/hair-clip/HAIR_CLIP_BUILDS";
+import { HAIR_CLIP_COLORS } from "../../internal/templates/hair-clip/hair-clip/HAIR_CLIP_COLORS";
 
-import { HAIR_CLIP_UNITS } from "../../internal/templates/props-equipment/legacy/hair-clip/HAIR_CLIP_UNITS";
+import { HAIR_CLIP_UNITS } from "../../internal/templates/hair-clip/hair-clip/HAIR_CLIP_UNITS";
 
-import { declareHairClipPart } from "../../internal/templates/props-equipment/legacy/hair-clip/declareHairClipPart";
+import { declareHairClipPart } from "../../internal/templates/hair-clip/hair-clip/declareHairClipPart";
 
 
 export namespace AutoMovieArchetypeHairClip {

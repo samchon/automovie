@@ -175,6 +175,24 @@ describe("runProductionCheck", () => {
     return report.items.map((item) => [item.target, item.id, item.state]);
   }
 
+  test("refuses a criterion that cannot be judged before reading an input, running or keeping a receipt", async (): Promise<void> => {
+    await withRoot(async (root: string, measured: string[]): Promise<void> => {
+      // No bound, and an input that no run could hash.
+      const unbounded: IAutoMovieProductionCheckMeasurement = {
+        ...gap("chair", measured),
+        inputs: ["absent.json"],
+      };
+      for (const run of [false, true]) {
+        const report = await check(root, measured, { checks: [unbounded], run });
+        assert.deepEqual(states(report), [["chair", "gap", "failed"]]);
+      }
+      assert.deepEqual(measured, []);
+      await assert.rejects(fs.readdir(readProductionLayout(root).receipts), {
+        code: "ENOENT",
+      });
+    });
+  });
+
   test("an interrupted check rejects the run, keeps no receipt and starts no later check", async (): Promise<void> => {
     await withRoot(async (root: string, measured: string[]): Promise<void> => {
       const controller: AbortController = new AbortController();
@@ -1033,11 +1051,14 @@ describe("runProductionCheck", () => {
           "Provide a unit and at least one bound, with the minimum not above the maximum.",
         ]),
       );
-      for (const item of ran.items)
-        assert.doesNotMatch(
-          await fs.readFile(path.resolve(root, item.evidence!), "utf8"),
-          /"observation":/u,
-        );
+      // A refused criterion names no evidence, because nothing was kept for it.
+      assert.deepEqual(
+        ran.items.map(({ evidence }) => evidence),
+        invalid.map(() => undefined),
+      );
+      await assert.rejects(fs.readdir(readProductionLayout(root).receipts), {
+        code: "ENOENT",
+      });
       assert.deepEqual(
         (await check(root, measured, { checks: invalid, run: false })).items,
         ran.items,
@@ -1049,7 +1070,7 @@ describe("runProductionCheck", () => {
             run: false,
           })
         ).items[0]?.state,
-        "stale",
+        "not-run",
       );
     });
   });

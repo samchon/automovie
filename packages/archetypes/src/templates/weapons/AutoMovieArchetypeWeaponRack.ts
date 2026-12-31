@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareWeaponRackPart } from "../../../internal/templates/weapons/declareWeaponRackPart";
+import { declareWeaponRackPart } from "../../internal/templates/weapons/declareWeaponRackPart";
 
 /** A floor weapon rack with detachable numbered prop slots and rails. */
 export namespace AutoMovieArchetypeWeaponRack {

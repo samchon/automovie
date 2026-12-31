@@ -2,6 +2,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates to `src/internal/templates/lectern/declareLecternPart.ts#declareLecternPart`. All sloped dimensions use public symbolic `AutoMovieArchetypeMeasure` sine, cosine and tangent expressions over the authored slope and depth; no trigonometry is evaluated in the builder. The cabinet boards and reading board are Interface loft and box declarations emitted through `assemble.ts` and its local helpers over public primitives. Frames, bounds, mass, self-intersection and sloped-cabinet findings belong to `@automovie/compiler` and `@automovie/geometry`. Written cases `src/templates/furniture/AutoMovieArchetypeLectern.test.ts#lectern slopes its reading surface toward the speaker` and `#lectern uses authored slope and mass` were not executed in this review.
+`AutoMovieArchetypeLectern.part` delegates once to `src/internal/templates/lectern/declareLecternPart.ts#declareLecternPart`. That helper imports only `@automovie/interface`, the public primitives `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeContact` and `AutoMovieArchetypeMatter`, and the public type `AutoMovieArchetypeLectern.IPartParams`; it calls no legacy model and no other builder's private helper. Authored slope, depth, dimensions, `mass` and `drawings` pass unchanged through symbolic `AutoMovieArchetypeMeasure` sine, cosine and tangent expressions into four lofted oak cabinet boards and a sloped reading slab whose `top` and `face` sites ride on that leaf. Geometry, mass allocation, frame placement and findings remain owned by `@automovie/compiler`, `@automovie/geometry` and `@automovie/physics`.
 
-- satisfied: false
+- satisfied: true

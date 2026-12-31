@@ -1,4 +1,7 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { AutoMovieArchetypeDraw } from "../../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 
 import type { AutoMovieArchetypeBattleRope } from "../../../../templates/gym/AutoMovieArchetypeBattleRope";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
@@ -7,7 +10,7 @@ import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { roundRod } from "../part-templates/roundRod";
 import { dressOf } from "../sport-parts/dressOf";
 import { BATTLE_ROPE_DRAW } from "../strength-equipment/BATTLE_ROPE_DRAW";
@@ -39,11 +42,26 @@ export function declareBattleRopePart(
     hand = 0.19,
     handleDiameter = 0.042,
   } = input;
-  return declareDrawnPart<AutoMovieArchetypeBattleRope.Dimension>(
-    BATTLE_ROPE_DRAW,
-    { length, diameter, mass: massKg, height, post, spread, slack, hand, handleDiameter },
-    (size) => ropeOnPost(size, { ...STRENGTH_COLORS.battleRope, ...input.colors }),
-  );
+  const draw = AutoMovieArchetypeDraw.draw({ ...BATTLE_ROPE_DRAW, unseeded: "midpoint" });
+  const bindings: Record<string, IAutoMovieModelDeclaration.IExpression<string>> = {
+    length, diameter, mass: massKg, height, post, spread, slack, hand, handleDiameter,
+  };
+  const size: Readonly<Record<AutoMovieArchetypeBattleRope.Dimension, Measure>> = {
+    length: { dimension: "length" }, diameter: { dimension: "diameter" }, mass: { dimension: "mass" },
+    height: { dimension: "height" }, post: { dimension: "post" }, spread: { dimension: "spread" },
+    slack: { dimension: "slack" }, hand: { dimension: "hand" }, handleDiameter: { dimension: "handleDiameter" },
+    half: { dimension: "half" }, reach: { dimension: "reach" }, aside: { dimension: "aside" },
+    fall: { dimension: "fall" }, taut: { dimension: "taut" }, cord: { dimension: "cord" },
+    transverse: { dimension: "transverse" }, extended: { dimension: "extended" },
+    pay: { dimension: "pay" }, gather: { dimension: "gather" },
+  };
+  const built = ropeOnPost(size, { ...STRENGTH_COLORS.battleRope, ...input.colors });
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: { drawn: AutoMovieArchetypePart.use(built, { draw, bindings }) },
+    joins: {},
+    ...forwarded("drawn", built),
+  });
 }
 
 function ropeOnPost(

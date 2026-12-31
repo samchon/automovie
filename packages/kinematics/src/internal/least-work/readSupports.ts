@@ -9,6 +9,7 @@ import type {
   IAutoMovieResolvedStatement,
   IAutoMovieStagingOpponent,
   IAutoMovieStagingResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
@@ -29,6 +30,7 @@ import { spanOf } from "../staged-motion/spanOf";
 import { rigidFrameLink } from "../way-playing/rigidFrameLink";
 import type { IBearingGroup } from "./IBearingGroup";
 import type { IFault } from "./IFault";
+import type { IFaults } from "./IFaults";
 import type { IFinding } from "./IFinding";
 import type { IFindings } from "./IFindings";
 import type { IPreparedCheck } from "./IPreparedCheck";
@@ -69,6 +71,7 @@ import { wholeBody } from "./wholeBody";
  * While something moves, the curves bound the load over each stretch between two knots, and where resting contacts bear
  * all of it nothing more is read. Everything else is read like every other statement, at the knots, in the middle
  * between two and at the steps of the pictures, and closer down to the tolerance of time where such a bound can decide.
+ * What then still lies between two readings that hold without a bound stays listed in its part as unproved.
  * While nothing moves it is read at both ends alone.
  *
  * All joints of the bodies shift their mass, so a fault opens all of them.
@@ -80,12 +83,14 @@ import { wholeBody } from "./wholeBody";
  *
  * @param keep Gives the answers of earlier looks that still stand.
  * @param holding Adds the holders of the bodies that a balance reads.
+ * @param work Charged before each proof and each reading of a balance. It changes no answer.
  * @returns One answer for each group in each phase. Their order does not depend on the movement.
  */
 export function readSupports(
   props: AutoMovieKinematicsBaseChecking.IProps,
   keep: ReturnType<typeof keepAnswers>,
   holding: ReturnType<typeof prepareHeldReads>,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<readonly IFindings[]> {
   const { staging, interval, last, beside = [] }: AutoMovieKinematicsBaseChecking.IProps = props;
   // What a simulation holds is no contact. Its force is given like that of an influence.
@@ -258,7 +263,7 @@ export function readSupports(
         kept?.whole ?? {
           ...testGroup(
             { ...props, schedule }, group, phase, own, window, forces, kept?.sources[0] ?? null, paths,
-            touching.flatMap(({ onMass, moving }) => onMass ? moving : []),
+            touching.flatMap(({ onMass, moving }) => onMass ? moving : []), work,
           ),
           asked,
         },
@@ -272,6 +277,9 @@ type IHeld = AutoMovieKinematicsHolderReading.IHeld;
 type IUnknown = IAutoMovieResolvedPart.IUnknown;
 type IApplied = AutoMovieKinematicsMassMovement.IApplied;
 type IKept = ReturnType<ReturnType<typeof keepAnswers>>["sources"][number];
+
+/** The proof of contacts whose loads nothing bounds over an interval. */
+const unbounded = (): null => null;
 
 /** Part of the tolerance to which a reserve is found. */
 const RESOLUTION: number = 0.1;
@@ -539,6 +547,7 @@ function testGroup(
   before: IKept | null,
   pathsOfRoots: ReturnType<typeof prepareRootPaths>,
   carriers: readonly number[],
+  work: IAutoMovieWorkObserver | undefined,
 ): IFindings {
   const { staging, schedule, pieces } = props;
   const near: number = staging.staging.tolerance.distance;
@@ -567,6 +576,14 @@ function testGroup(
     reads: own,
     ...(writes === undefined ? {} : { writes }),
   };
+  // A friction that nothing states leaves open how far a push across is held. What misses over contacts that
+  // never slip misses at any friction, so the balance is read like that, and stays untested all the same.
+  const unstated = contacts.success
+    ? contacts.value.find(({ at }) => at.normal && at.friction === null)
+    : undefined;
+  const open: string | null = unstated
+    ? `Relation ${unstated.at.relation} states no friction, so a push across it cannot be judged.`
+    : null;
   // Contacts that are only assumed tell nothing of the balance.
   const reader: IAutoMovieStagingResult<IReserveReader, unknown> = contacts.success
     ? prepareReserveReader({
@@ -575,7 +592,11 @@ function testGroup(
         pieces,
         bodies,
         phase,
-        contacts: contacts.value,
+        contacts: open === null
+          ? contacts.value
+          : contacts.value.map((one) => one.at.normal && one.at.friction === null
+            ? { ...one, at: { ...one.at, friction: Infinity } }
+            : one),
         carriers,
         applied,
         tolerance: RESOLUTION * near,
@@ -600,6 +621,14 @@ function testGroup(
   const pushes: readonly IAutoMovieMotionInterval[] = unknown.length
     ? pushedIntervals(props, unknown)
     : [];
+  // A proof over contacts that never slip says nothing about the stated ones.
+  const proof: IReserveReader["within"] = open === null ? within : undefined;
+  /** Leave every searched part open where its passing readings rest on a friction that nothing states. */
+  const unproved = (searched: IFaults): IFaults => open === null ? searched : {
+    ...searched,
+    missing: searched.missing ?? open,
+    ...(searched.parts && { parts: searched.parts.map((one) => ({ ...one, missing: one.missing ?? open })) }),
+  };
   const found: readonly IFindings[] = divide(window, pushes).map(
     ({ interval, pushed }): IFindings =>
       tellFaults(
@@ -610,12 +639,21 @@ function testGroup(
               faults: [],
               missing: "The force from outside that acts on the bodies is not given over time.",
             }
-          : searchFaults({
+          : unproved(searchFaults({
               parts: partsWithin(parts, interval),
               side: "right",
               kept,
-              ...(within && { within, finest: staging.staging.tolerance.time }),
+              // Without any proof the same readings decide, and all that lies between them stays open.
+              within: proof && work
+                ? (interval) => {
+                    work.debit("operations");
+                    return proof(interval);
+                  }
+                : proof ?? unbounded,
+              retains: true,
+              ...(proof && { finest: staging.staging.tolerance.time }),
               read: (second, side): ISampled | string => {
+                work?.debit("operations");
                 const reserve: ReturnType<IReserveReader["read"]> = read(second, side, false);
                 if (!reserve.success)
                   return reserve.errors[0]?.reason ?? "The balance has no answer.";
@@ -626,16 +664,16 @@ function testGroup(
                 const { origin } = reserve;
                 return { ...sampled, reserve: { second, side, ...(origin && { origin }) } };
               },
-            }),
+            })),
       ),
   );
   return {
     violations: found.flatMap((one) => one.violations).map((miss): IFinding => {
       const { reserve }: IFault["remains"] = miss.remains;
       const paths: readonly IAutoMovieStagingOpponent[] = pathsOfRoots(bodies, miss.worst);
-      // A finite miss is measured toward where the load is borne. An
-      // impossible load also names the limits at the very same sided sample.
-      if (!reserve || Math.abs(miss.remains.value) !== Infinity)
+      // A finite miss is measured toward where the load is borne. Like an impossible
+      // load it names the limit that is proven passed at the very same sided sample.
+      if (!reserve)
         return paths.length === 0 ? miss : { ...miss, against: paths };
       const limits = reader.value.limits(reserve.second, reserve.side, { body: id, part: rig.links[0]!.id });
       const remains: IFault["remains"] = { ...miss.remains, reserve: { ...reserve, limits } };

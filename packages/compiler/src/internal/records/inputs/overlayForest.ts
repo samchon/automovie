@@ -6,6 +6,7 @@ import { advanceDurability } from "./advanceDurability";
 import { collectionKey } from "./collectionKey";
 import { orderedIndex } from "./orderedIndex";
 import { reviseCollection } from "./reviseCollection";
+import { rootKey } from "./rootKey";
 
 /** Lay one root over a forest without walking the roots that it does not touch. */
 export function overlayForest(
@@ -97,6 +98,22 @@ function replaceTree(
       (id) => id === node.id ? node : peers.get(id),
       () => {
         const ordered = new Map<string, IMember>();
+        const positions = roots.positions;
+        const at = positions?.get(root.key);
+        // Replacing a root preserves its ordinal, even when its kind
+        // changes. Merge it into this group without visiting other kinds.
+        if (positions && at !== undefined) {
+          let inserted = false;
+          for (const peer of peers.values()) {
+            if (!inserted && positions.get(rootKey(base.kinds, peer))! > at) {
+              ordered.set(node.id, node);
+              inserted = true;
+            }
+            ordered.set(peer.id, peer);
+          }
+          if (!inserted) ordered.set(node.id, node);
+          return ordered;
+        }
         for (const { node: other } of roots.values())
           if (other.type === node.type) ordered.set(other.id, other);
         return ordered;

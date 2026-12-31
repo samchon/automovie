@@ -1,11 +1,11 @@
-import { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
-import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
-import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
-import { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
-import { AutoMovieArchetypePlatformBed } from "../../models/furniture/AutoMovieArchetypePlatformBed";
-import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
-import { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
-import { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
+import { AutoMovieArchetypeStairs } from "../../templates/architecture/AutoMovieArchetypeStairs";
+import { AutoMovieArchetypeWall } from "../../templates/architecture/AutoMovieArchetypeWall";
+import { AutoMovieArchetypeBunkBed } from "../../templates/furniture/AutoMovieArchetypeBunkBed";
+import { AutoMovieArchetypeCrib } from "../../templates/furniture/AutoMovieArchetypeCrib";
+import { AutoMovieArchetypePlatformBed } from "../../templates/furniture/AutoMovieArchetypePlatformBed";
+import { AutoMovieArchetypeSeat } from "../../templates/furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeTable } from "../../templates/furniture/AutoMovieArchetypeTable";
+import { AutoMovieArchetypeMoldedCrate } from "../../templates/props/AutoMovieArchetypeMoldedCrate";
 import type { ArchetypePoint } from "./ArchetypePoint";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -14,6 +14,7 @@ import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { WALL_INPUTS } from "./internal/WALL_INPUTS";
 import { standsOnFloor } from "./internal/standsOnFloor";
+import { asPartCase } from "./internal/asPartCase";
 
 /** Thickness of a hand between the edge and what lies under it, metres. */
 const HAND: number = 0.03;
@@ -91,13 +92,11 @@ function corners(
 export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   "table-lift-perch": {
     create: () =>
-      AutoMovieArchetypeTable.create(
+      asPartCase("case", AutoMovieArchetypeTable.part(
         {
           kind: "dining",
           mass: 34,
-        },
-        42,
-      ),
+        }), { seed: 42 }),
     promises: [
       ...corners(["top", "top", "top", "top"], "z"),
       {
@@ -113,14 +112,12 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "seat-sofa-on-feet": {
     create: () =>
-      AutoMovieArchetypeSeat.create(
+      asPartCase("case", AutoMovieArchetypeSeat.part(
         {
           kind: "sofa",
           ...FURNITURE_INPUTS.seat.sofa,
           footHeight: 0.1,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     promises: [
       RESTING_PROMISE,
       standsOnFloor("foot-"),
@@ -151,49 +148,41 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "seat-sofa-feet-too-low-for-a-hand": {
     create: () =>
-      AutoMovieArchetypeSeat.create(
+      asPartCase("case", AutoMovieArchetypeSeat.part(
         {
           kind: "sofa",
           ...FURNITURE_INPUTS.seat.sofa,
           footHeight: 0.02,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     faults: true,
   },
   "seat-sofa-feet-as-tall-as-the-seat": {
     create: () =>
-      AutoMovieArchetypeSeat.create(
+      asPartCase("case", AutoMovieArchetypeSeat.part(
         {
           kind: "sofa",
           ...FURNITURE_INPUTS.seat.sofa,
           footHeight: 0.4,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     faults: true,
   },
   "seat-bench-without-sofa-feet": {
     create: () =>
-      AutoMovieArchetypeSeat.create(
+      asPartCase("case", AutoMovieArchetypeSeat.part(
         {
           kind: "bench",
           ...FURNITURE_INPUTS.seat.bench,
           footHeight: 0.1,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     faults: true,
   },
   "seat-armchair-lifts": {
     create: () =>
-      AutoMovieArchetypeSeat.create(
+      asPartCase("case", AutoMovieArchetypeSeat.part(
         {
           kind: "armchair",
           ...FURNITURE_INPUTS.seat.armchair,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     promises: [
       RESTING_PROMISE,
       ...corners(["seat", "seat", "seat", "seat"], "x"),
@@ -201,13 +190,11 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "seat-bench-lifts": {
     create: () =>
-      AutoMovieArchetypeSeat.create(
+      asPartCase("case", AutoMovieArchetypeSeat.part(
         {
           kind: "bench",
           ...FURNITURE_INPUTS.seat.bench,
-        },
-        31,
-      ),
+        }), { seed: 31 }),
     promises: [
       RESTING_PROMISE,
       ...corners(["seat", "seat", "seat", "seat"], "z"),
@@ -215,14 +202,12 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bed-platform-on-feet": {
     create: () =>
-      AutoMovieArchetypePlatformBed.create(
+      asPartCase("case", AutoMovieArchetypePlatformBed.part(
         {
           kind: "single",
           ...FURNITURE_INPUTS.bed.single,
           footHeight: 0.1,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       standsOnFloor("foot-"),
@@ -257,37 +242,31 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bed-platform-nearer-the-floor-than-a-hand": {
     create: () =>
-      AutoMovieArchetypePlatformBed.create(
+      asPartCase("case", AutoMovieArchetypePlatformBed.part(
         {
           kind: "single",
           ...FURNITURE_INPUTS.bed.single,
           footHeight: 0.04,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     faults: "The back of a hand goes under the lifted edge.",
   },
   "bed-platform-that-nobody-lifts": {
     create: () =>
-      AutoMovieArchetypePlatformBed.create(
+      asPartCase("case", AutoMovieArchetypePlatformBed.part(
         {
           kind: "single",
           ...FURNITURE_INPUTS.bed.single,
           footHeight: 0.04,
           build: { handRoom: 0.02 },
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [RESTING_PROMISE, standsOnFloor("foot-")],
   },
   "bed-bunk-lifts": {
     create: () =>
-      AutoMovieArchetypeBunkBed.create(
+      asPartCase("case", AutoMovieArchetypeBunkBed.part(
         {
           ...FURNITURE_INPUTS.bed.bunk,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       ...corners(["base-lower", "base-lower", "base-lower", "base-lower"], "z"),
@@ -295,23 +274,19 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "table-altar-lifts": {
     create: () =>
-      AutoMovieArchetypeTable.create(
+      asPartCase("case", AutoMovieArchetypeTable.part(
         {
           kind: "altar",
           mass: 145,
-        },
-        42,
-      ),
+        }), { seed: 42 }),
     promises: [RESTING_PROMISE, ...corners(["top", "top", "top", "top"], "x")],
   },
   "bed-crib-lifts": {
     create: () =>
-      AutoMovieArchetypeCrib.create(
+      asPartCase("case", AutoMovieArchetypeCrib.part(
         {
           ...FURNITURE_INPUTS.bed.crib,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       ...corners(
@@ -322,30 +297,26 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "bed-crib-without-platform-feet": {
     create: () =>
-      AutoMovieArchetypeCrib.create(
+      asPartCase("case", AutoMovieArchetypeCrib.part(
         {
           ...FURNITURE_INPUTS.bed.crib,
           ...{ footHeight: 0.1 },
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     faults: true,
   },
   "scenicContainer-moldedCrate-hand-holds": {
     create: () =>
-      AutoMovieArchetypeMoldedCrate.create(
+      asPartCase("case", AutoMovieArchetypeMoldedCrate.part(
         {
           handHolds: true,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       ...corners(["rim-z-1", "rim-z--1", "rim-z-1", "rim-z--1"], "z"),
     ],
   },
   "wall-low-perch": {
-    create: () => AutoMovieArchetypeWall.create(WALL_INPUTS.low),
+    create: () => AutoMovieArchetypeWall.part(WALL_INPUTS.low),
     promises: [
       {
         name: "the perch edge is the front edge of the low wall's top",
@@ -365,7 +336,7 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "wall-full-no-perch": {
-    create: () => AutoMovieArchetypeWall.create(WALL_INPUTS.full),
+    create: () => AutoMovieArchetypeWall.part(WALL_INPUTS.full),
     promises: [
       {
         name: "a full wall keeps its top ledge",
@@ -376,13 +347,11 @@ export const furnitureLiftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stairs-handrails": {
     create: () =>
-      AutoMovieArchetypeStairs.create(
+      asPartCase("case", AutoMovieArchetypeStairs.part(
         {
           ...BUILDING_INPUTS.stairs,
           steps: 4,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: (["left", "right"] as const).flatMap(
       (side): IArchetypePromise[] => {
         const site: string = `${side}Handrail`;

@@ -29,6 +29,7 @@ import { comparedFrames } from "../least-work/comparedFrames";
 import { standingFrame } from "../least-work/standingFrame";
 import type { RateBound } from "../mass-movement/RateBound";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
+import { BOUND_ROUNDING } from "../staged-motion/BOUND_ROUNDING";
 import type { IUnprovedRaise } from "./IUnprovedRaise";
 
 type IMoved = AutoMovieKinematicsStatementMeasuring.IMoved;
@@ -93,7 +94,9 @@ export function prepareRaiseProof(
   const below: IView = viewFrames(staging, seconds, base, linkFrames, run);
 
   return (joined, spares) => {
-    if (frames.length === 0) return [];
+    // A held link still has to follow its original movement if the
+    // active targets disappear on this side of an edge.
+    if (frames.length === 0 && linkFrames.length === 0) return [];
     const above: IView = viewFrames(staging, seconds, joined, [...frames, ...linkFrames], run);
     const cuts: readonly number[] = secondsWithin(run, [...edges, ...above.cuts, ...below.cuts]);
     let unmet: number = 0;
@@ -139,7 +142,7 @@ export function prepareRaiseProof(
       if (first === null || last === null) return open;
 
       const middle = start + (end - start) / 2;
-      let targets: readonly IMoved[] | undefined;
+      let targets: Map<number, readonly IMoved[]> | undefined;
       let judged: IJudged = { ...open, state: "proved" };
       for (const { statement: number, index, wanted: [from, to], bound, kinds } of pairs) {
         const own: RateBound = rates[index]!;
@@ -152,24 +155,49 @@ export function prepareRaiseProof(
         for (const kind of kinds) {
           const within = apart[kind] <= limits[kind];
           if (!within) {
-            // Without endpoint velocities three positions can still bound
-            // the error. Read the midpoint only if the remainder can fit.
+            // Three positions can be tighter than a bound on velocity drift.
+            // Read the midpoint only if the remainder can fit.
             const gap = middle - start;
             const jerk = own[kind][3]! + bound[kind][3]!;
             const ends = Math.max(apart.ends[0]![kind], apart.ends[1]![kind]);
+            const missAt = (second: number): number => {
+              let target: IMoved["at"] | undefined;
+              if (index >= frames.length)
+                target = below.at(second, "right")?.[index - frames.length]?.at;
+              else {
+                targets ??= new Map();
+                let list = targets.get(second);
+                if (list === undefined) {
+                  list = moved(second, "right");
+                  targets.set(second, list);
+                }
+                const one = list.find((item) => leads.get(nameOf(item)) === index);
+                if (one && (kind === "place" ? one.shift : one.turn)) target = one.at;
+              }
+              const frame = above.at(second, "right")?.[index]?.at;
+              if (!frame || !target) return Infinity;
+              const miss = kind === "place"
+                ? AutoMovieGeometryVector3.distance(frame.position, target.position)
+                : turnGap(AutoMovieGeometryQuaternion.angle(frame.rotation, target.rotation));
+              if (miss / limits[kind] > judged.share)
+                judged = { ...judged, statement: number, worst: second, share: miss / limits[kind] };
+              return miss;
+            };
             let covered = false;
-            if ((from.velocity === null || to.velocity === null) && gap > 0 && gap === end - middle &&
-              quadraticError(ends, jerk, gap) <= limits[kind]) {
-              targets ??= moved(middle, "right");
-              const target = targets.find((one) => leads.get(nameOf(one)) === index);
-              const frame = above.at(middle, "right")?.[index]?.at;
-              if (frame && target && (kind === "place" ? target.shift : target.turn)) {
-                const miss = kind === "place"
-                  ? AutoMovieGeometryVector3.distance(frame.position, target.at.position)
-                  : turnGap(AutoMovieGeometryQuaternion.angle(frame.rotation, target.at.rotation));
-                covered = quadraticError(Math.max(ends, miss), jerk, gap) <= limits[kind];
-                if (miss / limits[kind] > judged.share)
-                  judged = { ...judged, statement: number, worst: middle, share: miss / limits[kind] };
+            let centre: number | undefined;
+            if (gap >= time && end - middle >= time && quadraticError(ends, jerk, gap, end - middle) <= limits[kind]) {
+              centre = missAt(middle);
+              covered = quadraticError(Math.max(ends, centre), jerk, gap, end - middle) <= limits[kind];
+            }
+            if (!covered) {
+              const fourth = own[kind][4]! + bound[kind][4]!;
+              const left = start + gap / 2;
+              const right = middle + (end - middle) / 2;
+              const step = left - start;
+              if (step >= time && step > 0 && middle - left === step && right - middle === step &&
+                  end - right === step && cubicError(ends, fourth, step) <= limits[kind]) {
+                const worst = Math.max(ends, centre ?? missAt(middle), missAt(left), missAt(right));
+                covered = cubicError(worst, fourth, step) <= limits[kind];
               }
             }
             if (!covered) judged = { ...judged, state: "open" };
@@ -196,24 +224,39 @@ export function prepareRaiseProof(
         let result: IUnprovedRaise = { start, end, statement, worst, share };
         const observe = (second: number, side: AutoMovieCompilerSide): void => {
           const actual = above.at(second, side);
-          if (actual !== null)
-            for (const one of moved(second, side)) {
-              const index = leads.get(nameOf(one));
-              if (index === undefined || spares(one.statement, start, end)) continue;
-              const frame = actual[index]!.at;
+          if (actual === null) return;
+          if (links.size > 0) {
+            const original = below.at(second, side);
+            if (original !== null) for (const { index, intervals } of links.values()) {
+              if (!intervals.some((hold) => hold.start <= start && end <= hold.end)) continue;
+              const heldFrame = original[index]!.at;
+              const raisedFrame = actual[frames.length + index]!.at;
               const miss = Math.max(
-                one.shift ? AutoMovieGeometryVector3.distance(frame.position, one.at.position) / limits.place : 0,
-                one.turn ? turnGap(AutoMovieGeometryQuaternion.angle(frame.rotation, one.at.rotation)) / limits.turn : 0,
+                AutoMovieGeometryVector3.distance(heldFrame.position, raisedFrame.position) / limits.place,
+                turnGap(AutoMovieGeometryQuaternion.angle(heldFrame.rotation, raisedFrame.rotation)) / limits.turn,
               );
-              if (miss > result.share)
-                result = { start, end, statement: one.statement, worst: second, share: miss };
+              if (miss > result.share) result = { start, end, statement, worst: second, share: miss };
             }
+          }
+          for (const one of moved(second, side)) {
+            const index = leads.get(nameOf(one));
+            if (index === undefined || spares(one.statement, start, end)) continue;
+            const frame = actual[index]!.at;
+            const miss = Math.max(
+              one.shift ? AutoMovieGeometryVector3.distance(frame.position, one.at.position) / limits.place : 0,
+              one.turn ? turnGap(AutoMovieGeometryQuaternion.angle(frame.rotation, one.at.rotation)) / limits.turn : 0,
+            );
+            if (miss > result.share)
+              result = { start, end, statement: one.statement, worst: second, share: miss };
+          }
         };
         if (state === "unbounded") {
           observe(start, "right");
           observe(end, "left");
         }
         if (probe - start >= time && end - probe >= time) observe(probe, "right");
+        const later = end - (end - start) * (Math.SQRT2 / 4);
+        if (later > probe && later - start >= time && end - later >= time) observe(later, "right");
         return result;
       }
       const before: IUnprovedRaise | null = cover(start, middle, halved + 1);
@@ -224,6 +267,18 @@ export function prepareRaiseProof(
     };
     return cuts.slice(1).flatMap((end, index) => cover(cuts[index]!, end, 0) ?? []);
   };
+}
+
+/**
+ * Interpolate the vector or matrix error at four successive quarter points,
+ * using the last four for the last quarter. For nodes 0, 1, 2, 3 the product
+ * of distances has magnitude at most one. On [0,1] only the weight of 2
+ * can be negative, by at most 3/8. On [1,2] the two negative weights sum
+ * to at least -1/8. Reflection covers [2,3], so 7/4 bounds the absolute sum.
+ */
+function cubicError(miss: number, fourth: number, step: number): number {
+  const rest = fourth * step * step * step * step / 24;
+  return (1 + BOUND_ROUNDING) * (1.75 * miss + rest) + Number.MIN_VALUE;
 }
 
 function nameOf({ statement, target }: Pick<IMoved, "statement" | "target">): string {
@@ -241,6 +296,7 @@ function viewFrames(
   const timed = { staging, schedule: { seconds, phases: [], missed: [] }, passes: FRAME_MOTION_PASSES };
   const pieces: readonly IAutoMovieResolvedPieces[] = movement.map((one) => standRoot(staging, one));
   const bounds: ReturnType<typeof boundFrames> = boundFrames(timed, pieces, frames);
+  const timeline = { ...timed, framePieces: bounds.framePieces };
   const known: Map<string, readonly IMoving[] | null> = new Map();
   return {
     cuts: [...frameBends(staging, seconds, pieces, frames, run, []), ...bounds.knots],
@@ -248,7 +304,7 @@ function viewFrames(
       const key: string = `${side}/${second}`;
       let placed: readonly IMoving[] | null | undefined = known.get(key);
       if (placed === undefined) {
-        const read = frameMotion(timed, pieces, frames, second, side);
+        const read = frameMotion(timeline, pieces, frames, second, side);
         placed = read.success ? read.value : null;
         known.set(key, placed);
       }

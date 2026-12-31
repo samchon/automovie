@@ -20,10 +20,12 @@ import {
 afterAll(() => environmentCompiler.close());
 
 import { requireFixture } from "./requireFixture";
-import { AutoMovieArchetypeDoor } from "@automovie/archetypes";
-import { AutoMovieArchetypeSaloonDoor } from "@automovie/archetypes";
-import { AutoMovieArchetypeWindow } from "@automovie/archetypes";
-import { AutoMovieArchetypePart } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeDoor,
+  AutoMovieArchetypePart,
+  AutoMovieArchetypeSaloonDoor,
+  AutoMovieArchetypeWindow,
+} from "@automovie/archetypes";
 import { requireDrawnFaults } from "./requireDrawnFaults";
 
 /** Walls and slabs of a level plan. */
@@ -216,7 +218,7 @@ describe("AutoMovieEnvironmentLayout.building openings", (): void => {
                 id: opening.id, kind: "door", between: opening.between, offset: 0,
                 fill: {
                   type: "model",
-                  model: AutoMovieArchetypeSaloonDoor.create({ ...{ gap: 0.4572, mass: 8 } }, 1),
+                  model: AutoMovieArchetypePart.use(AutoMovieArchetypeSaloonDoor.part({ gap: 0.4572, mass: 8 }), { seed: 1 }),
                   aperture: "passage",
                   joints,
                 },

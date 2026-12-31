@@ -6,6 +6,7 @@ import { afterAll, test } from "vitest";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
 import { AutoMovieArchetypeRailCarriage } from "./AutoMovieArchetypeRailCarriage";
+import { AutoMovieArchetypeRailPlatform } from "./AutoMovieArchetypeRailPlatform";
 
 const compiler = new AutoMovieCompiler();
 afterAll(() => compiler.close());
@@ -18,33 +19,52 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("RailCarriage declares its default sites and mass", () => {
+test("RailCarriage declares paired sliding doors, bogie trucks, sites and mass", () => {
   const product = read(AutoMovieArchetypeRailCarriage.part());
-  assert.ok(product.sites?.some(({ id }) => id === "seat"), "published site");
+  for (const id of ["aisle", "seat", "grabRail", "threshold", "doorway"]) {
+    assert.ok(product.sites?.some((site) => site.id === id), `site ${id}`);
+  }
+  for (const id of ["door", "doorFollower", "frontDoor", "rearDoor", "farDoor0", "farDoor1", "farDoor2", "frontTruck", "rearTruck", "frontTruckFrontAxle", "rearTruckRearAxle"]) {
+    assert.ok(product.controls?.[id], `control ${id}`);
+  }
+  assert.ok(product.ports?.frontTruckFrontAxleMark, "frontTruckFrontAxleMark");
   assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
 });
 
-test("RailCarriage responds to length", () => {
-  const base = read(AutoMovieArchetypeRailCarriage.part());
-  const changed = read(AutoMovieArchetypeRailCarriage.part({ length: 24 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
+test("RailCarriage standingFittings adds overhead rail, straps and stop button", () => {
+  const product = read(AutoMovieArchetypeRailCarriage.part({ standingFittings: { straps: 3 } }));
+  assert.ok(product.sites?.some((site) => site.id === "overheadRail"), "overheadRail");
+  assert.ok(product.sites?.some((site) => site.id === "stopButtonFace"), "stopButtonFace");
+  assert.ok(product.controls?.stopButton, "stopButton control");
+  for (const n of [1, 2, 3]) {
+    assert.ok(product.sites?.some((site) => site.id === `strapGrip${n}`), `strapGrip${n}`);
+    assert.ok(product.controls?.[`strapPendulum${n}`], `strapPendulum${n}`);
+  }
 });
 
-test("RailCarriage binds symbolic length from its enclosing draw", () => {
-  const numeric = read(AutoMovieArchetypeRailCarriage.part({ length: 24 }));
+test("RailCarriage principal selects alternate doorway", () => {
+  const defaultCar = read(AutoMovieArchetypeRailCarriage.part());
+  const frontCar = read(AutoMovieArchetypeRailCarriage.part({ principal: "frontDoor" }));
+  assert.ok(Math.abs(frontCar.ports!.doorway!.xyz[2] - defaultCar.ports!.doorway!.xyz[2]) > 1);
+});
+
+test("RailCarriage responds to seatHeight and binds symbolic seatHeight", () => {
+  const numeric = read(AutoMovieArchetypeRailCarriage.part({ seatHeight: 0.48 }));
   const symbolic = read(AutoMovieArchetypePart.use(
-    AutoMovieArchetypeRailCarriage.part({ length: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 24 } } },
+    AutoMovieArchetypeRailCarriage.part({ seatHeight: { dimension: "outer" } }),
+    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 0.48 } } },
   ));
   for (const axis of ["x", "y", "z"] as const) {
     assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
   }
 });
 
-test("RailCarriage forwards faulty length to the compiler", () => {
-  const product = readPartProducts(compiler, AutoMovieArchetypeRailCarriage.part({ length: -1 }));
-  assert.ok(product.errors.length > 0, "compiler finding");
+test("RailCarriage.partPlatform matches RailPlatform.part", () => {
+  const viaCarriage = read(AutoMovieArchetypeRailCarriage.partPlatform());
+  const viaPlatform = read(AutoMovieArchetypeRailPlatform.part());
+  assert.ok(viaCarriage.sites?.some((site) => site.id === "platform"), "platform");
+  assert.ok(viaCarriage.sites?.some((site) => site.id === "platformEdge"), "platformEdge");
+  for (const axis of ["x", "y", "z"] as const) {
+    assert.ok(Math.abs(viaCarriage.bounds!.size[axis] - viaPlatform.bounds!.size[axis]) < 1e-9, axis);
+  }
 });

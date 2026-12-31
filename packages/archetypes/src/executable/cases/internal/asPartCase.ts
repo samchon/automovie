@@ -1,7 +1,11 @@
-import type { IAutoMoviePart, IAutoMoviePartModel } from "@automovie/interface";
+import type { IAutoMoviePart, IAutoMoviePartModel, IAutoMoviePartUse } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 
 /** The model of a case that reads a declared part. */
-export const asPartCase = (id: string, part: IAutoMoviePart): IAutoMoviePartModel =>
-  AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(part));
+export const asPartCase = (
+  id: string,
+  part: IAutoMoviePart,
+  options?: Omit<IAutoMoviePartUse, "part">,
+): IAutoMoviePartModel =>
+  AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(part, options));

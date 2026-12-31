@@ -1,4 +1,6 @@
-import { IPocket } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeGarmentPiece } from "../../../../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import type { AutoMovieArchetypeTrousers } from "../../../../../templates/garments/AutoMovieArchetypeTrousers";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { pocketMouths } from "../garment-pattern/pocketMouths";
@@ -11,7 +13,7 @@ import { pocketMouths } from "../garment-pattern/pocketMouths";
  * middle of its mouth, and a back bag is as long as the seat is below the waistband.
  */
 export function trouserPocket(
-  { allowance, pockets, mouths }: AutoMovieArchetypeTrousers.IParams,
+  { allowance, pockets, mouths }: AutoMovieArchetypeTrousers.IParams<IAutoMovieGarmentDeclaration.Formula>,
   side: "left" | "right",
   face: "front" | "back",
 ): AutoMovieArchetypeGarmentPiece.IPocket | null {

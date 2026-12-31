@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryEnvironment,
+  type AutoMovieGeometryModel,
   AutoMovieGeometryRigidTransform,
   type IAutoMovieGeometryPartSpaceCompiled,
 } from "@automovie/geometry";
@@ -16,7 +17,6 @@ import type {
 import type { IPartOccurrences } from "./IPartOccurrences";
 import type { ISlotCheckOutcome } from "./ISlotCheckOutcome";
 import { checkPartSlot } from "./checkPartSlot";
-import type { createSlotExtentCache } from "./createSlotExtentCache";
 
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 type Path = readonly (string | number)[];
@@ -30,7 +30,7 @@ const IDENTITY_ROTATION: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 export function applySpaceSlots(
   space: IAutoMoviePartSpace,
   resolved: IAutoMovieGeometryPartSpaceCompiled,
-  measureExtent: ReturnType<typeof createSlotExtentCache>,
+  measureExtent: ReturnType<typeof AutoMovieGeometryModel.prepareSlotExtent>,
   prepared?: ReadonlyMap<string, ISlotCheckOutcome>,
   copyAt?: IPartOccurrences["copyAt"],
 ): {

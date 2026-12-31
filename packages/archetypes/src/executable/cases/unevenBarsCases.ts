@@ -1,6 +1,6 @@
 import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { asPartCase } from "./internal/asPartCase";
-import { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
+import { AutoMovieArchetypeUnevenBars } from "../../templates/gym/AutoMovieArchetypeUnevenBars";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 

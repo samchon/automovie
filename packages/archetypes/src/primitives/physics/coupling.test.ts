@@ -1112,12 +1112,11 @@ test("drive: screw advances the slide one signed pitch for each full turn", () =
     ],
     range: { least: 0, most: 0 },
   });
-  readPart(instrument(law, "follower", [0, 0.02]), (p) => {
-    assert.ok(Math.abs(p.follows("plunger", "wheel", 720) - 0.01) < 1e-9);
+  readPart(instrument(AutoMovieArchetypeCoupling.screw(pair, 0.005), "follower", [0, 0.02]), (p) => {
+    assert.ok(Math.abs(p.follows("pointer", "dial", 720) - 0.01) < 1e-9);
   });
-  const negative = AutoMovieArchetypeCoupling.screw(pump, -0.005);
-  readPart(instrument(negative, "follower", [0, 0.02]), (p) => {
-    assert.ok(Math.abs(p.follows("plunger", "wheel", 720) + 0.01) < 1e-9);
+  readPart(instrument(AutoMovieArchetypeCoupling.screw(pair, -0.005), "follower", [0, 0.02]), (p) => {
+    assert.ok(Math.abs(p.follows("pointer", "dial", 720) + 0.01) < 1e-9);
   });
 });
 
@@ -1130,7 +1129,10 @@ test("drive: freewheel follows one way and lets the follower run ahead", () => {
     rows: [{ leader: 0, follower: 0 }, { leader: 360, follower: { operator: "*", left: 360, right: 2 } }],
     repeats: true, at: "engaged", oneWay: { toward: "greater" },
   });
-  const fixture = openPartFixture({ part: instrument(law, "follower") });
+  const dialFreewheel = AutoMovieArchetypeCoupling.freewheel({
+    ...pair, ratio: 2, ahead: "greater",
+  });
+  const fixture = openPartFixture({ part: instrument(dialFreewheel, "follower") });
   try {
     const play = requireArchetypeFixture(fixture.compiler.parts.stage(
       motion([[0], [10], [0], [10]] as const, []),

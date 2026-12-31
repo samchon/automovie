@@ -11,6 +11,7 @@ import type { IRequest } from "./IRequest";
 import type { IWorkspaceContext } from "./IWorkspaceContext";
 import { RESERVE_COPY } from "./RESERVE_COPY";
 import { WORKSPACE } from "./WORKSPACE";
+import { digestContent } from "./digestContent";
 import { digestIds } from "./digestIds";
 import type { ICollection } from "./inputs/ICollection";
 import type { IForest } from "./inputs/IForest";
@@ -89,11 +90,12 @@ export function createContext(
     const activeTrace = store.traces[store.traces.length - 1];
     const shouldTrace: boolean =
       activeTrace !== undefined && activeTrace.depth === store.recordDepth;
+    const parent = scope?.[0] && rootKey(kinds, scope[0]);
     let idsDigest: string | undefined;
     if (frame.edges) {
       const key: string = `${frame.inputScope}|i|${collection.length}:${collection}`;
       if (!frame.inputs.has(key)) {
-        idsDigest = digestIds(group);
+        idsDigest = digestIds(group, store.activeTrial);
         frame.inputs.set(key, "index");
         frame.edges.push({
           type: "input",
@@ -102,7 +104,7 @@ export function createContext(
           path: [],
           mode: "index",
           digest: idsDigest,
-          root: scope?.[0] && rootKey(kinds, scope[0]),
+          root: parent,
           inner: frame.inner,
           field: undefined,
         });
@@ -110,25 +112,27 @@ export function createContext(
     }
     if (shouldTrace) {
       activeTrace!.inputs.add(
-        `i|${collection.length}:${collection}|${idsDigest ?? digestIds(group)}`,
+        `i|${collection.length}:${collection}|${idsDigest ?? digestIds(group, store.activeTrial)}`,
       );
     }
-    if (frame.forest.admissions.size && (frame.admissions || shouldTrace)) {
-      const observeRoot = (key: string): void => {
-        const refused = frame.admissions?.root(key) ?? frame.forest.admissions.has(key);
-        if (refused && shouldTrace) activeTrace!.complete = false;
-      };
-      if (scope?.[0] !== undefined) observeRoot(rootKey(kinds, scope[0]));
-      else if (group)
-        for (const node of group.members.values()) observeRoot(rootKey(kinds, node.scope[0] ?? node));
+    const admitted = frame.forest.admissions.size && (frame.admissions || shouldTrace);
+    function observeRoot(key: string): void {
+      const refused = frame.admissions?.root(key) ?? frame.forest.admissions.has(key);
+      if (refused && shouldTrace) activeTrace!.complete = false;
     }
-    return [...group?.members.values() ?? []].map((node) =>
-      projectMember(request, frame, check, {
-        collection,
-        root: rootKey(kinds, node.scope[0] ?? node),
-        node,
-      }),
-    ) as object[] as IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>>[];
+    // A refused parent matters even when its scoped collection is empty.
+    if (admitted && parent !== undefined) observeRoot(parent);
+    if (!group) return [];
+    const trial = store.activeTrial;
+    const members = new Array<object>(group.members.size);
+    let at = 0;
+    for (const node of group.members.values()) {
+      trial?.debit("dependencies");
+      const root = parent ?? rootKey(kinds, node.scope[0] ?? node);
+      if (admitted && parent === undefined) observeRoot(root);
+      members[at++] = projectMember(request, frame, check, { collection, root, node });
+    }
+    return members as IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>>[];
   }
   function observe<T>(name: string, operation: () => T): T {
     check();
@@ -149,6 +153,12 @@ export function createContext(
     member,
     index,
     observe,
+    ...(store.keep && {
+      keep<Input, Output>(stage: string, run: (input: Input) => Output, input: Input): Output {
+        check();
+        return store.keep!(stage, run, input);
+      },
+    }),
     ...(store.trial && {
       [WORKSPACE](answer: object, bytes: number) {
         check();
@@ -175,7 +185,7 @@ export function createContext(
         const kept = store.kept.get(value);
         if (kept !== undefined) return kept.contentDigest;
       }
-      return AutoMovieGeometryPlainContentOperations.digestPlainContent(value);
+      return digestContent(value, store.activeTrial);
     },
     size(value: unknown): number {
       check();
@@ -183,7 +193,11 @@ export function createContext(
         const kept = store.kept.get(value);
         if (kept !== undefined) return kept.encodedSize;
       }
-      return AutoMovieGeometryPlainContentOperations.encodePlainContent(value).bytes.length;
+      const { bytes } = AutoMovieGeometryPlainContentOperations.encodePlainContent(value, undefined, undefined, store.activeTrial);
+      // The returned view escapes the encoder reservation.
+      const drop = store.activeTrial?.hold(bytes.buffer);
+      drop?.();
+      return bytes.length;
     },
     service<Input, Output>(
       name: string,

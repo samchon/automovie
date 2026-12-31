@@ -13,6 +13,7 @@ import type { IFilmResult } from "../binding/IFilmResult";
 import type { ICameraSample } from "../camera/ICameraSample";
 import type { ICameraLinks } from "./ICameraLinks";
 import type { IStages } from "./IStages";
+import type { carrySite } from "./carrySite";
 
 /** The compiled staging of a scene with everything that a shot looks up in it once. */
 export interface IStagedScene {
@@ -21,6 +22,8 @@ export interface IStagedScene {
   readonly tolerance: IAutoMovieTolerance;
   readonly names: AutoMovieKinematicsMotionNaming.INames;
   readonly playerFor: IStages.IMotion["playerFor"];
+  /** Fixed site frames, shared by the samples of this play alone. */
+  carriedSite?(body: number, site: Parameters<typeof carrySite>[2]): ReturnType<typeof carrySite>;
 
   /** The placement of the environment that a body stands for, by the id of the body. */
   readonly placed: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>;
@@ -58,11 +61,14 @@ export interface IStagedScene {
    *
    * @param side From which side a change at this second is read. Absent, from the right.
    * @param rates Whether velocities are read too. Absent, not.
+   * @param bodies Numbers of the bodies that are read, with their holders; the
+   *   others are `absent`. Absent, every body is read.
    */
   read(
     second: number,
     side?: AutoMovieCompilerSide,
     rates?: boolean,
+    bodies?: ReadonlySet<number>,
   ): IAutoMovieStagedSample;
 
   /** What each relation of the motion bears at a second. The compiler prepares it when first asked. */

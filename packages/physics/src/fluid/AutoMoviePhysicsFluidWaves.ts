@@ -114,6 +114,21 @@ export namespace AutoMoviePhysicsFluidWaves {
     frame: (t: number) => (x: number, z: number) => ISample;
 
     /**
+     * The reads of `at` for a declared path, X, Z and film second of each place
+     * in turn, in the declared order.
+     *
+     * The path is visited in the order of its seconds and places, and each
+     * inverse starts from a prediction off the previous one. A start that does
+     * not converge, or a change of more than a radian of any wave, restarts from
+     * zero offset. Each sample meets the same residual target as `at` and may
+     * differ from it within that target; the order of the path changes no sample.
+     *
+     * @throws RangeError If the path is not three numbers for each place, or a
+     *   read would throw for `at`.
+     */
+    series: (path: ArrayLike<number>) => ISample[];
+
+    /**
      * World position of the particle whose rest coordinates are `x`, `z`.
      *
      * @throws RangeError If the phase or horizontal position is unrepresentable.

@@ -3,8 +3,8 @@ import type { IAutoMoviePart, IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { readPartProducts } from "../../internal/test/part-changes/readPartProducts";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeKayak } from "./AutoMovieArchetypeKayak";
 
 const compiler = new AutoMovieCompiler();
@@ -18,33 +18,30 @@ function read(part: IAutoMoviePart | IAutoMoviePartUse) {
   return product;
 }
 
-test("Kayak declares its default sites and mass", () => {
+test("Kayak declares lofted hull, coaming, seat, sliding footbraces and Pungo 120 mass", () => {
   const product = read(AutoMovieArchetypeKayak.part());
-  assert.ok(product.sites?.some(({ id }) => id === "seat"), "published site");
-  assert.ok((product.weight?.mass ?? 0) > 0, "positive mass");
-});
-
-test("Kayak responds to length", () => {
-  const base = read(AutoMovieArchetypeKayak.part());
-  const changed = read(AutoMovieArchetypeKayak.part({ length: 4 }));
-  const a = base.bounds!;
-  const b = changed.bounds!;
-  const delta = Math.abs(a.size.x - b.size.x) + Math.abs(a.size.y - b.size.y) + Math.abs(a.size.z - b.size.z);
-  assert.ok(delta > 1e-6, "bounds change");
-});
-
-test("Kayak binds symbolic length from its enclosing draw", () => {
-  const numeric = read(AutoMovieArchetypeKayak.part({ length: 4 }));
-  const symbolic = read(AutoMovieArchetypePart.use(
-    AutoMovieArchetypeKayak.part({ length: { dimension: "outer" } }),
-    { draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 4 } } },
-  ));
-  for (const axis of ["x", "y", "z"] as const) {
-    assert.ok(Math.abs(symbolic.bounds!.size[axis] - numeric.bounds!.size[axis]) < 1e-9, axis);
+  for (const id of ["seat", "leftFoot", "rightFoot"]) {
+    assert.ok(product.sites?.some((s) => s.id === id), `site: ${id}`);
   }
+  for (const c of ["leftFootSlide", "rightFootSlide"]) {
+    assert.ok(product.controls !== null && c in product.controls, `control: ${c}`);
+  }
+  assert.ok(Math.abs((product.weight?.mass ?? 0) - 22) < 1e-6, "Pungo 120 mass");
 });
 
-test("Kayak forwards faulty length to the compiler", () => {
-  const product = readPartProducts(compiler, AutoMovieArchetypeKayak.part({ length: -1 }));
+test("Kayak responds to length and binds symbolic beam from its enclosing draw", () => {
+  const base = read(AutoMovieArchetypeKayak.part());
+  const numeric = read(AutoMovieArchetypeKayak.part({ length: 4.2 }));
+  assert.ok(Math.abs(numeric.bounds!.size.z - base.bounds!.size.z) > 1e-6, "length changes bounds");
+  const symbolic = read(
+    AutoMovieArchetypePart.use(AutoMovieArchetypeKayak.part({ beam: { dimension: "outer" } }), {
+      draw: { family: "wrapper", units: { outer: "m" }, fixed: { outer: 0.8 } },
+    }),
+  );
+  assert.ok((symbolic.weight?.mass ?? 0) > 0, "symbolic beam compiles");
+});
+
+test("Kayak forwards faulty beam to the compiler", () => {
+  const product = readPartProducts(compiler, AutoMovieArchetypeKayak.part({ beam: -1 }));
   assert.ok(product.errors.length > 0, "compiler finding");
 });

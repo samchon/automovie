@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeCourse } from "../../templates/AutoMovieArchetypeCourse";
+import type { AutoMovieArchetypeCourse } from "../../templates/mechanisms/AutoMovieArchetypeCourse";
 
 function copyRefs(
   entries: Readonly<Record<string, string>> | undefined,
@@ -63,6 +63,8 @@ export function declareCoursePart(input: AutoMovieArchetypeCourse.IInput): IAuto
     ...(Object.keys(sites).length ? { sites } : {}),
     ...(Object.keys(controls).length ? { controls } : {}),
     ...(Object.keys(bands).length ? { bands } : {}),
+    ...(input.draw === undefined ? {} : { draw: input.draw }),
+    ...(input.ground === undefined ? {} : { ground: input.ground }),
     ...(input.travel === undefined
       ? {}
       : {

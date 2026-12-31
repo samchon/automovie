@@ -24,6 +24,7 @@ import { lateBends } from "../frame-owners/lateBends";
 import { prepareUnmoved } from "../frame-owners/prepareUnmoved";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
+import { requestedInstants } from "../leg-solving/requestedInstants";
 import type { IRootSection } from "../root-carrying/IRootSection";
 import { rootSections } from "../root-carrying/rootSections";
 import { statementInterval } from "../schedule-setting/statementInterval";
@@ -57,6 +58,9 @@ export function followWays(
     pieces,
   );
   let sections: readonly IRootSection[] | undefined;
+  let byBody: ReadonlyMap<number, readonly number[]> | undefined;
+  const statementsByBody = (): ReadonlyMap<number, readonly number[]> =>
+    (byBody ??= indexStatementsByBody(staging));
   const led: ILedWay[] = [];
   for (const played of timed.ways) {
     const before: ILedWay | undefined = known.get(played);
@@ -76,6 +80,7 @@ export function followWays(
       pieces,
       sections ??= rootSections(timed, true),
       played,
+      statementsByBody,
     );
     if (!place.success) return place;
     led.push({
@@ -100,6 +105,7 @@ function placeWay(
   pieces: readonly IAutoMovieResolvedPieces[],
   sections: readonly IRootSection[],
   played: IPlayedWay,
+  statementsByBody: () => ReadonlyMap<number, readonly number[]>,
 ): IAutoMovieStagingResult<IPlaced> {
   const { way, interval, place, attitude } = played;
   const within: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame(
@@ -112,7 +118,7 @@ function placeWay(
     },
   );
   if (!within.success) return within;
-  if (within.value === null) return moveWay(timed, pieces, played);
+  if (within.value === null) return moveWay(timed, pieces, played, statementsByBody);
   return {
     success: true,
     value: {
@@ -122,11 +128,38 @@ function placeWay(
   };
 }
 
+function indexStatementsByBody(
+  staging: ITimed["staging"],
+): ReadonlyMap<number, readonly number[]> {
+  const map = new Map<number, number[]>();
+  for (let number: number = 0; number < staging.statements.length; ++number) {
+    const { frames } = staging.statements[number]!;
+    let seen: Set<number> | undefined;
+    for (let i: number = 0; i < frames.length; ++i) {
+      const bodies = bodiesOfFrame(frames[i]!);
+      for (let j: number = 0; j < bodies.length; ++j) {
+        const body: number = bodies[j]!;
+        if (seen?.has(body)) continue;
+        let list = map.get(body);
+        if (list === undefined) {
+          list = [];
+          map.set(body, list);
+        }
+        list.push(number);
+        seen ??= new Set();
+        seen.add(body);
+      }
+    }
+  }
+  return map;
+}
+
 /** Write a way in the world that is stated in a frame that moves. */
 function moveWay(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
   played: IPlayedWay,
+  statementsByBody: () => ReadonlyMap<number, readonly number[]>,
 ): IAutoMovieStagingResult<IPlaced> {
   const { way, interval, place, attitude, bends } = played;
   const { staging, schedule } = timed;
@@ -158,21 +191,20 @@ function moveWay(
   const named: ReadonlySet<number> = new Set(bodiesOfFrame(way.in));
   const borders: number[] = [];
   if (named.size > 0) {
-    for (let number: number = 0; number < staging.statements.length; ++number) {
-      const { frames } = staging.statements[number]!;
-      let touches: boolean = false;
-      for (let i: number = 0; i < frames.length; ++i) {
-        const bodies = bodiesOfFrame(frames[i]!);
-        for (let j: number = 0; j < bodies.length; ++j)
-          if (named.has(bodies[j]!)) {
-            touches = true;
-            break;
-          }
-        if (touches) break;
+    const byBody = statementsByBody();
+    const seen = named.size > 1 ? new Set<number>() : undefined;
+    for (const body of named) {
+      const list = byBody.get(body);
+      if (list === undefined) continue;
+      for (let i: number = 0; i < list.length; ++i) {
+        const number: number = list[i]!;
+        if (seen !== undefined) {
+          if (seen.has(number)) continue;
+          seen.add(number);
+        }
+        const held = statementInterval(staging, schedule.seconds, number);
+        borders.push(held.start, held.end);
       }
-      if (!touches) continue;
-      const held = statementInterval(staging, schedule.seconds, number);
-      borders.push(held.start, held.end);
     }
   }
   const wanted: ReturnType<typeof fitMotion> = fitMotion({
@@ -183,7 +215,12 @@ function moveWay(
       pieces,
       [way.in],
       interval,
-      [...bends, ...lateBends(borders, [way.in]), ...bounds?.knots ?? []],
+      [
+        ...bends,
+        ...lateBends(borders, [way.in]),
+        ...bounds?.knots ?? [],
+        ...requestedInstants(timed.passes),
+      ],
     ),
     read,
     ...(bounds === null ? {} : { bound: bounds.bound }),

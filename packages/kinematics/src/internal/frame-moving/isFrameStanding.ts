@@ -25,7 +25,32 @@ export function isFrameStanding(
   frame: IAutoMovieResolvedFrame,
   interval: IAutoMovieMotionInterval,
 ): boolean {
-  if (frame.type === "fixed") return isLinkStanding(scene, frame, interval);
+  let byBody: Map<number, IRootSection[]> | undefined;
+  const sectionsOf = (body: number): readonly IRootSection[] => {
+    if (byBody === undefined) {
+      byBody = new Map();
+      for (let i: number = 0; i < scene.sections.length; ++i) {
+        const one: IRootSection = scene.sections[i]!;
+        let list = byBody.get(one.body);
+        if (list === undefined) {
+          list = [];
+          byBody.set(one.body, list);
+        }
+        list.push(one);
+      }
+    }
+    return byBody.get(body) ?? EMPTY_SECTIONS;
+  };
+  return checkFrame(scene, frame, interval, sectionsOf);
+}
+
+function checkFrame(
+  scene: IScene,
+  frame: IAutoMovieResolvedFrame,
+  interval: IAutoMovieMotionInterval,
+  sectionsOf: (body: number) => readonly IRootSection[],
+): boolean {
+  if (frame.type === "fixed") return isLinkStanding(scene, frame, interval, sectionsOf);
   if (frame.type === "loose" || frame.rule.type === "mass") return false;
   // A frame at another moment is one place, whatever its body does.
   if (frame.rule.type === "held") return true;
@@ -34,16 +59,16 @@ export function isFrameStanding(
     const wait: number = frame.rule.seconds;
     const ago = (second: number): number =>
       Math.max(seconds[0]!, second - wait);
-    return isFrameStanding(scene, frame.of[0]!, {
+    return checkFrame(scene, frame.of[0]!, {
       start: ago(interval.start),
       end: ago(interval.end),
-    });
+    }, sectionsOf);
   }
   return (
-    frame.of.every((one) => isFrameStanding(scene, one, interval)) &&
+    frame.of.every((one) => checkFrame(scene, one, interval, sectionsOf)) &&
     // A place on a surface moves with the body that has the surface.
     Array.from(frame.bodies).every((body) =>
-      bodies[body]!.rig.links.every((_, link) => isLinkStanding(scene, { body, link }, interval)),
+      bodies[body]!.rig.links.every((_, link) => isLinkStanding(scene, { body, link }, interval, sectionsOf)),
     )
   );
 }
@@ -60,13 +85,16 @@ interface IScene {
   readonly statement: number;
 }
 
+const EMPTY_SECTIONS: readonly IRootSection[] = [];
+
 function isLinkStanding(
   scene: IScene,
   { body, link }: { readonly body: number; readonly link: number },
   interval: IAutoMovieMotionInterval,
+  sectionsOf: (body: number) => readonly IRootSection[],
 ): boolean {
   if (body === -1) return true;
-  const { timed, sections, statement } = scene;
+  const { timed, statement } = scene;
   const { staging } = timed;
   const { rig, fixed } = staging.bodies[body]!;
   for (let one: number = link; one > 0; one = rig.links[one]!.parent)
@@ -76,10 +104,10 @@ function isLinkStanding(
   )
     return false;
   if (isRootAsked(timed, body, interval, statement)) return false;
-  return sections.every((
-    { body: other, interval: own, by, holder },
+  return sectionsOf(body).every((
+    { interval: own, by, holder },
   ): boolean => {
-    if (other !== body || !overlapInTime(own, interval)) return true;
+    if (!overlapInTime(own, interval)) return true;
     if (by === "base" || typeof by === "object") return false;
     // A body with joints that nothing fixes is moved by its mass, also over what bears it.
     if (
@@ -96,7 +124,7 @@ function isLinkStanding(
       isLinkStanding(scene, bearer, {
         start: Math.max(own.start, interval.start),
         end: Math.min(own.end, interval.end),
-      })
+      }, sectionsOf)
     );
   });
 }

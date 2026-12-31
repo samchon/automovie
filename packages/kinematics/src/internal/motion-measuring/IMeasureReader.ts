@@ -7,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IMeasureSource } from "./IMeasureSource";
 import type { ITrack } from "./ITrack";
 
 /** One measure of a statement with everything that it names already found. */
@@ -61,6 +62,8 @@ export type IMeasureReader =
       readonly a: IAutoMovieResolvedSet;
       readonly b: IAutoMovieResolvedSet;
       readonly inside: boolean;
+      /** A passage already reading these same sets over this interval of this motion. */
+      readonly source?: IMeasureSource;
     }
   | { readonly type: "cover"; readonly of: IAutoMovieResolvedFrame; readonly on: IAutoMovieResolvedFrame }
   | { readonly type: "volume"; readonly of: IAutoMovieResolvedSet; readonly plane: IAutoMovieResolvedFrame }

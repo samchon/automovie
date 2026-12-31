@@ -4,12 +4,15 @@ import type {
   IAutoMovieStagingAnswer,
 } from "@automovie/interface";
 
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { borneBodies } from "../frame-owners/borneBodies";
 import type { ISampled } from "../least-work/ISampled";
 import type { ISampledRow } from "../least-work/ISampledRow";
 import type { IMeasureOpen } from "../motion-measuring/IMeasureOpen";
 import type { IMeasureRange } from "../motion-measuring/IMeasureRange";
 import { curveKnots } from "../motion-measuring/curveKnots";
 import { instantRange } from "../motion-measuring/instantRange";
+import { meterSource } from "../motion-measuring/meterSource";
 import { sampleSeen } from "../motion-measuring/sampleSeen";
 import { followTie } from "../stated-ties/followTie";
 import { prepareTieGround } from "../stated-ties/prepareTieGround";
@@ -57,26 +60,42 @@ export function answerCoupling(
       ? { type: "open", missing: seen, halve: false }
       : instantRange(Math.sign(seen.remains) * seen.weight * tolerance);
   });
+  const memberBodies: ReadonlySet<number> = borneBodies(staging, pieces, [
+    ...resolved.coordinates.map(({ body }) => body),
+    ...resolved.frames.flatMap(bodiesOfFrame),
+  ]);
+  const coordsByBody: Map<number, number[]> = new Map();
+  for (const { body, coordinates } of resolved.coordinates) {
+    let list: number[] | undefined = coordsByBody.get(body);
+    if (list === undefined) {
+      list = [];
+      coordsByBody.set(body, list);
+    }
+    for (let i: number = 0; i < coordinates.length; ++i) list.push(coordinates[i]!);
+  }
+  const cuts: number[] = [];
+  for (const piece of pieces) {
+    if (!memberBodies.has(piece.body)) continue;
+    cuts.push(piece.interval.start, piece.interval.end);
+    const ownCoords = coordsByBody.get(piece.body);
+    if (ownCoords !== undefined) {
+      for (let i: number = 0; i < ownCoords.length; ++i) {
+        const curve = piece.coordinates[ownCoords[i]!]!;
+        if (curve !== null)
+          for (const second of curveKnots(curve, interval)) cuts.push(second);
+      }
+    }
+  }
   return answerSources(
     null,
     [
       askWithin(
-        {
+        meterSource({
           unit,
-          cuts: pieces.flatMap((piece) => [
-            piece.interval.start,
-            piece.interval.end,
-            ...resolved.coordinates
-              .filter(({ body }) => body === piece.body)
-              .flatMap(({ coordinates }) => Array.from(coordinates))
-              .flatMap((coordinate) => {
-                const curve = piece.coordinates[coordinate]!;
-                return curve === null ? [] : curveKnots(curve, interval);
-              }),
-          ]),
+          cuts,
           enclose: (start, end) => sampler.enclose(start, end),
           read: sampler.read,
-        },
+        }, context.work),
         0,
         0,
         tolerance,

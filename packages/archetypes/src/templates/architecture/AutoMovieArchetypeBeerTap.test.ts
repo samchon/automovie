@@ -21,3 +21,17 @@ test("Dual draught beer tap tower with two spouts and pulls preserves symbolic m
   const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypeBeerTap.part(), { mirror: "x" });
   assert.equal(mirrored.mirror, "x");
 });
+
+test("BeerTap uses half studWidth as mouth radius and matches left/right head faces", () => {
+  const assembly = AutoMovieArchetypeBeerTap.part({ studWidth: 0.04 });
+  const body = assembly.uses.body?.part;
+  assert.ok(body && body.type === "leaf");
+  const leftMouth = body.sites?.leftMouth?.surface;
+  const rightMouth = body.sites?.rightMouth?.surface;
+  assert.ok(leftMouth && leftMouth.type === "round");
+  assert.ok(rightMouth && rightMouth.type === "round");
+  assert.deepEqual(leftMouth.radius, { operator: "*", left: 0.5, right: 0.04 });
+  assert.deepEqual(rightMouth.radius, { operator: "*", left: 0.5, right: 0.04 });
+  assert.equal(assembly.joins.leftOnHead?.from.name, "right");
+  assert.equal(assembly.joins.rightOnHead?.from.name, "left");
+});

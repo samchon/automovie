@@ -70,39 +70,67 @@ export function relationShares(
       end: endOf(to),
     };
   };
+  let byLeader: Map<string, ILeadSpan[]> | undefined;
+  const indexLeaders = (): Map<string, ILeadSpan[]> => {
+    const map: Map<string, ILeadSpan[]> = new Map();
+    for (let number: number = 0; number < staging.statements.length; ++number) {
+      const one: IAutoMovieResolvedStatement = staging.statements[number]!;
+      if (
+        one.statement.type !== "relation" ||
+        one.from < 0 ||
+        one.statement.lead !== undefined
+      )
+        continue;
+      const span: ILeadSpan = spanOfHold(one);
+      for (const [leader, follower] of [[0, 1], [1, 0]] as const) {
+        const led: readonly number[] = frameBodies(one.frames[follower]!);
+        if (led.length !== 1) continue;
+        const link: string | null = nameLeadingLink(one.frames[leader]!);
+        if (link === null) continue;
+        const body: number = led[0]!;
+        const whole: boolean = holdOf(one, body) !== null;
+        const key: string = `${body}/${whole ? 1 : 0}/${link}`;
+        let list = map.get(key);
+        if (list === undefined) {
+          list = [];
+          map.set(key, list);
+        }
+        list.push(span);
+      }
+    }
+    for (const list of map.values())
+      if (list.length > 1) list.sort((a, b) => a.begin - b.begin);
+    return map;
+  };
   const spanOf = ({ relations: own, link, body }: ILeadGroup): ILeadSpan => {
     // A surface or an open turn stops leading when a whole frame takes over.
     // Stated leads never enter the division among inferred leaders.
     const whole = own.some(
       (number) => holdOf(staging.statements[number]!, body) !== null,
     );
-    const alike: readonly ILeadSpan[] = staging.statements
-      .filter((one, number): boolean => own.includes(number) || (link !== null && one.statement.type === "relation" && one.from >= 0
-        && one.statement.lead === undefined && (holdOf(one, body) !== null) === whole
-        && ([[0, 1], [1, 0]] as const).some(([leader, follower]): boolean => {
-          const led: readonly number[] = frameBodies(one.frames[follower]!);
-          return nameLeadingLink(one.frames[leader]!) === link && led.length === 1 && led[0] === body;
-        })))
-      .map(spanOfHold);
+    const alike: ILeadSpan[] = own.map((number) => spanOfHold(staging.statements[number]!));
+    if (link !== null) {
+      byLeader ??= indexLeaders();
+      const extra = byLeader.get(`${body}/${whole ? 1 : 0}/${link}`);
+      if (extra !== undefined)
+        for (let i: number = 0; i < extra.length; ++i) alike.push(extra[i]!);
+    }
     let span: ILeadSpan = spanOfHold(staging.statements[own[0]!]!);
-    for (let grows: boolean = true; grows;) {
-      grows = false;
-      for (const { from, to, begin, end } of alike) {
-        if (
-          begin <= span.end &&
-          end >= span.begin &&
-          (begin < span.begin ||
-          end > span.end)
-        ) {
-          grows = true;
-          span = {
-            ...(begin < span.begin ? { from, begin } : { from: span.from, begin: span.begin }),
-            ...(end > span.end ? { to, end } : { to: span.to, end: span.end }),
-          };
-        }
+    if (alike.length <= 1) return span;
+    alike.sort((a, b) => a.begin - b.begin);
+    // Sweep merged connected intervals in O(K) instead of fixed-point O(K^2).
+    let merged: ILeadSpan = alike[0]!;
+    for (let i: number = 1; i < alike.length; ++i) {
+      const next: ILeadSpan = alike[i]!;
+      if (next.begin <= merged.end) {
+        if (next.end > merged.end)
+          merged = { from: merged.from, begin: merged.begin, to: next.to, end: next.end };
+      } else {
+        if (merged.begin <= span.end && merged.end >= span.begin) return merged;
+        merged = next;
       }
     }
-    return span;
+    return merged.begin <= span.end && merged.end >= span.begin ? merged : span;
   };
   return settleLeaders(
     staging,

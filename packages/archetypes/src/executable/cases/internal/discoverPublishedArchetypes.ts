@@ -58,7 +58,7 @@ export function discoverPublishedArchetypes(
   const garments: Set<string> = new Set();
   for (const [key, each] of found) {
     const module: string = each.place.module.path.slice("src/".length);
-    if (module.startsWith("models/garment/")) {
+    if (module.startsWith("primitives/garment/") || module.startsWith("templates/garments/")) {
       garments.add(module);
       continue;
     }

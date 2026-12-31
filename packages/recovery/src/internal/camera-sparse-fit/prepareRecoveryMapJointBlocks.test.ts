@@ -51,6 +51,27 @@ describe("prepareRecoveryMapJointBlocks", (): void => {
     );
   });
 
+  test("reads the camera support once, so a damping reads each camera entry only to scale it", (): void => {
+    let reads: number = 0;
+    const counted = (rows: number[][]): number[][] =>
+      rows.map((row) => new Proxy(row, {
+        get(target, key, receiver): unknown {
+          if (typeof key === "string" && /^[0-9]+$/u.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      }));
+    // Each landmark leaves one of the two camera columns unobserved, so finding
+    // the support again would read every row of that column again.
+    const first: IAutoMovieRecoveryMapJointBlock = { ...block, cameraRows: counted([[0, 0], [0, 0], [0, 0], [5, 0]]) };
+    const second: IAutoMovieRecoveryMapJointBlock = { ...block, cameraRows: counted([[0, 0], [0, 0], [0, 0], [0, 5]]) };
+    const prepared = prepareRecoveryMapJointBlocks([first, second], 1e-8, budget, false);
+    for (const damping of [0, 1, 2]) {
+      reads = 0;
+      prepared.eliminate(damping);
+      assert.equal(reads, 2 * 4 * 2, `damping ${damping}`);
+    }
+  });
+
   test("refuses a map without landmarks", (): void => {
     assert.throws(() => prepareRecoveryMapJointBlocks([], 1e-8, budget, false), /joint blocks required/u, "no landmark");
   });

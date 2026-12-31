@@ -25,8 +25,9 @@ export function shareLists(
     return undefined;
   const held = store.kept.get(before);
   if (!held) return undefined;
+  const trial = store.activeTrial;
   let candidates: Set<object> | undefined;
-  for (const [item, bytes] of storageOf(store.charges, held.owners))
+  for (const [item, bytes] of storageOf(store.charges, held.owners, undefined, undefined, trial))
     if (bytes > LONG_LIST && store.charges.has(item) &&
         (item instanceof ArrayBuffer || (Array.isArray(item) && bytes === item.length * 8 &&
           typeof Object.getOwnPropertyDescriptor(item, 0)?.value === "number" && Object.isFrozen(item))))
@@ -37,6 +38,9 @@ export function shareLists(
   /** Lists of the last answer that already stand for a fresh one. */
   const taken: Set<object> = new Set();
   const visited: Set<object> = new Set();
+  // Two different retained roots can reach the same child table. Protect
+  // all aliases, but descend into that table only once for this answer.
+  let inspected: Set<object> | undefined;
   const unpaired: object[] = [];
   /** Buffers of the last answer that already stand for a fresh one. */
   const claimed: Set<object> = new Set();
@@ -72,7 +76,8 @@ export function shareLists(
     const known: IKept | undefined = store.kept.get(next);
     if (known) {
       // Whatever it holds of storage is among its owners, and none of that is fresh.
-      for (const [owner] of storageOf(store.charges, known.owners)) {
+      inspected ??= new Set();
+      for (const [owner] of storageOf(store.charges, known.owners, inspected, undefined, trial)) {
         visited.add(owner);
         if (isBinary(owner)) shown.set(owner, null);
         if (candidates!.delete(owner) && candidates!.size === 0) return false;
@@ -83,6 +88,8 @@ export function shareLists(
     if (candidates!.delete(next) && candidates!.size === 0) return false;
     if (next instanceof Map) {
       for (const [key, value] of next) {
+        trial?.debit("operations", 2);
+        trial?.debit("traversed", 16);
         if (key !== null && typeof key === "object") unpaired.push(key);
         if (value !== null && typeof value === "object") unpaired.push(value);
       }
@@ -105,6 +112,8 @@ export function shareLists(
       !(old instanceof Map) && !ArrayBuffer.isView(old) &&
       Array.isArray(old) === Array.isArray(next) ? old : undefined;
     for (const key of Reflect.ownKeys(next)) {
+      trial?.debit("operations");
+      trial?.debit("traversed", 8);
       const field: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(next, key);
       if (!field || !("value" in field)) return false;
       if (field.value === null || typeof field.value !== "object") continue;

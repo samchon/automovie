@@ -1,0 +1,7 @@
+# src/templates/music/AutoMovieArchetypeInstrumentAccessory.ts#AutoMovieArchetypeInstrumentAccessory.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`AutoMovieArchetypeInstrumentAccessory.part` delegates once to `src/internal/templates/instrument-accessory/declareInstrumentAccessoryPart.ts#declareInstrumentAccessoryPart`. That helper imports only `@automovie/interface`, the public primitives `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart`, `AutoMovieArchetypeContact`, `AutoMovieArchetypeMatter` and `AutoMovieArchetypeSketch`, and the public type `AutoMovieArchetypeInstrumentAccessory.IPartParams`; it calls no legacy model and no other builder's private helper. Authored dimensions, `kind`, `build`, optional strap `matter` and `kg` pass unchanged through symbolic `AutoMovieArchetypeMeasure` expressions into the arched guitar strap (superellipse sweep drawing, optional yielding flat `lines.band` when `matter` is supplied, `shoulder`/`tailEnd`/`heelEnd` sites and x-axis mirror symmetry), saxophone strap (closed elliptical path loop, lead tube, optional yielding round `lines.lead` when `matter` is supplied, adjuster box, open torus hook and `neck`/`hook`/`adjuster` sites), or extruded plectrum (sweep drawing and `pick`/`pickTip` sites). Geometry, mass allocation, frame placement and findings remain owned by `@automovie/compiler`, `@automovie/geometry` and `@automovie/physics`.
+
+- satisfied: true

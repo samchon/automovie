@@ -324,6 +324,18 @@ export function fitClip(
   const carrier = readCarrierTravel(map, links, clip.duration, clip.loop === "repeat", scale, tolerance.distance);
   const edges = new Set(spans.flatMap(({ during }) => [during.start, during.end]));
   for (const t of carrier.firm) edges.add(t);
+  // Insert a requested instant before transferring the whole chain. A
+  // pointwise solve alone could select a different winding at this key.
+  for (const [index, second] of (stated.instants ?? []).entries()) {
+    if (second >= 0 && second <= clip.duration) {
+      if (!direct) edges.add(second);
+    } else tell([clipFinding("error", {
+      kind: "range", segments: ["instants", index], value: second,
+      expected: `A recording second from 0 to ${clip.duration}`,
+      reason: "The recording has no pose at that second.",
+      fix: "Request a second within the recording.",
+    })]);
+  }
   const channels: readonly number[] = listChannelCoordinates(props);
   // Zero records both sides. Later contacts cannot make that coordinate one-sided again.
   const touchCoords = new Map<number, readonly number[]>();
@@ -432,7 +444,7 @@ export function fitClip(
     kind: "undecided", segments: ["clip"], value: clip.duration,
     expected: `Links within ${tolerance.distance} m and ${tolerance.angle} degrees of the recording between its samples`,
     reason: `A constrained pose lacks a bound on its unavoidable miss, or refinement ended without a proof between recorded samples at the requested resolution of ${tolerance.time} s.`,
-    fix: "Check the original motion at the affected instants and key any sudden change as a step.",
+    fix: "Include the required recording instants for direct transfer and key sudden changes as steps.",
   })]);
 
   // Sampling the root or a moving support alone never needs a rig sweep.
@@ -448,8 +460,12 @@ export function fitClip(
     ({ entry, siteIndex }) => entry.hold ?? rig.rig.sites![siteIndex!]!.holds ?? {},
   );
   // Neither pose nor end reduction may replace an unresolved gap by a longer chord.
+  // If the source arc itself was singular, a later key comparison
+  // cannot repair it. Preserve all transferred source data in that
+  // partial answer. A local gap leaves unrelated ranges reducible.
+  const preserveSource = exhausted || unresolved || uncertainScale || carrier.unresolved;
   const firm: readonly number[] = frames.flatMap(({ time, jumps }, index) =>
-    index === 0 || index === frames.length - 1 || proof?.retained.has(index) || edges.has(time) || jumps || frames[index - 1]!.jumps || frames[index + 1]?.jumps
+    preserveSource || index === 0 || index === frames.length - 1 || proof?.retained.has(index) || edges.has(time) || jumps || frames[index - 1]!.jumps || frames[index + 1]?.jumps
       ? [index]
       : [],
   );

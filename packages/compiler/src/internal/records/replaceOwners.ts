@@ -1,5 +1,6 @@
 import type { ICharge } from "./ICharge";
 import type { IStore } from "./IStore";
+import { SHARED_STORE } from "./SHARED_STORE";
 import { releaseKept } from "./releaseKept";
 import { sampleWorking } from "./sampleWorking";
 
@@ -21,6 +22,10 @@ export function replaceOwners(
       if (held.references === 1 && before.has(owner) && held.bytes !== bytes) {
         // A private key or edge table can change size in place.
         store.bytes += bytes - held.bytes;
+        if (store.trialShared && store.shared) {
+          const shared = store.shared[SHARED_STORE].sizeOf(owner);
+          store.trialShared.bytes += Math.min(shared, bytes) - Math.min(shared, held.bytes);
+        }
         const updated: ICharge = { ...held, bytes, references: 2 };
         store.charges.set(owner, updated);
         return updated;
@@ -37,6 +42,8 @@ export function replaceOwners(
       release();
     }
     store.charges.set(owner, added);
+    if (store.trialShared && store.shared)
+      store.trialShared.bytes += Math.min(bytes, store.shared[SHARED_STORE].sizeOf(owner));
     store.bytes += bytes;
     return added;
   }
@@ -73,6 +80,8 @@ export function replaceOwners(
     if (--held.references > 0) return;
     if (held.workspace) store.trialWorkspace = (store.trialWorkspace ?? 0) - held.workspace;
     store.bytes -= held.bytes;
+    if (store.trialShared && store.shared)
+      store.trialShared.bytes -= Math.min(held.bytes, store.shared[SHARED_STORE].sizeOf(owner));
     store.charges.delete(owner);
     store.opaqueKept.delete(owner);
     if (held.direct) store.bytes -= (held.direct.size - 1) * 16;

@@ -1,12 +1,12 @@
-import { AutoMovieArchetypeFingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
+import { AutoMovieArchetypeFingerRing } from "../../templates/props/AutoMovieArchetypeFingerRing";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { facingPromise } from "./internal/facingPromise";
 
 const ring = () =>
-  AutoMovieArchetypeFingerRing.create({
+  AutoMovieArchetypeFingerRing.part({
     circumference: 0.058,
     wire: 0.002,
-    mass: 0.005,
+    kg: 0.005,
   });
 
 /** What turning the finger ring promises. */

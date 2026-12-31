@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../internal/test/equipment-parts/assertDrawnSizes";
 import { assertHeldFrom } from "../../internal/test/equipment-parts/assertHeldFrom";
@@ -113,3 +114,12 @@ test("keeps the pressed lever above a wider handle until its new stop", () => {
     }
   });
 });
+
+for (const [name, change, reason] of [
+  ["height", { height: 0.08 }, /positive height below the head/],
+  ["diameter", { diameter: 0 }, /positive diameter/],
+  ["mass", { kg: 0 }, /positive totalKg in kilograms/],
+] as const)
+  test(`refuses an extinguisher with no cylinder ${name}`, () => {
+    refusePart(AutoMovieArchetypeFireExtinguisher.part({ height: 0.6, width: 0.2, diameter: 0.15, kg: 11, ...change }), reason);
+  });

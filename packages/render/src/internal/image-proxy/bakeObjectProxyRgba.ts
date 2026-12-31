@@ -7,7 +7,7 @@ const RECIPROCAL_PI: number = 1 / Math.PI;
 
 /**
  * Rasterize an object's visible opaque triangle meshes from `(viewDir, viewUp)`
- * into a genuine source-derived RGBA pixel buffer with depth testing, exact
+ * into an RGBA pixel buffer with depth testing, perspective-correct normals,
  * billboard-plane perspective or orthographic projection matching the `2 * R`
  * displayed quad, pixel-center DataTexture (`flipY = false`, `v = 0` at row 0,
  * `v = 1` at row `height - 1`) UV mapping, and real static scene lighting
@@ -16,7 +16,7 @@ const RECIPROCAL_PI: number = 1 / Math.PI;
  * - Fails closed (returns `null`) if zero pixels are covered, if any visible
  *   vertex projects outside the `2 * R` billboard quad, if any mesh carries
  *   unsupported vertex colors or textured/metallic/specular/non-stock
- *   materials, if a face gives more light than a byte holds, or if the scene
+ *   materials, if a sample gives more light than a byte holds, or if the scene
  *   contains IBL/point/spot/shadowed lights that this software rasterizer does
  *   not evaluate.
  */
@@ -29,6 +29,7 @@ export function bakeObjectProxyRgba(
   height: number,
   perspectiveDistance?: number,
   scene?: THREE.Object3D,
+  colorSpace: "srgb" | "srgb-linear" = THREE.LinearSRGBColorSpace,
 ): Uint8Array | null {
   if (width <= 0 || height <= 0 || width === Infinity || height === Infinity)
     return null;
@@ -79,6 +80,12 @@ export function bakeObjectProxyRgba(
   const e1: THREE.Vector3 = new THREE.Vector3();
   const e2: THREE.Vector3 = new THREE.Vector3();
   const faceNormal: THREE.Vector3 = new THREE.Vector3();
+  const normalMatrix: THREE.Matrix3 = new THREE.Matrix3();
+  const n0: THREE.Vector3 = new THREE.Vector3();
+  const n1: THREE.Vector3 = new THREE.Vector3();
+  const n2: THREE.Vector3 = new THREE.Vector3();
+  const sampleNormal: THREE.Vector3 = new THREE.Vector3();
+  const light: THREE.Color = new THREE.Color();
   const rel: THREE.Vector3 = new THREE.Vector3();
   const p0: THREE.Vector3 = new THREE.Vector3();
   const p1: THREE.Vector3 = new THREE.Vector3();
@@ -136,6 +143,7 @@ export function bakeObjectProxyRgba(
       return;
     }
     const mat: THREE.Material = node.material;
+    if (!mat.visible) return;
     if (!isSupportedBakeMaterial(mat)) {
       unsupported = true;
       return;
@@ -178,6 +186,18 @@ export function bakeObjectProxyRgba(
     }
 
     updateWorldPlacement(node);
+    const reflected: boolean = node.matrixWorld.determinant() < 0;
+    const directional: boolean =
+      mat instanceof THREE.MeshLambertMaterial &&
+      (staticLights!.hemisphere.length > 0 || staticLights!.directional.length > 0);
+    const smooth: boolean =
+      directional && mat instanceof THREE.MeshLambertMaterial && !mat.flatShading;
+    const normals = smooth ? node.geometry.getAttribute("normal") : undefined;
+    if (smooth && (!normals || normals.count !== pos.count)) {
+      unsupported = true;
+      return;
+    }
+    if (smooth) normalMatrix.getNormalMatrix(node.matrixWorld);
     const color: THREE.Color =
       mat instanceof THREE.MeshStandardMaterial ||
       mat instanceof THREE.MeshLambertMaterial ||
@@ -200,27 +220,7 @@ export function bakeObjectProxyRgba(
         ? mat.emissive.b * mat.emissiveIntensity
         : 0;
 
-    const index = node.geometry.getIndex();
-    const triCount: number =
-      index !== null ? Math.floor(index.count / 3) : Math.floor(pos.count / 3);
-
-    for (let t: number = 0; t < triCount; ++t) {
-      if (unsupported) return;
-      const i0: number = index !== null ? index.getX(t * 3) : t * 3;
-      const i1: number = index !== null ? index.getX(t * 3 + 1) : t * 3 + 1;
-      const i2: number = index !== null ? index.getX(t * 3 + 2) : t * 3 + 2;
-
-      v0.fromBufferAttribute(pos, i0).applyMatrix4(node.matrixWorld);
-      v1.fromBufferAttribute(pos, i1).applyMatrix4(node.matrixWorld);
-      v2.fromBufferAttribute(pos, i2).applyMatrix4(node.matrixWorld);
-
-      e1.subVectors(v1, v0);
-      e2.subVectors(v2, v0);
-      faceNormal.crossVectors(e1, e2);
-      const nLen: number = faceNormal.length();
-      if (nLen <= 0) continue;
-      faceNormal.divideScalar(nLen);
-
+    function shade(normal: THREE.Vector3): boolean {
       let litR: number;
       let litG: number;
       let litB: number;
@@ -233,20 +233,20 @@ export function bakeObjectProxyRgba(
         litG = emissiveG;
         litB = emissiveB;
       } else {
-        // Exact Three.js MeshLambertMaterial shader formula:
+        // Three.js MeshLambertMaterial shader formula:
         // BRDF_Lambert(diffuseColor) = RECIPROCAL_PI * diffuseColor multiplied by
         // direct (dotNL * lightColor * intensity) + indirect (ambient + hemisphere) irradiance.
         let irrR: number = staticLights!.ambientR;
         let irrG: number = staticLights!.ambientG;
         let irrB: number = staticLights!.ambientB;
         for (const hemi of staticLights!.hemisphere) {
-          const factor: number = 0.5 * faceNormal.dot(hemi.up) + 0.5;
+          const factor: number = 0.5 * normal.dot(hemi.up) + 0.5;
           irrR += hemi.groundR + (hemi.skyR - hemi.groundR) * factor;
           irrG += hemi.groundG + (hemi.skyG - hemi.groundG) * factor;
           irrB += hemi.groundB + (hemi.skyB - hemi.groundB) * factor;
         }
         for (const dir of staticLights!.directional) {
-          const ndotl: number = Math.max(0, faceNormal.dot(dir.toLight));
+          const ndotl: number = Math.max(0, normal.dot(dir.toLight));
           irrR += dir.r * ndotl;
           irrG += dir.g * ndotl;
           irrB += dir.b * ndotl;
@@ -255,14 +255,36 @@ export function bakeObjectProxyRgba(
         litG = color.g * RECIPROCAL_PI * irrG + emissiveG;
         litB = color.b * RECIPROCAL_PI * irrB + emissiveB;
       }
-      const r: number = Math.max(0, Math.round(litR * 255));
-      const g: number = Math.max(0, Math.round(litG * 255));
-      const b: number = Math.max(0, Math.round(litB * 255));
-      // A byte cannot hold light above one, which the display's curve still tells apart.
-      if (Math.max(r, g, b) > 255) {
-        unsupported = true;
-        return;
+      if (Math.min(litR, litG, litB) >= 0 && Math.max(litR, litG, litB) <= 1) {
+        light.setRGB(litR, litG, litB);
+        if (colorSpace === THREE.SRGBColorSpace) light.convertLinearToSRGB();
+        light.r = Math.round(light.r * 255);
+        light.g = Math.round(light.g * 255);
+        light.b = Math.round(light.b * 255);
+        return true;
       }
+      return false;
+    }
+
+    const index = node.geometry.getIndex();
+    const { start, count } = node.geometry.drawRange;
+    const end: number = Math.min(index?.count ?? pos.count, start + count);
+    for (let at: number = start; at + 2 < end; at += 3) {
+      if (unsupported) return;
+      const i0: number = index !== null ? index.getX(at) : at;
+      const i1: number = index !== null ? index.getX(at + 1) : at + 1;
+      const i2: number = index !== null ? index.getX(at + 2) : at + 2;
+
+      v0.fromBufferAttribute(pos, i0).applyMatrix4(node.matrixWorld);
+      v1.fromBufferAttribute(pos, i1).applyMatrix4(node.matrixWorld);
+      v2.fromBufferAttribute(pos, i2).applyMatrix4(node.matrixWorld);
+
+      e1.subVectors(v1, v0);
+      e2.subVectors(v2, v0);
+      faceNormal.crossVectors(e1, e2);
+      const nLen: number = faceNormal.length();
+      if (nLen <= 0) continue;
+      faceNormal.divideScalar(nLen);
 
       if (!projectVertex(v0, p0) || !projectVertex(v1, p1) || !projectVertex(v2, p2))
         continue;
@@ -274,6 +296,30 @@ export function bakeObjectProxyRgba(
       const area: number =
         (p1.x - p0.x) * (p2.y - p0.y) - (p2.x - p0.x) * (p1.y - p0.y);
       if (Math.abs(area) < 1e-8) continue;
+      const front: boolean = (area > 0) !== reflected;
+      if (mat.side !== THREE.DoubleSide && front !== (mat.side === THREE.FrontSide))
+        continue;
+      let varying: boolean = false;
+      if (normals !== undefined) {
+        n0.fromBufferAttribute(normals, i0).applyNormalMatrix(normalMatrix);
+        n1.fromBufferAttribute(normals, i1).applyNormalMatrix(normalMatrix);
+        n2.fromBufferAttribute(normals, i2).applyNormalMatrix(normalMatrix);
+        varying = !n0.equals(n1) || !n0.equals(n2);
+        if (!varying) {
+          faceNormal.copy(n0);
+          if (!front) faceNormal.negate();
+        }
+      } else if (area < 0) faceNormal.negate();
+      if (
+        !varying &&
+        ((directional && faceNormal.lengthSq() === 0) || !shade(faceNormal))
+      ) {
+        unsupported = true;
+        return;
+      }
+      const q0: number = usePerspective ? 1 / (perspectiveDistance! - p0.z) : 1;
+      const q1: number = usePerspective ? 1 / (perspectiveDistance! - p1.z) : 1;
+      const q2: number = usePerspective ? 1 / (perspectiveDistance! - p2.z) : 1;
       const invArea: number = 1 / area;
 
       for (let y: number = minY; y <= maxY; ++y) {
@@ -286,15 +332,33 @@ export function bakeObjectProxyRgba(
             ((p2.x - px) * (p0.y - py) - (p0.x - px) * (p2.y - py)) * invArea;
           const w2: number = 1 - w0 - w1;
           if (w0 < -1e-4 || w1 < -1e-4 || w2 < -1e-4) continue;
-          const z: number = w0 * p0.z + w1 * p1.z + w2 * p2.z;
+          // Screen weights divided by eye distance give surface weights up
+          // to one common factor. Normalizing the normal removes it too.
+          const a: number = w0 * q0;
+          const b: number = w1 * q1;
+          const c: number = w2 * q2;
+          const z: number =
+            (a * p0.z + b * p1.z + c * p2.z) / (usePerspective ? a + b + c : 1);
           const cell: number = y * width + x;
           if (z > depthBuf[cell]!) {
+            if (varying) {
+              sampleNormal
+                .copy(n0)
+                .multiplyScalar(a)
+                .addScaledVector(n1, b)
+                .addScaledVector(n2, c);
+              if (!front) sampleNormal.negate();
+              if (sampleNormal.lengthSq() === 0 || !shade(sampleNormal.normalize())) {
+                unsupported = true;
+                return;
+              }
+            }
             if (depthBuf[cell] === -Infinity) ++coveredPixels;
             depthBuf[cell] = z;
             const offset: number = cell * 4;
-            pixels[offset] = r;
-            pixels[offset + 1] = g;
-            pixels[offset + 2] = b;
+            pixels[offset] = light.r;
+            pixels[offset + 1] = light.g;
+            pixels[offset + 2] = light.b;
             pixels[offset + 3] = 255;
           }
         }
@@ -426,10 +490,22 @@ function collectStaticSceneLights(
 function isSupportedBakeMaterial(mat: THREE.Material): boolean {
   if (mat.transparent || mat.alphaTest > 0) return false;
   if (mat instanceof THREE.MeshBasicMaterial) {
-    return mat.map === null && mat.alphaMap === null;
+    return (
+      !mat.wireframe &&
+      mat.map === null &&
+      mat.alphaMap === null &&
+      mat.lightMap === null &&
+      mat.aoMap === null &&
+      mat.envMap === null
+    );
   }
   if (mat instanceof THREE.MeshLambertMaterial) {
     return (
+      !mat.wireframe &&
+      mat.normalMap === null &&
+      mat.bumpMap === null &&
+      mat.displacementMap === null &&
+      mat.lightMap === null &&
       mat.map === null &&
       mat.alphaMap === null &&
       mat.emissiveMap === null &&
@@ -439,7 +515,8 @@ function isSupportedBakeMaterial(mat: THREE.Material): boolean {
     );
   }
   if (mat instanceof THREE.MeshStandardMaterial) {
-    if (mat.metalness > 0) return false;
+    if (mat.wireframe || mat.lightMap !== null || mat.envMap !== null || mat.metalness > 0)
+      return false;
     if (
       mat instanceof THREE.MeshPhysicalMaterial &&
       (mat.transmission > 0 ||

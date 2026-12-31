@@ -1,17 +1,28 @@
-import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePart, IAutoMoviePartAssembly, IAutoMoviePartLeaf, IAutoMoviePartUse } from "@automovie/interface";
-import { declareCoasterCarPart } from "../../internal/templates/coasterCar/declareCoasterCarPart";
+import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
-/** A single-seat coaster car on four rolling wheels. */
+import {
+  declareCoasterCarPart,
+  type CoasterCarColored,
+  type CoasterCarDimension,
+  type CoasterCarSlot,
+  type ICoasterCarBuild,
+  type ICoasterCarPartInput,
+} from "../../internal/templates/coasterCar/declareCoasterCarPart";
+
+/** A single-seat coaster car on four rolling wheels with revolved rims and optional latched lap bar. */
 export namespace AutoMovieArchetypeCoasterCar {
   export type Affordance = "seat" | "boarding" | "running" | "restraint" | "restraintBar";
-  export type Slot = IAutoMoviePart | IAutoMoviePartUse;
-  export type Dimension =
-    | "width" | "length" | "floorHeight" | "seatWidth" | "seatDepth" | "seatHeight"
-    | "backHeight" | "seatAside" | "panelHeight" | "boardingDepth" | "wheelDiameter"
-    | "wheelWidth" | "lapHeight" | "mass";
-  export type Colored = "shell" | "upholstery" | "steel" | "wheels";
+  export type Slot = CoasterCarSlot;
+  export type Dimension = CoasterCarDimension;
+  export type Colored = CoasterCarColored;
+  export type ICarBuild = ICoasterCarBuild;
+  export type IPartParams = ICoasterCarPartInput;
+
   export const COLORS: Readonly<Record<Colored, string>> = {
-    shell: "#c0392b", upholstery: "#2d3136", steel: "#8b9198", wheels: "#4a4f55",
+    shell: "#a52026",
+    upholstery: "#393b43",
+    steel: "#8a8d91",
+    wheels: "#24262a",
   };
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
     width: "m", length: "m", floorHeight: "m", seatWidth: "m", seatDepth: "m", seatHeight: "m",
@@ -19,17 +30,19 @@ export namespace AutoMovieArchetypeCoasterCar {
     wheelWidth: "m", lapHeight: "m", mass: "kg",
   };
   export const REFERENCE: Readonly<Record<Dimension, number>> = {
-    width: 0.85, length: 1.4, floorHeight: 0.35, seatWidth: 0.48, seatDepth: 0.42, seatHeight: 0.32,
-    backHeight: 0.55, seatAside: 0, panelHeight: 0.5, boardingDepth: 0.2, wheelDiameter: 0.16,
-    wheelWidth: 0.08, lapHeight: 0.25, mass: 180,
+    width: 1.16, length: 1.58, floorHeight: 0.38, seatWidth: 0.58, seatDepth: 0.45, seatHeight: 0.43,
+    backHeight: 0.445, seatAside: 0.04, panelHeight: 0.28, boardingDepth: 0.8, wheelDiameter: 0.2,
+    wheelWidth: 0.05, lapHeight: 0.18, mass: 180,
   };
-  export interface IPartParams extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-    readonly restraint?: boolean;
-    readonly seat?: Slot;
-    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
-    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-  }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCoasterCarPart(params, { colors: COLORS, reference: REFERENCE });
+  export const BUILD: Readonly<ICarBuild> = {
+    floor: 0.11, panel: 0.05, back: 0.13, front: 0.2, seatBehind: 0.2,
+    boardingAhead: 0.16, threshold: 0.2, ground: 0.03,
+    wheelRoom: { beside: 0.01, above: 0.005 }, wheelbase: 0.64, bar: 0.02,
+    lap: { beside: 0.03, ahead: 0.32, over: 0.05, turn: 60 },
+  };
+
+  /** Declare the single-seat coaster car assembly. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCoasterCarPart(params, { colors: COLORS, reference: REFERENCE, build: BUILD });
   }
 }

@@ -35,7 +35,7 @@ import type { ICartLimber } from "../../../internal/wheeled-carriages/ICartLimbe
 import type { ICartModels } from "../../../internal/wheeled-carriages/ICartModels";
 import type { ICartWagon } from "../../../internal/wheeled-carriages/ICartWagon";
 import { cartHarnessLines } from "../../../internal/wheeled-carriages/cartHarnessLines";
-import { AutoMovieArchetypeRunner } from "../../../templates/AutoMovieArchetypeRunner";
+import { AutoMovieArchetypeRunner } from "../../../templates/mechanisms/AutoMovieArchetypeRunner";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";

@@ -1,6 +1,19 @@
-import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelValue,
+  IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
 import { declareWaterPoloGoalPart } from "../../../internal/templates/sport-field/declareWaterPoloGoalPart";
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
+
+const WATER_POLO_GOAL_RULES_SOURCE = {
+  type: "web",
+  title: "World Aquatics Competition Regulations, Part 6 — Water Polo Rules, WP 1.7",
+  address: "https://resources.fina.org/fina/document/2023/12/06/28a74a7d-4e7b-46b9-b9b9-504eb8a316f1/Competition-Regulations-version-from-2023.pdf",
+} as const;
 
 /** A floating water polo goal at the waterline facing +Z. */
 export namespace AutoMovieArchetypeWaterPoloGoal {
@@ -8,7 +21,9 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
   export type Hem = Exclude<Affordance, "mouth">;
   export type Dimension =
     | "width" | "height" | "bar" | "depth" | "mass" | "drop" | "run" | "slope";
-  export interface IMesh {
+  /** Measured netting that hangs limp from the frame hems and gives under a ball. */
+  export interface IMesh extends Pick<IAutoMovieModelYieldSheet, "fabric" | "source"> {
+    readonly weight: number;
     readonly pitch: number;
   }
   export interface IBuild {
@@ -28,7 +43,11 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
     width: "m", height: "m", bar: "m", depth: "m", mass: "kg", drop: "m", run: "m", slope: "m",
   };
-  export const BANDS: Readonly<Partial<Record<Dimension, import("@automovie/interface").IAutoMovieModelValue>>> = {};
+  export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> = {
+    width: AutoMovieArchetypeDraw.value("m", 3, WATER_POLO_GOAL_RULES_SOURCE),
+    height: AutoMovieArchetypeDraw.value("m", 0.9, WATER_POLO_GOAL_RULES_SOURCE),
+    bar: AutoMovieArchetypeDraw.value("m", 0.075, WATER_POLO_GOAL_RULES_SOURCE),
+  };
   export const REFERENCE = { depth: 0.55, mass: 35 } as const;
 
   export interface IPartParams {

@@ -147,7 +147,7 @@ export function findLoadOver(
     return { second: size > most ? start : null, missing: null };
   }
   const cuts: ReadonlySet<number> = new Set(
-    cutBodies(motion, [relation.a, relation.b].flatMap(frameBodies), { start, end }, context.influences),
+    cutBodies(motion, [relation.a, relation.b].flatMap(frameBodies), { start, end }, context.influences, context.eventCuts),
   );
   for (const second of seenSeconds({ start, end }, cuts)) {
     if (second > start && (second === end || cuts.has(second))) {

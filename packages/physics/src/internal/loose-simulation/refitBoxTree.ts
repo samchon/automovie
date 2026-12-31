@@ -1,3 +1,5 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 import type { IBoxTree } from "./IBoxTree";
 
 /**
@@ -12,6 +14,7 @@ export function refitBoxTree(
   { order, nodes, nexts, firsts, counts }: IBoxTree,
   boxes: Float64Array,
   changed?: readonly number[],
+  work?: IAutoMovieWorkObserver,
 ): void {
   // A child stands behind its parent, so from the last node on every child is ready.
   for (let i: number = (changed?.length ?? nexts.length) - 1; i >= 0; --i) {
@@ -25,6 +28,7 @@ export function refitBoxTree(
       -Infinity,
     ];
     const first: number = firsts[node]!;
+    work?.debit("operations", 1 + (first >= 0 ? counts[node]! : 2));
     const from: Float64Array = first >= 0 ? boxes : nodes;
     const end: number = first >= 0 ? first + counts[node]! : nexts[node]!;
     for (

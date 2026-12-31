@@ -35,10 +35,8 @@ export function placeBetween(
   const shares: readonly number[] = weights.map(
     (weight: number): number => weight / total,
   );
-  const rotation: IAutoMovieQuaternion | null = averageRotationsChordal(
-    members.map(({ at }) => at.rotation),
-    weights,
-  );
+  const attitudes = members.map(({ at }) => at.rotation);
+  const rotation: IAutoMovieQuaternion | null = averageRotationsChordal(attitudes, weights);
   const position: IAutoMovieVector3 = members.reduce(
     (mean: IAutoMovieVector3, { at }: IFramePlace, member: number) =>
       addScaled(mean, at.position, shares[member]!),
@@ -61,58 +59,64 @@ export function placeBetween(
       doubt: "attitudes-apart",
     };
   }
-  const { x, y, z, w } = rotation;
-  const back: IAutoMovieQuaternion = { x: -x, y: -y, z: -z, w };
-  // K of each member's turn against the mean, by rows, with its weight.
-  const changes: readonly Float64Array[] = members.map(({ at }, member) => {
-    const turn: IAutoMovieQuaternion = multiply(at.rotation, back);
-    const a: IAutoMovieVector3 = rotateVector(turn, { x: 1, y: 0, z: 0 });
-    const b: IAutoMovieVector3 = rotateVector(turn, { x: 0, y: 1, z: 0 });
-    const c: IAutoMovieVector3 = rotateVector(turn, { x: 0, y: 0, z: 1 });
-    return Float64Array.of(
-      b.y + c.z,
-      -b.x,
-      -c.x,
-      -a.y,
-      a.x + c.z,
-      -c.y,
-      -a.z,
-      -b.z,
-      a.x + b.y,
-    ).map((entry: number): number => entry * weights[member]!);
-  });
-  const sum: Float64Array = new Float64Array(9);
-  for (const change of changes)
-    for (let entry: number = 0; entry < 9; ++entry)
-      sum[entry] = sum[entry]! + change[entry]!;
-  // It is symmetric and positive wherever the nearest rotation is the only one.
-  const inverse: Float64Array = Float64Array.of(
-    sum[4]! * sum[8]! - sum[5]! * sum[7]!,
-    sum[2]! * sum[7]! - sum[1]! * sum[8]!,
-    sum[1]! * sum[5]! - sum[2]! * sum[4]!,
-    sum[5]! * sum[6]! - sum[3]! * sum[8]!,
-    sum[0]! * sum[8]! - sum[2]! * sum[6]!,
-    sum[2]! * sum[3]! - sum[0]! * sum[5]!,
-    sum[3]! * sum[7]! - sum[4]! * sum[6]!,
-    sum[1]! * sum[6]! - sum[0]! * sum[7]!,
-    sum[0]! * sum[4]! - sum[1]! * sum[3]!,
-  );
-  const size: number =
-    sum[0]! * inverse[0]! + sum[1]! * inverse[3]! + sum[2]! * inverse[6]!;
-  const invSize: number = 1 / size;
-  // Precompute the single 3x3 map (1 / size) * inverse * changes[member] once per member.
-  const combined: readonly Float64Array[] = changes.map((c: Float64Array) => {
-    const out: Float64Array = new Float64Array(9);
-    for (let row: number = 0; row < 3; ++row) {
-      const i0: number = inverse[3 * row]!;
-      const i1: number = inverse[3 * row + 1]!;
-      const i2: number = inverse[3 * row + 2]!;
-      for (let col: number = 0; col < 3; ++col)
-        out[3 * row + col] =
-          (i0 * c[col]! + i1 * c[3 + col]! + i2 * c[6 + col]!) * invSize;
-    }
-    return out;
-  });
+  // Position-only reads never need the angular derivative. A velocity
+  // and all six columns per link share one set of maps on this frame.
+  const factors = weights.slice();
+  let combined: readonly Float64Array[] | undefined;
+  const maps = (): readonly Float64Array[] => {
+    const { x, y, z, w } = rotation;
+    const back: IAutoMovieQuaternion = { x: -x, y: -y, z: -z, w };
+    // K of each member's turn against the mean, by rows, with its weight.
+    const changes: readonly Float64Array[] = attitudes.map((attitude, member) => {
+      const turn: IAutoMovieQuaternion = multiply(attitude, back);
+      const a: IAutoMovieVector3 = rotateVector(turn, { x: 1, y: 0, z: 0 });
+      const b: IAutoMovieVector3 = rotateVector(turn, { x: 0, y: 1, z: 0 });
+      const c: IAutoMovieVector3 = rotateVector(turn, { x: 0, y: 0, z: 1 });
+      return Float64Array.of(
+        b.y + c.z,
+        -b.x,
+        -c.x,
+        -a.y,
+        a.x + c.z,
+        -c.y,
+        -a.z,
+        -b.z,
+        a.x + b.y,
+      ).map((entry: number): number => entry * factors[member]!);
+    });
+    const sum: Float64Array = new Float64Array(9);
+    for (const change of changes)
+      for (let entry: number = 0; entry < 9; ++entry)
+        sum[entry] = sum[entry]! + change[entry]!;
+    // It is symmetric and positive wherever the nearest rotation is the only one.
+    const inverse: Float64Array = Float64Array.of(
+      sum[4]! * sum[8]! - sum[5]! * sum[7]!,
+      sum[2]! * sum[7]! - sum[1]! * sum[8]!,
+      sum[1]! * sum[5]! - sum[2]! * sum[4]!,
+      sum[5]! * sum[6]! - sum[3]! * sum[8]!,
+      sum[0]! * sum[8]! - sum[2]! * sum[6]!,
+      sum[2]! * sum[3]! - sum[0]! * sum[5]!,
+      sum[3]! * sum[7]! - sum[4]! * sum[6]!,
+      sum[1]! * sum[6]! - sum[0]! * sum[7]!,
+      sum[0]! * sum[4]! - sum[1]! * sum[3]!,
+    );
+    const size: number =
+      sum[0]! * inverse[0]! + sum[1]! * inverse[3]! + sum[2]! * inverse[6]!;
+    const invSize: number = 1 / size;
+    // Precompute the single 3x3 map (1 / size) * inverse * changes[member] once per member.
+    return changes.map((c: Float64Array) => {
+      const out: Float64Array = new Float64Array(9);
+      for (let row: number = 0; row < 3; ++row) {
+        const i0: number = inverse[3 * row]!;
+        const i1: number = inverse[3 * row + 1]!;
+        const i2: number = inverse[3 * row + 2]!;
+        for (let col: number = 0; col < 3; ++col)
+          out[3 * row + col] =
+            (i0 * c[col]! + i1 * c[3 + col]! + i2 * c[6 + col]!) * invSize;
+      }
+      return out;
+    });
+  };
   const apply = (
     matrix: Float64Array,
     { x: a, y: b, z: c }: IAutoMovieVector3,
@@ -128,7 +132,7 @@ export function placeBetween(
         of,
         rule: ({ linear, angular }: IFramePlace.ITwist) => ({
           linear: scale(linear, shares[member]!),
-          angular: apply(combined[member]!, angular),
+          angular: apply((combined ??= maps())[member]!, angular),
         }),
       })),
     ),

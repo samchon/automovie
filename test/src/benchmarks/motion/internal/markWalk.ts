@@ -7,22 +7,22 @@ export function markWalk() {
   const engine = "packages/kinematics/src/internal/";
   const probes = new Map([
     [engine + "pose-solve/solvePose.ts", {
-      site: "const searched: ISolvedSteps = reused === null",
+      sites: ["const searched: ISolvedSteps = reused === null"],
       before: `if (reused === null) {
         const ids = props.part.unknowns.map(({ body }) => props.staging.bodies[body].id);
         walkCount(props.rounds === 0 ? "poseCheck" : "poseSearch", ids);
       }`,
     }],
     [engine + "mass-movement/prepareReserveReader.ts", {
-      site: "const asked = askAt(second, side);",
+      sites: ["let asked = askAt(second, side);", "const asked = askAt(second, side);"],
       before: 'walkCount("reserveProbe", Array.from(bodies, body => staging.bodies[body].id));',
     }],
     [engine + "clearance-measuring/measureClearances.ts", {
-      site: "known.push(pair);",
+      sites: ["known.push(pair);"],
       before: 'walkCount("pairProof", [staging.bodies[pair.a.body].id, staging.bodies[pair.b.body].id]);',
     }],
     ["packages/compiler/src/internal/records/inspectOpaque.ts", {
-      site: "const keys: readonly (string | symbol)[] = Reflect.ownKeys(obj);",
+      sites: ["const keys: readonly (string | symbol)[] = Reflect.ownKeys(obj);"],
       before: `walkCount(walkSeen.has(obj) ? "opaqueRevisit" : "opaqueFirst", []);
         walkSeen.add(obj);`,
     }],
@@ -34,7 +34,10 @@ export function markWalk() {
     assert(!seen.has(file), "Duplicate walking probe in " + file);
     const code = markSites(source);
     assert(!code.has("walkCount") && !code.has("walkSeen"));
-    code.replace(probe.site, probe.before + "\n" + probe.site, "Changed walking probe in " + file);
+    const matches = probe.sites.filter(code.has);
+    assert.equal(matches.length, 1, "Changed walking probe in " + file);
+    const site = matches[0]!;
+    code.replace(site, probe.before + "\n" + site, "Changed walking probe in " + file);
     seen.add(file);
     return code.finish() + `
       import * as walkChannel from "node:diagnostics_channel";

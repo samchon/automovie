@@ -39,3 +39,22 @@ test("umbrella grip lies on the handle and the runner follows the build", () => 
   const faulty = readPartProducts(compiler, AutoMovieArchetypeUmbrella.part({ build: { ribs: 2 } }));
   assert.ok(faulty.errors.length > 0, "too few ribs report a finding");
 });
+
+test("umbrella emits stretchers hinged on the moving runner and open canopy gores and checks positive dimensions", () => {
+  const open = AutoMovieArchetypeUmbrella.part({ open: true, build: { ribs: 6 } });
+  assert.equal(Object.keys(open.uses).filter((name) => /^stretcher\d+$/.test(name)).length, 6);
+  assert.equal(Object.keys(open.uses).filter((name) => /^canopy\d+$/.test(name)).length, 6);
+  const stretcherJoin = open.joins.stretcher0;
+  assert.ok(stretcherJoin && stretcherJoin.type === "hinge");
+  assert.deepEqual(stretcherJoin.from, { use: "runner", name: "stretcherMount0" });
+  assert.equal(stretcherJoin.drive, "follower");
+  const stretcherCouplings = (open.rig?.couplings ?? []).filter((entry) => /^stretcher\d+Follows$/.test(entry.id));
+  assert.equal(stretcherCouplings.length, 6);
+  assert.ok(stretcherCouplings.every((entry) => entry.type === "sum" && entry.terms.some((term) => term.coordinate.of === "runner")));
+  const closed = AutoMovieArchetypeUmbrella.part({ open: false, build: { ribs: 6 } });
+  assert.equal(Object.keys(closed.uses).filter((name) => /^canopy\d+$/.test(name)).length, 0);
+  const closedJoin = closed.joins.stretcher0;
+  assert.ok(closedJoin && closedJoin.type === "hinge" && Array.isArray(closedJoin.range) && closedJoin.range[0] === 0);
+  const invalid = readPartProducts(compiler, AutoMovieArchetypeUmbrella.part({ length: -0.5 }));
+  assert.ok(invalid.errors.length > 0, "negative length reports a finding");
+});

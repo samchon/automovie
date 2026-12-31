@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import { AutoMovieArchetypeMovingWalkway } from "../../templates/architecture/AutoMovieArchetypeMovingWalkway";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { asPartCase } from "./internal/asPartCase";

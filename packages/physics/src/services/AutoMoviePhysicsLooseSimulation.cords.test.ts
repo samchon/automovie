@@ -701,6 +701,22 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
     }
   });
 
+  test("two rest shapes of one part at the same time keep the first and tell of the other", (): void => {
+    const line = row(4, 0.2);
+    const part = { body: 0, link: null, loose: 0 };
+    const rest: Float64Array = Float64Array.from(line.flat(), (value, k) => (k % 3 === 1 ? value + 0.01 : value));
+    const shape = (statement: number, start: number, end: number) =>
+      ({ type: "shape" as const, statement, part, rest, during: { start, end } });
+    const props = { bodies: [body(line, [0, 1], { bend: 0.01, twist: 0.01, damping: 0.9 })], interval: { start: 0, end: 0.2 }, start: lay(line) };
+    // Overlapping times, and the same end.
+    for (const [start, end] of [[0.05, 0.15], [0.02, 0.1], [0, 0.1]] as const) {
+      const played = told({ ...props, changes: [shape(4, 0, 0.1), shape(5, start, end)] }, { errors: ["range"] });
+      assert.deepEqual(played.end, simulate({ ...props, changes: [shape(4, 0, 0.1)] }).end);
+    }
+    // One after the other are both kept.
+    simulate({ ...props, changes: [shape(4, 0, 0.1), shape(5, 0.1, 0.15)] });
+  });
+
   test("a part whose own damping nobody stated is named", (): void => {
     const points = row(4, 0.2);
     assert.deepEqual(simulate({ bodies: [body(points, [0])] }).undamped, []);

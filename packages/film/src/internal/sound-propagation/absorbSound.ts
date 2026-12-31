@@ -15,6 +15,7 @@ export function absorbSound(
   sampleRate: number,
   fourier?: IFourier,
   work?: IAutoMovieWorkObserver,
+  signalReleases?: (() => void)[],
 ): Float64Array {
   if (propagation?.bandGains)
     return filterBands(samples, propagation.bandGains, sampleRate, fourier);
@@ -24,6 +25,7 @@ export function absorbSound(
   work?.debit("traversed", 2 * samples.byteLength);
   const pass: number = 1 - highFrequencyPole(gain, sampleRate);
   let filtered: number = 0;
+  if (work && signalReleases) signalReleases.push(work.reserve(samples.byteLength));
   return samples.map((dry): number => {
     filtered += pass * (dry - filtered);
     return filtered;

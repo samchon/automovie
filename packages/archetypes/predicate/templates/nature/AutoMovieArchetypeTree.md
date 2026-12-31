@@ -1,0 +1,7 @@
+# src/templates/nature/AutoMovieArchetypeTree.ts#AutoMovieArchetypeTree.part
+
+## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
+
+`part` delegates once to `src/internal/templates/tree/declareTreePart.ts#declareTreePart`, passing `params`, `FORMS`, `JENKINS`, `BREAST_HEIGHT` and `UNITS`. The helper imports only `@automovie/interface`, public `AutoMovieArchetypeBar`, `AutoMovieArchetypeContact`, `AutoMovieArchetypeDraw`, `AutoMovieArchetypeLocalFrame`, `AutoMovieArchetypeMeasure`, `AutoMovieArchetypePart` and the general mechanism template `templates/mechanisms/AutoMovieArchetypeBranchingPlant`. `IPartParams` is explicitly typed without an index signature or casts. It derives default mass symbolically from the Jenkins biomass equation (`exp(b0 + b1 * ln(100 * dbh))`), composes the wind-loaded tapered trunk and rosette foliage crown via `AutoMovieArchetypeBranchingPlant.part` (publishing `base` from `trunk.base` and mounted at `root.plantMount`), pairs an ellipsoidal `crown` solid volume for exact height and canopy bounds, wires optional lower branches to real `branch${i}Bend` hinge joints (no standalone channels), attaches `AutoMovieArchetypeContact.bears` rupture limits when `rupture` is provided, and exports `trunk`/`crownTop`/`bole`/`branch${i}`/`branch${i}Tip`/`seat${i}` ports and sites. `draw.limits` validates `height`, `dbh`, `crownBase`, `branches` (`0..32`), `branchHeight`, `branchGap`, `branchLength` and `branchDiameter`, emitting zero branch members for invalid counts.
+
+- satisfied: true

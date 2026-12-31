@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieGarmentDeclaration,
   IAutoMovieGarmentLimit,
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
@@ -16,14 +17,21 @@ import { coatCollar } from "./coatCollar";
 import { coatNeck } from "./coatNeck";
 import { coatPocket } from "./coatPocket";
 
+type Formula = IAutoMovieGarmentDeclaration.Formula;
+
 const SIDES = [
   ["left", "Left"],
   ["right", "Right"],
 ] as const;
 
+/** Preserve numeric literals and reference a named figure for symbolic formulas. */
+function valueCoord(value: Formula, id: string): IAutoMovieGarmentDeclaration.Coordinate {
+  return typeof value === "number" ? value : { at: 0, plus: { [id]: 1 } };
+}
+
 /** The collar, the pockets and the places of a coat on the shirt's cut. */
 export function coatStyle(
-  params: AutoMovieArchetypeCoat.IParams,
+  params: AutoMovieArchetypeCoat.IParams<Formula>,
   attachedWaist: boolean,
 ): AutoMovieArchetypeShirt.IStyle {
   const {
@@ -32,14 +40,21 @@ export function coatStyle(
   const hemBand: number | undefined = hemBandDepth(params);
   const hemDepth: number = hemBand ?? 0;
   const hemSuffix: string = hemBand === undefined ? "" : ".hem";
-  const marks = stations.map((y) => ({ point: { x: 0, y }, toward: { x: 0, y: 0 } }));
+  const marks = stations.map((y, i) => ({
+    point: { x: 0, y: valueCoord(y, `station.${i}`) },
+    toward: { x: 0, y: 0 },
+  }));
+  const first: Formula = stations[0] ?? 0;
+  const zipRest = typeof first === "number"
+    ? first / 2
+    : { at: 0, plus: { "zip.rest": 1 } };
   const front = zip
     ? AutoMovieArchetypeGarmentClosure.pull({
         id: "zipPull",
         piece: "left.placket",
         closure: "placket",
         rest: {
-          point: { x: 0, y: (stations[0] ?? 0) / 2 },
+          point: { x: 0, y: zipRest },
           toward: { x: 0, y: 0 },
         },
         marks,
@@ -68,6 +83,9 @@ export function coatStyle(
     ...(lapped ? { lapped: neck.type === "stand" ? "stand" : "lapel" } as const : {}),
     ...(neck.type === "stand" ? {} : { lapel: neck.type === "shawl" ? {} : { gorge: neck.params.collar.gorge } }),
     parts: [
+      ...(zip && typeof first !== "number"
+        ? [{ pieces: [], figures: [{ id: "zip.rest", value: { type: "product" as const, values: [first, 0.5] } }] }]
+        : []),
       ...(params.belt ? [coatBelt(params.belt, params.allowance.seam, hemDepth)] : []),
       ...(pockets && pocket ? [
         {
@@ -89,7 +107,7 @@ export function coatStyle(
       ...(attachedWaist ? [] : [{
         type: "socket" as const,
         id: "wear",
-        depth: params.torso,
+        depth: valueCoord(params.torso, "torso"),
         at: { type: "opening" as const, opening: "hem" },
       }]),
       ...AutoMovieArchetypeShirt.cuffs({
@@ -100,7 +118,7 @@ export function coatStyle(
         {
           type: "socket",
           id: `${side}SleeveMouth`,
-          depth: (params[side] ?? params.left).length,
+          depth: valueCoord((params[side] ?? params.left).length, params[side] === undefined ? "left.length" : `${side}.length`),
           at: { type: "opening", opening: `${side}.cuff` },
         },
         {
@@ -131,7 +149,7 @@ export function coatStyle(
 }
 
 function pocketLimits(
-  params: AutoMovieArchetypeCoat.IParams,
+  params: AutoMovieArchetypeCoat.IParams<Formula>,
   pocket: AutoMovieArchetypeCoat.IPocket,
 ): IAutoMovieGarmentLimit[] {
   return [

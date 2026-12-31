@@ -1,31 +1,30 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
+import { MICROWAVE_CONSTANTS } from "../../internal/templates/AutoMovieArchetypeMicrowave/MICROWAVE_CONSTANTS";
+const { MICROWAVE_BANDS, MICROWAVE_BUILD, MICROWAVE_COLORS, MICROWAVE_UNITS } = MICROWAVE_CONSTANTS;
 import { declareMicrowavePart } from "../../internal/templates/AutoMovieArchetypeMicrowave/declareMicrowavePart";
 
-/** Microwave cabinet with hinged-door contacts, cavity and keypad sites */
+/** Declares a countertop microwave with cavity, hinged door and keypad. */
 export namespace AutoMovieArchetypeMicrowave {
-  /** A measure or symbolic expression passed to the compiler unchanged. */
-  export type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+  export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
+  export type Dimension = keyof typeof MICROWAVE_UNITS;
+  export type Colored = keyof typeof MICROWAVE_COLORS;
+  export type Affordance = "inside" | "top" | "door" | "doorGrip";
+  export type IBuild = typeof MICROWAVE_BUILD;
+  export const BUILD: Readonly<IBuild> = MICROWAVE_BUILD;
+  export const COLORS: Readonly<Record<Colored, string>> = MICROWAVE_COLORS;
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = MICROWAVE_UNITS;
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> = MICROWAVE_BANDS;
 
-  /** Authored inputs of one Microwave construction. */
-  export interface IInput {
-    readonly [key: string]: unknown;
-    readonly cavityDepth?: Measure;
-    readonly cavityHeight?: Measure;
-    readonly cavityWidth?: Measure;
-    readonly depth?: Measure;
-    readonly height?: Measure;
-    readonly width?: Measure;
-    readonly mass?: Measure;
-    readonly drawings?: Readonly<Record<string, unknown>>;
-    readonly colors?: Readonly<Record<string, string>>;
+  export interface IPartParams extends Readonly<Partial<Record<Dimension, Measure>>> {
+    readonly build?: Partial<IBuild>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
+  export type IInput = IPartParams;
 
-  /** Accepted authoring inputs. */
-  export type IPartParams = IInput;
-
-  /** Microwave cabinet with hinged-door contacts, cavity and keypad sites */
-  export function part(input: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareMicrowavePart(input);
+  /** Declare a countertop microwave as a composable part. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareMicrowavePart(params);
   }
 }

@@ -1,4 +1,5 @@
-import type { IAutoMovieCompilerJobRequest } from "../../session";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 import { readView } from "./inputs/readView";
 
 const EMPTY: ArrayBuffer = new ArrayBuffer(0);
@@ -12,7 +13,7 @@ const EMPTY: ArrayBuffer = new ArrayBuffer(0);
 export function equalBinaries(
   before: ArrayBuffer | ArrayBufferView,
   after: ArrayBuffer | ArrayBufferView,
-  debit?: IAutoMovieCompilerJobRequest.ITrial["debit"],
+  debit?: IAutoMovieWorkObserver["debit"],
 ): boolean {
   if (before.constructor !== after.constructor) return false;
   const left: IRange = rangeOf(before);
@@ -68,7 +69,7 @@ function equalFloats(
   stride: number,
   from: number,
   size: number,
-  debit: IAutoMovieCompilerJobRequest.ITrial["debit"] | undefined,
+  debit: IAutoMovieWorkObserver["debit"] | undefined,
 ): boolean {
   const left = before as unknown as ArrayLike<number>;
   const right = after as unknown as ArrayLike<number>;

@@ -110,9 +110,17 @@ export function tautString(
       drift = moved / (1 - share);
     }
     let depth: number = Infinity;
+    let corrected: boolean = false;
     for (let round: number = 0; round < rounds && depth > still; ++round) {
+      corrected = false;
       depth = 0;
       for (let i: number = 0; i < links; ++i) depth = Math.max(depth, push(i));
+    }
+    // A later correction can move a bar already visited. Measure the
+    // final centres and normals together without moving either endpoint.
+    if (corrected) {
+      depth = 0;
+      for (let i: number = 0; i < links; ++i) depth = Math.max(depth, push(i, undefined, true));
     }
     return {
       points,
@@ -156,7 +164,7 @@ export function tautString(
     }
 
     /** Move a bar out of every part. Answers how deep it was. */
-    function push(i: number, trial?: readonly IAutoMovieVector3[]): number {
+    function push(i: number, trial?: readonly IAutoMovieVector3[], fixed: boolean = false): number {
       const next: number = i === total - 1 ? 0 : i + 1;
       const source: readonly IAutoMovieVector3[] = trial ?? points;
       let deepest: number = 0;
@@ -176,6 +184,7 @@ export function tautString(
           if (gap >= radius) return;
           const pen: number = radius - gap;
           if (pen > deepest) deepest = pen;
+          if (fixed) return;
           const s0: IAutoMovieVector3 = source[i]!;
           const s1: IAutoMovieVector3 = source[next]!;
           const wx: number = s1.x - s0.x;
@@ -193,6 +202,7 @@ export function tautString(
           const second: number = freeSecond ? along : 0;
           const weight: number = first * first + second * second;
           if (weight === 0) return;
+          corrected = true;
           const move: number = pen / (trial ? 2 * weight : weight);
           if (first !== 0) {
             const p0: IAutoMovieVector3 = points[i]!;

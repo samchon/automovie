@@ -113,7 +113,7 @@ export function sourceMeasure(
       );
     case "solids":
       return order === 0
-        ? sourceSolids(context, inner.a, inner.b, inner.inside, interval)
+        ? inner.source ?? sourceSolids(context, inner.a, inner.b, inner.inside, interval)
         : sourceOpen(unit, "a rate of the distance of two solids");
     case "support":
       return order === 0

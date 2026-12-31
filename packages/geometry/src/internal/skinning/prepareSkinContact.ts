@@ -2,9 +2,9 @@ import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovie
 import { prepareMeshContact } from "../implicit-surface/prepareMeshContact";
 import type { ILinkContactRequest } from "./ILinkContactRequest";
 import type { ISkinContactBinding } from "./ISkinContactBinding";
-import type { IPreparedFoldOffsets } from "./IPreparedFoldOffsets";
 import type { ISkinMiss } from "./ISkinMiss";
 import { prepareFoldOffsets } from "./prepareFoldOffsets";
+import { prepareSkinPose } from "./prepareSkinPose";
 import { withSkinMiss } from "./withSkinMiss";
 
 /**
@@ -19,7 +19,8 @@ export function prepareSkinContact(
     mesh.contact !== undefined || mesh.skin?.strain !== undefined;
   const hasCorrectives: boolean = mesh.skin?.correctives !== undefined;
 
-  let correctivesEvaluator: IPreparedFoldOffsets | undefined;
+  const pose = prepareSkinPose(mesh, restBones);
+  let correctivesEvaluator: ReturnType<typeof prepareFoldOffsets> | undefined;
   let contactProjector:
     | AutoMovieGeometryImplicitSkinning.IProjectMeshContact
     | undefined;
@@ -35,6 +36,7 @@ export function prepareSkinContact(
       const length = basePositions.length;
       if (outPositions.length < length || (outNormals && outNormals.length < length))
         throw new RangeError("Skin contact needs one output vector per vertex.");
+      pose.begin();
       outPositions.set(basePositions);
       // The sparse projector writes only the current pose's affected normals.
       outNormals?.fill(0, 0, length);
@@ -42,9 +44,10 @@ export function prepareSkinContact(
       let correctiveOffsets: Float64Array | undefined;
       if (hasCorrectives && mesh.skin?.correctives !== undefined) {
         correctivesEvaluator ??= prepareFoldOffsets(mesh, restBones);
-        correctiveOffsets = correctivesEvaluator.offsets(bones);
-        for (let i: number = 0; i < length; ++i)
-          outPositions[i] = outPositions[i]! + correctiveOffsets[i]!;
+        correctiveOffsets = correctivesEvaluator.evaluate(bones, pose.read);
+        for (const v of correctivesEvaluator.written)
+          for (let i: number = 3 * v; i < 3 * v + 3; ++i)
+            outPositions[i] = outPositions[i]! + correctiveOffsets[i]!;
       }
 
       const short: number = correctivesEvaluator?.short ?? 0;
@@ -59,9 +62,9 @@ export function prepareSkinContact(
         };
       }
 
-      contactProjector ??= prepareMeshContact(mesh, restBones).instantiate();
+      contactProjector ??= prepareMeshContact(mesh, restBones, undefined, pose).instantiate();
 
-      if (outNormals !== undefined && normalsScratch === undefined)
+      if (outNormals && mesh.skin?.strain && !normalsScratch)
         normalsScratch = new Float64Array(length);
 
       const result: AutoMovieGeometryImplicitSkinning.IDisplacement =

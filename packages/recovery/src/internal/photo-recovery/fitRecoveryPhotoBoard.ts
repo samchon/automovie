@@ -1,3 +1,4 @@
+import { requiredRecoveryCameraTrials } from "../image-calibration/requiredRecoveryCameraTrials";
 import { sampleRecoveryCameraIndices } from "../image-calibration/sampleRecoveryCameraIndices";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryPhotoBoardBudget } from "./IRecoveryPhotoBoardBudget";
@@ -35,7 +36,10 @@ export function fitRecoveryPhotoBoard(
     throw new RecoverySolverRefusal("seed", "photo-board: a corner lies outside the lens");
   let best: number[] = [];
   let bestError: number = Infinity;
-  for (let trial: number = 0; trial < budget.maxResectionTrials; trial++) {
+  /** Random samples that reach the asked confidence for the best support. */
+  let required: number = Infinity;
+  // The first trial fits all corners and is no random sample.
+  for (let trial: number = 0; trial < budget.maxResectionTrials && trial <= required; trial++) {
     const selected: readonly number[] = trial === 0 ? [...corners.keys()] :
       sampleRecoveryCameraIndices(corners.length, 4, policy.seed, view, trial);
     const fitted: ReturnType<IRecoveryPhotoChart["fit"]> = chart.fit(selected);
@@ -54,6 +58,8 @@ export function fitRecoveryPhotoBoard(
     ) {
       best = indices;
       bestError = total;
+      if (policy.samplingConfidence !== undefined)
+        required = requiredRecoveryCameraTrials(corners.length, best.length, 4, policy.samplingConfidence);
       if (best.length === corners.length) {
         if (trial === 0)
           return { homography: fitted.homography, corners, rejected: [] };

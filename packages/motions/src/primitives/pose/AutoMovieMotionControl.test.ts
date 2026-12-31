@@ -181,6 +181,28 @@ describe("AutoMovieMotionControl", (): void => {
     }
   });
 
+  test.each([90, -90])("a ramped turn of %i degrees is no faster than its cruise two thirds along each ramp", (to): void => {
+    const [duration, ramp] = [2, 0.3];
+    const play = playActs({
+      seconds: duration, gravity: 0, bodies: [dualControlPanel("panel")],
+      statements: [AutoMovieMotionControl.turn({ id: "turn", body: "panel", control: "lhs", from: 0, to, start: 0, duration, ramp, rampShare: 0.25 })],
+    });
+    const cruise = to / (duration - ramp);
+    const rateAt = (second: number): number => {
+      const sample = play.reader.read({ second, rates: true }).bodies[0];
+      assert.ok(sample?.type === "present" && sample.rates);
+      return sample.rates[0]!;
+    };
+    // A ramp that had to cover as far as the cruise does in the same time would peak at 4/3 of its speed here.
+    for (const end of [false, true])
+      for (const along of [2 / 3 - 0.01, 2 / 3, 2 / 3 + 0.01]) {
+        const second = end ? duration - along * ramp : along * ramp;
+        assertNear(rateAt(second), cruise * along, `speed at ${second}`, 0.001);
+      }
+    assertNear(rateAt(duration / 2), cruise, "cruise", 0.001);
+    assertNear(play.value("panel", "lhs", duration, undefined, "left"), to, "whole turn", 0.001);
+  });
+
   test("a seeded start and duration move the named turn and wheel release together", (): void => {
     const [hub, wheel] = hubAndWheel();
     const copy = (who: checkVaried.Who, body: IAutoMovieStagingBody, id: string) => {

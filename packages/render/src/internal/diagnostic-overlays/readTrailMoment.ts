@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
+import { traverseInspectionPaths } from "../inspection-identity/traverseInspectionPaths";
 import type { ISampleInspectionTrailsProps } from "./ISampleInspectionTrailsProps";
 import type { ITrack } from "./ITrack";
 import type { ITrailMoment } from "./ITrailMoment";
@@ -26,12 +26,8 @@ export function readTrailMoment(
     (missing ??= new Map()).set(track.path, track);
   }
   if (missing !== undefined)
-    props.scene.traverse((object: THREE.Object3D): void => {
+    traverseInspectionPaths(props.scene, (object, path): void => {
       if (missing.size === 0) return;
-      const path: string = readRenderInspectionPath({
-        root: props.scene,
-        object,
-      });
       const track: ITrack | undefined = missing.get(path);
       if (track === undefined) return;
       track.object = object;

@@ -6,7 +6,7 @@ import type { PartMeasure } from "../../internal/templates/gym/animal-parts/Part
 
 import { declareJumpRopeHandlePart } from "../../internal/templates/gym/gym-parts/declareJumpRopeHandlePart";
 
-import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
+import type { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
 
 /** One handle of a jump rope, where it lies apart from its cord. */
 export namespace AutoMovieArchetypeJumpRopeHandle {
@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeJumpRopeHandle {
   /**
    * Declare one handle as a part whose `base` is its middle, the barrel along `Z`.
    *
-   * It has the sites `grip` and `cordMount` of the handle that {@link create} makes.
+   * It exposes the sites `grip` and `cordMount` on the barrel frame.
    *
    * @param params The handle and any measure of its author's.
    */

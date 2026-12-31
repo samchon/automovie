@@ -32,8 +32,6 @@ import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKin
 import { AutoMovieKinematicsNumberWriting } from "../../services/AutoMovieKinematicsNumberWriting";
 import { directionsBetween } from "../frame-moving/directionsBetween";
 import type { IFrameRates } from "../least-work/IFrameRates";
-import { declaredBody } from "../least-work/declaredBody";
-import { firstLaid } from "../least-work/firstLaid";
 import { assumedMasses } from "../mass-leading/assumedMasses";
 import { prepareNamed } from "../rig-asking/prepareNamed";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
@@ -63,14 +61,13 @@ import { collectPhaseLinks } from "./collectPhaseLinks";
 import { completeSide } from "./completeSide";
 import { firstContactPieces } from "./firstContactPieces";
 import { followContact } from "./followContact";
-import { listCarriers } from "./listCarriers";
 import { listContactSpans } from "./listContactSpans";
 import { listMovementKnots } from "./listMovementKnots";
 import { outlineContactArea } from "./outlineContactArea";
 import { placeRelationSide } from "./placeRelationSide";
 import { placeRelationSites } from "./placeRelationSites";
+import { prepareContactInputs } from "./prepareContactInputs";
 import { preparePhasePlacing } from "./preparePhasePlacing";
-import { prepareRestingValues } from "./prepareRestingValues";
 import { prepareRollingBend } from "./prepareRollingBend";
 import { readContactAt } from "./readContactAt";
 import { readContactPass } from "./readContactPass";
@@ -96,13 +93,16 @@ const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
  *
  * @param select Share immutable shapes with other contact and distance readers of this motion.
  * @param once Read one pose only. Skip preparing pairs for later poses.
+ * @param shared Readers for the same staging, schedule and pieces across phases.
  */
 export function preparePhaseContacts(
   props: Omit<AutoMovieKinematicsContactReading.IProps, "second" | "side">,
   select?: IPreparedTouch["select"],
   once: boolean = false,
+  shared = prepareContactInputs(props),
 ): IPhaseContactReader {
   const { staging, schedule, pieces, bodies, phase, slips = true } = props;
+  const { surfaces } = shared;
   let prepare: IPreparedTouch["select"] | undefined = select;
   const {
     interval,
@@ -298,12 +298,13 @@ export function preparePhaseContacts(
         isOffSiteSurface(b, siteB, distanceTolerance)));
     // Between flat faces the slip counts from the relative place at first contact.
     // A round face instead rolls from point to point.
-    const plant = statement.meet === "surfaces" &&
-      siteA?.surface.type === "patch" && siteB?.surface.type === "patch" &&
-      (["x", "z"] as const).every((name) => {
+    const anchored = statement.meet === "surfaces" &&
+      siteA?.surface.type === "patch" && siteB?.surface.type === "patch"
+      ? (["x", "z"] as const).filter((name) => {
         const direction = hold[name];
         return !direction || (direction.type === "held" && (direction.value ?? 0) === 0);
-      });
+      }) : [];
+    const plant = anchored.length === 2;
     const rested = resolved.rests?.every((rest) => rest !== null) === true;
     const turns = openRotation || (["turnX", "turnY", "turnZ"] as const).some((name) => {
       const direction = hold[name];
@@ -335,7 +336,7 @@ export function preparePhaseContacts(
       isFrameJoint,
       openRotation,
       pivots,
-      plant: plant && !rested,
+      anchored: rested ? [] : anchored,
       frames: [frames[0]!, frames[1]!],
       weighed: [],
       openLocalAxes,
@@ -362,8 +363,9 @@ export function preparePhaseContacts(
     const empty = () => answerWith([], findings);
     return { readAt: empty, readInstant: empty };
   }
+  const lookup = shared.lookup();
   const phaseLinks: ReadonlyMap<number, Int32Array | null> | undefined =
-    collectPhaseLinks(staging, pieces, interval, relationSides);
+    collectPhaseLinks(staging, pieces, interval, relationSides, lookup.byBody);
   const phaseKnots: Set<number> = new Set([interval.start, interval.end]);
   const placingAt = preparePhasePlacing(
     SERVICE,
@@ -372,35 +374,32 @@ export function preparePhaseContacts(
     entries.some((entry) => entry.kind === "relation" && entry.slipKnown),
     phaseLinks,
     phaseKnots,
+    undefined,
+    lookup.byBody,
   );
 
-  let carriers: ReturnType<typeof listCarriers> | undefined;
   const spans = new Map<IAutoMovieResolvedFrame, ReturnType<typeof listContactSpans>>();
-  let resting: ReturnType<typeof prepareRestingValues> | undefined;
-  let firstOf: ReturnType<typeof firstLaid> | undefined;
   // Whoever hands its weigher over tells what that one assumes. A lone reader tells it here.
   const ownWeigh: ReturnType<typeof prepareWeights> | null = props.weigh ? null : prepareWeights();
-  let data: IMovementSource["staging"] | undefined;
   const source: IMovementSource = {
     staging, schedule, pieces, phase, placingAt,
-    declared: () => {
-      data ??= { ...staging, bodies: staging.bodies.map(declaredBody) };
-      return data;
-    },
-    firstOf: (body) => (firstOf ??= firstLaid(pieces))(body),
+    lookup: shared.lookup,
+    heldFrames: new Map(),
+    declared: shared.declared,
+    firstOf: shared.firstOf,
     spansOf: (side) => {
       let known = spans.get(side.frame);
       if (!known) {
-        known = listContactSpans(staging, pieces, interval, side);
+        known = listContactSpans(staging, pieces, interval, side, lookup.byBody);
         spans.set(side.frame, known);
         for (const { stretch } of known) phaseKnots.add(stretch.end);
       }
       return known;
     },
     weigh: props.weigh ?? ownWeigh!,
-    carriers: () => (carriers ??= listCarriers(props)),
-    resting: (statement, findings) =>
-      (resting ??= prepareRestingValues({ staging, schedule, pieces }))(statement, findings),
+    carriersAt: shared.carriersAt,
+    carriers: () => shared.carriersAt(phase),
+    resting: shared.resting,
   };
   for (const entry of entries) {
     if (entry.kind !== "relation") continue;
@@ -430,18 +429,22 @@ export function preparePhaseContacts(
     if (entry.kind !== "relation" || entry.sides.some((one) => one.slides)) continue;
     const resolved = staging.statements[entry.relation]!;
     if (entry.isSurfaces) {
-      if (!entry.plant) continue;
+      if (!entry.anchored.length) continue;
       const at = schedule.seconds[resolved.from]!;
       const place = at === interval.start
         ? placingAt(interval, at, false, "right")
-        : (history ??= preparePhasePlacing(SERVICE, staging, pieces, false))(interval, at, false, "right");
+        : (history ??= preparePhasePlacing(SERVICE, staging, pieces, false, undefined, undefined, undefined, lookup.byBody))(interval, at, false, "right");
       // Before the first pose solve a limb may have no movement yet.
       if (entry.sides.some(({ body }) => body >= 0 && !staging.bodies[body]!.fixed && !place.piece?.(body)?.place))
         continue;
       const pair = placePair(source, entry.sides, place, at);
       if (pair) {
         const { x, z } = AutoMovieGeometryRigidTransform.prepareLocalPoint(pair[0].at)(pair[1].at.position);
-        entry.kept = new Map([[0, x], [2, z]]);
+        const held = new Map<number, number>();
+        for (const axis of entry.anchored)
+          if (axis === "x") held.set(0, x);
+          else held.set(2, z);
+        entry.kept = held;
       }
       continue;
     }
@@ -459,7 +462,7 @@ export function preparePhaseContacts(
       if (!six) {
         let placing = remembered.get(at);
         if (!placing) {
-          history ??= preparePhasePlacing(SERVICE, staging, pieces, false);
+          history ??= preparePhasePlacing(SERVICE, staging, pieces, false, undefined, undefined, undefined, lookup.byBody);
           const state = history(interval, at, false, at === schedule.seconds[0] ? "right" : "left");
           placing = {
             begun: state.begun,
@@ -666,6 +669,7 @@ export function preparePhaseContacts(
             other,
             distanceTolerance,
             entry.touch,
+            surfaces,
           );
           if (typeof outlined === "string") {
             const lined: ISitePlace | undefined = [bearer, other].find(
@@ -689,6 +693,7 @@ export function preparePhaseContacts(
           other,
           distanceTolerance,
           entry.touch,
+          surfaces,
         );
         area =
           typeof found === "string"
@@ -754,7 +759,7 @@ export function preparePhaseContacts(
         });
       const separated = typeof found === "string" && guideNormal === null &&
         other.site?.surface.type === "patch" && (bearer.solid?.shape.kind === "terrain" ||
-          ((entry.pivots || maySlide) && bearer.site?.surface.type === "patch"));
+          ((entry.isSurfaces || entry.pivots || maySlide) && bearer.site?.surface.type === "patch"));
       if (typeof found === "string")
         findings.push(
           ...refuseMass(
@@ -1409,7 +1414,7 @@ type IPhaseEntry =
       readonly isFrameJoint: boolean;
       readonly openRotation: boolean;
       readonly pivots: boolean;
-      readonly plant: boolean;
+      readonly anchored: readonly ("x" | "z")[];
       readonly frames: readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
       /** Bodies that its frames weigh. Empty where the caller weighs and tells. */
       weighed: readonly number[];

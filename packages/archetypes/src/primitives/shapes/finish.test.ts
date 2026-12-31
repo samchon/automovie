@@ -374,7 +374,16 @@ describe("finish", () => {
       assert.deepEqual(drawn.ports, base.ports);
       assert.deepEqual(drawn.sites, base.sites);
       assert.deepEqual(drawn.solids, base.solids);
-      assert.deepEqual(drawn.looks, base.looks);
+      assert.ok(base.looks && drawn.looks);
+      const lookKeys = Object.keys(base.looks).sort();
+      assert.deepEqual(Object.keys(drawn.looks).sort(), lookKeys);
+      const primary = '["thing",0]';
+      assert.deepEqual(drawn.looks[primary], base.looks[primary]);
+      // Multi-cell whole-part finishes keep extra cells clear (opacity: 0) per applyModelDrawings.
+      for (const key of lookKeys) {
+        if (key === primary) continue;
+        assert.equal(drawn.looks[key]?.opacity, 0, `extra cell ${key} should be hidden`);
+      }
     }
   });
 

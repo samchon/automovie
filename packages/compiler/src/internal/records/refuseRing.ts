@@ -9,12 +9,15 @@ import type { IRequest } from "./IRequest";
  */
 export function refuseRing(request: IRequest, names: readonly string[]): never {
   const n = names.length;
+  const trial = request.store?.activeTrial;
   let left = 0;
   let right = 1;
   let same = 0;
   // At a mismatch, starting anywhere in the losing prefix also loses to
   // the corresponding offset of the other candidate. Compare whole names.
   while (left < n && right < n && same < n) {
+    trial?.debit("operations");
+    trial?.debit("traversed", 16);
     const a = names[(left + same) % n]!;
     const b = names[(right + same) % n]!;
     if (a === b) {
@@ -31,6 +34,8 @@ export function refuseRing(request: IRequest, names: readonly string[]): never {
     same = 0;
   }
   const first = Math.min(left, right);
+  trial?.debit("operations", n + 1);
+  trial?.debit("traversed", 8 * (n + 1));
   const ring: string[] = [];
   for (let i = 0; i < n; ++i) ring.push(names[(first + i) % n]!);
   ring.push(ring[0]!);

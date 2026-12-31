@@ -21,7 +21,7 @@ const plate = (boreDiameter: number, fitSpec?: string) =>
   AutoMovieArchetypeSleeve.plate({ outerDiameter: 0.45, boreDiameter, thickness: 0.025, kg: 5, fitSpec });
 
 const sleeve = (...plates: readonly AutoMovieArchetypeSleeve.IPlateInstall[]): IAutoMoviePartAssembly =>
-  AutoMovieArchetypeSleeve.create({ length: 0.415, diameter: 0.05, collarWidth: 0.03, kg: 4, plates });
+  AutoMovieArchetypeSleeve.part({ length: 0.415, diameter: 0.05, collarWidth: 0.03, kg: 4, plates });
 
 /** A bar of 20 kg, 12 of them in the shaft. */
 const barbell = (

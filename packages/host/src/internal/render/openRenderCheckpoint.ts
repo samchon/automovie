@@ -505,7 +505,7 @@ export async function openRenderCheckpoint(
                 return (await turn.session()).flow({ seconds, next, width, height }, what);
               owned = target;
               active.add(target);
-              metadata = { index, identity: frameIdentity, seconds, next, width, height };
+              metadata = { index, identity: frameIdentity, seconds, next, width, height, aligned: true };
               if (keptFlows.has(index)) {
                 const staged = pending.get(target);
                 const kept = staged
@@ -596,6 +596,8 @@ interface IFrame {
 
 /** The identity of one retained forward flow, from frame `index`. */
 interface IFlow {
+  /** New files pad the encoded header to the next float boundary. */
+  aligned?: true;
   index: number;
   identity: string;
   seconds: number;
@@ -648,6 +650,9 @@ function validManifest(manifest: IManifest): boolean {
 
 function decodeFlow(bytes: Buffer, target: string, metadata: IFlow): Float32Array {
   const stored = unpack<IFlow>(bytes, target);
+  const padding = stored.metadata.aligned === true
+    ? flowPadding(bytes.length - stored.pixels.length)
+    : 0;
   if (
     stored.metadata.identity !== metadata.identity ||
     stored.metadata.index !== metadata.index ||
@@ -655,11 +660,15 @@ function decodeFlow(bytes: Buffer, target: string, metadata: IFlow): Float32Arra
     !Object.is(stored.metadata.next, metadata.next) ||
     stored.metadata.width !== metadata.width ||
     stored.metadata.height !== metadata.height ||
-    stored.pixels.length !== metadata.width * metadata.height * 8
+    stored.pixels.length !== padding + metadata.width * metadata.height * 8 ||
+    stored.pixels.subarray(0, padding).some((value) => value !== 0)
   )
     throw new Error(`Render checkpoint flow identity mismatch in ${target}`);
-  // Copy so the float view starts on a four-byte boundary.
-  return new Float32Array(new Uint8Array(stored.pixels).buffer);
+  // Each read owns its bytes. An unaligned header still needs an aligned copy.
+  const pixels = stored.pixels.subarray(padding);
+  return pixels.byteOffset % Float32Array.BYTES_PER_ELEMENT === 0
+    ? new Float32Array(pixels.buffer, pixels.byteOffset, pixels.byteLength / Float32Array.BYTES_PER_ELEMENT)
+    : new Float32Array(new Uint8Array(pixels).buffer);
 }
 
 /**
@@ -790,13 +799,21 @@ function pack(
   // A JSON round trip changes signed zero, typed data and absent fields in
   // diagnostics. Use one lossless encoding for both identity and replay.
   const encoded: Uint8Array = AutoMovieCompiler.encode(metadata);
-  const head: Buffer = Buffer.allocUnsafe(68 + encoded.length);
+  const size = 68 + encoded.length;
+  const padding = "aligned" in metadata && metadata.aligned === true ? flowPadding(size) : 0;
+  const head: Buffer = Buffer.allocUnsafe(size + padding);
+  if (padding) head.fill(0, size);
   head.writeUInt32BE(encoded.length, 64);
   head.set(encoded, 68);
   const digest: Hash = createHash("sha256").update(head.subarray(64));
   for (const slice of pixels) digest.update(slice);
   head.write(digest.digest("hex"), 0, 64, "ascii");
   return [head, ...pixels];
+}
+
+function flowPadding(size: number): number {
+  const width = Float32Array.BYTES_PER_ELEMENT;
+  return (width - size % width) % width;
 }
 
 function unpack<T>(file: Buffer, target: string): IUnpackResult<T> {

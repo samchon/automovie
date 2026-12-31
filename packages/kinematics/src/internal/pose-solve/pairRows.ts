@@ -14,7 +14,9 @@ import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseRow } from "./IPoseRow";
 import type { IPoseState } from "./IPoseState";
 import { MET } from "./MET";
+import { holdColumns } from "./holdColumns";
 import { poseRow } from "./poseRow";
+import { stillSolid } from "./stillSolid";
 import { weightOf } from "./weightOf";
 
 /**
@@ -27,6 +29,9 @@ import { weightOf } from "./weightOf";
  * and are recorded in `prunedOut` so `answerPose` preserves every ordered public answer. A pair that
  * only its surfaces prove to be so is read up to that proof and gets no derivative.
  * Any other pair that is farther from its gap than one step can bring it gives no row in this round.
+ *
+ * Where a solid meeting names the side whose motion changes, a row has no slope in the unknowns that move the solid of
+ * the other side, and one of a meeting that changes neither is left out.
  */
 export function pairRows(
   { props, ground, statements, bodies, freedoms, work }: IPoseProblem,
@@ -40,15 +45,38 @@ export function pairRows(
   const owner = (scene.clearance?.solids === solids ? scene.clearance.owner : undefined) ??
     prepareSolidOwners(solids);
   const found: IRankedRow[] = [];
+  /** Unknowns that move the solid of a pair which its meeting leaves as it is, or `null` where the pair stays. */
+  const heldBy = (statement: number, pair: { readonly a: number; readonly b: number }): readonly number[] | null => {
+    const still: number | null = stillSolid(staging.statements[statement]!, staging.bodies, first, owner, pair);
+    if (still === null) return null;
+    if (still < 0) return [];
+    const body: number = owner(still);
+    const own = columnsOf(body);
+    const moves: Float64Array | undefined = own && readMoves(body, still - first[body]!);
+    if (own === undefined || moves === undefined) return [];
+    const stride: number = moves.length / 6;
+    const held: number[] = [];
+    for (let i: number = 0; i < own.freedoms.length; ++i) {
+      const column: number = own.freedoms[i]!;
+      for (let k: number = 0; k < 6; ++k)
+        if (moves[k * stride + column] !== 0) {
+          held.push(own.first + i);
+          break;
+        }
+    }
+    return held;
+  };
   const add = (row: IComparedRow): void => {
     const { statement, rank, pair } = pairs[row.pair]!;
     if (statement !== null) {
+      const held: readonly number[] | null = heldBy(statement, pair);
+      if (held === null) return;
       found.push({
         rank,
-        row: poseRow(freedoms, row, {
+        row: holdColumns(poseRow(freedoms, row, {
           statement,
           weight: weightOf(staging, statement),
-        }),
+        }), held),
       });
       return;
     }
@@ -263,6 +291,11 @@ export function pairRows(
   };
   /** Metres beside its gap beyond which no bounded pair asks for anything behind any step, or infinite where every distance is needed. */
   let cutoff: number = prunedOut === undefined ? Infinity : 0;
+  const reaches = prunedOut && new Map<number, number>();
+  const beyond = (pair: number, distance: number): boolean => {
+    const reach = reaches?.get(pair) ?? Infinity;
+    return distance > reach + FP_EPSILON * (1 + Math.abs(reach) + Math.abs(distance));
+  };
   const boundedEntries: {
     readonly number: number;
     readonly own: readonly number[];
@@ -360,13 +393,15 @@ export function pairRows(
     // of that. So it gets no derivative. A greatest value alone needs the derivative of its nearest pair only, which a
     // reading without a cutoff finds.
     if (asked.least === -Infinity) cutoff = Infinity;
-    for (let i: number = 0; i < own.length && cutoff < Infinity; ++i) {
+    else if (reaches) for (let i: number = 0; i < own.length; ++i) {
       const { pair } = pairs[own[i]!]!;
-      cutoff = pair.type === "inside" ? Infinity : Math.max(
-        cutoff,
-        asked.least + slack + AT_BOUND * tolerance + stepOf(pair.a) + stepOf(pair.b) - pair.gap,
-        nearest - pair.gap,
+      const reach = Math.max(
+        asked.least + slack + AT_BOUND * tolerance + stepOf(pair.a) + stepOf(pair.b),
+        nearest,
       );
+      // A pair without a cutoff, such as one inside another, still has its own reach.
+      reaches.set(own[i]!, reach);
+      cutoff = pair.type === "inside" ? Infinity : Math.max(cutoff, reach - pair.gap);
     }
   }
   let shared: readonly ISolidGap[] | null = null;
@@ -380,8 +415,9 @@ export function pairRows(
       findings,
       undefined,
       readMoves,
+      reaches ? beyond : undefined,
     );
-    if (cutoff < Infinity) {
+    if (reaches) {
       if (findings.length > before) {
         // Beside a pair that has no distance, a far one could not be told from it.
         findings.length = before;
@@ -389,8 +425,9 @@ export function pairRows(
           readSolids(scene, solids, allBounded, null, findings, undefined, readMoves);
       } else {
         // A distance over a drawn ground can miss, so only its lower bound proves that a pair is far.
-        gaps = gaps.filter(({ pair, distance, reading, exact }) =>
-          exact || (reading?.near ?? distance) < gapOf(pair) + cutoff);
+        // One inside another stays, because the best of its outer links is chosen from all of them.
+        gaps = gaps.filter(({ pair, distance, reading, exact, inner, beyond: far }) =>
+          exact ? !far || inner !== undefined : (reading?.near ?? distance) < gapOf(pair) + cutoff);
         let there: number = 0;
         for (const { number, own } of boundedEntries)
           for (const pair of own)
@@ -401,11 +438,11 @@ export function pairRows(
     }
     // An upper-only request for several pairs can omit the Jacobian of all
     // but its nearest one. A kept distance always needs the full derivative.
-    // Beside a cutoff only pairs that are proven far are missing, and those are read anew.
+    // Beside a reach only pairs that are proven far are missing, and those are read anew.
     if (
       kept.length > 0 &&
       findings.length === before &&
-      (cutoff < Infinity || gaps.length === allBounded.length) &&
+      (reaches || gaps.length === allBounded.length) &&
       !allBounded.some((number) => pairs[number]!.selected) &&
       boundedEntries.every(({ own, asked }) => own.length === 1 || asked.least > -Infinity)
     )
@@ -470,6 +507,12 @@ export function pairRows(
           const margin = FP_EPSILON * (1 + distance + radii);
           if (distance - radii - margin > pair.gap + limit) continue;
         }
+      }
+      // An exact interior clearance still has a signed distance. Its row
+      // needs no change when even the full step leaves it slack.
+      if (reaches && !boundedMost.has(pairKey(pair))) {
+        const travel = stepOf(pair.a) + stepOf(pair.b);
+        reaches.set(index, pair.gap + slack + AT_BOUND * distanceTolerance + travel);
       }
       keptQuery.push(index);
       reading = Math.max(reading, limit);
@@ -567,17 +610,18 @@ export function pairRows(
         findings,
         skipped,
         readMoves,
+        reaches ? beyond : undefined,
       );
     if (boundedGaps === null || cutoff < 0) return fresh(query);
     // The bounded read had no cutoff. Only the kept gap limits reuse of
     // its exact distance, even when the two declarations differ.
     if (boundedGaps.length === query.length && boundedGaps.every((
-      { pair, distance, exact },
+      { pair, distance, exact, beyond: far },
       index,
     ) => {
       const a = pairs[pair]!.pair;
       const b = pairs[query[index]!]!.pair;
-      return exact && a.type === b.type && a.a === b.a && a.b === b.b &&
+      return exact && !far && a.type === b.type && a.a === b.a && a.b === b.b &&
         distance < b.gap + cutoff;
     }))
       return boundedGaps.map((one, i) => ({ ...one, pair: query[i]! }));
@@ -590,7 +634,7 @@ export function pairRows(
     };
     const byPair: Map<string, ISolidGap> = new Map();
     for (const one of boundedGaps)
-      if (one.exact && one.distance < gapOf(one.pair) + cutoff)
+      if (one.exact && !one.beyond && one.distance < gapOf(one.pair) + cutoff)
         byPair.set(key(one.pair), one);
     if (byPair.size === 0) return fresh(query);
     const needed: number[] = [];

@@ -496,6 +496,43 @@ test("where no force would do the friction is named with what is asked of it, an
   assert.deepEqual(misses(jointed, -0.2, 8, true), []);
 });
 
+test("a friction that nothing states leaves the balance untested and keeps every miss that needs none", (): void => {
+  const jointed: IAutoMovieRig = partedLoad().staging.bodies[1]!.rig.rig;
+  /** The same rig over a floor, with no material that states a friction on either side. */
+  const read = (from: number, acceleration: number): IFindings => {
+    const rigs: readonly IAutoMovieResolvedBody[] = partedLoad().staging.bodies;
+    const bare = (rig: IAutoMovieRig): IAutoMovieRig => ({ ...rig, materials: rig.materials?.map(({ friction: _, ...one }) => one) });
+    const { staging, schedule, motion }: playStated.IPlayed = playStated({
+      end: 0.2,
+      bodies: [{ id: "floor", rig: bare(rigs[0]!.rig.rig), fixed: true }, { id: "load", rig: bare(jointed), place: [[from, 0, acceleration / 2], 0, 0] }],
+      statements: [{
+        type: "relation", id: "touch", meet: "surfaces", during: spanOf(atMoment("start")),
+        a: onBody("floor", "face"), b: onBody("load", "face"), hold: { x: { type: "open" }, z: { type: "open" } },
+      }],
+    });
+    const props: AutoMovieKinematicsBaseChecking.IProps = {
+      staging, schedule, pieces: viewPieces(staging, motion),
+      reads: acceptStaged(AutoMovieKinematicsStatementReads.find({ staging })),
+      clearances: [], masses: [], wanted: [], interval: motion.interval, last: null,
+    };
+    const [found, ...rest] = acceptStaged(readSupports(props, keepAnswers(props), prepareHeldReads(props)));
+    assert.deepEqual(rest, []);
+    return found!;
+  };
+  const unstated = ({ untested }: IFindings): boolean =>
+    untested.length > 0 && untested.every(({ missing }) => missing.includes("states no friction"));
+  // Over the floor nothing misses, and a push across stays unproved all the same.
+  for (const acceleration of [0, 8]) {
+    const found: IFindings = read(-0.2, acceleration);
+    assert.deepEqual(found.violations, []);
+    assert.ok(unstated(found), `${acceleration}`);
+  }
+  // The centre of mass lies 0.1 m beyond the edge of the floor, which no friction helps.
+  const beyond: IFindings = read(0.4, 0);
+  assert.ok(beyond.violations.length > 0);
+  assert.ok(unstated(beyond));
+});
+
 /** What is missed over a second in which a load goes along +X on a floor of 1 m, from a place and with an even acceleration. */
 function misses(rig: IAutoMovieRig, from: number, acceleration: number, weightless: boolean = false): IFindings["violations"] {
   const rigs: readonly IAutoMovieResolvedBody[] = partedLoad().staging.bodies;

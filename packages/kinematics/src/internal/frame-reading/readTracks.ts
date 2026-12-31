@@ -22,6 +22,7 @@ export function readTracks(
   second: number,
   side: AutoMovieCompilerSide,
 ): readonly AutoMovieKinematicsFrameReading.IKept[] {
+  if (tracks.length === 0) return [];
   return basedFrames(frames).flatMap((
     frame,
   ): readonly AutoMovieKinematicsFrameReading.IKept[] => {

@@ -1,6 +1,6 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMoviePart } from "@automovie/interface";
 
-import { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import { AutoMovieArchetypeRitualProps } from "../../templates/props/AutoMovieArchetypeRitualProps";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -12,36 +12,36 @@ const { meditationCushion, prayerMat, incenseStick, incenseBurner } =
   AutoMovieArchetypeRitualProps.REFERENCE;
 type Changes = Partial<Record<AutoMovieArchetypeRitualProps.Dimension, number>>;
 
-const cushion = (changes: Changes = {}): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeRitualProps.create({
+const cushion = (changes: Changes = {}): IAutoMoviePart =>
+  AutoMovieArchetypeRitualProps.part({
     kind: "meditationCushion",
     ...meditationCushion,
     ...changes,
   });
 
-const mat = (changes: Changes = {}): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeRitualProps.create({
+const mat = (changes: Changes = {}): IAutoMoviePart =>
+  AutoMovieArchetypeRitualProps.part({
     kind: "prayerMat",
     ...prayerMat,
     ...changes,
   });
 
-const stick = (changes: Changes = {}): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeRitualProps.create({
+const stick = (changes: Changes = {}): IAutoMoviePart =>
+  AutoMovieArchetypeRitualProps.part({
     kind: "incenseStick",
     ...incenseStick,
     ...changes,
   });
 
-const burner = (changes: Changes = {}): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeRitualProps.create({
+const burner = (changes: Changes = {}): IAutoMoviePart =>
+  AutoMovieArchetypeRitualProps.part({
     kind: "incenseBurner",
     ...incenseBurner,
     ...changes,
   });
 
 const faulty = (
-  create: () => IAutoMovieModelDeclaration,
+  create: () => IAutoMoviePart,
   faults: string,
 ): IArchetypeCase => ({ create, faults });
 
@@ -174,12 +174,12 @@ export const ritualPropsCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "ritual-props-prayer-mat-without-places": {
     create: () =>
-      AutoMovieArchetypeRitualProps.create({
+      AutoMovieArchetypeRitualProps.part({
         kind: "prayerMat",
         width: 0.9,
         length: 1.4,
         thickness: 0.01,
-        mass: 1.1,
+        kg: 1.1,
       }),
     promises: [
       RESTING_PROMISE,

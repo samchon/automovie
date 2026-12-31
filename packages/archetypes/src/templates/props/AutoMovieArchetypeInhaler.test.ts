@@ -3,7 +3,6 @@ import { test } from "vitest";
 
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
@@ -13,7 +12,6 @@ import { nameInput } from "../../internal/test/part-changes/nameInput";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import * as equipment from "../../models/props/equipment/AutoMovieArchetypeInhaler";
 import { AutoMovieArchetypeInhaler } from "./AutoMovieArchetypeInhaler";
 
 test("stands an inhaler on its foot at its reference size and mass with a working canister slider", () => {
@@ -49,7 +47,6 @@ test("fits the inhaler sleeve, lips, stroke, mass and colours to a measured cani
   };
   const part = AutoMovieArchetypeInhaler.part({ ...sizes, kg: 0.046 });
   for (const source of [
-    equipment.AutoMovieArchetypeInhaler.create({ ...sizes, mass: 0.046 }),
     AutoMovieArchetypePart.model("dose", AutoMovieArchetypePart.use(part)),
     AutoMovieArchetypePart.model("named", nameInput((reach) => AutoMovieArchetypeInhaler.part({ ...sizes, reach, kg: 0.046 }), "m", 0.064)),
   ]) {
@@ -106,7 +103,6 @@ test("rejects an inhaler whose lips or canister do not clear the sleeve", () => 
     [{ width: 0.04, reach: 0.035 }, /mouthpiece begins at the canister/],
     [{ height: 0.1, travel: 0.03 }, /pressed canister still stands out/],
   ] as const) {
-    assertArchetypeFault(equipment.AutoMovieArchetypeInhaler.create({ ...input, mass: 0.041 }), reason);
     refusePart(AutoMovieArchetypeInhaler.part(input), reason);
   }
   refusePart(nameInput((travel) => AutoMovieArchetypeInhaler.part({ height: 0.1, travel }), "m", 0.03), /pressed canister/);

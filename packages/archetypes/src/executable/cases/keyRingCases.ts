@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypeKeyRing } from "../../models/props/equipment/AutoMovieArchetypeKeyRing";
+import { AutoMovieArchetypeKeyRing } from "../../templates/props/AutoMovieArchetypeKeyRing";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -14,10 +14,11 @@ type Changes = Partial<
 >;
 
 const bunch = (changes: Changes = {}) =>
-  AutoMovieArchetypeKeyRing.create({
+  AutoMovieArchetypeKeyRing.part({
     ...K,
     keyCount: 3,
     ...changes,
+    kg: changes.mass ?? K.mass,
   });
 
 const fault = (changes: Changes, reason: string): IArchetypeCase => ({
@@ -148,8 +149,9 @@ export const keyRingCases: Readonly<Record<string, IArchetypeCase>> = {
   ),
   "keyRing-own-sizes": {
     create: () =>
-      AutoMovieArchetypeKeyRing.create({
+      AutoMovieArchetypeKeyRing.part({
         ...OWN,
+        kg: OWN.mass,
       }),
     state: travelEndState({ key0: "travel", key1: "travel" }),
     promises: [

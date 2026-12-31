@@ -115,7 +115,7 @@ export function findOpenRoots(
   const foundByBodyEnd: Map<number, Map<number, number>> = new Map();
   for (const { body, interval, by } of sections) {
     const { fixed, rig } = staging.bodies[body]!;
-    if (by !== "rest" || fixed || !isWeighed(rig, timed.passes.weighRig?.(rig).masses)) continue;
+    if (by !== "rest" || fixed) continue;
     const isJointed: boolean = rig.links.some(({ count }) => count > 0);
     const free = unanchored(timed, holdersOf(body), interval, isJointed);
     if (free.length === 0) continue;
@@ -126,6 +126,8 @@ export function findOpenRoots(
     let left: readonly IAutoMovieMotionInterval[] = free;
     for (const one of baseDriven) left = without(left, one);
     for (const one of approaches) left = without(left, one);
+    if (!left.length || !isWeighed(rig, rig.mass === null ? timed.passes.weighRig?.(rig).masses : undefined))
+      continue;
     for (const { start, end } of left) {
       let byEnd: Map<number, number> | undefined = foundByBodyEnd.get(body);
       const before: number | undefined = byEnd?.get(start);

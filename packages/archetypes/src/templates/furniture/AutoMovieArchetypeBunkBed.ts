@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMovieModelYieldSqueeze,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
@@ -57,6 +58,7 @@ export namespace AutoMovieArchetypeBunkBed {
     > {
     readonly rungs?: number;
     readonly mass?: number;
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
     readonly build?: Readonly<Partial<Omit<IBuild, "mattressDensity">>>;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }

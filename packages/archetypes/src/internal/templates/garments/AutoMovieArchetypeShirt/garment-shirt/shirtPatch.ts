@@ -1,3 +1,5 @@
+import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeShirt } from "../../../../../templates/garments/AutoMovieArchetypeShirt";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
@@ -11,7 +13,10 @@ import { shirtPocket } from "./shirtPocket";
  * The chest pocket, a patch sewn to the left front by its sides and its bottom.
  * It is drawn in the chart of that front, so both read the same corners.
  */
-export function shirtPatch(params: AutoMovieArchetypeShirt.IDraft, attachedWaist: boolean): IGarmentPart {
+export function shirtPatch(
+  params: AutoMovieArchetypeShirt.IDraft<IAutoMovieGarmentDeclaration.Formula>,
+  attachedWaist: boolean,
+): IGarmentPart {
   const { depth, left } = params;
   const { seam, hem } = params.allowance;
   const pocket: AutoMovieArchetypeShirt.IPocket = chestPocket(params);

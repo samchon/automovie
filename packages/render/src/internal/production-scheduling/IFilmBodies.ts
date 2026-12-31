@@ -7,6 +7,7 @@ import type {
 import type { Object3D, OrthographicCamera, PerspectiveCamera } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
+import type { ISweptCollisionCell } from "../collision-inspection/ISweptCollisionCell";
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
 
@@ -23,6 +24,9 @@ export interface IFilmBodies {
     root: Object3D,
     localSeconds?: number,
     offset?: number,
+    sweeps?: readonly ISweptCollisionCell[],
+    through?: number,
+    stagedOnly?: boolean,
   ) => readonly IAutoMovieSceneCollision.IAllowance[];
 
   /**

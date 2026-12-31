@@ -1,3 +1,5 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import type { IModelSource } from "./IModelSource";
 import { partPlace } from "./partPlace";
 
@@ -5,6 +7,9 @@ import { partPlace } from "./partPlace";
 export function weighsAtPlace(
   source: Pick<IModelSource, "features" | "moments" | "solids">,
   part: string,
+  place?: IAutoMovieVector3 | null | ReturnType<typeof partPlace.reader>,
 ): boolean {
-  return (source.solids[part] ?? []).length > 0 && partPlace(source, part) !== null;
+  if (!source.solids[part]?.length) return false;
+  if (typeof place === "function") return place(part) !== null;
+  return (place === undefined ? partPlace(source, part) : place) !== null;
 }

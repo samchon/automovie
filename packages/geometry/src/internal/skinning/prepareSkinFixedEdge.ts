@@ -69,33 +69,39 @@ export function prepareSkinFixedEdge(
           const ta: number = ap / (da * da);
           const tb: number = q / (db * db);
           const g: number = ta + tb - 1;
-          if (g === 0) break;
+          if (g === 0) {
+            hi = mu;
+            break;
+          }
           if (g > 0) lo = mu;
           else hi = mu;
-          if (hi - lo <= 2 * Number.EPSILON * Math.max(alpha, hi)) {
-            mu = lo + (hi - lo) * 0.5;
-            break;
-          }
-          const dg: number = -2 * (ta / da + tb / db);
-          const delta: number = -g / dg;
+          // At hi the projected column has length at most maximum. Each
+          // component on the principal axes changes by at most its length
+          // times (hi - lo) / (alpha + lo). Use the stretch solver's
+          // roundoff allowance and always keep the feasible endpoint.
+          const width: number = 64 * Number.EPSILON * (alpha + lo);
+          if (hi - lo <= width) break;
+          const delta: number = g / (2 * (ta / da + tb / db));
           const next: number = mu + delta;
-          if (Math.abs(delta) <= Number.EPSILON * Math.max(alpha, mu)) {
-            mu = next > lo && next < hi ? next : mu;
-            break;
-          }
-          if (next > lo && next < hi) {
-            mu = next;
-          } else {
-            const mid: number = lo + (hi - lo) * 0.5;
-            if (mid <= lo || mid >= hi) {
-              mu = mid;
+          if (g > 0 && delta <= width) {
+            // Convexity puts the Newton step below the root. Try twice
+            // that step with room for rounding, within the same budget.
+            const bound: number = lo + Math.min(
+              width,
+              2 * delta + 2 * Number.EPSILON * (alpha + lo),
+            );
+            const along: number = alpha + bound;
+            const across: number = 1 + bound;
+            if (ap / (along * along) + q / (across * across) <= 1) {
+              hi = bound;
               break;
             }
-            mu = mid;
           }
+          mu = next > lo && next < hi ? next : lo + (hi - lo) * 0.5;
+          if (mu <= lo || mu >= hi) break;
         }
-        axial = mu / (alpha + mu);
-        radial = mu / (1 + mu);
+        axial = hi / (alpha + hi);
+        radial = hi / (1 + hi);
       }
     }
     const dx: number = axial * px + radial * qx;

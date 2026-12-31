@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRunner } from "../../../templates/AutoMovieArchetypeRunner";
+import type { AutoMovieArchetypeRunner } from "../../../templates/mechanisms/AutoMovieArchetypeRunner";
 import type { AutoMovieArchetypeCart } from "../../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_COLORS } from "../../wheeled-carriages/CART_COLORS";
 import { CART_HEIGHT_LIMIT } from "../../wheeled-carriages/CART_HEIGHT_LIMIT";

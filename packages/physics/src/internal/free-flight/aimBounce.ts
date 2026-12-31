@@ -53,7 +53,11 @@ export function aimBounce(
   target: { readonly statement: number; readonly at: IAutoMovieStagedCurve },
   time: number,
   leads: boolean,
-): { readonly state: Float64Array; readonly several: boolean } | null {
+): {
+  readonly state: Float64Array;
+  readonly several: boolean;
+  readonly trial?: { readonly flight: IFlown; readonly report: IFlightCase["report"] };
+} | null {
   const { report, body, ball, gravity, outside, solids, meets, distance } = given;
   const statements: readonly number[] = [statement, target.statement];
   if (time <= 0) return null;
@@ -150,8 +154,9 @@ export function aimBounce(
         own,
       );
       const miss: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(wanted, vector(own, 0));
-      if (AutoMovieGeometryVector3.length(miss) < least)
-        [least, best] = [AutoMovieGeometryVector3.length(miss), speed];
+      const far = AutoMovieGeometryVector3.length(miss);
+      if (far < least) [least, best] = [far, speed];
+      if (least <= distance || round + 1 === ROUNDS) break;
       speed = vector(
         correct([speed.x, speed.y, speed.z], [miss.x / seconds, miss.y / seconds, miss.z / seconds]),
         0,
@@ -256,7 +261,9 @@ export function aimBounce(
     );
     return { state: arrive(second, speed), several };
   }
-  let [least, nearest]: [number, Float64Array | null] = [Infinity, null];
+  let least = Infinity;
+  let nearest: ReturnType<typeof aimBounce> = null;
+  const endpoint = new Float64Array(STATE);
   for (const guess of guesses) {
     const correct = prepareAiming([1, 1, 1]);
     let aim: IAutoMovieVector3 = to;
@@ -265,34 +272,44 @@ export function aimBounce(
       given.work?.debit("attempts");
       if (round > 0) given.work?.debit("renewals");
       const state: Float64Array = launch(shot.speed);
-      const { move, stopped, touches }: IFlown = walkFlight(
-        { ...given, report: report.open() },
+      const trialReport = report.open();
+      const flight: IFlown = walkFlight(
+        { ...given, report: trialReport },
         state,
         begins,
         begins + time,
       );
+      const { stopped, touches, ways } = flight;
       if (stopped || !touches.some((touch) => touch.solid === solid)) break;
-      const own: Float64Array = new Float64Array(3);
-      AutoMovieGeometryCubicPieceOperations.readStagedCurve(move.place, begins + time, "left", own);
+      // Only the point at arrival enters the correction. Read the last
+      // incoming arc on the same side as the completed movement.
+      const last = ways[ways.length - 1];
+      if (!last || last.end !== begins + time) break;
+      last.read(last.end, endpoint, "left");
+      const own = writeRoot(body, last.end, endpoint, 1);
       const miss: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
         vector(place, 0),
         vector(own, 0),
       );
       const far: number = AutoMovieGeometryVector3.length(miss);
-      if (far < least) [least, nearest] = [far, state];
-      if (far <= distance) return { state, several };
-      aim = vector(correct([aim.x, aim.y, aim.z], [miss.x, miss.y, miss.z]), 0);
+      if (far < least) {
+        least = far;
+        nearest = { state, several, trial: { flight, report: trialReport } };
+      }
+      if (far <= distance) return nearest;
+      if (round + 1 === ROUNDS) break;
+      aim = vector(correct([aim.x, aim.y, aim.z], [miss.x, miss.y, miss.z], touches), 0);
       const before: number = shot.second;
-      shot = [...list(aim)].sort(
-        (a, b) => Math.abs(a.second - before) - Math.abs(b.second - before),
-      )[0];
+      shot = undefined;
+      for (const candidate of list(aim))
+        if (!shot || Math.abs(candidate.second - before) < Math.abs(shot.second - before)) shot = candidate;
     }
   }
   if (nearest)
     report.tell("undecided", [...statements, least], `a miss of at most ${distance} metres`, `No begin was found that brings the body over solid ${solid} to the place of statement ${target.statement}. The best one misses by ${least} metres.`, "Name a solid that lies freely between both, or change the time.", [target.statement]);
   else
     report.tell("undecided", [...statements, solid], "a flight that goes on from the touch", `No begin was found with which the body meets solid ${solid} and flies on to the place of statement ${target.statement}. It is sent straight to its place.`, "Name a solid that lies freely between both, or change the time.", [statement]);
-  return nearest && { state: nearest, several };
+  return nearest;
 }
 
 /** Greatest number of shots at one touch, dimensionless. Used up, the closest flight counts and its miss is told. */

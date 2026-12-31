@@ -20,7 +20,7 @@ export function coordinatesOnWay(
   staging: IAutoMovieResolvedStaging,
   pieces: readonly IAutoMovieResolvedPieces[],
   unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
-  whole: ReadonlySet<number> = new Set(),
+  whole?: ReadonlySet<number>,
   holdersByBody: ReadonlyMap<number, ReadonlySet<number>> = movementIndex({ pieces }).holders,
 ): ReadonlyMap<number, ReadonlySet<number>> {
   const found: Map<number, Set<number>> = new Map();
@@ -29,7 +29,7 @@ export function coordinatesOnWay(
     { body, coordinates }: IAutoMovieResolvedPart.IUnknown,
   ): void => {
     bodies.add(body);
-    if (whole.has(body)) return;
+    if (whole?.has(body)) return;
     const own: Set<number> = found.get(body) ?? new Set();
     found.set(body, own);
     for (const coordinate of coordinates) own.add(coordinate);

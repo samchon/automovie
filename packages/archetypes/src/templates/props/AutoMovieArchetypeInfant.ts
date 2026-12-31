@@ -1,10 +1,10 @@
 import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSqueeze, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { INFANT_COLORS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/INFANT_COLORS";
+import { INFANT_COLORS } from "../../internal/templates/infant/handheld-accessories/INFANT_COLORS";
 
-import { INFANT_UNITS } from "../../internal/templates/props-equipment/legacy/handheld-accessories/INFANT_UNITS";
+import { INFANT_UNITS } from "../../internal/templates/infant/handheld-accessories/INFANT_UNITS";
 
-import { declareInfantPart } from "../../internal/templates/props-equipment/legacy/handheld-accessories/declareInfantPart";
+import { declareInfantPart } from "../../internal/templates/infant/handheld-accessories/declareInfantPart";
 
 
 export namespace AutoMovieArchetypeInfant {

@@ -13,7 +13,7 @@ import { afterAll, test } from "vitest";
 import {
   AutoMovieArchetypeLocalFrame,
   AutoMovieArchetypePart,
-} from "../index";
+} from "./index";
 import { readPartProducts } from "../internal/test/part-changes/readPartProducts";
 
 const compiler = new AutoMovieCompiler();

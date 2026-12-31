@@ -10,4 +10,7 @@ export interface ITraceProof {
    * with this one has a bound.
    */
   readonly rates: (start: number, end: number) => Float64Array | null;
+
+  /** Maximum change from the nearer reading for gaps no wider than span, even without a derivative. */
+  readonly travel?: (start: number, end: number, span: number) => number | null;
 }

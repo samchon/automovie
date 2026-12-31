@@ -20,6 +20,7 @@ export function keepReached(
   const trial = store.activeTrial;
   const count = sparse ? sparse.pending.size : store.records.size;
   const release = trial?.reserve(8 * count);
+  let releaseReached: (() => void) | undefined;
   try {
     trial?.debit("operations", count);
     trial?.debit("traversed", 8 * count);
@@ -42,6 +43,9 @@ export function keepReached(
       for (const record of lent)
         if (!record.released && (!sparse || sparse.pending.has(record))) reached.add(record);
     }
+    // The set can include addressless records outside the original list.
+    // Its actual members remain live through retirement and reindexing.
+    releaseReached = trial?.reserve(8 * reached.size);
     // What a later request makes is not older than the present one.
     let oldest: number = store.requests;
     // Reached may also contain addressless records. Even this upper bound
@@ -76,6 +80,7 @@ export function keepReached(
       }
     }
   } finally {
+    releaseReached?.();
     release?.();
   }
 }

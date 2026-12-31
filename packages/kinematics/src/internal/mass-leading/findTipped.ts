@@ -11,7 +11,7 @@ import { isUnborne } from "../span-correcting/isUnborne";
 import type { IMassAsked } from "./IMassAsked";
 import { askLed } from "./askLed";
 import { findOpenRoots } from "./findOpenRoots";
-import { isRootSettled } from "./isRootSettled";
+import { prepareRootSettlement } from "./isRootSettled";
 
 /**
  * Find the bodies of one step that their contacts do not bear.
@@ -31,6 +31,7 @@ export function findTipped(
   before: readonly IMassAsked[],
 ): ITipped {
   const { staging, schedule, steps } = timed;
+  let isSettled: ReturnType<typeof prepareRootSettlement> | undefined;
   let open: readonly IMovement.ILed[] | undefined;
   const nowByBody: Map<number, IAutoMovieMotionInterval[]> = new Map();
   for (const { body, from, to } of steps[step]!.stretches) {
@@ -65,13 +66,14 @@ export function findTipped(
         (one) => overlapInTime(one, interval),
       );
       if (own.length === 0) continue;
-      open ??= findOpenRoots(timed);
+      isSettled ??= prepareRootSettlement(timed);
+      open ??= isSettled.partition(findOpenRoots(timed));
       const roots: readonly IMovement.ILed[] = open.filter(
         (one) => one.body === body && overlapInTime(one.interval, interval),
       );
       if (roots.length > 0) {
         const settled: readonly IMovement.ILed[] = roots.filter((one) =>
-          isRootSettled(timed, body, one.interval),
+          isSettled!(body, one.interval),
         );
         for (const one of askLed(timed, step, settled)) {
           if (covers(led, one)) continue;

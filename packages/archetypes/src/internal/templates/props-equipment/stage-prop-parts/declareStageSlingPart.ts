@@ -14,7 +14,7 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { placedPort } from "../object-parts/placedPort";
 import { rodBetween } from "../object-parts/rodBetween";
-import { passedOn } from "../part-templates/mechanism/passedOn";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { torusPiece } from "../stand-forms/torusPiece";
 
 type Measure = IObjectPart.Measure;
@@ -133,16 +133,23 @@ export function declareStageSlingPart(
         knotMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("cord", "knot"), AutoMovieArchetypePart.ref("knot", "base")),
       },
     });
-  return passedOn(sling, {
-    bindings: { strand: reach, endOffset: halfPouch },
-    draw: {
-      family: "foldedSling",
-      units: { strand: "m", endOffset: "m", handHeight: "m" },
-      laws: {
-        handHeight: {
-          type: "offset", distance: "strand", perpendicular: "endOffset", sense: "positive",
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: {
+      drawn: AutoMovieArchetypePart.use(sling, {
+        bindings: { strand: reach, endOffset: halfPouch },
+        draw: {
+          family: "foldedSling",
+          units: { strand: "m", endOffset: "m", handHeight: "m" },
+          laws: {
+            handHeight: {
+              type: "offset", distance: "strand", perpendicular: "endOffset", sense: "positive",
+            },
+          },
         },
-      },
+      }),
     },
+    joins: {},
+    ...forwarded("drawn", sling),
   });
 }

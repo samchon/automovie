@@ -48,10 +48,9 @@ import type { IOpenCrossing } from "./IOpenCrossing";
 import { countTouches } from "./countTouches";
 import { findFirstTouch } from "./findFirstTouch";
 import { isTouchPair } from "./isTouchPair";
-import { meetingsOf } from "./meetingsOf";
 import { partTouches } from "./partTouches";
 import { prepareGapReader } from "./prepareGapReader";
-import { prepareMeetings } from "./prepareMeetings";
+import { prepareMeetingReader } from "./prepareMeetings";
 import { prepareTouchMoments } from "./prepareTouchMoments";
 import { prepareTouchPairs } from "./prepareTouchPairs";
 import { relativeTurns } from "./relativeTurns";
@@ -106,6 +105,7 @@ export function findTouches(timed: ITimed, props: {
   );
   if (laws.size === 0) return { next: null, open: [], fresh: [] };
   // A round changes no statement, so each of these is written once, by the first that asks for it.
+  const meetings = prepareMeetingReader(timed);
   let names: ReturnType<typeof prepareTouchMoments> | undefined;
   let numbers: ReadonlyMap<string, number> | undefined;
   let joins: ReadonlyMap<number, readonly IJoin[]> | undefined;
@@ -330,7 +330,7 @@ export function findTouches(timed: ITimed, props: {
   /** A goal strikes at its first moment. Keep the same order for arrivals and crossings. */
   function goalStrikes(): readonly IStrike[] {
     arrivals ??= staging.statements.flatMap(({ statement }, number) =>
-      statement.type === "goal" && statement.aim.type === "frame" ? strikesOf(timed, number) : [],
+      statement.type === "goal" && statement.aim.type === "frame" ? strikesOf(timed, number, undefined, meetings) : [],
     );
     return arrivals;
   }
@@ -805,7 +805,7 @@ export function findTouches(timed: ITimed, props: {
       return [{ body: bodyA, link: 0 }, { body: bodyB, link: 0 }];
     let best: readonly [IPart, IPart] | null = null;
     let bestGap: number = Infinity;
-    const at = prepareMeetings(timed, second, statement);
+    const at = meetings(second, statement);
     for (let linkA: number = 0; linkA < linksA; ++linkA) {
       const a: IPart = { body: bodyA, link: linkA };
       const [meeting] = at(a);
@@ -847,7 +847,7 @@ export function findTouches(timed: ITimed, props: {
     readonly statement: number | null;
     readonly through?: number | undefined;
   }): readonly IMet[] {
-    const law = meetingsOf(timed, second, a, statement).find((one) =>
+    const law = meetings(second, statement)(a).find((one) =>
       one.others.some((
         { body, link },
       ) => body === b.body && link === b.link));

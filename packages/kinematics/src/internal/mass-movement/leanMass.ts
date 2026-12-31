@@ -30,6 +30,7 @@ import { listPressureCuts } from "./listPressureCuts";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { nearestOf } from "./nearestOf";
 import { outlineMassRegion } from "./outlineMassRegion";
+import { LIFT_REFINEMENTS } from "./LIFT_REFINEMENTS";
 import { prepareGroundLift } from "./prepareGroundLift";
 import { prepareRoundSupport } from "./prepareRoundSupport";
 import { prepareShiftLoads } from "./prepareShiftLoads";
@@ -48,9 +49,6 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /** Part of a pendulum's time over which the force that lifts a mass counts as even. */
 const FINE: number = 0.25;
-
-/** Maximum Picard refinements for changing vertical lift; stops early once successive passes agree within `close / 4`. */
-const AGAIN: number = 8;
 
 /** Target maximum half-range relative variation in effective vertical acceleration across one lift piece. */
 const LIFT_CHANGE: number = 0.25;
@@ -286,15 +284,18 @@ export function leanMass(
         : []),
     );
     const found: (readonly [number, IAutoMovieVector3])[] = [[from, level(start.place)]];
-    const times = wants.map((one) => one.second);
-    const seconds = sortSeconds([...times, ...pinned.map(([one]) => one)], 0);
+    const times: number[] = new Array(wants.length);
     // Preserve declaration order among wishes at exactly the same instant.
-    for (const wish of wants) {
-      if (!end && wish.second === to) closing.push(wish);
-      const list = bySecond.get(wish.second);
+    for (let i: number = 0; i < wants.length; ++i) {
+      const wish = wants[i]!;
+      const second: number = wish.second;
+      times[i] = second;
+      if (!end && second === to) closing.push(wish);
+      const list = bySecond.get(second);
       if (list) list.push(wish);
-      else bySecond.set(wish.second, [wish]);
+      else bySecond.set(second, [wish]);
     }
+    const seconds = sortSeconds([...times, ...pinned.map(([one]) => one)], 0);
     let first = 0;
     for (const second of seconds) {
       if (end && second >= to) break;
@@ -548,9 +549,12 @@ export function leanMass(
     const extraSides = new Map<number, Map<number, ILevelSide[]>>();
     let checkStretches: Set<number> | null = null;
     let needsFrictionPass: boolean = false;
+    let prevFrictionExcess: number = Infinity;
     for (let pass = 0; pass < 3; ++pass) {
       if (pass >= 2 && !needsFrictionPass) break;
       needsFrictionPass = false;
+      let maxFrictionExcess: number = 0;
+      let hadPolygonCorrection: boolean = false;
       let changed: boolean = false;
       const nextLoads: Map<number, readonly (readonly [number, IAutoMovieVector3])[]> = new Map(current);
       let cursor = 0;
@@ -695,6 +699,7 @@ export function leanMass(
               const sideLimit = { x: -ux, z: -uz, most: -(ux * node.x + uz * node.z + shift) };
               constrain(second, [sideLimit]);
               (corrections ??= []).push({ whole: { sides: [sideLimit], corners: [] }, habit: null });
+              if (shear > limit) maxFrictionExcess = Math.max(maxFrictionExcess, shear - limit);
               needsFrictionPass = true;
               continue;
             }
@@ -721,6 +726,7 @@ export function leanMass(
             if (measureRegionReserve(shifted, node, close).reserve >= -close) continue;
             constrain(second, shifted.sides);
             (corrections ??= []).push({ whole: shifted, habit: null });
+            hadPolygonCorrection = true;
           }
           // The first failing side cannot decide a common node alone.
           // Intersect its correction with the other side before re-aiming.
@@ -747,6 +753,9 @@ export function leanMass(
         }
       }
       if (!changed) break;
+      if (pass >= 1 && !hadPolygonCorrection && maxFrictionExcess >= prevFrictionExcess - close)
+        needsFrictionPass = false;
+      prevFrictionExcess = maxFrictionExcess;
       const beforePass = current;
       const beforeWay = way;
       current = nextLoads;
@@ -925,7 +934,7 @@ export function leanMass(
     let led: typeof pieces = pieces;
     let written = solveMassLean(led, begun, ended);
     let unsettled: number | undefined;
-    for (let round: number = 0; varies && round < AGAIN; ++round) {
+    for (let round: number = 0; varies && round < LIFT_REFINEMENTS; ++round) {
       const before: typeof written = written;
       const prior = led;
       led = pieces.map((piece, index) => {
@@ -1327,7 +1336,7 @@ export function leanMass(
       close,
       closes,
       felt: transfers ? Infinity : FELT,
-      again: AGAIN,
+      again: LIFT_REFINEMENTS,
       faint: transfers ? 0 : FAINT,
     });
     const whole: number = moving.reduce((sum, { time }) => sum + time, 0);
@@ -1758,8 +1767,8 @@ export function leanMass(
     const { begin: from, end: to } = stretches[index]!;
     const mid = begin + (until - begin) / 2;
     const side = edge ?? (mid === until ? "left" : "right");
-    const tall = mean + (rising ? readRise(mid, side).height : heightAt(mid)) -
-      heightAt((from + to) / 2) - (lift?.read(mid, side) ?? 0);
+    const relative = (rising ? readRise(mid, side).height : heightAt(mid)) - (lift?.read(mid, side) ?? 0);
+    const tall = mean + (relative - heightAt((from + to) / 2));
     return tall > 0 ? tall : mean;
   }
 

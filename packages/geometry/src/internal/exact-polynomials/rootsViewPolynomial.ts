@@ -29,6 +29,21 @@ interface IRow {
  * and close root pairs without emitting spurious candidates.
  */
 export function rootsViewPolynomial(coefficients: readonly number[]): number[] {
+  // On (0, 1) every power t^k is strictly positive; finite coefficients of one
+  // weak sign (with at least one nonzero) cannot vanish in (0, 1) (NU03).
+  let hasPos: boolean = false;
+  let hasNeg: boolean = false;
+  let allFinite: boolean = true;
+  for (let i: number = 0; i < coefficients.length; ++i) {
+    const c: number = coefficients[i]!;
+    if (c > 0 && c < Infinity) hasPos = true;
+    else if (c < 0 && c > -Infinity) hasNeg = true;
+    else if (c !== 0) {
+      allFinite = false;
+      break;
+    }
+  }
+  if (allFinite && (!hasPos || !hasNeg)) return [];
   const rows: IRow[] = [];
   let next: readonly number[] = coefficients;
   for (;;) {

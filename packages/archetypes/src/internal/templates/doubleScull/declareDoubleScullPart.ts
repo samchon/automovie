@@ -1,192 +1,630 @@
 import type {
-  IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartDeclaredFrame,
-  IAutoMoviePartLeaf, IAutoMoviePartPort, IAutoMoviePartUse,
+  AutoMovieModelUnit,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSource,
+  IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartPort,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
+import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
-type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
-type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
-type Join = IAutoMoviePartAssembly["joins"][string];
-type Dimension =
-  | "length" | "beam" | "draft" | "depth" | "mass" | "seatHeight" | "slideTravel"
-  | "oarLength" | "oarInboard" | "bladeLength" | "bladeWidth";
-type Colored = "hull" | "deck" | "carbon" | "board";
-interface IData { readonly colors: Readonly<Record<Colored, string>>; readonly reference: Readonly<Record<Dimension, number>>; }
-interface IInput extends Readonly<Partial<Record<Dimension, E>>> {
-  readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+type Pt = readonly [E, E, E];
+
+export type DoubleScullStation = "bow" | "stroke";
+export type DoubleScullSide = "Left" | "Right";
+export type DoubleScullAffordance =
+  | `${DoubleScullStation}${"Seat" | "Slide"}`
+  | `${DoubleScullStation}${DoubleScullSide}${"Foot" | "Grip" | "Sweep" | "Dip" | "Feather" | "Tip"}`;
+
+export type DoubleScullDimension =
+  | "length" | "beam" | "oarLength" | "mass" | "hullMass" | "oarMass"
+  | "rim" | "draft" | "wall" | "finDepth" | "finLength"
+  | "bowAhead" | "strokeAstern" | "seatHeight" | "seatDepth" | "seatWidth" | "slideTravel"
+  | "plateWidth" | "plateDepth" | "plateTilt" | "plateSpacing" | "heelAstern" | "heelDrop"
+  | "span" | "workHeight" | "workStep" | "lockAstern" | "handleStep"
+  | "oarInboard" | "loom" | "gripLength" | "gripDiameter"
+  | "bladeLength" | "bladeWidth" | "bladeThickness"
+  | "oarSweep" | "oarRaise" | "oarLower";
+
+export type DoubleScullColored = "hull" | "deck" | "carbon" | "board";
+
+export interface IDoubleScullQuarter {
+  readonly along: number;
+  readonly half: number;
+  readonly keel: number;
+}
+export interface IDoubleScullPost {
+  readonly half: number;
+  readonly keel: number;
+  readonly chine: number;
+}
+export interface IDoubleScullSection {
+  readonly rim: number;
+  readonly flat: number;
+  readonly inner: number;
+}
+export interface IDoubleScullPlace {
+  readonly seat: number;
+  readonly railWide: number;
+  readonly railHigh: number;
+  readonly railsApart: number;
+  readonly plate: number;
+  readonly bar: number;
+}
+export interface IDoubleScullRigger {
+  readonly under: number;
+  readonly fore: number;
+  readonly aft: number;
+  readonly thick: number;
+  readonly lock: number;
+  readonly shank: number;
+}
+export interface IDoubleScullBuild {
+  readonly cockpit: number;
+  readonly aft: IDoubleScullQuarter;
+  readonly fore: IDoubleScullQuarter;
+  readonly post: IDoubleScullPost;
+  readonly section: IDoubleScullSection;
+  readonly fin: number;
+  readonly place: IDoubleScullPlace;
+  readonly rigger: IDoubleScullRigger;
+}
+export interface IDoubleScullPartInput
+  extends Readonly<Partial<Record<DoubleScullDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+  readonly build?: Readonly<Partial<IDoubleScullBuild>>;
+  readonly colors?: Readonly<Partial<Record<DoubleScullColored, string>>>;
   readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
 }
+
+export const DOUBLE_SCULL_COLORS: Readonly<Record<DoubleScullColored, string>> = {
+  hull: "#eeeae0",
+  deck: "#a32725",
+  carbon: "#282d34",
+  board: "#d8d5cc",
+};
+
+export const DOUBLE_SCULL_BUILD: Readonly<IDoubleScullBuild> = {
+  cockpit: 0.22,
+  aft: { along: 0.37, half: 0.19, keel: 0.4 },
+  fore: { along: 0.38, half: 0.28, keel: 0.4 },
+  post: { half: 0.004, keel: 0.55, chine: 0.77 },
+  section: { rim: 1.1, flat: 0.57, inner: 0.92 },
+  fin: 0.002,
+  place: {
+    seat: 0.03,
+    railWide: 0.023,
+    railHigh: 0.035,
+    railsApart: 0.21,
+    plate: 0.024,
+    bar: 0.02,
+  },
+  rigger: {
+    under: 0.055,
+    fore: 0.205,
+    aft: 0.25,
+    thick: 0.024,
+    lock: 0.008,
+    shank: 0.012,
+  },
+};
+
+export const DOUBLE_SCULL_UNITS: Readonly<Record<DoubleScullDimension, AutoMovieModelUnit>> = {
+  length: "m", beam: "m", oarLength: "m", mass: "kg", hullMass: "kg", oarMass: "kg",
+  rim: "m", draft: "m", wall: "m", finDepth: "m", finLength: "m",
+  bowAhead: "m", strokeAstern: "m", seatHeight: "m", seatDepth: "m", seatWidth: "m", slideTravel: "m",
+  plateWidth: "m", plateDepth: "m", plateTilt: "degrees", plateSpacing: "m", heelAstern: "m", heelDrop: "m",
+  span: "m", workHeight: "m", workStep: "m", lockAstern: "m", handleStep: "m",
+  oarInboard: "m", loom: "m", gripLength: "m", gripDiameter: "m",
+  bladeLength: "m", bladeWidth: "m", bladeThickness: "m",
+  oarSweep: "degrees", oarRaise: "degrees", oarLower: "degrees",
+};
+
+const HULL_SOURCE: IAutoMovieModelSource = {
+  type: "web",
+  title: "Filippi F13",
+  address: "https://www.filippiboats.com/eng/boats/competition/double-pair/f13",
+};
+const OARS_SOURCE: IAutoMovieModelSource = {
+  type: "web",
+  title: "Empacher adjustable racing sculls",
+  address: "https://www.empacher.com/en/products/sculls-oars/racing-scull",
+};
+const RIG_SOURCE: IAutoMovieModelSource = {
+  type: "web",
+  title: "Filippi order form, sculling span and height",
+  address: "https://www.filippiboats.com/application/files/1817/5247/9595/order_form_v25_r2.pdf",
+};
+const OARS_AND_RIG_SOURCE: IAutoMovieModelSource = {
+  type: "several",
+  sources: [OARS_SOURCE, RIG_SOURCE],
+};
+
+export const DOUBLE_SCULL_BANDS: Readonly<Partial<Record<DoubleScullDimension, IAutoMovieModelValue>>> = {
+  length: AutoMovieArchetypeDraw.value("m", 9.4, HULL_SOURCE),
+  beam: AutoMovieArchetypeDraw.value("m", 0.33, HULL_SOURCE),
+  oarLength: AutoMovieArchetypeDraw.value("m", 2.9, OARS_AND_RIG_SOURCE),
+  oarMass: AutoMovieArchetypeDraw.value("kg", 1.41, OARS_SOURCE),
+};
+
+export const DOUBLE_SCULL_REFERENCE: Readonly<Partial<Record<DoubleScullDimension, number>>> = {
+  hullMass: 27, rim: 0.13, draft: 0.14, wall: 0.009, finDepth: 0.08, finLength: 0.13,
+  bowAhead: 0.83, strokeAstern: 0.96, seatHeight: 0.16, seatDepth: 0.24, seatWidth: 0.29,
+  slideTravel: 0.48, plateWidth: 0.11, plateDepth: 0.26, plateTilt: 37, plateSpacing: 0.134,
+  heelAstern: 0.36, heelDrop: 0.18, span: 1.59, workHeight: 0.165, workStep: 0.015,
+  lockAstern: 0.035, handleStep: 0.046, oarInboard: 0.88, loom: 0.038, gripLength: 0.115,
+  gripDiameter: 0.034, bladeLength: 0.44, bladeWidth: 0.22, bladeThickness: 0.012,
+  oarSweep: 60, oarRaise: 15, oarLower: 20,
+};
+
+const DEFAULTS: Readonly<Record<Exclude<DoubleScullDimension, "mass">, number>> = {
+  length: 9.4,
+  beam: 0.33,
+  oarLength: 2.9,
+  oarMass: 1.41,
+  hullMass: 27,
+  rim: 0.13,
+  draft: 0.14,
+  wall: 0.009,
+  finDepth: 0.08,
+  finLength: 0.13,
+  bowAhead: 0.83,
+  strokeAstern: 0.96,
+  seatHeight: 0.16,
+  seatDepth: 0.24,
+  seatWidth: 0.29,
+  slideTravel: 0.48,
+  plateWidth: 0.11,
+  plateDepth: 0.26,
+  plateTilt: 37,
+  plateSpacing: 0.134,
+  heelAstern: 0.36,
+  heelDrop: 0.18,
+  span: 1.59,
+  workHeight: 0.165,
+  workStep: 0.015,
+  lockAstern: 0.035,
+  handleStep: 0.046,
+  oarInboard: 0.88,
+  loom: 0.038,
+  gripLength: 0.115,
+  gripDiameter: 0.034,
+  bladeLength: 0.44,
+  bladeWidth: 0.22,
+  bladeThickness: 0.012,
+  oarSweep: 60,
+  oarRaise: 15,
+  oarLower: 20,
+};
+
 const half = (v: E): E => AutoMovieArchetypeMeasure.product([0.5, v]);
-const scale = (v: E, f: number): E => AutoMovieArchetypeMeasure.product([f, v]);
-const minus = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
-const plus = (a: E, b: E): E => AutoMovieArchetypeMeasure.sum([a, b]);
-function signed(sign: 1 | -1, value: E): E {
-  return sign < 0 ? AutoMovieArchetypeMeasure.product([-1, value]) : value;
-}
-function place(xyz: readonly [E, E, E], turns: readonly { readonly axis: "x" | "y" | "z"; readonly degrees: number }[] = []): Frame { return { type: "turns", xyz, turns }; }
-function port(frame: Frame, accepts: IAutoMoviePartPort["accepts"] = "both"): IAutoMoviePartPort { return { frame, accepts }; }
-function matter(kind: AutoMovieArchetypeMatter.Kind, color: string): AutoMovieArchetypeMatter.Matter { return { ...AutoMovieArchetypeMatter.shared(kind), color }; }
+const prod = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.product(vs);
+const sum = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.sum(vs);
+const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+const neg = (v: E): E => AutoMovieArchetypeMeasure.product([-1, v]);
+const least = (a: E, b: E): E => AutoMovieArchetypeMeasure.least([a, b]);
+const cos = (deg: E): E => AutoMovieArchetypeMeasure.cos(deg);
+const sin = (deg: E): E => AutoMovieArchetypeMeasure.sin(deg);
+const idFrame = (xyz: Pt = [0, 0, 0]) => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+const anchor = (xyz: Pt) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
+const zeroCheck = (v: E): E =>
+  prod(
+    diff(1, AutoMovieArchetypeMeasure.gt(v, 0)),
+    diff(1, AutoMovieArchetypeMeasure.gt(neg(v), 0)),
+  );
+const taper = (at: E, [y0, x0]: readonly [E, E], [y1, x1]: readonly [E, E]): E =>
+  sum(x0, prod(AutoMovieArchetypeMeasure.ratio(diff(at, y0), diff(y1, y0)), diff(x1, x0)));
 
-/** A racing shell for two rowers with two sculls each. */
-export function declareDoubleScullPart(params: IInput, data: IData): IAutoMoviePartAssembly {
-  const colors: Readonly<Record<Colored, string>> = { ...data.colors, ...params.colors };
-  const size = (name: Dimension): E => params[name] ?? data.reference[name];
-  const length = size("length");
-  const beam = size("beam");
-  const draft = size("draft");
-  const depth = size("depth");
-  const seatHeight = size("seatHeight");
-  const slideTravel = size("slideTravel");
-  const oarLength = size("oarLength");
-  const oarInboard = size("oarInboard");
-  const bladeLength = size("bladeLength");
-  const bladeWidth = size("bladeWidth");
-  const outboard: E = minus(oarLength, oarInboard);
-  const bladeCenter: E = minus(outboard, half(bladeLength));
-  const gripCenter: E = minus(0, half(oarInboard));
-  const hullHeight: E = plus(depth, draft);
-  const hullY: E = half(minus(depth, draft));
-  const seatY: E = plus(minus(0, draft), seatHeight);
-  const bowZ: E = scale(half(length), 0.32);
-  const strokeZ: E = scale(half(length), -0.32);
-  const lockX: E = plus(half(beam), scale(beam, 0.5));
-  const lockY: E = plus(depth, scale(seatHeight, 0.4));
+type Section = readonly [z: E, half: E, chine: E, keel: E];
 
-  const mounts: Record<string, IAutoMoviePartPort> = {
-    base: port(place([0, 0, 0]), "both"),
-    hullMount: port(place([0, hullY, 0]), "support"),
-    bowSlideMount: port(place([0, seatY, bowZ], [{ axis: "x", degrees: 90 }]), "support"),
-    strokeSlideMount: port(place([0, seatY, strokeZ], [{ axis: "x", degrees: 90 }]), "support"),
-    bowLeftFootMount: port(place([scale(beam, -0.2), plus(seatY, scale(seatHeight, 0.2)), minus(bowZ, scale(length, 0.09))]), "support"),
-    bowRightFootMount: port(place([scale(beam, 0.2), plus(seatY, scale(seatHeight, 0.2)), minus(bowZ, scale(length, 0.09))]), "support"),
-    strokeLeftFootMount: port(place([scale(beam, -0.2), plus(seatY, scale(seatHeight, 0.2)), minus(strokeZ, scale(length, 0.09))]), "support"),
-    strokeRightFootMount: port(place([scale(beam, 0.2), plus(seatY, scale(seatHeight, 0.2)), minus(strokeZ, scale(length, 0.09))]), "support"),
-    bowLeftLock: port(place([AutoMovieArchetypeMeasure.product([-1, lockX]), lockY, bowZ]), "support"),
-    bowRightLock: port(place([lockX, lockY, bowZ]), "support"),
-    strokeLeftLock: port(place([AutoMovieArchetypeMeasure.product([-1, lockX]), lockY, strokeZ]), "support"),
-    strokeRightLock: port(place([lockX, lockY, strokeZ]), "support"),
+/** Declare a rigged racing double scull on its waterline with bow toward `+Z`. */
+export function declareDoubleScullPart(params: IDoubleScullPartInput = {}): IAutoMoviePartAssembly {
+  const { build, colors: colorPatch, drawings } = params;
+  const colors: Readonly<Record<DoubleScullColored, string>> = { ...DOUBLE_SCULL_COLORS, ...colorPatch };
+  const form: IDoubleScullBuild = { ...DOUBLE_SCULL_BUILD, ...build };
+  const { cockpit, aft, fore, post, section, fin, place, rigger } = form;
+  const s = (name: Exclude<DoubleScullDimension, "mass">): E => params[name] ?? DEFAULTS[name];
+
+  const length = s("length");
+  const beam = s("beam");
+  const rim = s("rim");
+  const draft = s("draft");
+  const wall = s("wall");
+  const finDepth = s("finDepth");
+  const finLength = s("finLength");
+  const bowAhead = s("bowAhead");
+  const strokeAstern = s("strokeAstern");
+  const seatHeight = s("seatHeight");
+  const seatDepth = s("seatDepth");
+  const seatWidth = s("seatWidth");
+  const slideTravel = s("slideTravel");
+  const plateWidth = s("plateWidth");
+  const plateDepth = s("plateDepth");
+  const plateTilt = s("plateTilt");
+  const plateSpacing = s("plateSpacing");
+  const heelAstern = s("heelAstern");
+  const heelDrop = s("heelDrop");
+  const span = s("span");
+  const workHeight = s("workHeight");
+  const workStep = s("workStep");
+  const lockAstern = s("lockAstern");
+  const handleStep = s("handleStep");
+  const oarLength = s("oarLength");
+  const oarInboard = s("oarInboard");
+  const loom = s("loom");
+  const gripLength = s("gripLength");
+  const gripDiameter = s("gripDiameter");
+  const bladeLength = s("bladeLength");
+  const bladeWidth = s("bladeWidth");
+  const bladeThickness = s("bladeThickness");
+  const oarSweep = s("oarSweep");
+  const oarRaise = s("oarRaise");
+  const oarLower = s("oarLower");
+  const hullMass = s("hullMass");
+  const oarMass = s("oarMass");
+  const scullsKg = prod(4, oarMass);
+  const totalKg: E = params.mass ?? sum(hullMass, scullsKg);
+
+  const hullM = { ...AutoMovieArchetypeMatter.shared("epoxyGlassFibre"), color: colors.hull, weight: { type: "allocated" as const } };
+  const deckM = { ...AutoMovieArchetypeMatter.shared("epoxyGlassFibre"), color: colors.deck, weight: { type: "allocated" as const } };
+  const carbonM = { ...AutoMovieArchetypeMatter.shared("epoxyGlassFibre"), color: colors.carbon, weight: { type: "allocated" as const } };
+  const boardM = { ...AutoMovieArchetypeMatter.shared("epoxyGlassFibre"), color: colors.board, weight: { type: "allocated" as const } };
+  const aluM = { ...AutoMovieArchetypeMatter.shared("aluminium"), color: colors.carbon, weight: { type: "allocated" as const } };
+  const steelM = { ...AutoMovieArchetypeMatter.shared("steel"), color: colors.carbon, weight: { type: "allocated" as const } };
+
+  const uses: Record<string, IAutoMoviePartUse> = {};
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+  const frames: Record<string, Record<string, IAutoMoviePartPort>> = {
+    body: { base: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
   };
-  const sites: Record<string, Site> = {
-    bowSeat: AutoMovieArchetypeContact.seat({ frame: place([0, seatY, bowZ]), width: scale(beam, 0.55), depth: scale(length, 0.08) }),
-    strokeSeat: AutoMovieArchetypeContact.seat({ frame: place([0, seatY, strokeZ]), width: scale(beam, 0.55), depth: scale(length, 0.08) }),
-    bowLeftFoot: AutoMovieArchetypeContact.pad({ frame: place([scale(beam, -0.2), plus(seatY, scale(seatHeight, 0.2)), minus(bowZ, scale(length, 0.09))]), width: scale(beam, 0.2), depth: scale(length, 0.05) }),
-    bowRightFoot: AutoMovieArchetypeContact.pad({ frame: place([scale(beam, 0.2), plus(seatY, scale(seatHeight, 0.2)), minus(bowZ, scale(length, 0.09))]), width: scale(beam, 0.2), depth: scale(length, 0.05) }),
-    strokeLeftFoot: AutoMovieArchetypeContact.pad({ frame: place([scale(beam, -0.2), plus(seatY, scale(seatHeight, 0.2)), minus(strokeZ, scale(length, 0.09))]), width: scale(beam, 0.2), depth: scale(length, 0.05) }),
-    strokeRightFoot: AutoMovieArchetypeContact.pad({ frame: place([scale(beam, 0.2), plus(seatY, scale(seatHeight, 0.2)), minus(strokeZ, scale(length, 0.09))]), width: scale(beam, 0.2), depth: scale(length, 0.05) }),
-  };
-  const uses: Record<string, IAutoMoviePartUse> = { body: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(mounts, sites)) };
-  const joins: Record<string, Join> = {};
+  const frameSites: Record<string, Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>>> = { body: {} };
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
-  const publicSites: Record<string, IAutoMoviePartAssembly.IRef> = {};
-  const attach = (name: string, mount: string, leaf: IAutoMoviePartLeaf): void => {
-    uses[name] = AutoMovieArchetypePart.use(leaf);
-    joins[name] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", mount), AutoMovieArchetypePart.ref(name, "base"));
+  const pubPorts: Record<string, IAutoMoviePartAssembly.IRef> = {
+    base: AutoMovieArchetypePart.ref("body", "base"),
   };
-  const boxLeaf = (w: E, h: E, d: E, color: string, kind: AutoMovieArchetypeMatter.Kind, drawing?: IAutoMoviePartLeaf["drawing"]): IAutoMoviePartLeaf =>
-    AutoMovieArchetypePart.leaf({
-      element: { ...matter(kind, color), shape: { type: "box", width: w, height: h, depth: d } },
-      ports: { base: port(place([0, 0, 0])) },
-      ...(drawing === undefined ? {} : { drawing }),
+  const pubSites: Record<string, IAutoMoviePartAssembly.IRef> = {};
+
+  const ensureFrame = (owner: string) => {
+    if (frames[owner] === undefined) frames[owner] = {};
+    if (frameSites[owner] === undefined) frameSites[owner] = {};
+  };
+
+  const addLeaf = (
+    owner: string,
+    key: string,
+    shape: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Shape, string>,
+    matter: AutoMovieArchetypeMatter.Matter,
+    frame = idFrame(),
+  ): void => {
+    ensureFrame(owner);
+    const id = `${owner}-${key}`;
+    frames[owner]![`m-${id}`] = AutoMovieArchetypeLocalFrame.port(frame, "support");
+    uses[id] = AutoMovieArchetypePart.use(
+      AutoMovieArchetypePart.leaf({
+        element: { ...matter, shape },
+        ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
+        ...(drawings?.[id] === undefined ? {} : { drawing: drawings[id] }),
+      }),
+    );
+    joins[id] = AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref(owner, `m-${id}`),
+      AutoMovieArchetypePart.ref(id, "origin"),
+    );
+  };
+
+  // Lofted hull wall, aft/fore decks, and skeg fin.
+  const bottom = neg(draft);
+  const side = half(beam);
+  const midSection = (way: -1 | 1): Section => [prod(way * cockpit, length), side, 0, bottom];
+  const quarter = (way: -1 | 1, q: IDoubleScullQuarter): Section => [
+    prod(way * q.along, length),
+    prod(q.half, beam),
+    0,
+    prod(q.keel, bottom),
+  ];
+  const stem = (way: -1 | 1): Section => [
+    prod(0.5 * way, length),
+    post.half,
+    prod(post.chine, rim),
+    prod(post.keel, rim),
+  ];
+  const stern: readonly Section[] = [stem(-1), quarter(-1, aft), midSection(-1)];
+  const bow: readonly Section[] = [midSection(1), quarter(1, fore), stem(1)];
+  const deckShape = (ends: readonly Section[]): IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Shape, string> => ({
+    type: "loft",
+    outer: ends.map(([z, hw]) => [
+      { x: neg(hw), y: diff(rim, wall), z },
+      { x: hw, y: diff(rim, wall), z },
+      { x: hw, y: rim, z },
+      { x: neg(hw), y: rim, z },
+    ]),
+  });
+  const room = (height: E): E => {
+    const chine = prod(section.inner, side);
+    return least(
+      taper(height, [wall, chine], [rim, prod(section.rim, chine)]),
+      taper(height, [sum(bottom, wall), prod(section.flat, chine)], [wall, chine]),
+    );
+  };
+  const hullLoop = (mult: number, yAdd: E) =>
+    [...stern, ...bow].map(([z, hw, chine, keel]) => {
+      const r = prod(mult, hw);
+      const pts: readonly (readonly [E, E])[] = [
+        [prod(section.rim, r), rim],
+        [r, sum(chine, yAdd)],
+        [prod(section.flat, r), sum(keel, yAdd)],
+        [neg(prod(section.flat, r)), sum(keel, yAdd)],
+        [neg(r), sum(chine, yAdd)],
+        [neg(prod(section.rim, r)), rim],
+      ];
+      return pts.map(([px, py]) => ({ x: px, y: py, z }));
     });
-  attach("hull", "hullMount", boxLeaf(beam, hullHeight, length, colors.hull, "composite", params.drawings?.["body-hull"]));
-  const seats: readonly (readonly ["bow" | "stroke", "bowSlideMount" | "strokeSlideMount"])[] = [
-    ["bow", "bowSlideMount"], ["stroke", "strokeSlideMount"],
+  addLeaf("body", "shell", { type: "loft", closed: true, outer: hullLoop(1, 0), inner: hullLoop(section.inner, wall) }, hullM);
+  addLeaf("body", "aftDeck", deckShape(stern), deckM);
+  addLeaf("body", "foreDeck", deckShape(bow), deckM);
+  addLeaf(
+    "body",
+    "fin",
+    { type: "box", width: fin, height: finDepth, depth: finLength },
+    carbonM,
+    idFrame([0, diff(bottom, half(finDepth)), sum(prod(-cockpit, length), half(finLength))]),
+  );
+
+  // Stations: bow and stroke sliding seats, rails, boards, footplates, stays and articulated sculls.
+  const railTop = diff(seatHeight, place.seat);
+  const railUnder = diff(railTop, place.railHigh);
+  const run = sum(slideTravel, seatDepth);
+  const thickUp = prod(0.5 * place.plate, cos(plateTilt));
+  const thickAside = prod(0.5 * place.plate, sin(plateTilt));
+  const slopeUp = prod(half(plateDepth), cos(plateTilt));
+  const slopeAside = prod(half(plateDepth), sin(plateTilt));
+  const low = sum(seatHeight, workHeight);
+  const outboard = diff(oarLength, oarInboard);
+  const rootDist = diff(outboard, bladeLength);
+  const pairs: (readonly [string, string])[] = [
+    ["bowLeftFoot", "bowRightFoot"],
+    ["strokeLeftFoot", "strokeRightFoot"],
   ];
-  for (const [station, mount] of seats) {
-    const frameName = `${station}SeatFrame`;
-    uses[frameName] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
-      base: port(place([0, 0, 0]), "both"),
-      loadMount: port(place([0, 0, 0]), "support"),
-    }, {
-      seat: AutoMovieArchetypeContact.seat({ frame: place([0, 0, 0]), width: scale(beam, 0.55), depth: scale(length, 0.08) }),
-    }));
-    joins[`${station}Slide`] = AutoMovieArchetypePart.slide(
-      AutoMovieArchetypePart.ref("body", mount),
-      AutoMovieArchetypePart.ref(frameName, "base"),
+
+  for (const [station, at] of [["bow", bowAhead], ["stroke", neg(strokeAstern)]] as const) {
+    const hind = diff(at, half(seatDepth));
+    const heel = diff(seatHeight, heelDrop);
+    const heelAt = diff(at, heelAstern);
+    const under = diff(railUnder, wall);
+    for (const [railSide, share] of [["Left", -0.5], ["Right", 0.5]] as const) {
+      addLeaf(
+        "body",
+        `${station}Rail${railSide}`,
+        { type: "box", width: place.railWide, height: place.railHigh, depth: run },
+        aluM,
+        idFrame([prod(share, place.railsApart), sum(railUnder, half(place.railHigh)), sum(hind, half(run))]),
+      );
+    }
+    addLeaf(
+      "body",
+      `${station}Board`,
+      {
+        type: "loft",
+        outer: [hind, sum(hind, run)].map((z) => [
+          { x: neg(room(under)), y: under, z },
+          { x: room(under), y: under, z },
+          { x: room(under), y: railUnder, z },
+          { x: neg(room(under)), y: railUnder, z },
+        ]),
+      },
+      boardM,
+    );
+    const barHeight = sum(heel, slopeAside, prod(-2, thickUp));
+    const barAt = diff(diff(heelAt, slopeUp), prod(2, thickAside));
+    addLeaf(
+      "body",
+      `${station}FootBar`,
+      { type: "strut", from: anchor([neg(room(barHeight)), barHeight, barAt]), to: anchor([room(barHeight), barHeight, barAt]), radius: 0.5 * place.bar },
+      carbonM,
+    );
+
+    const slideName = `${station}Slide`;
+    const slideFrame = AutoMovieArchetypeLocalFrame.facing([0, railTop, at], [0, 0, 1], [1, 0, 0]);
+    frames.body![`${slideName}Pivot`] = AutoMovieArchetypeLocalFrame.port(slideFrame, "support");
+    frames[slideName] = { root: AutoMovieArchetypeLocalFrame.port(slideFrame, "base") };
+    frameSites[slideName] = {
+      [`${station}Seat`]: AutoMovieArchetypeContact.seat({
+        frame: AutoMovieArchetypeLocalFrame.facing([0, seatHeight, hind], [0, 1, 0], [-1, 0, 0]),
+        width: seatWidth,
+        depth: seatDepth,
+      }),
+    };
+    addLeaf(slideName, "seat", { type: "box", width: seatWidth, height: place.seat, depth: seatDepth }, carbonM, idFrame([0, diff(seatHeight, half(place.seat)), at]));
+    joins[slideName] = AutoMovieArchetypePart.slide(
+      AutoMovieArchetypePart.ref("body", `${slideName}Pivot`),
+      AutoMovieArchetypePart.ref(slideName, "root"),
       [0, slideTravel],
+      { home: 0 },
     );
-    controls[`${station}Slide`] = { joint: `${station}Slide` };
-    uses[`${station}Seat`] = AutoMovieArchetypePart.use(boxLeaf(scale(beam, 0.55), scale(seatHeight, 0.1), scale(length, 0.08), colors.board, "composite"));
-    joins[`${station}SeatMount`] = AutoMovieArchetypePart.fixed(
-      AutoMovieArchetypePart.ref(frameName, "loadMount"),
-      AutoMovieArchetypePart.ref(`${station}Seat`, "base"),
-    );
-    publicSites[`${station}Seat`] = AutoMovieArchetypePart.ref(frameName, "seat");
+    controls[slideName] = { joint: slideName };
+    pubSites[`${station}Seat`] = AutoMovieArchetypePart.ref(slideName, `${station}Seat`);
+
+    for (const [sideName, sign] of [["Left", -1], ["Right", 1]] as const) {
+      const fx = prod(0.5 * sign, plateSpacing);
+      addLeaf(
+        "body",
+        `${station}${sideName}Footplate`,
+        { type: "box", width: plateWidth, height: place.plate, depth: plateDepth },
+        carbonM,
+        AutoMovieArchetypeLocalFrame.turns(
+          [fx, diff(sum(heel, slopeAside), thickUp), diff(diff(heelAt, slopeUp), thickAside)],
+          [{ axis: "x", degrees: plateTilt }],
+        ),
+      );
+      frameSites.body![`${station}${sideName}Foot`] = AutoMovieArchetypeContact.pad({
+        frame: AutoMovieArchetypeLocalFrame.turns(
+          [fx, sum(heel, slopeAside), diff(heelAt, slopeUp)],
+          [{ axis: "x", degrees: plateTilt }],
+        ),
+        width: plateDepth,
+        depth: plateWidth,
+      });
+      pubSites[`${station}${sideName}Foot`] = AutoMovieArchetypePart.ref("body", `${station}${sideName}Foot`);
+
+      const lockY: E = sign < 0 ? sum(low, workStep) : low;
+      const pivot: Pt = [prod(0.5 * sign, span), lockY, diff(at, lockAstern)];
+      for (const [stay, ahead] of [["ForeStay", rigger.fore], ["HindStay", -rigger.aft]] as const) {
+        addLeaf(
+          "body",
+          `${station}${sideName}${stay}`,
+          {
+            type: "strut",
+            from: anchor([prod(0.25 * sign * section.rim * (1 + section.inner), beam), rim, sum(at, ahead)]),
+            to: anchor([pivot[0], diff(pivot[1], rigger.under), pivot[2]]),
+            radius: 0.5 * rigger.thick,
+          },
+          aluM,
+        );
+      }
+
+      // Articulated scull: sweep -> dip -> feather.
+      const sweep = `${station}${sideName}Sweep`;
+      const dip = `${station}${sideName}Dip`;
+      const feather = `${station}${sideName}Feather`;
+      const grip = `${station}${sideName}Grip`;
+      const tip = `${station}${sideName}Tip`;
+      const rest: E = sign > 0 ? 0 : AutoMovieArchetypeMeasure.quantity("scullRest");
+      const down = prod(-sign, rest);
+      const along = (d: E): Pt => [
+        sum(pivot[0], prod(sign, d, cos(rest))),
+        diff(pivot[1], prod(d, sin(rest))),
+        pivot[2],
+      ];
+      const around = sum(half(loom), rigger.lock);
+      const hornR = 0.5 * rigger.lock;
+      const fork = (up: -1 | 1, foreWay: -1 | 1): Pt => [
+        pivot[0],
+        sum(pivot[1], prod(up, around)),
+        sum(pivot[2], prod(foreWay, around)),
+      ];
+
+      const sweepFrame = AutoMovieArchetypeLocalFrame.facing(pivot, [0, -sign, 0], [0, 0, 1]);
+      frames.body![`${sweep}Pivot`] = AutoMovieArchetypeLocalFrame.port(sweepFrame, "support");
+      frames[sweep] = { root: AutoMovieArchetypeLocalFrame.port(sweepFrame, "base") };
+      addLeaf(sweep, "shank", { type: "strut", from: anchor([pivot[0], diff(pivot[1], rigger.under), pivot[2]]), to: anchor([pivot[0], diff(pivot[1], around), pivot[2]]), radius: 0.5 * rigger.shank }, steelM);
+      addLeaf(sweep, "saddle", { type: "strut", from: anchor(fork(-1, -1)), to: anchor(fork(-1, 1)), radius: hornR }, steelM);
+      addLeaf(sweep, "aftHorn", { type: "strut", from: anchor(fork(-1, -1)), to: anchor(fork(1, -1)), radius: hornR }, steelM);
+      addLeaf(sweep, "foreHorn", { type: "strut", from: anchor(fork(-1, 1)), to: anchor(fork(1, 1)), radius: hornR }, steelM);
+      addLeaf(sweep, "keeper", { type: "strut", from: anchor(fork(1, -1)), to: anchor(fork(1, 1)), radius: hornR }, steelM);
+      joins[sweep] = AutoMovieArchetypePart.hinge(
+        AutoMovieArchetypePart.ref("body", `${sweep}Pivot`),
+        AutoMovieArchetypePart.ref(sweep, "root"),
+        [neg(oarSweep), oarSweep],
+        { home: 0 },
+      );
+      controls[sweep] = { joint: sweep };
+
+      const dipFrame = AutoMovieArchetypeLocalFrame.facing(pivot, [0, 0, sign], [sign, 0, 0]);
+      frames[sweep]![`${dip}Pivot`] = AutoMovieArchetypeLocalFrame.port(dipFrame, "support");
+      frames[dip] = { root: AutoMovieArchetypeLocalFrame.port(dipFrame, "base") };
+      const loomLen = diff(sum(rootDist, oarInboard), gripLength);
+      addLeaf(dip, "loom", { type: "tube", stations: [{ y: 0, outer: half(loom), inner: 0 }, { y: loomLen, outer: half(loom), inner: 0 }] }, carbonM, AutoMovieArchetypeLocalFrame.turns(along(diff(gripLength, oarInboard)), [{ axis: "z", degrees: down }]));
+      addLeaf(dip, "handle", { type: "tube", stations: [{ y: 0, outer: half(gripDiameter), inner: 0 }, { y: gripLength, outer: half(gripDiameter), inner: 0 }] }, carbonM, AutoMovieArchetypeLocalFrame.turns(along(neg(oarInboard)), [{ axis: "z", degrees: down }]));
+      frameSites[dip] = {
+        [grip]: AutoMovieArchetypeContact.grip({
+          frame: AutoMovieArchetypeLocalFrame.turns(along(diff(half(gripLength), oarInboard)), [{ axis: "z", degrees: down }]),
+          length: gripLength,
+          radius: half(gripDiameter),
+        }),
+      };
+      pubSites[grip] = AutoMovieArchetypePart.ref(dip, grip);
+      joins[dip] = AutoMovieArchetypePart.hinge(
+        AutoMovieArchetypePart.ref(sweep, `${dip}Pivot`),
+        AutoMovieArchetypePart.ref(dip, "root"),
+        [neg(oarLower), oarRaise],
+        { home: 0 },
+      );
+      controls[dip] = { joint: dip };
+
+      const featherFrame = AutoMovieArchetypeLocalFrame.turns(pivot, [{ axis: "z", degrees: down }]);
+      frames[dip]![`${feather}Pivot`] = AutoMovieArchetypeLocalFrame.port(featherFrame, "support");
+      frames[feather] = { root: AutoMovieArchetypeLocalFrame.port(featherFrame, "base") };
+      addLeaf(
+        feather,
+        "blade",
+        { type: "box", width: bladeLength, height: bladeWidth, depth: bladeThickness },
+        deckM,
+        AutoMovieArchetypeLocalFrame.turns(along(diff(outboard, half(bladeLength))), [{ axis: "z", degrees: down }]),
+      );
+      frameSites[feather] = {
+        [tip]: AutoMovieArchetypeContact.pad({
+          frame: AutoMovieArchetypeLocalFrame.turns(along(outboard), [{ axis: "z", degrees: down }]),
+          width: bladeThickness,
+          depth: bladeWidth,
+        }),
+      };
+      pubSites[tip] = AutoMovieArchetypePart.ref(feather, tip);
+      joins[feather] = AutoMovieArchetypePart.hinge(
+        AutoMovieArchetypePart.ref(dip, `${feather}Pivot`),
+        AutoMovieArchetypePart.ref(feather, "root"),
+        [0, 90],
+      );
+      controls[feather] = { joint: feather };
+    }
+    for (const suffix of ["Sweep", "Dip", "Feather", "Grip", "Tip"]) {
+      pairs.push([`${station}Left${suffix}`, `${station}Right${suffix}`]);
+    }
   }
-  const feet: readonly (readonly ["bow" | "stroke", "Left" | "Right", "bowLeftFootMount" | "bowRightFootMount" | "strokeLeftFootMount" | "strokeRightFootMount"])[] = [
-    ["bow", "Left", "bowLeftFootMount"], ["bow", "Right", "bowRightFootMount"],
-    ["stroke", "Left", "strokeLeftFootMount"], ["stroke", "Right", "strokeRightFootMount"],
-  ];
-  for (const [station, side, mount] of feet) {
-    const name = `${station}${side}Foot`;
-    attach(name, mount, boxLeaf(scale(beam, 0.2), scale(seatHeight, 0.06), scale(length, 0.05), colors.carbon, "composite"));
-    publicSites[name] = AutoMovieArchetypePart.ref("body", name);
+
+  for (const [owner, ports] of Object.entries(frames)) {
+    uses[owner] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(ports, frameSites[owner]));
   }
-  const sides: readonly (readonly ["Left" | "Right", 1 | -1, "bowLeftLock" | "bowRightLock" | "strokeLeftLock" | "strokeRightLock", "bow" | "stroke", E])[] = [
-    ["Left", -1, "bowLeftLock", "bow", bowZ],
-    ["Right", 1, "bowRightLock", "bow", bowZ],
-    ["Left", -1, "strokeLeftLock", "stroke", strokeZ],
-    ["Right", 1, "strokeRightLock", "stroke", strokeZ],
-  ];
-  for (const [side, sign, lockPort, station, stationZ] of sides) {
-    const name = `${station}${side}OarFrame`;
-    const sweep = `${station}${side}Sweep`;
-    uses[name] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
-      base: port(place([0, 0, 0]), "both"),
-      shaftMount: port(place([signed(sign, plus(gripCenter, half(minus(outboard, gripCenter)))), 0, 0], [{ axis: "z", degrees: -90 }]), "support"),
-      bladeMount: port(place([signed(sign, bladeCenter), 0, 0]), "support"),
-      gripPort: port(place([signed(sign, gripCenter), 0, 0]), "both"),
-      tipPort: port(place([signed(sign, outboard), 0, 0], [{ axis: "z", degrees: sign < 0 ? 90 : -90 }]), "both"),
-    }, {
-      [`${station}${side}Grip`]: AutoMovieArchetypeContact.grip({
-        frame: place([signed(sign, gripCenter), 0, 0]),
-        length: oarInboard,
-        radius: scale(beam, 0.08),
-      }),
-      [`${station}${side}Tip`]: AutoMovieArchetypeContact.pad({
-        frame: place([signed(sign, outboard), 0, 0], [{ axis: "z", degrees: sign < 0 ? 90 : -90 }]),
-        width: scale(beam, 0.08),
-        depth: bladeWidth,
-      }),
-    }));
-    joins[sweep] = AutoMovieArchetypePart.hinge(
-      AutoMovieArchetypePart.ref("body", lockPort),
-      AutoMovieArchetypePart.ref(name, "base"),
-      [-60, 60],
-    );
-    controls[sweep] = { joint: sweep };
-    const shaftLength: E = minus(outboard, gripCenter);
-    const shaftName = `${station}${side}Shaft`;
-    uses[shaftName] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
-      element: { ...matter("composite", colors.carbon), shape: { type: "cylinder", radius: scale(beam, 0.08), height: shaftLength } },
-      ports: { base: port(place([0, 0, 0])) },
-    }));
-    joins[`${shaftName}Mount`] = AutoMovieArchetypePart.fixed(
-      AutoMovieArchetypePart.ref(name, "shaftMount"),
-      AutoMovieArchetypePart.ref(shaftName, "base"),
-    );
-    const bladeName = `${station}${side}Blade`;
-    uses[bladeName] = AutoMovieArchetypePart.use(boxLeaf(bladeLength, scale(beam, 0.05), bladeWidth, colors.deck, "composite"));
-    joins[`${bladeName}Mount`] = AutoMovieArchetypePart.fixed(
-      AutoMovieArchetypePart.ref(name, "bladeMount"),
-      AutoMovieArchetypePart.ref(bladeName, "base"),
-    );
-    publicSites[`${station}${side}Grip`] = AutoMovieArchetypePart.ref(name, `${station}${side}Grip`);
-    publicSites[`${station}${side}Tip`] = AutoMovieArchetypePart.ref(name, `${station}${side}Tip`);
-    void stationZ;
-  }
-  return AutoMovieArchetypePart.assemble({
+
+  const scullAssembly = AutoMovieArchetypePart.assemble({
     base: "body",
     uses,
     joins,
-    ports: { base: AutoMovieArchetypePart.ref("body", "base") },
-    sites: publicSites,
+    ports: pubPorts,
+    sites: pubSites,
     controls,
-    totalKg: size("mass"),
+    rig: {
+      symmetries: [
+        AutoMovieArchetypeLocalFrame.mirrorSides({
+          id: "sides",
+          across: "x",
+          pairs,
+          enabled: prod(zeroCheck(workStep), zeroCheck(handleStep)),
+        }),
+      ],
+    },
+    totalKg,
+  });
+
+  // Note: uses.drawn is retained because IAutoMoviePartAssembly has no assembly-level `bindings` field.
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: {
+      drawn: AutoMovieArchetypePart.use(scullAssembly, {
+        draw: AutoMovieArchetypeDraw.draw({
+          family: "scullHandles",
+          units: { crossingRise: "m", halfSpan: "m", scullRest: "degrees" },
+          laws: {
+            scullRest: { type: "inclination", rise: "crossingRise", run: "halfSpan" },
+          },
+        }),
+        bindings: {
+          crossingRise: diff(handleStep, workStep),
+          halfSpan: half(span),
+        },
+      }),
+    },
+    joins: {},
+    ports: Object.fromEntries(Object.keys(pubPorts).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+    sites: Object.fromEntries(Object.keys(pubSites).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+    controls: Object.fromEntries(Object.keys(controls).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+    totalKg,
   });
 }

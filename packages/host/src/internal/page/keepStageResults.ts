@@ -25,14 +25,14 @@ import type { IStageKeeper } from "./IStageKeeper";
  * the input. Report damaged entries before recomputing them.
  */
 export function keepStageResults(
-  { folder, programs, wrote, trial: current }: IKeptStages,
+  { folder, programs, whole, wrote, trial: current }: IKeptStages,
 ): IStageKeeper {
   return <I, O>(stage: string, run: (input: I) => O, input: I): O => {
     const trial = current?.();
     trial?.debit("occurrences");
     const program: string | undefined = Object.hasOwn(programs, stage)
       ? programs[stage]
-      : undefined;
+      : whole;
     if (program === undefined) {
       trial?.dispatch("builds");
       return run(input);

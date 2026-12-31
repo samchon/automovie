@@ -27,6 +27,23 @@ Preserve original bytes. Record these details for each request and media file, o
 - license, attribution and usage terms across code, weights, body models, data, territory and service plan
 - content digest, content credentials and watermarks
 
+### Imported characters and motion
+
+Keep one eligibility record per acquired item variant: item and variant IDs, source, terms URL and the date read, byte count, initial and current digests, sidecars and transformations.
+
+Decide each use separately as permitted, refused or unknown, naming the term that decides it.
+
+1. Acquire the file.
+2. Upload it to a service.
+3. Adapt it.
+4. Show it in one named output.
+5. Share the source file.
+6. Redistribute a derivative, such as a reusable rig.
+
+Treat unknown as refused. A catalog label, display name or item ID permits nothing by itself. Decide again when the bytes, the terms or the output change, including new bytes under the same ID. Never overwrite the recorded original.
+
+Write the decision as `eligibility` on the asset's `IAutoMovieAssetProvenance` record. Texture and font admission refuses a record whose decision names other bytes or permits no acquisition, adaptation of a processed file or output in the production.
+
 ### Fonts and stills
 
 - For a production-synthesized font, use an `"embedded"` font source and name its source file and builder function in `origin`.

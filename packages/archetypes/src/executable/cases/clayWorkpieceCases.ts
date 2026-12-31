@@ -1,6 +1,6 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMoviePart } from "@automovie/interface";
 
-import { AutoMovieArchetypeClayWorkpiece } from "../../models/props/household/AutoMovieArchetypeClayWorkpiece";
+import { AutoMovieArchetypeClayWorkpiece } from "../../templates/props/AutoMovieArchetypeClayWorkpiece";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -14,11 +14,12 @@ const clay = (
   changes: Partial<
     Record<AutoMovieArchetypeClayWorkpiece.Dimension, number>
   > = {},
-): IAutoMovieModelDeclaration =>
-  AutoMovieArchetypeClayWorkpiece.create({
+): IAutoMoviePart =>
+  AutoMovieArchetypeClayWorkpiece.part({
     kind,
     ...AutoMovieArchetypeClayWorkpiece.REFERENCE[kind],
     ...changes,
+    kg: changes.mass ?? AutoMovieArchetypeClayWorkpiece.REFERENCE[kind].mass,
   });
 
 /** What the hands find at every stage. */
@@ -87,9 +88,10 @@ export const clayWorkpieceCases: Readonly<Record<string, IArchetypeCase>> = {
   // One lump goes through all its stages, and the hands go along with its wall.
   "clay-workpiece-mound-worked-to-a-vessel": {
     create: () =>
-      AutoMovieArchetypeClayWorkpiece.create({
+      AutoMovieArchetypeClayWorkpiece.part({
         kind: "mound",
         ...AutoMovieArchetypeClayWorkpiece.REFERENCE.mound,
+        kg: AutoMovieArchetypeClayWorkpiece.REFERENCE.mound.mass,
         later: (["opened", "cylinder", "vessel"] as const).map((kind) => ({
           ...AutoMovieArchetypeClayWorkpiece.REFERENCE[kind],
           kind,
@@ -132,7 +134,7 @@ export const clayWorkpieceCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "clay-workpiece-own-bowl": {
     create: () =>
-      AutoMovieArchetypeClayWorkpiece.create({
+      AutoMovieArchetypeClayWorkpiece.part({
         kind: "vessel",
         baseDiameter: 0.12,
         bellyDiameter: 0.26,
@@ -142,7 +144,7 @@ export const clayWorkpieceCases: Readonly<Record<string, IArchetypeCase>> = {
         mouthDiameter: 0.225,
         height: 0.1,
         floorThickness: 0.01,
-        mass: 1.4,
+        kg: 1.4,
         // The pot's own shoulder begins at this belly, so the bowl states its own.
         profile: {
           belly: 0.6,

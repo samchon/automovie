@@ -12,7 +12,7 @@ import { findingsOf } from "../finding-placing/findingsOf";
 import { placeFinding } from "../finding-placing/placeFinding";
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import { tellAt } from "../finding-placing/tellAt";
-import { activeAt } from "../frame-moving/activeAt";
+import { prepareActivity } from "../frame-moving/prepareActivity";
 import { ownersOfFrame } from "../frame-owners/ownersOfFrame";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { IPasses } from "../leg-solving/IPasses";
@@ -60,6 +60,7 @@ export function findMassGroups(
   all: readonly IMovement.ILed[] = findLed(timed),
 ): IAutoMovieStagingResult<{ readonly groups: readonly IMassGroup[]; readonly holds: readonly IMassGroup.IHold[] }> {
   const { passes, staging, reads, schedule, steps } = timed;
+  const activity = prepareActivity(staging, schedule.seconds);
   const weighed: Set<number> = new Set();
   // The phase cuts advance in time. Each lead can expire only once.
   const leaders = new Map<number, { times: IAutoMovieMotionInterval[]; cursor: number }>();
@@ -70,7 +71,10 @@ export function findMassGroups(
   }
   const stretchesByBody = new Map<number, { step: number; from: number; to: number }[]>();
   let indexedSteps = false;
-  const simulated: ReturnType<typeof simulatedIn> = simulatedIn(timed);
+  const simulated = new Map<number, { bodies: ReadonlySet<number>; relations: ReadonlySet<number> }>();
+  for (const one of simulatedIn(timed))
+    if (!simulated.has(one.phase))
+      simulated.set(one.phase, { bodies: new Set(one.bodies), relations: new Set(one.relations) });
   const until: number = Math.max(...asked.map(untilOf));
   const groups: IOpenGroup[] = asked.map((one) => ({
     body: one.body,
@@ -96,9 +100,8 @@ export function findMassGroups(
     const { phase, relations, interval } of
     cutPhases(schedule, asked, influences.pushes)
   ) {
-    const loose = simulated.find((one) => one.phase === phase);
-    const isLoose = (relation: number): boolean => loose?.relations.includes(relation) ??
-      false;
+    const loose = simulated.get(phase);
+    const isLoose = (relation: number): boolean => loose?.relations.has(relation) ?? false;
     const middle = interval.start + (interval.end - interval.start) / 2;
     const overlaps = ({ start, end }: IAutoMovieMotionInterval): boolean =>
       start < interval.end && interval.start < end;
@@ -111,7 +114,7 @@ export function findMassGroups(
     )
       ? passes.tell
       : () => undefined;
-    const active = activeAt(staging, schedule.seconds, middle);
+    const active = activity.at(middle);
     const order: IAutoMovieStagingResult<IAutoMovieResolvedOrder> = passes.orderSolve(
       {
         staging,
@@ -127,7 +130,7 @@ export function findMassGroups(
       },
     );
     if (!order.success) return order;
-    const isApart = (body: number): boolean => loose?.bodies.includes(body) ??
+    const isApart = (body: number): boolean => loose?.bodies.has(body) ??
       false;
     const masses = new Map<number, (typeof order.value.masses)[number]>();
     for (const group of order.value.masses)
@@ -172,18 +175,20 @@ export function findMassGroups(
       bonds: readonly IBond[],
     ): readonly IContact[] => {
       if (bonds.length === 0) return [];
-      const narrowed: IAutoMovieResolvedSchedule = {
-        ...schedule,
-        phases: schedule.phases.map((one, number) =>
-          number === phase
-            ? {
-                ...one,
-                interval,
-                relations: Int32Array.from(bonds, ({ relation }) => relation),
-              }
-            : one,
-        ),
-      };
+      const original = schedule.phases[phase]!;
+      let narrowed: IAutoMovieResolvedSchedule = schedule;
+      if (!Object.is(original.interval.start, interval.start) ||
+          !Object.is(original.interval.end, interval.end) ||
+          original.relations.length !== bonds.length ||
+          !bonds.every(({ relation }, i) => relation === original.relations[i])) {
+        const phases = schedule.phases.slice();
+        phases[phase] = {
+          ...original,
+          interval,
+          relations: Int32Array.from(bonds, ({ relation }) => relation),
+        };
+        narrowed = { ...schedule, phases };
+      }
       const read = passes.readContacts({
         staging,
         schedule: narrowed,
@@ -238,7 +243,7 @@ export function findMassGroups(
           node.bearing.push(bond);
         else if (beside === undefined) {
           const { rig } = staging.bodies[other]!;
-          if (!isWeighed(rig, passes.weighRig?.(rig).masses)) {
+          if (!isWeighed(rig, rig.mass === null ? passes.weighRig?.(rig).masses : undefined)) {
             tellWeight(other, tell);
             node.bearing.push(bond);
             continue;

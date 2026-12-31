@@ -158,10 +158,13 @@ function crutchAt(side: AutoMovieBodySide, z: number): IAutoMovieVector3 {
 function rolled(sits: boolean): IStagedCase {
   const ahead = walkWay.along({ legs: [{ z: WAY, steps: 5 }], ...(sits ? {} : { first: "left" }) });
   const walk = { steps: sits ? walkWay.then(ahead, walkWay.turns(180, 4).map((step, index) => (index === 0 ? { ...step, waits: 0.6 } : step))) : ahead, by: "scene", seconds: 0.65, still: aidWay.HELD, arms: null } as const;
-  const [begins, ends] = [aidWay.HELD, walkWay.lasts({ ...walk, steps: ahead })];
+  // The steps ahead begin the whole walk, so one pass gives their last landing and that of the walk.
+  const landings: number[] = [];
+  const lasts: number = walkWay.lasts(walk, (_, second) => landings.push(second));
+  const [begins, ends] = [aidWay.HELD, landings[ahead.length]!];
   const walked = walkWay.parts(walk);
   const mark = (seconds: number, z: number, speed?: number): goesWay.IMark => ({ at: seconds, place: { x: 0, y: 0, z: BEFORE + z }, ...(speed === undefined ? {} : { speed }) });
-  const seconds: number = walkWay.lasts(walk) + (sits ? 2.4 : 0.6);
+  const seconds: number = lasts + (sits ? 2.4 : 0.6);
   const [first, ...others] = walked.beats;
   const hips = ({ x, y, z }: IAutoMovieVector3): IAutoMovieMotionPlacing => ({ ...walked.hips(0), place: { x, y, z } });
   return companyCase(sits ? "locomotion-rollator-seat" : "locomotion-rollator", {

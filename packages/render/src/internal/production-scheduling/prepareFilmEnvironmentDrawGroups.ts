@@ -569,6 +569,7 @@ export function prepareFilmEnvironmentDrawGroups(
       atlas: {
         width: AUTOMATIC_PROXY_ATLAS_SIZE,
         height: AUTOMATIC_PROXY_ATLAS_SIZE,
+        colorSpace: THREE.SRGBColorSpace,
         bytesPerPixel: 4,
         maxParallaxAngleDegrees: 0.5,
         maxRollDegrees: 0.5,
@@ -585,6 +586,7 @@ export function prepareFilmEnvironmentDrawGroups(
           height,
           bakeDistance,
           scene,
+          THREE.SRGBColorSpace,
         ) ?? new Uint8Array(0),
     };
   }

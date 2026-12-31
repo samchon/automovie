@@ -246,7 +246,7 @@ test("block turns its ports with a rotated parent and mirrors across X", (): voi
     }),
   );
   assert.deepEqual(mirrored.errors, []);
-  assertTriple(mirrored.ports!.left!.xyz, [-0.2, 0, 0], "mirrored left port crosses X");
+  assertTriple(mirrored.ports!.left!.xyz, [-0.2, 0.1, 0], "mirrored left port crosses X");
   assertTriple(portDirection(mirrored, "left"), [-1, 0, 0], "mirrored left faces -X");
 });
 

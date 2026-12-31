@@ -61,9 +61,9 @@ export namespace AutoMovieKinematicsSkinKeys {
    *
    * The limits are proved between two solved pictures only where the skin states all its inputs
    * and none moves at any instant between them. A coordinate that only carries the skin
-   * counts as one that can. Anywhere else the distance to the blend is estimated. A contact that turns
-   * there twice, or comes and goes, can lie farther away. A warning `undecided` names the skin with the
-   * number and the seconds of the unsolved pictures there. An interval of at most
+   * counts as one that can. Every picture left undecided by selection is evaluated with the original
+   * skin solver. A line that misses the allowed distance keeps its solved points. A warning `undecided`
+   * names the pictures that required this fallback. An interval of at most
    * `AutoMovieGeometryMotionSampling.FRAME_STEP` has none, because both of its ends are solved. It proves
    * nothing about the instants between these two.
    *

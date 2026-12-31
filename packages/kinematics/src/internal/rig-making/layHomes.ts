@@ -26,12 +26,15 @@ export function layHomes(
   homes: IModelSource["homes"],
 ): readonly IAutoMovieRigJoint[] {
   if (homes === undefined) return joints;
-  return joints.map((joint): IAutoMovieRigJoint => {
+  let placed: IAutoMovieRigJoint[] | undefined;
+  for (let i = 0; i < joints.length; ++i) {
+    const joint = joints[i]!;
     const home: number = Object.hasOwn(homes, joint.id) ? homes[joint.id]! : 0;
     if (home === 0 || joint.motion.type !== "axes" || joint.motion.axes.length !== 1)
-      return joint;
+      continue;
     const axis: IAutoMovieRigAxis = joint.motion.axes[0]!;
-    return {
+    placed ??= joints.slice();
+    placed[i] = {
       ...joint,
       frame: AutoMovieGeometryRigidTransform.prepareCompose(joint.frame)(
         moved(axis, -home),
@@ -47,7 +50,8 @@ export function layHomes(
         }],
       },
     };
-  });
+  }
+  return placed ?? joints;
 }
 
 /** Where one axis brings its link from the frame of the joint. */

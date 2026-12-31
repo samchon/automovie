@@ -50,6 +50,34 @@ describe("findMeeting crossing certification and standing breakpoints", (): void
     );
   });
 
+  test("finds a crossing that opens and closes between two steps by halving what the enclosure leaves", (): void => {
+    // The target comes to the mover from 0.3 s to 0.4 s and stays 2 m off else. Steps of 1 s miss that.
+    const xAt = (t: number): number => (t > 0.3 && t < 0.4 ? 0 : 2);
+    let reads = 0;
+    const props: AutoMovieKinematicsMeetingTime.IProps = {
+      target: (second) => {
+        ++reads;
+        return { success: true, value: { at: { x: xAt(second), y: 0, z: 0 }, recedes: 0 } };
+      },
+      goers: [plain({ speed: 1 })],
+      interval: { start: 0, end: 1 },
+      step: 1,
+      tolerance: 1e-4,
+    };
+    assert.equal(AutoMovieKinematicsMeetingTime.find(props).success, false);
+    reads = 0;
+    const found = acceptStaged(
+      AutoMovieKinematicsMeetingTime.find({
+        ...props,
+        enclose: (from, to) => (to > 0.3 && from < 0.4 ? 0 : 2),
+      }),
+    );
+    assert.ok(found.second > 0.3 && found.second - 0.3 < 1e-4, `${found.second}`);
+    assert.equal(found.at.x, 0);
+    // Each halving reads one middle, so the reads grow with the depth and not with the time tolerance.
+    assert.ok(reads < 80, `${reads}`);
+  });
+
   test("adds zero refinement reads on a linear crossing that already satisfies the gap at the interpolated second", (): void => {
     let reads = 0;
     const found = acceptStaged(

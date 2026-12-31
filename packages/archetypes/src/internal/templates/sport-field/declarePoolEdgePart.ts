@@ -1,13 +1,16 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { buildAssembly } from "./buildAssembly";
+import { SPORT_FIELD_DRAWINGS } from "./fieldDrawings";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, string>;
 
-/** Declare a pool end wall, submerged rest ledge and optional starting platform. */
+/** Declare a pool end wall, submerged rest ledge and optional sloped starting platform. */
 export function declarePoolEdgePart(input: {
   readonly width?: Measure;
   readonly freeboard?: Measure;
@@ -43,18 +46,14 @@ export function declarePoolEdgePart(input: {
     platform: input.colors?.platform ?? "#3a6ea5",
     grip: input.colors?.grip ?? "#b9bec4",
   };
-  const parts: Record<string, {
-    readonly shape: IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.Shape, string>;
-    readonly at?: readonly [Measure, Measure, Measure];
-    readonly frame?: IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartDeclaredFrame, string>;
-    readonly material?: string;
-    readonly color?: string;
-    readonly weight?: IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.Weight, string>;
-  }> = {
+  const parts: Record<string, Parameters<typeof buildAssembly>[0]["parts"][string]> = {
     wall: {
       shape: { type: "box", width, height: wallH, depth: deck },
       at: [0, AutoMovieArchetypeMeasure.product([-0.5, wallH]), AutoMovieArchetypeMeasure.product([-0.5, deck])],
-      material: "concrete", color: colors.wall, weight: { type: "allocated" },
+      material: "concrete",
+      color: colors.wall,
+      weight: { type: "allocated" },
+      drawing: SPORT_FIELD_DRAWINGS.sheetY,
     },
     restLedge: {
       shape: { type: "box", width, height: ledge, depth: ledgeWidth },
@@ -63,10 +62,12 @@ export function declarePoolEdgePart(input: {
         AutoMovieArchetypeMeasure.difference(restY, AutoMovieArchetypeMeasure.product([0.5, ledge])),
         AutoMovieArchetypeMeasure.product([0.5, ledgeWidth]),
       ],
-      material: "concrete", color: colors.wall, weight: { type: "allocated" },
+      material: "concrete",
+      color: colors.wall,
+      weight: { type: "allocated" },
     },
   };
-  const sites: Record<string, IAutoMovieModelDeclaration.IBind<import("@automovie/interface").IAutoMoviePartLeaf.ISurface, string>> = {
+  const sites: Record<string, Bind<IAutoMoviePartLeaf.ISurface>> = {
     top: AutoMovieArchetypeContact.top({
       frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []),
       width,
@@ -98,70 +99,89 @@ export function declarePoolEdgePart(input: {
       shape: { type: "grip", length: width, radius: 0.01 },
     }),
   };
+  const extraSites: Record<string, IAutoMoviePartAssembly.IRef> = {};
+
   if (input.platform === true) {
     const platformHeight = input.platformHeight ?? 0.625;
     const platformSize = input.platformSize ?? 0.5;
     const slab = input.slab ?? 0.04;
+    const slope = input.slope ?? 5;
     const gripHeight = input.gripHeight ?? 0.45;
     const grip = input.grip ?? 0.03;
     const handRoom = input.handRoom ?? 0.08;
     const rise = AutoMovieArchetypeMeasure.difference(platformHeight, freeboard);
     const halfSize = AutoMovieArchetypeMeasure.product([0.5, platformSize]);
+    const halfSlab = AutoMovieArchetypeMeasure.product([0.5, slab]);
     const setback = AutoMovieArchetypeMeasure.sum([grip, handRoom]);
     const sole = AutoMovieArchetypeMeasure.difference(platformSize, setback);
     const behindZ = AutoMovieArchetypeMeasure.product([
       -0.5,
       AutoMovieArchetypeMeasure.sum([platformSize, setback]),
     ]);
-    const pedHeight = AutoMovieArchetypeMeasure.difference(
-      rise,
-      AutoMovieArchetypeMeasure.product([0.5, slab]),
-    );
+    const pedHeight = AutoMovieArchetypeMeasure.difference(rise, halfSlab);
     const handY = AutoMovieArchetypeMeasure.difference(gripHeight, freeboard);
+    const gripR = AutoMovieArchetypeMeasure.product([0.5, grip]);
     const barZ = AutoMovieArchetypeMeasure.product([-0.5, grip]);
+
     parts.pedestal = {
       shape: { type: "box", width: platformSize, height: pedHeight, depth: sole },
       at: [0, AutoMovieArchetypeMeasure.product([0.5, pedHeight]), behindZ],
-      material: "composite", color: colors.pedestal, weight: { type: "allocated" },
+      material: "composite",
+      color: colors.pedestal,
+      weight: { type: "allocated" },
     };
     parts.top = {
       shape: { type: "box", width: platformSize, height: slab, depth: platformSize },
-      at: [0, rise, AutoMovieArchetypeMeasure.product([-1, halfSize])],
-      material: "composite", color: colors.platform, weight: { type: "allocated" },
+      frame: AutoMovieArchetypeLocalFrame.turns(
+        [0, rise, AutoMovieArchetypeMeasure.product([-1, halfSize])],
+        [{ axis: "x", degrees: slope }],
+      ),
+      baseFrame: AutoMovieArchetypeLocalFrame.turns([0, halfSlab, 0], []),
+      material: "composite",
+      color: colors.platform,
+      weight: { type: "allocated" },
+      drawing: SPORT_FIELD_DRAWINGS.treadY,
+      sites: {
+        platform: AutoMovieArchetypeContact.top({
+          frame: AutoMovieArchetypeLocalFrame.turns([0, halfSlab, 0], []),
+          width: platformSize,
+          depth: platformSize,
+        }),
+        face: AutoMovieArchetypeContact.grip({
+          frame: AutoMovieArchetypeLocalFrame.turns([0, halfSlab, halfSize], []),
+          length: platformSize,
+          radius: halfSlab,
+        }),
+      },
     };
+    extraSites.platform = AutoMovieArchetypePart.ref("top", "platform");
+    extraSites.face = AutoMovieArchetypePart.ref("top", "face");
     parts.backstrokeGrip = {
       shape: {
         type: "tube",
         stations: [
-          { y: 0, outer: AutoMovieArchetypeMeasure.product([0.5, grip]) },
-          { y: platformSize, outer: AutoMovieArchetypeMeasure.product([0.5, grip]) },
+          { y: 0, outer: gripR },
+          { y: platformSize, outer: gripR },
         ],
       },
       frame: AutoMovieArchetypeLocalFrame.turns(
         [AutoMovieArchetypeMeasure.product([-1, halfSize]), handY, barZ],
         [{ axis: "z", degrees: -90 }],
       ),
-      material: "steel", color: colors.grip, weight: { type: "allocated" },
+      material: "steel",
+      color: colors.grip,
+      weight: { type: "allocated" },
     };
-    sites.platform = AutoMovieArchetypeContact.top({
-      frame: AutoMovieArchetypeLocalFrame.turns([0, rise, AutoMovieArchetypeMeasure.product([-1, halfSize])], []),
-      width: platformSize,
-      depth: platformSize,
-    });
-    sites.face = AutoMovieArchetypeContact.face({
-      frame: AutoMovieArchetypeLocalFrame.facing([0, rise, 0], [0, 0, 1], [1, 0, 0]),
-      width: platformSize,
-      depth: slab,
-    });
     sites.backstrokeGrip = AutoMovieArchetypeContact.grip({
       frame: AutoMovieArchetypeLocalFrame.facing([0, handY, barZ], [0, 0, 1], [1, 0, 0]),
       length: platformSize,
-      radius: AutoMovieArchetypeMeasure.product([0.5, grip]),
+      radius: gripR,
     });
   }
   return buildAssembly({
     parts,
     sites,
+    extraSites,
     totalKg: input.massKg ?? 3050,
   });
 }

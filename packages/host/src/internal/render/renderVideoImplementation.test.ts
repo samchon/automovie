@@ -142,6 +142,38 @@ describe("render progress", () => {
     });
   });
 
+  test("gives the number of a frame to a pass only while that frame is being drawn", async () => {
+    await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
+      const passes: (number | undefined)[] = [];
+      const result = await renderVideoImplementation(
+        {
+          ...host.input,
+          observe(activity) {
+            if (activity.stage === "draw-pass") passes.push(activity.frame);
+          },
+          host: {
+            ...host.input.host,
+            async session(props) {
+              const session = await host.input.host.session(props);
+              return {
+                ...session,
+                async frame(seconds, ...rest) {
+                  // Frame 0 is drawn and written before frame 3 is asked for.
+                  if (seconds === 0.75)
+                    props.observe?.({ type: "requested", stage: "draw-pass", seconds: 0, pass: "beauty" });
+                  return session.frame(seconds, ...rest);
+                },
+              };
+            },
+          },
+        },
+        host.run,
+      );
+      assert.equal(result.success, true);
+      assert.deepEqual(passes, [undefined]);
+    });
+  });
+
   test("names the mount request with no acknowledgement or frame count when the session cannot mount", async () => {
     await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
       await host.render();
@@ -806,6 +838,48 @@ describe("render delivery", () => {
       assert.deepEqual(JSON.parse(await fs.readFile(refused.value.report, "utf8")).findings, report.findings);
     });
   });
+
+  for (const fault of ["omitted", "altered", "repeated"] as const)
+    test(`reports every drawn frame once when the writer leaves ${fault} receipts`, async () => {
+      await withHost(async (host: IRenderDeliveryHost): Promise<void> => {
+        const input: AutoMovieHostRender.IRenderVideoInput = {
+          ...host.input,
+          host: {
+            ...host.input.host,
+            render: {
+              ...host.input.host.render,
+              AutoMovieRenderVideo: {
+                renderDrawnVideo: (props) =>
+                  AutoMovieRenderVideo.renderDrawnVideo({
+                    ...props,
+                    frameWritten(receipt) {
+                      if (fault === "repeated") {
+                        props.frameWritten?.(receipt);
+                        props.frameWritten?.(receipt);
+                      } else if (receipt.index !== 1)
+                        props.frameWritten?.(receipt);
+                      else if (fault === "altered")
+                        props.frameWritten?.({ ...receipt, hash: "stale" });
+                    },
+                  }),
+              },
+            },
+          },
+        };
+        const result = await renderVideoImplementation(input, host.run);
+        assert.ok(result.success);
+        // Each 2 by 2 white frame is hashed as its size and its RGB bytes.
+        const hash: string =
+          "sha256:" +
+          host.sha256(
+            Buffer.from([0, 0, 0, 2, 0, 0, 0, 2, ...Array(12).fill(255)]),
+          );
+        assert.deepEqual(
+          (await host.readReport()).frames,
+          [0, 1, 2, 3].map((index) => ({ index, seconds: index / 4, hash })),
+        );
+      });
+    });
 
   test("publishes a film that is drawn to its end with what it lacks, and keeps the former one when nothing was drawn", async () => {
     await withHost(async (host: IRenderDeliveryHost): Promise<void> => {

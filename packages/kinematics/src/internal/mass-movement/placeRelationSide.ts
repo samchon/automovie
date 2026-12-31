@@ -56,7 +56,7 @@ export function placeRelationSide(
       : []),
   );
   const relations: readonly AutoMovieKinematicsFrameReading.IRelation[] = groups.length > 0
-    ? (source.carriers?.() ?? listCarriers(source))
+    ? (source.carriers?.() ?? source.carriersAt?.(source.phase) ?? listCarriers(source))
     : [];
   const weighed: ReadonlySet<number> = new Set(
     groups.flatMap((bodies) => massGroup(relations, bodies)),
@@ -93,6 +93,7 @@ export function placeRelationSide(
                     { start: second, end: second },
                     second,
                     side,
+                    source.lookup?.(),
                   ),
                   source.weigh?.(staging.bodies[body]!.rig).masses,
                 ),
@@ -109,43 +110,71 @@ export function placeRelationSide(
     const then = held
       ? { second: heldAt(part.moment), stands: true, side: "left" as const }
       : delayedSecond(part, second, side, -Infinity, source.firstOf ?? firstLaid(pieces));
-    const phase: number = schedule.phases.findIndex(
-      ({ interval }) => held
-        ? interval.start <= then.second && then.second <= interval.end
-        : holdsAt(interval, then.second, then.side),
-    );
-    // A contact preview may supply a subset of the phases. Only a mass
-    // frame needs the phase's carriers. A held link uses its original pose.
-    const inStage = schedule.seconds[0]! <= then.second && then.second <= schedule.seconds[1]!;
-    if (held && phase < 0 && (!inStage || listParts(part.of[0]!).some(
-      (one) => one.type === "derived" && one.rule.type === "mass",
-    )))
-      return refuseMass(producer, "missing", part.moment, "The second of a moment", `A frame stays where it was at moment ${part.moment} (${then.second} s), outside the phases of the staging from ${schedule.seconds[0]} to ${schedule.seconds[1]} s.`, "Name a moment that comes within the staging.");
-    const from = held
-      ? piecesFromStart(staging, schedule.seconds, pieces, then.second)
-      : { success: true as const, value: pieces };
-    if (!from.success) return addWarnings<AutoMovieKinematicsFrameReading.IPlaced>(from, [{ warnings }]);
-    if (held && "warnings" in from && from.warnings) warnings.push(...from.warnings);
-    const instant = { start: then.second, end: then.second };
-    const placing = held
-      ? prepareBodyPlacing(producer, staging, from.value, instant, then.second)
-      : (source.placingAt ?? preparePhasePlacing(producer, staging, pieces, false))(
-          instant, then.second, !then.stands, then.side,
-        );
-    const before: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced> = placeRelationSide(
-      producer,
-      {
-        staging, schedule, pieces: from.value, phase: Math.max(0, phase),
-        ...(source.tolerance && { tolerance: source.tolerance }),
-        ...(source.weigh && { weigh: source.weigh }),
-        ...(!held && source.placingAt && { placingAt: source.placingAt }),
-        ...(!held && source.firstOf && { firstOf: source.firstOf }),
-      },
-      part.of[0]!,
-      placing.now,
-      then.second,
-      then.side,
-    );
+    let before: IAutoMovieStagingResult<AutoMovieKinematicsFrameReading.IPlaced>;
+    const distTol: number = source.tolerance?.distance ?? staging.staging.tolerance.distance;
+    const cachedHeld: IMovementSource.IHeld | undefined = held
+      ? getHeldCache(source.heldFrames, part, staging, schedule, then.second, distTol, producer)
+      : undefined;
+    if (cachedHeld !== undefined) {
+      if (cachedHeld.warnings.length > 0) warnings.push(...cachedHeld.warnings);
+      before = cachedHeld.result;
+    } else {
+      const phase: number = schedule.phases.findIndex(
+        ({ interval }) => held
+          ? interval.start <= then.second && then.second <= interval.end
+          : holdsAt(interval, then.second, then.side),
+      );
+      // A contact preview may supply a subset of the phases. Only a mass
+      // frame needs the phase's carriers. A held link uses its original pose.
+      const inStage = schedule.seconds[0]! <= then.second && then.second <= schedule.seconds[1]!;
+      if (held && phase < 0 && (!inStage || listParts(part.of[0]!).some(
+        (one) => one.type === "derived" && one.rule.type === "mass",
+      )))
+        return refuseMass(producer, "missing", part.moment, "The second of a moment", `A frame stays where it was at moment ${part.moment} (${then.second} s), outside the phases of the staging from ${schedule.seconds[0]} to ${schedule.seconds[1]} s.`, "Name a moment that comes within the staging.");
+      const from = held
+        ? piecesFromStart(staging, schedule.seconds, pieces, then.second)
+        : { success: true as const, value: pieces };
+      if (!from.success) return addWarnings<AutoMovieKinematicsFrameReading.IPlaced>(from, [{ warnings }]);
+      const heldWarnings: StagedFinding[] = [];
+      if (held && "warnings" in from && from.warnings) {
+        heldWarnings.push(...from.warnings);
+        warnings.push(...from.warnings);
+      }
+      const instant = { start: then.second, end: then.second };
+      const placing = held
+        ? prepareBodyPlacing(producer, staging, from.value, instant, then.second)
+        : (source.placingAt ?? preparePhasePlacing(producer, staging, pieces, false))(
+            instant, then.second, !then.stands, then.side,
+          );
+      before = placeRelationSide(
+        producer,
+        {
+          staging, schedule, pieces: from.value, phase: Math.max(0, phase),
+          ...(source.tolerance && { tolerance: source.tolerance }),
+          ...(source.weigh && { weigh: source.weigh }),
+          ...(source.carriersAt && { carriersAt: source.carriersAt }),
+          ...(!held && source.placingAt && { placingAt: source.placingAt }),
+          ...(!held && source.firstOf && { firstOf: source.firstOf }),
+          ...(!held && source.lookup && { lookup: source.lookup }),
+          ...(!held && source.heldFrames && { heldFrames: source.heldFrames }),
+        },
+        part.of[0]!,
+        placing.now,
+        then.second,
+        then.side,
+      );
+      if (held && before.success) {
+        source.heldFrames?.set(part, {
+          staging,
+          schedule,
+          second: then.second,
+          tolerance: distTol,
+          producer,
+          warnings: heldWarnings,
+          result: before,
+        });
+      }
+    }
     if (!before.success) return addWarnings<AutoMovieKinematicsFrameReading.IPlaced>(before, [{ warnings }]);
     if (before.warnings) warnings.push(...before.warnings);
     const { at, velocity } = before.value;
@@ -186,6 +215,28 @@ export function placeRelationSide(
 }
 
 type Sweep = AutoMovieKinematicsTreeSweep.ISweep;
+
+function getHeldCache(
+  held: IMovementSource["heldFrames"],
+  part: IAutoMovieResolvedFrameDerived,
+  staging: IMovementSource["staging"],
+  schedule: IMovementSource["schedule"],
+  second: number,
+  tolerance: number,
+  producer: string,
+): IMovementSource.IHeld | undefined {
+  const entry = held?.get(part);
+  if (
+    entry !== undefined &&
+    entry.staging === staging &&
+    entry.schedule === schedule &&
+    Object.is(entry.second, second) &&
+    Object.is(entry.tolerance, tolerance) &&
+    entry.producer === producer
+  )
+    return entry;
+  return undefined;
+}
 
 /** A frame with all that it is made from, but not what one that is read at another second is. */
 function listParts(

@@ -13,7 +13,10 @@ import { measureDoubledPlanarArea } from "../planar-area/measureDoubledPlanarAre
 import { add, cross, distance, dot, length, normalize, scale, subtract } from "../vectors/vector3";
 import type { ILoftBoundaryEnd } from "./ILoftBoundaryEnd";
 import type { IProvenSeam } from "./IProvenSeam";
+import type { ISeamSlopeMiss } from "./ISeamSlopeMiss";
 import { evaluateLoftBoundaryEnd } from "./evaluateLoftBoundaryEnd";
+import { holdsSeamSlope } from "./holdsSeamSlope";
+import { proveSeamSlope } from "./proveSeamSlope";
 import { loftMatchesBoundary } from "./loftMatchesBoundary";
 import { partRingKey } from "./partRingKey";
 import { prepareLoftAxes } from "./prepareLoftAxes";
@@ -159,9 +162,22 @@ export function provePartSeam(
     return null;
   }
 
-  const endA: ILoftBoundaryEnd | null = readEnd("a", a, matchA.loft);
+  // Keep link axes but subtract the common translation before adding
+  // section offsets. The inverse used for the joined drawing must match.
+  const localA: IAutoMovieGeometryPartCompiled.IBoundary = {
+    ...a,
+    frameInLink: { ...a.frameInLink, translation: { x: 0, y: 0, z: 0 } },
+  };
+  const localB: IAutoMovieGeometryPartCompiled.IBoundary = {
+    ...b,
+    frameInLink: {
+      ...b.frameInLink,
+      translation: subtract(b.frameInLink.translation, a.frameInLink.translation),
+    },
+  };
+  const endA: ILoftBoundaryEnd | null = readEnd("a", localA, matchA.loft);
   if (endA === null) return null;
-  const endB: ILoftBoundaryEnd | null = readEnd("b", b, matchB.loft);
+  const endB: ILoftBoundaryEnd | null = readEnd("b", localB, matchB.loft);
   if (endB === null) return null;
   const slopes: ReturnType<typeof readSlopes> = policy.continuity === "G1" ? readSlopes(endA, endB) : null;
   if (policy.continuity === "G1" && slopes === null) return null;
@@ -221,7 +237,7 @@ export function provePartSeam(
     return null;
   }
   const planeScale: number = Math.max(
-    1,
+    length(localB.frameInLink.translation),
     length(endA.plane.origin),
     length(endB.plane.origin),
   );
@@ -296,7 +312,10 @@ export function provePartSeam(
   const reverseB: boolean = (areaA > 0) !== (areaB > 0);
 
   // Align cyclic marks, corners and start phase between A and B.
-  const alignment = alignLoopSpans(endA, endB, reverseB, policy.distance);
+  let reach: number = planeScale;
+  for (const end of [endA, endB])
+    for (const { point } of end.marks) reach = Math.max(reach, length(point));
+  const alignment = alignLoopSpans(endA, endB, reverseB, policy.distance, reach);
   if (!alignment.ok) {
     issues.tell("model.drawing", alignment.kind, path, alignment.reason, alignment.value);
     return null;
@@ -311,7 +330,6 @@ export function provePartSeam(
   let worstG0Span: number = 0;
   let maxG1: number = 0;
   let worstG1Span: number = 0;
-  let reach: number = 1;
   const startsA: number[] = [];
   const startsB: number[] = [];
   const betweenA: number[] = [];
@@ -389,12 +407,15 @@ export function provePartSeam(
   }
 
   for (const [index, [a, b]] of spans.entries()) {
-    if (!withinGap(endA, a, endB, b, policy.distance + g0Tol)) {
+    const held: boolean | null = withinGap(endA, a, endB, b, policy.distance + g0Tol);
+    if (held !== true) {
       issues.tell(
         "model.drawing",
-        "range",
+        held === null ? "undecided" : "range",
         path,
-        `G0 separation on boundary span ${index} cannot be held within ${policy.distance} m between stations.`,
+        held === null
+          ? `G0 separation on boundary span ${index} could not be bounded within ${policy.distance} m.`
+          : `G0 separation on boundary span ${index} exceeds ${policy.distance} m between stations.`,
         index,
       );
       return null;
@@ -403,10 +424,77 @@ export function provePartSeam(
 
   const yieldsA: boolean = a.boundary.strip > 0 && endA.bendable;
   const yieldsB: boolean = b.boundary.strip > 0 && endB.bendable;
+  const dirA: 1 | -1 = a.boundary.end === "last" ? 1 : -1;
+  const dirB: 1 | -1 = b.boundary.end === "first" ? 1 : -1;
+  const flowOf = (
+    sampleA: Sample,
+    sampleB: Sample,
+    bendsA: boolean,
+    bendsB: boolean,
+  ): IAutoMovieVector3 => {
+    const flowA: IAutoMovieVector3 = normalize(scale(sampleA.stationDerivative, dirA));
+    const flowB: IAutoMovieVector3 = normalize(scale(sampleB.stationDerivative, dirB));
+    return bendsA && bendsB ? normalize(add(flowA, flowB)) : bendsA ? flowB : flowA;
+  };
+  /** Prove the angle limit over every interval of every span, with the strips that bend. */
+  const proveSlopes = (bendsA: boolean, bendsB: boolean): ISeamSlopeMiss | null => {
+    const limit: number = policy.angle! + ANGLE_ROUNDING;
+    const pieces = spans.flatMap(([arcA, arcB], span) => {
+      // The gap proof has cut these arcs already, so their tables rise.
+      const cuts: readonly number[] = cutsOf(endA.knots, arcA, endB.knots, arcB)!;
+      // Two rows or knots at one share leave a piece within rounding, which its neighbours' ends cover.
+      return cuts.slice(1).map((to, i) => ({
+        span,
+        a: [phaseAt(arcA, cuts[i]!), phaseAt(arcA, to)] as const,
+        b: [phaseAt(arcB, cuts[i]!), phaseAt(arcB, to)] as const,
+      })).filter(({ a, b }) =>
+        Math.abs(a[1] - a[0]) > PHASE_ROUNDING && Math.abs(b[1] - b[0]) > PHASE_ROUNDING);
+    });
+    return proveSeamSlope(
+      pieces,
+      (own, peer) => holdsSeamSlope(
+        endA.enclose!(own[0], own[1]),
+        endB.enclose!(peer[0], peer[1]),
+        [bendsA, bendsB],
+        dirA === dirB ? 1 : -1,
+        limit * (Math.PI / 180),
+      ),
+      (own, peer) => {
+        const sampleA: Sample = slopes!.a((own[0] + own[1]) / 2);
+        const sampleB: Sample = slopes!.b((peer[0] + peer[1]) / 2);
+        if (sampleA.degenerateTangent || sampleB.degenerateTangent) return null;
+        if (!bendsA && !bendsB) return angleBetween(sampleA.outwardNormal, sampleB.outwardNormal);
+        const flow: IAutoMovieVector3 = flowOf(sampleA, sampleB, bendsA, bendsB);
+        return angleBetween(normalAlong(sampleA, scale(flow, dirA)), normalAlong(sampleB, scale(flow, dirB)));
+      },
+      limit,
+    );
+  };
+  /** Tell a span whose slopes stay unproven without an excess, apart from one that has it. */
+  const tellUnproven = ({ span, flat }: ISeamSlopeMiss): null => {
+    issues.tell(
+      "model.drawing",
+      flat ? "range" : "undecided",
+      path,
+      flat
+        ? `Zero tangent at span ${span} leaves G1 tangent plane direction unproven.`
+        : `G1 tangent-plane deviation on boundary span ${span} could not be bounded within ${policy.angle} deg between stations.`,
+      span,
+    );
+    return null;
+  };
   let needStripBlend: boolean = false;
   if (policy.continuity === "G1") {
     const allowedDeg: number = policy.angle!;
-    if (maxG1 > allowedDeg + ANGLE_ROUNDING) {
+    let excess: { readonly angle: number; readonly span: number } | null =
+      maxG1 > allowedDeg + ANGLE_ROUNDING ? { angle: maxG1, span: worstG1Span } : null;
+    if (excess === null) {
+      // The stations hold the limit. The surface between them has to hold it too.
+      const miss: ISeamSlopeMiss | null = proveSlopes(false, false);
+      if (miss !== null && miss.angle === null) return tellUnproven(miss);
+      if (miss !== null) excess = { angle: miss.angle!, span: miss.span };
+    }
+    if (excess !== null) {
       if (yieldsA || yieldsB) {
         needStripBlend = true;
       } else {
@@ -414,8 +502,8 @@ export function provePartSeam(
           "model.drawing",
           "range",
           path,
-          `G1 tangent-plane deviation ${maxG1} deg on span ${worstG1Span} exceeds tolerance ${allowedDeg} deg, and neither side has a strip that can bend.`,
-          maxG1,
+          `G1 tangent-plane deviation ${excess.angle} deg on span ${excess.span} exceeds tolerance ${allowedDeg} deg, and neither side has a strip that can bend.`,
+          excess.angle,
         );
         return null;
       }
@@ -426,24 +514,21 @@ export function provePartSeam(
   // that of the side which must keep its own.
   const bendsA: boolean = needStripBlend && yieldsA;
   const bendsB: boolean = needStripBlend && yieldsB;
-  const dirA: number = a.boundary.end === "last" ? 1 : -1;
-  const dirB: number = b.boundary.end === "first" ? 1 : -1;
-  const flowOf = (sampleA: Sample, sampleB: Sample): IAutoMovieVector3 => {
-    const flowA: IAutoMovieVector3 = normalize(scale(sampleA.stationDerivative, dirA));
-    const flowB: IAutoMovieVector3 = normalize(scale(sampleB.stationDerivative, dirB));
-    return bendsA && bendsB ? normalize(add(flowA, flowB)) : bendsA ? flowB : flowA;
-  };
   if (needStripBlend) {
     let left: number = 0;
     let crosses: boolean = true;
     for (const [sampleA, sampleB] of smooth) {
-      const flow: IAutoMovieVector3 = flowOf(sampleA, sampleB);
+      const flow: IAutoMovieVector3 = flowOf(sampleA, sampleB, bendsA, bendsB);
       crosses &&= dot(flow, endA.outwardAxis) > LEAST_CROSSING;
       left = Math.max(
         left,
         angleBetween(normalAlong(sampleA, scale(flow, dirA)), normalAlong(sampleB, scale(flow, dirB))),
       );
     }
+    const miss: ISeamSlopeMiss | null =
+      crosses && left <= policy.angle! + ANGLE_ROUNDING ? proveSlopes(bendsA, bendsB) : null;
+    if (miss !== null && miss.angle === null) return tellUnproven(miss);
+    left = Math.max(left, miss?.angle ?? 0);
     if (!crosses || left > policy.angle! + ANGLE_ROUNDING) {
       issues.tell(
         "model.drawing",
@@ -460,22 +545,30 @@ export function provePartSeam(
 
   const meetOf = (own: 0 | 1): ((phase: number) => number) => {
     const peer: 0 | 1 = own === 0 ? 1 : 0;
+    // The spans follow one another once round, so their starts ascend from the first.
+    const count: number = spans.length;
+    const starts: readonly number[] = spans.map((pair) => turnFrom(spans[0]![own], pair[own].start));
     return (phase: number): number => {
-      // A phase lies in the one span whose length it does not pass.
-      let bestFrom: IArc = spans[0]![own];
-      let bestTo: IArc = spans[0]![peer];
-      let bestShare: number = turnFrom(bestFrom, phase) / bestFrom.delta;
-      for (let i: number = 1; i < spans.length; ++i) {
-        const pair = spans[i]!;
-        const arc: IArc = pair[own];
-        const share: number = turnFrom(arc, phase) / arc.delta;
-        if (share < bestShare) {
+      const turn: number = turnFrom(spans[0]![own], phase);
+      let low: number = 0;
+      let high: number = count;
+      while (high - low > 1) {
+        const middle: number = (low + high) >>> 1;
+        if (starts[middle]! <= turn) low = middle;
+        else high = middle;
+      }
+      // A phase lies in the one span whose length it does not pass. Rounding can put a phase
+      // at a mark on either side of it, so both neighbours are asked. The first span keeps a tie.
+      let best: number = low;
+      let bestShare: number = turnFrom(spans[low]![own], phase) / spans[low]![own].delta;
+      for (const i of [(low + count - 1) % count, (low + 1) % count]) {
+        const share: number = turnFrom(spans[i]![own], phase) / spans[i]![own].delta;
+        if (share < bestShare || (share === bestShare && i < best)) {
+          best = i;
           bestShare = share;
-          bestFrom = arc;
-          bestTo = pair[peer];
         }
       }
-      return wrap01(phaseAt(bestTo, arcShare(bestFrom, Math.min(1, bestShare))));
+      return wrap01(phaseAt(spans[best]![peer], arcShare(spans[best]![own], Math.min(1, bestShare))));
     };
   };
   const meetA: (phase: number) => number = meetOf(0);
@@ -485,7 +578,7 @@ export function provePartSeam(
   claimStrip(claimedStrips, keyA, stripIntervalA);
   claimStrip(claimedStrips, keyB, stripIntervalB);
 
-  const { back: pointIntoB } = preparePartPlacement(b);
+  const { back: pointIntoB } = preparePartPlacement(localB);
   return {
     path,
     ends: [
@@ -494,7 +587,7 @@ export function provePartSeam(
         ...(bendsA && slopes !== null && {
           bend: (phase: number) => {
             const own: Sample = slopes.a(phase);
-            return bendToward(own, scale(flowOf(own, slopes.b(meetA(phase))), dirA), endA.plane);
+            return bendToward(own, scale(flowOf(own, slopes.b(meetA(phase)), bendsA, bendsB), dirA), endA.plane);
           },
         }),
       },
@@ -506,7 +599,7 @@ export function provePartSeam(
         ...(bendsB && slopes !== null && {
           bend: (phase: number) => {
             const own: Sample = slopes.b(phase);
-            return bendToward(own, scale(flowOf(slopes.a(meetB(phase)), own), dirB), endB.plane);
+            return bendToward(own, scale(flowOf(slopes.a(meetB(phase)), own, bendsA, bendsB), dirB), endB.plane);
           },
         }),
       },
@@ -620,6 +713,7 @@ function alignLoopSpans(
   endB: ILoftBoundaryEnd,
   reverseB: boolean,
   allowed: number,
+  reach: number,
 ):
   | { readonly ok: true; readonly spans: readonly ISpanPair[] }
   | { readonly ok: false; readonly kind: "conflict" | "range"; readonly reason: string; readonly value: number | null } {
@@ -653,9 +747,6 @@ function alignLoopSpans(
 
   const placeA: ReturnType<typeof prepareRingPlace> = prepareRingPlace(endA);
   const placeB: ReturnType<typeof prepareRingPlace> = prepareRingPlace(endB);
-  let reach: number = 1;
-  for (const end of [endA, endB])
-    for (const { point } of end.marks) reach = Math.max(reach, length(point));
   const limit: number = allowed + weldDistance(reach);
   const apart = (gap: number) => ({
     ok: false, kind: "range", value: gap,
@@ -791,43 +882,54 @@ function turnFrom({ start, reverse }: IArc, phase: number): number {
 }
 
 /**
- * The arc table maps a length share linearly to phase between successive rows.
- * Split at both tables and both sets of spline knots. On each piece the
- * difference of the two outlines is itself a cubic in the same parameter.
+ * The arc table maps a length share linearly to phase between successive rows. These are the
+ * shares of a span at which either table or either ring turns to its next row or knot, or
+ * `null` where a table does not rise.
  */
-function withinGap(
-  left: ILoftBoundaryEnd, a: IArc, right: ILoftBoundaryEnd, b: IArc, limit: number,
-): boolean {
+function cutsOf(
+  left: readonly number[], a: IArc, right: readonly number[], b: IArc,
+): readonly number[] | null {
   const cuts = new Set([0, 1]);
-  for (const [end, arc] of [[left, a], [right, b]] as const) {
+  for (const [knots, arc] of [[left, a], [right, b]] as const) {
     const total = arc.lengths[ARC_STEPS]!;
     for (let i = 1; i <= ARC_STEPS; ++i) {
       const next = arc.lengths[i]!;
-      if (next <= arc.lengths[i - 1]!) return false;
+      if (next <= arc.lengths[i - 1]!) return null;
       cuts.add(next / total);
     }
     // Knots are cyclically ordered. Locate the first one inside this span
     // so a marked ring does not scan all its knots once per mark.
-    const { marks } = end;
-    const origin = marks[0]!.phase;
+    const origin = knots[0]!;
     const start = arc.start - Math.floor(arc.start - origin);
     let lo = 0;
-    let hi = marks.length;
+    let hi = knots.length;
     while (lo < hi) {
       const mid = (lo + hi) >>> 1;
-      if (marks[mid]!.phase < start) lo = mid + 1;
+      if (knots[mid]! < start) lo = mid + 1;
       else hi = mid;
     }
-    for (let i = 0; i < marks.length; ++i) {
-      const index = (lo + (arc.reverse ? -1 - i : i) + marks.length) % marks.length;
-      const phase = marks[index]!.phase;
+    for (let i = 0; i < knots.length; ++i) {
+      const phase = knots[(lo + (arc.reverse ? -1 - i : i) + knots.length) % knots.length]!;
       const turn = arc.reverse ? start - phase : phase - start;
       const share = (turn < 0 ? turn + 1 : turn) / arc.delta;
       if (share >= 1) break;
       if (share > 0) cuts.add(arcShare(arc, share));
     }
   }
-  const sorted = [...cuts].sort((x, y) => x - y);
+  return [...cuts].sort((x, y) => x - y);
+}
+
+/**
+ * On each piece between the cuts of a span, the difference of the two outlines is itself a
+ * cubic in the same parameter.
+ */
+function withinGap(
+  left: ILoftBoundaryEnd, a: IArc, right: ILoftBoundaryEnd, b: IArc, limit: number,
+): boolean | null {
+  const sorted: readonly number[] | null = cutsOf(
+    left.marks.map(({ phase }) => phase), a, right.marks.map(({ phase }) => phase), b,
+  );
+  if (sorted === null) return null;
   let first = a.start;
   let second = b.start;
   for (let i = 1; i < sorted.length; ++i) {
@@ -835,10 +937,11 @@ function withinGap(
     const nextB = phaseAt(b, sorted[i]!);
     const p = left.cubic(first, nextA);
     const q = right.cubic(second, nextB);
-    if (!inside(
+    const held: boolean | null = inside(
       subtract(p[0], q[0]), subtract(p[1], q[1]),
       subtract(p[2], q[2]), subtract(p[3], q[3]), 0,
-    )) return false;
+    );
+    if (held !== true) return held;
     first = nextA;
     second = nextB;
   }
@@ -849,17 +952,18 @@ function withinGap(
   function inside(
     p: IAutoMovieVector3, q: IAutoMovieVector3, r: IAutoMovieVector3, s: IAutoMovieVector3,
     depth: number,
-  ): boolean {
+  ): boolean | null {
     if (length(p) > limit || length(s) > limit) return false;
     if (length(q) <= limit && length(r) <= limit) return true;
-    if (depth >= 53) return false;
+    if (depth >= 53) return null;
     const pq = scale(add(p, q), 0.5);
     const qr = scale(add(q, r), 0.5);
     const rs = scale(add(r, s), 0.5);
     const u = scale(add(pq, qr), 0.5);
     const v = scale(add(qr, rs), 0.5);
     const m = scale(add(u, v), 0.5);
-    return inside(p, pq, u, m, depth + 1) && inside(m, v, rs, s, depth + 1);
+    const leftHalf: boolean | null = inside(p, pq, u, m, depth + 1);
+    return leftHalf === true ? inside(m, v, rs, s, depth + 1) : leftHalf;
   }
 }
 
@@ -882,7 +986,7 @@ function overlapsClaimed(
 ): boolean {
   if (!existing) return false;
   const tol: number = weldDistance(
-    Math.max(1, Math.abs(candidate[0]), Math.abs(candidate[1])),
+    Math.max(Math.abs(candidate[0]), Math.abs(candidate[1])),
   );
   for (const [lo, hi] of existing) {
     if (candidate[0] <= hi + tol && candidate[1] >= lo - tol) return true;

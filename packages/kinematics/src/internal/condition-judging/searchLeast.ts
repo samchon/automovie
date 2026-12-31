@@ -54,16 +54,66 @@ export function searchLeast(
   let by: ILeafPart["by"] = "proof";
   let nearest: readonly (ILeafPart | null)[] = leaves.map(() => null);
   let lacking: { readonly measure: number | null; readonly missing: string } | null = null;
-  walkMisses<readonly ILeafPart[]>(
+  // For a top-level conjunction, evaluate cheaper direct leaves first so any leaf
+  // already proven worse than `least` (and above 1) skips costly leaves on that span.
+  const directAllLeaves: ReadonlySet<number> | null =
+    "of" in predicate && predicate.type === "all"
+      ? new Set(
+          predicate.of
+            .filter((child): child is IPredicateLeaf => !("of" in child))
+            .map((leaf) => numbers.get(leaf)!),
+        )
+      : null;
+  const evalOrder: readonly number[] =
+    directAllLeaves !== null && directAllLeaves.size > 0 && leaves.length > 1
+      ? Array.from({ length: leaves.length }, (_, i) => i).sort((a, b) => {
+          const aDirect: number = directAllLeaves.has(a) ? 0 : 1;
+          const bDirect: number = directAllLeaves.has(b) ? 0 : 1;
+          if (aDirect !== bDirect) return aDirect - bDirect;
+          return leaves[a]!.cost - leaves[b]!.cost;
+        })
+      : Array.from({ length: leaves.length }, (_, i) => i);
+  type EvaluatedSpan = {
+    readonly parts: readonly (ILeafPart | null)[];
+    readonly pruned: boolean;
+  };
+  walkMisses<EvaluatedSpan>(
     cutWindows(known, interval, combine).map((window) => window.interval),
     null,
-    (start, end, before) => leaves.map((leaf, index) => leaf.enclose(start, end, before?.[index] ?? null)),
-    (parts, { start, end }) => {
-      const miss: IEnclosed = combine(parts);
-      const open: number = parts.findIndex(({ missing }) => missing !== null);
+    (start, end, before) => {
+      const parts: (ILeafPart | null)[] = new Array<ILeafPart | null>(leaves.length);
+      if (before !== null) {
+        for (let i: number = 0; i < leaves.length; ++i) parts[i] = before.parts[i]!;
+      } else {
+        parts.fill(null);
+      }
+      for (let oi: number = 0; oi < evalOrder.length; ++oi) {
+        const index: number = evalOrder[oi]!;
+        const part: ILeafPart = leaves[index]!.enclose(
+          start,
+          end,
+          before?.parts[index] ?? null,
+        );
+        parts[index] = part;
+        if (
+          directAllLeaves !== null &&
+          directAllLeaves.has(index) &&
+          part.missing === null &&
+          part.miss.least > 1 &&
+          part.miss.least >= least
+        )
+          return { parts, pruned: true };
+      }
+      return { parts, pruned: false };
+    },
+    ({ parts, pruned }, { start, end }) => {
+      if (pruned) return "go";
+      const evaluated: readonly ILeafPart[] = parts as readonly ILeafPart[];
+      const miss: IEnclosed = combine(evaluated);
+      const open: number = evaluated.findIndex(({ missing }) => missing !== null);
       if (open >= 0 && miss.least <= 1)
-        lacking ??= { measure: leaves[open]!.measure, missing: parts[open]!.missing! };
-      if (parts.some((part) => part.by === "samples")) by = "samples";
+        lacking ??= { measure: leaves[open]!.measure, missing: evaluated[open]!.missing! };
+      if (evaluated.some((part) => part.by === "samples")) by = "samples";
       // The end that is nearer stands for the span, so the deciding measure is asked there.
       for (
         const [value, at, key] of
@@ -71,7 +121,7 @@ export function searchLeast(
       )
         if (value < least) {
           [least, second] = [value, at];
-          nearest = parts.map((part) => ({ ...part, miss: { least: part.miss[key], most: part.miss[key], first: part.miss[key], last: part.miss[key] } }));
+          nearest = evaluated.map((part) => ({ ...part, miss: { least: part.miss[key], most: part.miss[key], first: part.miss[key], last: part.miss[key] } }));
         }
       return miss.least >= least - 0.25 || end - start <= time ? "go" : "halve";
     },

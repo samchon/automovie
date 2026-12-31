@@ -13,6 +13,7 @@ import { STATE } from "./STATE";
 import { boundDrift } from "./boundDrift";
 import { boundTilt } from "./boundTilt";
 import { clearsWindow } from "./clearsWindow";
+import { fallFreely } from "./fallFreely";
 import { holdsLimits } from "./holdsLimits";
 import { placeMove } from "./placeMove";
 import { readGap } from "./readGap";
@@ -30,6 +31,7 @@ export function boundStop(
   marks: IFlown["marks"],
   incoming: IFlightWay,
   { second, solid, point, normal }: NonNullable<IFlown["stopped"]>,
+  until: number = incoming.end,
 ): number {
   const { outside, body, time, ball, distance, angle, near, close } = given;
   if (!outside || !time || !ball || !body.firm || !incoming.pace ||
@@ -39,11 +41,12 @@ export function boundStop(
   const shape = new Float64Array(15);
   body.read(incoming.start, shape);
   if (shape[0] || shape[1] || shape[2]) return Infinity;
-  const pace = incoming.pace(incoming.start, incoming.end);
-  const width = Math.min(time / 2, near / (8 * pace.speed), close / (8 * pace.turning),
-    (second - incoming.start) / 2, (incoming.end - second) / 2);
+  let { speed, turning } = incoming.pace(incoming.start, incoming.end);
+  const width = Math.min(time / 2, near / (8 * speed), close / (8 * turning),
+    (second - ways[0]!.start) / 2, (until - second) / 2);
   const early = second - width, late = second + width;
-  if (!(early < second && late > second && late < incoming.end && early > incoming.start)) return Infinity;
+  if (!(early < second && late > second && late <= until && early >= ways[0]!.start)) return Infinity;
+  if (outside.pushes.some((push) => push.second >= early && push.second <= late)) return Infinity;
   const dt = Math.max(upperSum(second, -early), upperSum(late, -second));
   if (dt > time) return Infinity;
   const other = given.solids[solid]!;
@@ -51,7 +54,23 @@ export function boundStop(
   const carrier = boundMove(other, early, late);
   if (carrier.speed === Infinity || carrier.turning === Infinity) return Infinity;
   const arcs = ways.slice(0, -1);
-  arcs.push({ ...incoming, end: late });
+  const state = new Float64Array(STATE);
+  arcs.push({ ...incoming, end: Math.min(late, incoming.end) });
+  if (late > incoming.end) {
+    // A numerical step end is no physical barrier. Extend only the
+    // unconstrained comparison, without adding findings to the walk.
+    incoming.read(incoming.end, state);
+    const trial = { ...given, sway: marks[0]!.sway, report: given.report.open() };
+    for (const way of fallFreely(trial, state, incoming.end, late)) arcs.push(way);
+  }
+  for (let i = arcs.length - 1; i >= 0 && arcs[i]!.end > early; --i) {
+    const way = arcs[i]!;
+    if (!way.pace) return Infinity;
+    if (way.start === incoming.start) continue;
+    const pace = way.pace(Math.max(early, way.start), way.end);
+    speed = Math.max(speed, pace.speed);
+    turning = Math.max(turning, pace.turning);
+  }
   const ties = outside.limits.filter(({ type }) => type === "parts");
   let attached = true;
   const drift = boundDrift({ ...given, sway: marks[0]!.sway }, arcs, ties.length ? (span) => {
@@ -59,12 +78,11 @@ export function boundStop(
   } : undefined);
   if (!attached || !(drift * distance <= PROVED * near)) return Infinity;
   const error = upperProduct(drift, distance);
-  const state = new Float64Array(STATE);
-  incoming.read(late, state);
+  arcs[arcs.length - 1]!.read(late, state);
   const after = readGap(given, state, solid, late);
   if (!((after.upper ?? after.gap) < -error)) return Infinity;
   incoming.read(second, state);
-  const reach = upperSum(error, upperProduct(pace.speed, dt));
+  const reach = upperSum(error, upperProduct(speed, dt));
   if (!clearsWindow(given, state, second, early, late, reach, solid)) return Infinity;
   const at = readGap(given, state, solid, second);
   const gap = Math.max(Math.abs(at.lower ?? at.gap), Math.abs(at.upper ?? at.gap));
@@ -89,12 +107,13 @@ export function boundStop(
   );
   const blur = upperProduct(8 * SPARE, upperSum(ball, upperHypot3(state[0]!, state[1]!, state[2]!)));
   const place = upperTotal(reach, upperProduct(ball, tilt), offset, blur);
-  const turn = upperSum(upperProduct(drift, angle), upperProduct(pace.turning, dt));
+  const turn = upperSum(upperProduct(drift, angle), upperProduct(turning, dt));
   const rotation = Math.max(turn, upperProduct(Math.PI / 2, tilt));
   if (!(place <= PROVED * near && rotation <= PROVED * close)) return Infinity;
   // Cover the whole preceding approach, including earlier near misses
   // of this same solid. Subdivision only tightens the swept intervals.
   for (const way of arcs) {
+    if (way.start >= early) break;
     const end = Math.min(way.end, early);
     if (!way.pace || !clear(way, way.start, end, way.pace(way.start, end).speed, 0)) return Infinity;
   }

@@ -1,4 +1,3 @@
-import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerOwner,
@@ -445,11 +444,12 @@ export function registerStaging(
                 const prior = editions.get(finalValue);
                 // Kinematics names the movement before the selected layouts are known.
                 // Both the report and the archived play must identify the completed timeline.
-                const motion: IAutoMovieStagedMotion = axes.motion.environmentStates === undefined
+                const motion: IAutoMovieStagedMotion = axes.motion.environmentStates === undefined ||
+                    !axes.motion.digest || axes.motion.digest !== finalValue.motion.digest
                   ? axes.motion
                   : {
                       ...axes.motion,
-                      digest: AutoMovieGeometryPlainContentOperations.digestPlainContent([axes.motion.digest, axes.motion.environmentStates]),
+                      digest: context.digest([axes.motion.digest, axes.motion.environmentStates]),
                     };
                 finalValue = { ...finalValue, motion };
                 if (prior) editions.set(finalValue, { ...prior, number: ++edition, decorated: true });
@@ -463,7 +463,11 @@ export function registerStaging(
           const { motion } = finalValue;
           finalValue = {
             ...finalValue,
-            motion: { ...motion, replacements, digest: AutoMovieGeometryPlainContentOperations.digestPlainContent([motion.digest, replacements]) },
+            motion: {
+              ...motion,
+              replacements,
+              digest: motion.digest && context.digest([motion.digest, replacements]),
+            },
           };
           if (prior) editions.set(finalValue, { ...prior, number: ++edition, decorated: true });
         }

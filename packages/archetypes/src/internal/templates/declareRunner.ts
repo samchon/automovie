@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeRunner } from "../../templates/AutoMovieArchetypeRunner";
-import type { IAutoMovieArchetypeMounted } from "../../templates/IAutoMovieArchetypeMounted";
+import type { AutoMovieArchetypeRunner } from "../../templates/mechanisms/AutoMovieArchetypeRunner";
+import type { IAutoMovieArchetypeMounted } from "../../templates/mechanisms/IAutoMovieArchetypeMounted";
 import type { Additions } from "./Additions";
 import { mountJoint } from "./mountJoint";
 import { mountParts } from "./mountParts";

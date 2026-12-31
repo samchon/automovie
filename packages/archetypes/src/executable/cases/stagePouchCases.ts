@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeHolster } from "../../templates/weapons/AutoMovieArchetypeHolster";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { COSTUME_INPUTS } from "./internal/COSTUME_INPUTS";
@@ -7,6 +7,7 @@ import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
 import { travelEndState } from "./internal/travelEndState";
 import { travelPromise } from "./internal/travelPromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** An author's tins: two of six rows, end to end. */
 const LONGER_TINS = {
@@ -49,10 +50,8 @@ function facingWearer(site: string): IArchetypePromise {
 export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   "stage-pouch-full": {
     create: () =>
-      AutoMovieArchetypeHolster.create(
-        { kind: "pouch", ...COSTUME_INPUTS.pouch },
-        3,
-      ),
+      asPartCase("case", AutoMovieArchetypeHolster.part(
+        { kind: "pouch", ...COSTUME_INPUTS.pouch, kg: COSTUME_INPUTS.pouch.mass }), { seed: 3 }),
     promises: [
       inTin("slot1"),
       inTin("slot20"),
@@ -73,17 +72,15 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-seven-places": {
     create: () =>
-      AutoMovieArchetypeHolster.create(
-        { kind: "pouch", ...COSTUME_INPUTS.pouch, slots: 7 },
-        3,
-      ),
+      asPartCase("case", AutoMovieArchetypeHolster.part(
+        { kind: "pouch", ...COSTUME_INPUTS.pouch, kg: COSTUME_INPUTS.pouch.mass, slots: 7 }), { seed: 3 }),
     promises: [inTin("slot7")],
   },
   "stage-pouch-own-sizes": {
     create: () =>
-      AutoMovieArchetypeHolster.create({
+      AutoMovieArchetypeHolster.part({
         kind: "pouch",
-        ...COSTUME_INPUTS.pouch,
+        ...COSTUME_INPUTS.pouch, kg: COSTUME_INPUTS.pouch.mass,
         sizes: "specimen",
         length: 0.22,
         thickness: 0.06,
@@ -104,27 +101,27 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-no-places": {
     create: () =>
-      AutoMovieArchetypeHolster.create({
+      AutoMovieArchetypeHolster.part({
         kind: "pouch",
-        ...COSTUME_INPUTS.pouch,
+        ...COSTUME_INPUTS.pouch, kg: COSTUME_INPUTS.pouch.mass,
         slots: 0,
       }),
     faults: "Each cartridge stands in a place of the tins.",
   },
   "stage-pouch-too-many-places": {
     create: () =>
-      AutoMovieArchetypeHolster.create({
+      AutoMovieArchetypeHolster.part({
         kind: "pouch",
-        ...COSTUME_INPUTS.pouch,
+        ...COSTUME_INPUTS.pouch, kg: COSTUME_INPUTS.pouch.mass,
         slots: 21,
       }),
     faults: "Each cartridge stands in a place of the tins.",
   },
   "stage-pouch-longer-tins": {
     create: () =>
-      AutoMovieArchetypeHolster.create({
+      AutoMovieArchetypeHolster.part({
         kind: "pouch",
-        ...COSTUME_INPUTS.pouch,
+        ...COSTUME_INPUTS.pouch, kg: COSTUME_INPUTS.pouch.mass,
         build: { tins: LONGER_TINS },
         slots: 24,
       }),
@@ -139,18 +136,18 @@ export const stagePouchCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "stage-pouch-walls-over-its-tins": {
     create: () =>
-      AutoMovieArchetypeHolster.create({
+      AutoMovieArchetypeHolster.part({
         kind: "pouch",
-        ...COSTUME_INPUTS.pouch,
+        ...COSTUME_INPUTS.pouch, kg: COSTUME_INPUTS.pouch.mass,
         wall: 0.004,
       }),
     faults: true,
   },
   "stage-pouch-part-of-a-place": {
     create: () =>
-      AutoMovieArchetypeHolster.create({
+      AutoMovieArchetypeHolster.part({
         kind: "pouch",
-        ...COSTUME_INPUTS.pouch,
+        ...COSTUME_INPUTS.pouch, kg: COSTUME_INPUTS.pouch.mass,
         slots: 2.5,
       }),
     faults: "Each cartridge stands in a place of the tins.",

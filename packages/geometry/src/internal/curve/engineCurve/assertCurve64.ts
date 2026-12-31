@@ -25,6 +25,7 @@ import { assertCurve64Count } from "./assertCurve64Count";
 export function assertCurve64(
   curve: IAutoMovieCurvePrimitive64,
   probe?: ICurvePhaseProbe,
+  ends?: number[],
 ): number {
   if (!curve.name.trim())
     throw new Error("Explicit curve identity, topology and units required");
@@ -67,6 +68,7 @@ export function assertCurve64(
       }
     }
     cumulative = next;
+    ends?.push(next);
   }
   if (curve.type === "cubicBezier") return cumulative;
   for (const piece of curve.pieces) {

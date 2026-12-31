@@ -56,11 +56,23 @@ import type { weighLinks } from "../tree-sweep/weighLinks";
  * that an edit replaces it. The others cost less than a record.
  */
 export interface IPasses {
-  /** Optional work counter for this play. Its limits never change the motion or findings. */
+  /**
+   * Staging second of a point request. Every fit of the played movement reads its law there on both sides,
+   * through `requestedInstants`. Absent when a time is asked for.
+   */
+  readonly requestedSecond?: number;
+  /**
+   * Optional work counter for this play, charged before the work begins.
+   *
+   * It never changes a motion or a finding. A bounded experiment throws here instead of
+   * letting unpaid work begin, and the play then leaves no answer. `unresolved` names the
+   * last complete state and what is still open there.
+   */
   readonly debit?: (
     resource: "attempts" | "renewals" | "drafts" | "retimes" | "boundaries" |
       "occurrences" | "dependencies" | "operations",
     count?: number,
+    unresolved?: () => string,
   ) => void;
   /** Observe a switch to the conservative path before it starts. */
   readonly onFallback?: () => void;

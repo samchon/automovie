@@ -7,13 +7,16 @@ import type {
   IAutoMovieRigSurface,
   IAutoMovieStagingCourseSurface,
   IAutoMovieStagingResult,
+  IAutoMovieSurfacePlace,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import { HALF_EASED_STEP } from "../path-timing/HALF_EASED_STEP";
 import { trackPiece } from "../path-timing/trackPiece";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { metresOfShare } from "../staging-reading/metresOfShare";
 import type { IExactCurve } from "./IExactCurve";
 import type { ISurfaceChart } from "./ISurfaceChart";
 import type { IUpright } from "./IUpright";
@@ -55,6 +58,7 @@ const [LINE_SHARE, JOIN_SHARE, KNOT_SHARE] = [1 / 4, 1 / 4, 1 / 2] as const;
  * @param surface The surface, or `null` for the plane of the site.
  * @param solid The solid that the surface names, in the frame of the course, or `null`.
  * @param findings Gets what the way does not meet, and what was assumed for it.
+ * @param work Charged the places, the joins and the crossings of a border before each, and each spline.
  * @returns The way, and the outward direction of the surface along it.
  *
  * @reference [M. P. do Carmo, Differential Geometry of Curves and Surfaces (Prentice-Hall, 1976), Ch. 4]: intrinsic chart geodesic routing mapped onto the surface and approximated by a tolerance-bounded cubic spline.
@@ -66,7 +70,9 @@ export function laySurface(
   solid: IAutoMovieRigSolid | null,
   tolerance: number,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<IWayShape & { readonly up: IUpright }> {
+  work?.debit("operations", places.length);
   const list = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
   const apart = (a: readonly number[], b: readonly number[]): number => Math.sqrt(
     a.reduce((sum, value, c) => {
@@ -90,7 +96,22 @@ export function laySurface(
   const vertices: (readonly number[])[] = [begin];
   /** The vertex of each declared place. */
   const stops: number[] = [];
-  for (const [index, { place, at }] of places.entries()) {
+  for (const [index, { place: stated, at }] of places.entries()) {
+    // A plane without a surface has no end, so it has no share either.
+    const metres: IAutoMovieSurfacePlace | null = surface !== null
+      ? metresOfShare(surface, solid, stated)
+      : stated.unit === "share" && (stated.along !== 0 || (stated.across ?? 0) !== 0)
+        ? null
+        : stated;
+    if (metres === null)
+      findings.push(tellWay({
+        kind: "conflict",
+        value: index,
+        expected: "A share along a direction in which the surface ends",
+        reason: `Place ${index} is a share along a direction in which the surface gives no end. The way passes the site there.`,
+        fix: "State the place in metres.",
+      }, ["course", "places", index]));
+    const place: IAutoMovieSurfacePlace = metres ?? { along: 0, across: 0 };
     const located = chart.locate(place);
     if (located.out > 0)
       findings.push(tellWay({
@@ -198,6 +219,7 @@ export function laySurface(
   const direction: readonly number[] | null = turnOff(
     start.along && chart.turn(start.at.position, start.along),
   );
+  work?.debit("operations", vertices.length * begin.length);
   const blended = blendLegs(vertices, direction && {
     direction, bend: start.bend ? chart.turn(start.at.position, start.bend) : direction.map(() => 0),
   }, HALF_EASED_STEP.bends, JOIN_SHARE * tolerance);
@@ -259,6 +281,7 @@ export function laySurface(
       { rests: [false, false], bend: run === 1 && start.bend ? list(start.bend) : null },
       undefined,
       allowed,
+      work,
     );
     if (part.unresolved) unresolved = true;
     if (missed > allowed && !divisible)
@@ -415,8 +438,10 @@ export function laySurface(
         let at: number = period === null ? one : one + period * Math.ceil((low - one) / period);
         at < high;
         at += period ?? Infinity
-      )
+      ) {
+        work?.debit("operations");
         if (at > low) metres.push(from + (rises * (at - first)));
+      }
     return metres;
   }
 }

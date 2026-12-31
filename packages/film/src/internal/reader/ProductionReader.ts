@@ -59,6 +59,31 @@ type IRead<View> = (
   span: ISpan,
 ) => View | null;
 
+/** The number of each body of a motion by its id, listed once per motion. */
+const BODY_NUMBERS: WeakMap<object, ReadonlyMap<string, number>> =
+  new WeakMap();
+
+/** The numbers of the named bodies of a motion; an id of no body is left out. */
+function bodyNumbers(
+  motion: { readonly bodies: readonly { readonly id: string }[] },
+  ids: readonly string[],
+): ReadonlySet<number> {
+  let numbers: ReadonlyMap<string, number> | undefined =
+    BODY_NUMBERS.get(motion);
+  if (numbers === undefined) {
+    numbers = new Map(
+      motion.bodies.map(({ id }, number): [string, number] => [id, number]),
+    );
+    BODY_NUMBERS.set(motion, numbers);
+  }
+  const chosen: Set<number> = new Set();
+  for (const id of ids) {
+    const number: number | undefined = numbers.get(id);
+    if (number !== undefined) chosen.add(number);
+  }
+  return chosen;
+}
+
 const clock: IRead<IAutoMovieProductionReader.IClock> = (
   reader,
   second,
@@ -398,6 +423,7 @@ export class ProductionReader implements IAutoMovieProductionReader {
   public layerStaged(
     entryId: string,
     second: number,
+    bodies?: readonly string[],
   ): ReturnType<IAutoMovieProductionReader["layerStaged"]> {
     const at: IFilmResult<IShutter> = this.shutter(entryId, second);
     if (!at.success) return at;
@@ -408,7 +434,12 @@ export class ProductionReader implements IAutoMovieProductionReader {
         "The staging of this play has no pose there.", "Select a time inside the staging.");
     return {
       success: true,
-      value: { motion, sample: staged.read(filmSecond, side) },
+      value: {
+        motion,
+        sample: bodies === undefined
+          ? staged.read(filmSecond, side)
+          : staged.read(filmSecond, side, false, bodyNumbers(motion, bodies)),
+      },
     };
   }
 
@@ -484,6 +515,8 @@ export class ProductionReader implements IAutoMovieProductionReader {
     show: IRead<View>,
     side?: AutoMovieCompilerSide,
   ): IFilmResult<IAutoMovieProductionReader.IFrame<View>> {
+    const work = this.#work?.();
+    work?.debit("operations");
     const active: ISpan[] = activeSpans(this.bound.edit, time, side === "left");
     const productionSecond: number = displayTime(time);
     const first: ISpan = active[0]!;
@@ -500,12 +533,14 @@ export class ProductionReader implements IAutoMovieProductionReader {
     );
     const found: IFindings = { errors: [], warnings: [] };
     const shares: IAutoMovieFilmStack.IShare<View>[] = [];
-    for (const [i, span] of [...active, ...over].entries()) {
+    for (let i = 0; i < active.length + over.length; ++i) {
+      const span = i < active.length ? active[i]! : over[i - active.length]!;
+      work?.debit("dependencies");
       const { entryId, play } = span.entry;
       if (!play) continue;
-      const local: IRatio = localTime(span, time);
       const reader: IShotReader | undefined = this.plays.get(entryId);
       if (!reader) continue;
+      const local: IRatio = localTime(span, time);
       const view: View | null = show(
         reader,
         displayTime(addTime(span.origin, local)),
@@ -514,11 +549,12 @@ export class ProductionReader implements IAutoMovieProductionReader {
         found,
         span,
       );
+      const viewport = windows[i];
       if (view)
         shares.push({
           layer: { type: "play", entryId, view },
           weight: weights[i]!,
-          ...(windows[i] && { window: windows[i] }),
+          ...(viewport && { window: viewport }),
         });
     }
     const { entry } = first;
