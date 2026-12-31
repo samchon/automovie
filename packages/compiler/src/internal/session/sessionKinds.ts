@@ -31,7 +31,8 @@ export function sessionKinds(
   // Generator names take their places first, then the built-ins they leave.
   const kinds = new Map<string, InstalledKind>();
   for (const { products, rows, durability, staging } of generators) {
-    for (const name of Object.keys(products)) {
+    for (const name in products) {
+      if (!Object.hasOwn(products, name)) continue;
       const offered = products[name as keyof typeof products];
       const readers = staging && Object.hasOwn(staging, name) ? staging[name] : undefined;
       const rig = readers?.rig ?? (offered?.includes("rig") ? readProductRig : undefined);

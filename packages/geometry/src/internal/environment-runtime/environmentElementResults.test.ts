@@ -1145,6 +1145,69 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
     }
   });
 
+  it("shares planted prototypes across repeated child layouts and qualifies instance paths", () => {
+    const pine = { type: "reference", target: "model", id: "pine" } as const;
+    const child = (): IEnvironmentInput => {
+      const models: IEnvironmentInput["models"] = { next: new Map() };
+      const { publication, ...rest } = makeObjectModel(0.6, "pine");
+      const model = {
+        ...rest,
+        publication: {
+          ...publication,
+          model: {
+            ...publication.model,
+            parts: [{ id: "body" }],
+            dimensions: { dbh: 0.6, height: 1 },
+            provenance: { units: { dbh: "m", height: "m" } },
+          },
+        },
+      } as unknown as IEnvironmentInput.IModel;
+      pathNode(models, placedModelPath("land", pine)).value = model;
+      return {
+        scope: [], models,
+        source: {
+          type: "environment", id: "grove", seed: 17,
+          entries: [{
+            type: "place", id: "land",
+            content: {
+              type: "terrain", width: 20, depth: 20, tolerance: 0.01, finish: { color: "#778899" },
+              relief: { type: "plane" },
+              plantings: [{
+                id: "wood", area: { type: "rectangle", x: 2, z: 2, width: 15, depth: 15 },
+                spacing: 3, count: 4, species: [{ id: "pine", model: pine, trunk: 0.6 }],
+              }],
+            },
+          }],
+        },
+      };
+    };
+    const input: IEnvironmentInput = {
+      scope: [], models: { next: new Map() },
+      source: { type: "environment", id: "park", seed: 17, entries: [] },
+      layouts: [0, 1].map((i) => ({
+        path: ["row", String(i)],
+        input: child(),
+        frame: { position: { x: 40 * i, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      })),
+    };
+    const snapshot = environmentElementResults.evaluate(input, digestTestContent);
+    assert.deepEqual(snapshot.faults.map((fault) => fault.message), []);
+    assert.equal(snapshot.state.instances.length, 2);
+    assert.equal(snapshot.state.instanceModels?.length, 1);
+    assert.deepEqual(snapshot.state.instances.map((set) => set.path.join("/")), [
+      "row/0/land/plantings/wood", "row/1/land/plantings/wood",
+    ]);
+    const keys = snapshot.state.instanceModels!.map(({ key }) => key);
+    assert.equal(new Set(keys).size, 1);
+    for (const set of snapshot.state.instances) {
+      assert.equal(set.prototypes.length, 1);
+      assert.equal(set.prototypes[0]!.model.key, keys[0]);
+      assert.ok(set.transforms.length > 0);
+      for (const transform of set.transforms) assert.equal(transform.prototype, set.prototypes[0]!.id);
+    }
+    assertMatchesProductionLayout(input, snapshot);
+  });
+
   it("lays names together when one placement path runs through another", () => {
     const { layout: source } = saloonSpace("site");
     const building = source.entries[0]!;

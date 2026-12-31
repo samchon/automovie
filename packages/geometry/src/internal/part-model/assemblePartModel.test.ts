@@ -999,6 +999,234 @@ test("density stock reads box dimensions without constructing a second form", ()
   }
 });
 
+test("nested mass rows retain link coordinates and finish nested link properties", () => {
+  const leaf = (
+    width: number,
+    height: number,
+    depth: number,
+    kg: number,
+    ports: IAutoMoviePartLeaf["ports"],
+  ): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: {
+      shape: { type: "box", width, height, depth },
+      weight: { type: "measured", kg },
+      color: "#808080",
+      roughness: 0.5,
+    },
+    ports,
+  });
+  const childPart: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "body",
+    uses: {
+      body: { part: leaf(0.2, 0.2, 0.2, 1, {
+        seat: { frame: { xyz: [0, 0, 0], xyzw: [0, Math.SQRT1_2, 0, Math.SQRT1_2] }, accepts: "both" },
+        extra: port(0, 0, 0.05),
+        hinge: port(0.2, 0, 0),
+      }) },
+      rootExtra: { part: leaf(0.1, 0.1, 0.1, 0.7, { base: port(0, 0, 0) }) },
+      arm: { part: leaf(0.4, 0.1, 0.1, 2, {
+        pin: port(0, 0, 0),
+        tip1: port(0.1, 0, 0),
+        tip2: port(0.2, 0, 0),
+      }) },
+      extra1: { part: leaf(0.1, 0.1, 0.1, 0.5, { base: port(0, 0, 0) }) },
+      extra2: { part: leaf(0.1, 0.1, 0.1, 0.25, { base: port(0, 0, 0) }) },
+    },
+    joins: {
+      rootExtra: { type: "fixed", from: { use: "body", name: "extra" }, to: { use: "rootExtra", name: "base" } },
+      swing: { type: "hinge", from: { use: "body", name: "hinge" }, to: { use: "arm", name: "pin" }, range: [-45, 45] },
+      extra1: { type: "fixed", from: { use: "arm", name: "tip1" }, to: { use: "extra1", name: "base" } },
+      extra2: { type: "fixed", from: { use: "arm", name: "tip2" }, to: { use: "extra2", name: "base" } },
+    },
+    ports: { seat: { use: "body", name: "seat" } },
+    controls: { swing: { joint: "swing" } },
+  };
+  const child = AutoMovieGeometryModel.assemblePart({
+    id: "child",
+    mass: "omit",
+    root: { part: childPart },
+  });
+  assert.ok(child.success && child.value.deferredMass, JSON.stringify(child.success ? null : child.errors));
+  const childRoot = child.value.rootLink;
+  const childArm = Object.keys(child.value.linkFrames).find((link) => link !== childRoot);
+  assert.ok(childArm !== undefined);
+  assert.equal(child.value.deferredMass.length, 5);
+  assert.deepEqual(
+    child.value.deferredMass.map((item) => [item.partId, item.mass, item.link]).sort((a, b) =>
+      String(a[0]).localeCompare(String(b[0]))),
+    [
+      ["arm:arm", 2, childArm],
+      ["body:body", 1, childRoot],
+      ["extra1:extra1", 0.5, childArm],
+      ["extra2:extra2", 0.25, childArm],
+      ["rootExtra:rootExtra", 0.7, childRoot],
+    ],
+  );
+  const qY = { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+  const expectQuat = (actual: IAutoMovieTransform["rotation"], expected: IAutoMovieTransform["rotation"]): void => {
+    assert.ok(nclose(actual.x, expected.x, 1e-12), String(actual.x));
+    assert.ok(nclose(actual.y, expected.y, 1e-12), String(actual.y));
+    assert.ok(nclose(actual.z, expected.z, 1e-12), String(actual.z));
+    assert.ok(nclose(actual.w, expected.w, 1e-12), String(actual.w));
+  };
+  const expectPoint = (actual: IAutoMovieVector3, expected: IAutoMovieVector3): void => {
+    assert.ok(nclose(actual.x, expected.x, 1e-12), `${actual.x} vs ${expected.x}`);
+    assert.ok(nclose(actual.y, expected.y, 1e-12), `${actual.y} vs ${expected.y}`);
+    assert.ok(nclose(actual.z, expected.z, 1e-12), `${actual.z} vs ${expected.z}`);
+  };
+  const parentRoot = (childUse: IAutoMoviePartUse): IAutoMoviePartAssembly => ({
+    type: "assembly",
+    base: "base",
+    uses: {
+      base: { part: leaf(0.2, 0.2, 0.2, 0.3, { mount: port(0.3, 0, 0) }) },
+      child: childUse,
+    },
+    joins: {
+      mount: { type: "fixed", from: { use: "base", name: "mount" }, to: { use: "child", name: "seat" } },
+    },
+    ports: {},
+  });
+  const reference: IAutoMoviePartUse = { part: { type: "reference", target: "part-model", id: "child" } };
+  const assemble = (
+    childUse: IAutoMoviePartUse,
+    compiled: IAutoMovieGeometryPartCompiled = child.value,
+  ) => AutoMovieGeometryModel.assemblePart({
+    id: "parent",
+    mass: "omit",
+    root: { part: parentRoot(childUse) },
+    resolveCompiled: (id) => id === "child" ? compiled : null,
+  });
+  const pending = assemble(reference);
+  assert.ok(pending.success && pending.value.deferredMass, JSON.stringify(pending.success ? null : pending.errors));
+  const parent = pending.value;
+  const rootLink = parent.rootLink;
+  const armLink = Object.keys(parent.linkFrames).find((link) => link !== rootLink);
+  assert.ok(armLink !== undefined);
+  assert.deepEqual([...parent.linkChildren[rootLink]!], [armLink]);
+  assert.equal(parent.deferredMass.length, 6);
+  for (const item of parent.deferredMass) assert.ok(Object.hasOwn(parent.linkFrames, item.link), item.link);
+  const row = (mass: number): IAutoMovieGeometryPartCompiled.IMassItem => {
+    const found = parent.deferredMass!.filter((item) => item.mass === mass);
+    assert.equal(found.length, 1, String(mass));
+    return found[0]!;
+  };
+  // Rotated root axes and mapped links.
+  expectPoint(parent.linkFrames[armLink]!.translation, { x: 0.3, y: 0, z: 0.2 });
+  expectQuat(parent.linkFrames[armLink]!.rotation, qY);
+  assert.equal(row(0.3).link, rootLink);
+  expectPoint(row(0.3).localCom, { x: 0, y: 0, z: 0 });
+  assert.equal(row(1).link, rootLink);
+  expectPoint(row(1).localCom, { x: 0.3, y: 0, z: 0 });
+  expectQuat(row(1).localInertiaRotation, qY);
+  assert.equal(row(0.7).link, rootLink);
+  expectPoint(row(0.7).localCom, { x: 0.25, y: 0, z: 0 });
+  expectQuat(row(0.7).localInertiaRotation, qY);
+  assert.equal(row(2).link, armLink);
+  expectPoint(row(2).localCom, { x: 0, y: 0, z: 0 });
+  assert.equal(row(0.5).link, armLink);
+  expectPoint(row(0.5).localCom, { x: 0.1, y: 0, z: 0 });
+  assert.equal(row(0.25).link, armLink);
+  expectPoint(row(0.25).localCom, { x: 0.2, y: 0, z: 0 });
+  // Non-root rows keep the child's link-local coordinates and axes.
+  for (const mass of [2, 0.5, 0.25]) {
+    const childRow = child.value.deferredMass.find((item) => item.mass === mass)!;
+    expectPoint(row(mass).localCom, childRow.localCom);
+    expectQuat(row(mass).localInertiaRotation, childRow.localInertiaRotation);
+  }
+
+  const bodyOnly = AutoMovieGeometryModel.finishPartMass(parent, "body");
+  assert.ok(bodyOnly.scene.body !== null);
+  assert.equal(bodyOnly.deferredMass, parent.deferredMass);
+  const modelOnly = AutoMovieGeometryModel.finishPartMass(bodyOnly, "model");
+  assert.ok(modelOnly.model.properties !== null);
+  assert.deepEqual(modelOnly.linkProperties, {});
+  assert.equal(modelOnly.deferredMass, parent.deferredMass);
+  const finished = AutoMovieGeometryModel.finishPartMass(modelOnly);
+  assert.equal(finished.deferredMass, undefined);
+  assert.deepEqual(modelOnly.linkProperties, {});
+  const eager = AutoMovieGeometryModel.assemblePart({
+    id: "parent",
+    root: { part: parentRoot(reference) },
+    resolveCompiled: (id) => id === "child" ? child.value : null,
+  });
+  assert.ok(eager.success);
+  assert.deepEqual(finished, eager.value);
+
+  // Independent parallel-axis expectations in each carrying link's frame.
+  interface Row { readonly mass: number; readonly x: number; readonly ixx: number; readonly iyy: number; }
+  const boxInertia = (mass: number, width: number, height: number, depth: number): { ixx: number; iyy: number } => ({
+    ixx: mass * (height * height + depth * depth) / 12,
+    iyy: mass * (width * width + height * height) / 12,
+  });
+  const summarize = (rows: readonly Row[]) => {
+    const mass = rows.reduce((sum, one) => sum + one.mass, 0);
+    const cx = rows.reduce((sum, one) => sum + one.mass * one.x, 0) / mass;
+    const ixx = rows.reduce((sum, one) => sum + one.ixx, 0);
+    const iyy = rows.reduce((sum, one) => sum + one.iyy + one.mass * (one.x - cx) ** 2, 0);
+    return { mass, cx, ixx, iyy };
+  };
+  const rootExpected = summarize([
+    { mass: 0.3, x: 0, ...boxInertia(0.3, 0.2, 0.2, 0.2) },
+    { mass: 1, x: 0.3, ...boxInertia(1, 0.2, 0.2, 0.2) },
+    { mass: 0.7, x: 0.25, ...boxInertia(0.7, 0.1, 0.1, 0.1) },
+  ]);
+  const armExpected = summarize([
+    { mass: 2, x: 0, ...boxInertia(2, 0.4, 0.1, 0.1) },
+    { mass: 0.5, x: 0.1, ...boxInertia(0.5, 0.1, 0.1, 0.1) },
+    { mass: 0.25, x: 0.2, ...boxInertia(0.25, 0.1, 0.1, 0.1) },
+  ]);
+  assert.deepEqual(Object.keys(finished.linkProperties).sort(), [armLink, rootLink].sort());
+  for (const [link, expected] of [[rootLink, rootExpected], [armLink, armExpected]] as const) {
+    const actual = finished.linkProperties[link]!;
+    assert.ok(nclose(actual.mass, expected.mass, 1e-12), `${link} mass ${actual.mass}`);
+    expectPoint(actual.centerOfMass, { x: expected.cx, y: 0, z: 0 });
+    assert.ok(nclose(actual.inertia.xx, expected.ixx, 1e-12), `${link} ixx ${actual.inertia.xx}`);
+    assert.ok(nclose(actual.inertia.yy, expected.iyy, 1e-12), `${link} iyy ${actual.inertia.yy}`);
+    assert.ok(nclose(actual.inertia.zz, expected.iyy, 1e-12), `${link} izz ${actual.inertia.zz}`);
+    for (const cross of [actual.inertia.xy, actual.inertia.xz, actual.inertia.yz])
+      assert.ok(nclose(cross, 0, 1e-12), `${link} cross ${cross}`);
+  }
+
+  // A scaled child scales its coordinates, mass and inertia exactly once.
+  const scaledChild = AutoMovieGeometryModel.assemblePart({
+    id: "child",
+    mass: "omit",
+    root: { part: childPart, scale: 0.5 },
+  });
+  assert.ok(scaledChild.success && scaledChild.value.deferredMass,
+    JSON.stringify(scaledChild.success ? null : scaledChild.errors));
+  const scaled = assemble(reference, scaledChild.value);
+  assert.ok(scaled.success && scaled.value.deferredMass, JSON.stringify(scaled.success ? null : scaled.errors));
+  const scaledParent = scaled.value;
+  const scaledRoot = scaledParent.rootLink;
+  const scaledArm = Object.keys(scaledParent.linkFrames).find((link) => link !== scaledRoot);
+  assert.ok(scaledArm !== undefined);
+  expectPoint(scaledParent.linkFrames[scaledArm]!.translation, { x: 0.3, y: 0, z: 0.1 });
+  expectQuat(scaledParent.linkFrames[scaledArm]!.rotation, qY);
+  const scaledRow = (mass: number): IAutoMovieGeometryPartCompiled.IMassItem => {
+    const found = scaledParent.deferredMass!.filter((item) => item.mass === mass);
+    assert.equal(found.length, 1, String(mass));
+    return found[0]!;
+  };
+  expectPoint(scaledRow(0.3).localCom, { x: 0, y: 0, z: 0 });
+  expectPoint(scaledRow(0.125).localCom, { x: 0.3, y: 0, z: 0 });
+  expectQuat(scaledRow(0.125).localInertiaRotation, qY);
+  expectPoint(scaledRow(0.0875).localCom, { x: 0.275, y: 0, z: 0 });
+  expectQuat(scaledRow(0.0875).localInertiaRotation, qY);
+  assert.equal(scaledRow(0.25).link, scaledArm);
+  expectPoint(scaledRow(0.25).localCom, { x: 0, y: 0, z: 0 });
+  assert.equal(scaledRow(0.0625).link, scaledArm);
+  expectPoint(scaledRow(0.0625).localCom, { x: 0.05, y: 0, z: 0 });
+  assert.equal(scaledRow(0.03125).link, scaledArm);
+  expectPoint(scaledRow(0.03125).localCom, { x: 0.1, y: 0, z: 0 });
+  const scaledFinished = AutoMovieGeometryModel.finishPartMass(scaledParent);
+  assert.ok(scaledFinished.linkProperties[scaledRoot] !== undefined);
+  assert.ok(nclose(scaledFinished.linkProperties[scaledRoot]!.mass, 0.3 + (1 + 0.7) * 0.125, 1e-12));
+  assert.ok(nclose(scaledFinished.linkProperties[scaledArm]!.mass, (2 + 0.5 + 0.25) * 0.125, 1e-12));
+});
+
 test("deferred mass never needs a physical form for a simple drawing", () => {
   const counts = [4, 8].map((n) => {
     let calls = 0;

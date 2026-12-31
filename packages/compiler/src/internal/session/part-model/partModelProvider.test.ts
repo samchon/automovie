@@ -99,6 +99,177 @@ test.each([8, 16])("reads %i painted models for skins before completing their pu
   assert.equal(executions("partModel.mass"), 0);
 });
 
+test.each([8, 16])("prepares and reads %i declared mesh drawings by reference without weighing them", (count) => {
+  const positions = [
+    -0.1, -0.1, -0.1, 0.1, -0.1, -0.1, 0.1, 0.1, -0.1, -0.1, 0.1, -0.1,
+    -0.1, -0.1, 0.1, 0.1, -0.1, 0.1, 0.1, 0.1, 0.1, -0.1, 0.1, 0.1,
+  ];
+  const indices = [
+    0, 3, 2, 0, 2, 1,
+    4, 5, 6, 4, 6, 7,
+    0, 1, 5, 0, 5, 4,
+    3, 7, 6, 3, 6, 2,
+    0, 4, 7, 0, 7, 3,
+    1, 2, 6, 1, 6, 5,
+  ];
+  const meshModel = (id: string): IAutoMoviePartModel => ({
+    type: "part-model", id,
+    root: { part: {
+      type: "leaf",
+      element: {
+        shape: { type: "mesh", mesh: {
+          positions: positions.slice(), indices: indices.slice(), normals: null, uvs: null, skin: null,
+        } },
+        weight: { type: "measured", kg: 2 },
+        color: "#808080",
+        roughness: 0.5,
+      },
+      ports: { base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+    } },
+  });
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute") runs.push(name);
+    },
+  });
+  const ids = Array.from({ length: count }, (_, i) => "mesh-" + i);
+  assert.ok(compiler.parts.replace(ids.map(meshModel)).success);
+  const countOf = (name: string): number => runs.filter((one) => one === name).length;
+  const weighed = (): number[] =>
+    ["partModel.bodyMass", "partModel.finishMass", "partModel.mass"].map(countOf);
+  using fresh = new AutoMovieCompiler({ capacity: 0 });
+  assert.ok(fresh.parts.replace(ids.map(meshModel)).success);
+  for (const id of ids) {
+    const ref = { type: "reference", target: "part-model", id } as const;
+    const fixed = compiler.model.product(ref, { type: "fixedParts" });
+    assert.ok(fixed.success, JSON.stringify(fixed.success ? [] : fixed.errors));
+    assert.ok(fixed.value !== null && fixed.value.length === 1);
+    const part = fixed.value[0]!;
+    const prepared = compiler.model.prepare(ref, { tables: ["mesh"], sites: [] });
+    assert.ok(prepared.success && prepared.value !== null);
+    try {
+      const read = prepared.value.read({ type: "mesh", part, state: {} });
+      assert.ok(read.success && read.value !== null, JSON.stringify(read.success ? [] : read.errors));
+      assert.deepEqual([...read.value.mesh.positions], positions);
+      assert.deepEqual([...(read.value.mesh.indices ?? [])], indices);
+      assert.deepEqual(read.value.mesh.normals, null);
+      assert.deepEqual(read.value.mesh.uvs, null);
+      assert.deepEqual(weighed(), [0, 0, 0]);
+      const freshFixed = fresh.model.product(ref, { type: "fixedParts" });
+      const freshPrepared = fresh.model.prepare(ref, { tables: ["mesh"], sites: [] });
+      assert.ok(freshFixed.success && freshPrepared.success && freshPrepared.value !== null);
+      try {
+        const freshRead = freshPrepared.value.read({ type: "mesh", part: freshFixed.value[0]!, state: {} });
+        assert.deepEqual(read, freshRead);
+        assert.deepEqual(prepared.value.read({ type: "mesh", part, state: {} }), read);
+        assert.deepEqual(weighed(), [0, 0, 0]);
+      } finally {
+        freshPrepared.value.close();
+      }
+    } finally {
+      prepared.value.close();
+    }
+  }
+  runs.length = 0;
+  const properties = compiler.model.product({ type: "reference", target: "part-model", id: ids[0]! }, { type: "properties" });
+  assert.ok(properties.success && properties.value !== null);
+  assert.ok(nclose(properties.value.mass, 2, 1e-12));
+  for (const value of [properties.value.centerOfMass.x, properties.value.centerOfMass.y, properties.value.centerOfMass.z])
+    assert.ok(nclose(value, 0, 1e-12));
+  const { xx, yy, zz, xy, xz, yz } = properties.value.inertia;
+  for (const diagonal of [xx, yy, zz]) assert.ok(nclose(diagonal, (2 * 0.2 * 0.2) / 6, 1e-12), String(diagonal));
+  for (const cross of [xy, xz, yz]) assert.ok(nclose(cross, 0, 1e-12));
+  assert.equal(countOf("partModel.mass"), 1);
+  assert.equal(countOf("partModel.finishMass"), 1);
+  assert.equal(countOf("partModel.bodyMass"), 0);
+  const after = runs.length;
+  assert.deepEqual(
+    compiler.model.product({ type: "reference", target: "part-model", id: ids[0]! }, { type: "properties" }),
+    properties,
+  );
+  assert.equal(runs.length, after);
+});
+
+test("nested part-model mass products keep link coordinates and weigh once", () => {
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute") runs.push(name);
+    },
+  });
+  const countOf = (name: string): number => runs.filter((one) => one === name).length;
+  const leaf = (kg: number, ports: IAutoMoviePartLeaf["ports"]): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: {
+      shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+      weight: { type: "measured", kg },
+      color: "#808080",
+      roughness: 0.5,
+    },
+    ports,
+  });
+  const child: IAutoMoviePartModel = {
+    type: "part-model", id: "nested-child",
+    root: { part: leaf(2, {
+      seat: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+    }) },
+  };
+  const parent: IAutoMoviePartModel = {
+    type: "part-model", id: "nested-parent",
+    root: { part: {
+      type: "assembly", base: "base", ports: {},
+      uses: {
+        base: { part: leaf(1, {
+          mount: { frame: { xyz: [0.5, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        }) },
+        child: { part: { type: "reference", target: "part-model", id: "nested-child" } },
+      },
+      joins: {
+        mount: { type: "fixed", from: { use: "base", name: "mount" }, to: { use: "child", name: "seat" } },
+      },
+    } },
+  };
+  assert.ok(compiler.parts.replace([child, parent]).success);
+  const ref = { type: "reference", target: "part-model", id: parent.id } as const;
+  using fresh = new AutoMovieCompiler({ capacity: 0 });
+  assert.ok(fresh.parts.replace([child, parent]).success);
+  const masses = compiler.model.product(ref, { type: "masses" });
+  assert.ok(masses.success && masses.value !== null);
+  assert.deepEqual(Object.values(masses.value).sort((a, b) => a - b), [1, 2]);
+  assert.deepEqual(masses, fresh.model.product(ref, { type: "masses" }));
+  const moments = compiler.model.product(ref, { type: "moments" });
+  assert.ok(moments.success && moments.value !== null);
+  assert.equal(Object.keys(moments.value).length, 2);
+  const properties = compiler.model.product(ref, { type: "properties" });
+  assert.ok(properties.success && properties.value !== null);
+  assert.ok(nclose(properties.value.mass, 3, 1e-12));
+  assert.ok(nclose(properties.value.centerOfMass.x, 1 / 3, 1e-12));
+  assert.ok(nclose(properties.value.centerOfMass.y, 0, 1e-12));
+  assert.ok(nclose(properties.value.centerOfMass.z, 0, 1e-12));
+  const { xx, yy, zz, xy, xz, yz } = properties.value.inertia;
+  assert.ok(nclose(xx, 0.02, 1e-12), String(xx));
+  assert.ok(nclose(yy, 0.02 + 1 / 6, 1e-12), String(yy));
+  assert.ok(nclose(zz, 0.02 + 1 / 6, 1e-12), String(zz));
+  for (const cross of [xy, xz, yz]) assert.ok(nclose(cross, 0, 1e-12));
+  assert.equal(countOf("partModel.mass"), 1);
+  assert.equal(countOf("partModel.finishMass"), 1);
+  assert.equal(countOf("partModel.bodyMass"), 0);
+  assert.deepEqual(properties, fresh.model.product(ref, { type: "properties" }));
+  const after = runs.length;
+  assert.deepEqual(compiler.model.product(ref, { type: "properties" }), properties);
+  assert.equal(runs.length, after);
+
+  runs.length = 0;
+  const scene = compiler.model.product(ref, { type: "scene" });
+  assert.ok(scene.success && scene.value.body !== null);
+  assert.ok(nclose(scene.value.body.mass, 3, 1e-12));
+  assert.ok(nclose(scene.value.body.centerOfMass.x, 1 / 3, 1e-12));
+  assert.equal(countOf("partModel.bodyMass"), 1);
+  assert.equal(countOf("partModel.mass"), 0);
+  assert.equal(countOf("partModel.finishMass"), 1);
+});
+
 test.each(["pilot", "bore"] as const)("a mounted wheel with a %s hub publishes its rolling radius through the rig reader (#8795)", (role) => {
   const fit = (kind: "pilot" | "bore") => ({
     spec: "axle",

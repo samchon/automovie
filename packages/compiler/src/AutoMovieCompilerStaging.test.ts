@@ -1224,6 +1224,49 @@ describe("Stagings of a session", (): void => {
       assert.deepEqual(reader.stagingLoads("a", 1, "left"), active);
     });
 
+    test("a production-only change keeps live views, pins and prepared readers consistent with fresh reads", () => {
+      let productionDigest = "one";
+      const identity = () => ({
+        compilerDigest: "bundle", productionDigest,
+        runtime: "node", platform: "win32", architecture: "x64",
+      });
+      using compiler = new AutoMovieCompiler({ identity });
+      using fresh = new AutoMovieCompiler({
+        identity: () => ({
+          compilerDigest: "bundle", productionDigest: "two",
+          runtime: "node", platform: "win32", architecture: "x64",
+        }),
+      });
+      assert.ok(compiler.replace([cargo, stage, film]).success);
+      assert.ok(fresh.replace(structuredClone([cargo, stage, film])).success);
+      const pin = compiler.pin();
+      try {
+        const live = prepare(compiler.film);
+        const pinned = prepare(pin.film);
+        const unopened = prepare(compiler.film);
+        const before = reference(stage, false);
+        assert.deepEqual(live.stagingLoads("a", 1, "left"), before.active);
+        assert.deepEqual(pinned.stagingLoads("b", 1, "left"), before.active);
+        const pinRead = pin.staging.loads({ staging: stage.id, second: 1, side: "left" });
+        assert.ok(pinRead.success);
+        productionDigest = "two";
+        const freshRead = prepare(fresh.film).stagingLoads("a", 1, "left");
+        assert.ok(freshRead.success);
+        const liveRead = prepare(compiler.film).stagingLoads("a", 1, "left");
+        assert.deepEqual(liveRead, freshRead);
+        assert.deepEqual(liveRead.errors, freshRead.errors);
+        assert.deepEqual(liveRead.warnings, freshRead.warnings);
+        assert.deepEqual(pin.staging.loads({ staging: stage.id, second: 1, side: "left" }), pinRead);
+        assert.deepEqual(pinned.stagingLoads("b", 1, "left"), before.active);
+        stale(pinned, "a");
+        assert.deepEqual(live.stagingLoads("a", 1, "left"), before.active);
+        const refusal = stale(unopened, "b");
+        assert.deepEqual(stale(unopened, "b"), refusal);
+      } finally {
+        pin.release();
+      }
+    });
+
     test("a host replacement during a pinned first preparation cannot publish the old answer", () => {
       let productionDigest = "one";
       using compiler = new AutoMovieCompiler({
