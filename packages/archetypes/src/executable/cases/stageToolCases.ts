@@ -26,7 +26,7 @@ function ownAtlatl(change: Partial<AutoMovieArchetypeStageAtlatl.IParams>) {
     spurRise: 0.009,
     spurLength: 0.03,
     spurWidth: 0.01,
-    mass: 0.31,
+    kg: change.mass ?? 0.31,
     ...change,
   });
 }
@@ -41,7 +41,7 @@ function ownSling(change: Partial<AutoMovieArchetypeStageSling.IParams>) {
     pouchWidth: 0.07,
     loop: 0.03,
     knot: 0.02,
-    mass: 0.11,
+    kg: change.mass ?? 0.11,
     ...change,
   });
 }

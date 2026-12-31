@@ -62,6 +62,7 @@ const cutter = (changes: Changes = {}): IAutoMoviePart =>
     kind: "boxCutter",
     ...boxCutter,
     ...changes,
+    kg: changes.mass ?? boxCutter.mass,
   });
 
 const dispenser = (changes: Changes = {}): IAutoMoviePart =>
@@ -69,6 +70,7 @@ const dispenser = (changes: Changes = {}): IAutoMoviePart =>
     kind: "packingTapeDispenser",
     ...packingTapeDispenser,
     ...changes,
+    kg: changes.mass ?? packingTapeDispenser.mass,
   });
 
 /** What a packer needs of the box cutter and the packing-tape dispenser. */

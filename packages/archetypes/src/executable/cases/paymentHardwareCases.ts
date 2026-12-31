@@ -24,6 +24,7 @@ const hardware = (kind: Kind, changes: Changes = {}) =>
     kind,
     ...REFERENCE[kind],
     ...changes,
+    kg: changes.mass ?? REFERENCE[kind].mass,
   });
 
 /** A smaller and thicker card of an author's own, with a larger chip. */

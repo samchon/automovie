@@ -131,7 +131,7 @@ function ownNecklace(change: Partial<AutoMovieArchetypeNecklace.IParams>) {
     length: 0.38,
     breadth: 0.1,
     disc: 0.02,
-    mass: 0.03,
+    kg: change.mass ?? 0.03,
     thread: 0.002,
     hold: 60,
     claspLength: 0.016,
@@ -161,7 +161,7 @@ function ownMedal(change: Partial<AutoMovieArchetypeMedal.IParams>) {
   return AutoMovieArchetypeMedal.part({
     diameter: 0.05,
     ribbon: 0.38,
-    mass: 0.09,
+    kg: change.mass ?? 0.09,
     ribbonWidth: 0.022,
     ribbonThickness: 0.0008,
     slack: 0.004,
@@ -176,7 +176,7 @@ function ownHandcuffs(change: Partial<AutoMovieArchetypeHandcuffs.IOwnParams>) {
   return AutoMovieArchetypeHandcuffs.part({
     perimeter: 0.14,
     chain: 0.38,
-    mass: 0.33,
+    kg: change.mass ?? 0.33,
     strand: 0.003,
     link: 0.002,
     boxLength: 0.018,

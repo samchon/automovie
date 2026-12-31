@@ -19,6 +19,7 @@ const wallet = (changes: Changes = {}) =>
   AutoMovieArchetypeWallet.part({
     ...W,
     ...changes,
+    kg: changes.mass ?? W.mass,
   });
 
 /** A thicker wallet of an author's sizes that opens flat; not measured. */

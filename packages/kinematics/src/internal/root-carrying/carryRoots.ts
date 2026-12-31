@@ -120,6 +120,8 @@ export function carryRoots(
     ),
   );
   const done: IAutoMovieResolvedPieces[] = [];
+  /** The entries of `done` by body, gathered as they are laid. */
+  const doneByBody: Map<number, IAutoMovieResolvedPieces[]> = new Map();
   const found: IMadeMovement.ISection[] = [];
   if (open.length === 0) {
     return {
@@ -249,7 +251,7 @@ export function carryRoots(
       ? []
       : listReads(timed, section);
     const isMoved = (one: Parameters<typeof isMovedOtherwise>[3]): boolean =>
-      isMovedOtherwise(staging, changes, done, one);
+      isMovedOtherwise(staging, changes, doneByBody, one);
     const isKept: boolean =
       old !== undefined &&
         !old.resumed &&
@@ -325,12 +327,16 @@ export function carryRoots(
         ...compareRoots(old?.root ?? null, root, section.interval),
       ]);
     found.push({ section, root, told, resumed: isResumedSection });
-    done.push({
+    const made: IAutoMovieResolvedPieces = {
       ...cutPieces(entry, section.interval),
       holder: section.holder,
       place: root.place,
       attitude: root.attitude,
-    });
+    };
+    done.push(made);
+    const own: IAutoMovieResolvedPieces[] | undefined = doneByBody.get(section.body);
+    if (own === undefined) doneByBody.set(section.body, [made]);
+    else own.push(made);
   }
   return {
     success: true,

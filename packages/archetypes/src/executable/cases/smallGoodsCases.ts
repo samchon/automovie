@@ -62,7 +62,7 @@ function wideComb(change: Partial<AutoMovieArchetypeComb.IParams>) {
     length: 0.18,
     width: 0.05,
     thickness: 0.004,
-    mass: 0.03,
+    kg: change.mass ?? 0.03,
     toothHeight: 0.03,
     toothWidth: 0.0022,
     toothGap: 0.0028,

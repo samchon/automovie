@@ -23,7 +23,7 @@ function gamingChip(change: Partial<AutoMovieArchetypeGamingChip.IChip>) {
   return AutoMovieArchetypeGamingChip.part({
     diameter: 0.055,
     thickness: 0.0048,
-    mass: 0.021,
+    kg: change.mass ?? 0.021,
     ...change,
   });
 }

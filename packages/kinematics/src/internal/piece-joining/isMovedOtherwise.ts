@@ -6,35 +6,6 @@ import type {
 
 import { holderLink } from "../frame-owners/holderLink";
 import type { IPieceChange } from "./IPieceChange";
-import { groupPieces } from "./groupPieces";
-
-interface IGroupedCache {
-  readonly length: number;
-  readonly first: IAutoMovieResolvedPieces | undefined;
-  readonly last: IAutoMovieResolvedPieces | undefined;
-  readonly groups: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>;
-}
-
-const GROUP_CACHE: WeakMap<readonly IAutoMovieResolvedPieces[], IGroupedCache> = new WeakMap();
-
-function groupsOf(
-  pieces: readonly IAutoMovieResolvedPieces[],
-): ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> {
-  const length: number = pieces.length;
-  const first: IAutoMovieResolvedPieces | undefined = pieces[0];
-  const last: IAutoMovieResolvedPieces | undefined = length > 0 ? pieces[length - 1] : undefined;
-  const cached: IGroupedCache | undefined = GROUP_CACHE.get(pieces);
-  if (
-    cached !== undefined &&
-    cached.length === length &&
-    cached.first === first &&
-    cached.last === last
-  )
-    return cached.groups;
-  const groups = groupPieces(pieces);
-  GROUP_CACHE.set(pieces, { length, first, last, groups });
-  return groups;
-}
 
 /**
  * Tell whether a body is somewhere else in the world at any second of a time
@@ -45,27 +16,19 @@ function groupsOf(
  * read too. Who reads both borders from the inside alone says so.
  *
  * @param changes The changes of the curves of each body.
- * @param pieces The movement, which says what bears whom.
+ * @param groups The movement by body, which says what bears whom. The caller
+ *   gathers it once with `groupPieces` for all that it asks.
  * @param open Bodies that ask, so that a ring of them ends.
  */
 export function isMovedOtherwise(
   staging: IAutoMovieResolvedStaging,
   changes: ReadonlyMap<number, readonly IPieceChange[]>,
-  pieces: readonly IAutoMovieResolvedPieces[],
+  groups: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
   part: IPart,
   open: readonly number[] = [],
 ): boolean {
   if (changes.size === 0) return false;
-  return checkMoved(staging, changes, groupsOf(pieces), part, open);
-}
-
-function checkMoved(
-  staging: IAutoMovieResolvedStaging,
-  changes: ReadonlyMap<number, readonly IPieceChange[]>,
-  groups: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>,
-  { body, interval, root, inside = false }: IPart,
-  open: readonly number[],
-): boolean {
+  const { body, interval, root, inside = false }: IPart = part;
   const meets = (one: IAutoMovieMotionInterval): boolean =>
     inside
       ? one.start < interval.end && interval.start < one.end
@@ -86,7 +49,7 @@ function checkMoved(
     return (
       bearer !== -1 &&
       !asking.includes(bearer) &&
-      checkMoved(
+      isMovedOtherwise(
         staging,
         changes,
         groups,

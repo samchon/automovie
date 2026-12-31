@@ -13,6 +13,7 @@ const stand = (
   AutoMovieArchetypeSculptingStand.part({
     ...REFERENCE,
     ...changes,
+    kg: changes.mass ?? REFERENCE.mass,
   });
 
 /** An author's low stand for a table top: authored sizes. */

@@ -26,6 +26,7 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IPieceChange } from "../piece-joining/IPieceChange";
 import { findPieceChanges } from "../piece-joining/findPieceChanges";
+import { groupPieces } from "../piece-joining/groupPieces";
 import { isMovedOtherwise } from "../piece-joining/isMovedOtherwise";
 import { linkFrame } from "../staging-reporting/linkFrame";
 import type { IRootSection } from "./IRootSection";
@@ -151,6 +152,8 @@ export function keepHolders(
     return needed;
   })();
   const all: IAutoMovieResolvedPieces[] = [...pieces];
+  // Meeting changes curves alone, so bodies, holders and intervals stay those of `pieces`.
+  const groups = groupPieces(last === undefined ? [] : pieces);
   const givers: readonly (IRootSection | null)[] = pieces.map((entry) =>
     neededRoots !== null && !neededRoots.has(entry.body) ? null : giverOf(entry),
   );
@@ -406,7 +409,7 @@ export function keepHolders(
         ...(bearer === -1 ? [] : [{ body: bearer, root: false }]),
       ].every(
         (one) =>
-          !isMovedOtherwise(staging, changes, all, {
+          !isMovedOtherwise(staging, changes, groups, {
             ...one,
             interval: { start, end: start },
           }),

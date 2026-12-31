@@ -21,6 +21,7 @@ const pillow = (
     kind,
     ...REFERENCE[kind],
     ...changes,
+    kg: changes.mass ?? REFERENCE[kind].mass,
   });
 
 const rest = (

@@ -16,6 +16,7 @@ const stick = (changes: Changes = {}) =>
   AutoMovieArchetypeSelfieStick.part({
     ...R,
     ...changes,
+    kg: changes.mass ?? R.mass,
   });
 
 /** Height of the phone's seat on the closed stick. */

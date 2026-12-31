@@ -107,6 +107,7 @@ const gear = (kind: Kind, changes: Changes = {}) =>
     kind,
     ...REFERENCE[kind],
     ...changes,
+    kg: changes.mass ?? REFERENCE[kind].mass,
   });
 
 const fault = (

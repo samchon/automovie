@@ -12,6 +12,7 @@ const wallClock = (
   AutoMovieArchetypeWallClock.part({
     ...REFERENCE,
     ...changes,
+    kg: changes.mass ?? REFERENCE.mass,
   });
 
 /** An author's large, deep clock with every lesser size stated: authored. */

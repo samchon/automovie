@@ -47,7 +47,7 @@ function ownRazor(change: Partial<AutoMovieArchetypeShavingRazor.IParams>) {
 function ownRod(change: Partial<AutoMovieArchetypeSpinningRod.IParams>) {
   return AutoMovieArchetypeSpinningRod.part({
     length: 3.6,
-    mass: 0.62,
+    kg: change.mass ?? 0.62,
     gripDiameter: 0.03,
     retrieve: 0.95,
     crank: 0.075,
@@ -173,7 +173,7 @@ function ownInfant(change: Partial<AutoMovieArchetypeInfant.IParams>) {
     head: 0.14,
     width: 0.17,
     depth: 0.12,
-    mass: 5.5,
+    kg: change.mass ?? 5.5,
     headMass: 1.3,
     back: 0.7,
     neck: 60,

@@ -36,7 +36,7 @@ function ownParadeBanner(
     depth: 0.003,
     poleHeight: 2.6,
     poleDiameter: 0.05,
-    mass: 7,
+    kg: change.mass ?? 7,
     ...change,
   });
 }

@@ -12,6 +12,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { foldAll } from "../leg-solving/foldAll";
 import type { IPieceChange } from "../piece-joining/IPieceChange";
 import { findPieceChanges } from "../piece-joining/findPieceChanges";
+import { groupPieces } from "../piece-joining/groupPieces";
 import { isMovedOtherwise } from "../piece-joining/isMovedOtherwise";
 import { isSameList } from "../piece-joining/isSameList";
 import type { IRollingPlan } from "./IRollingPlan";
@@ -42,6 +43,8 @@ export function layRolling(
   const changes: Map<number, IPieceChange[]> =
     before === undefined ? new Map() : findPieceChanges(before.given, pieces);
   let all: readonly IAutoMovieResolvedPieces[] = pieces;
+  // Rolling adds turns alone, so bodies, holders and intervals stay those of `pieces`.
+  const groups = groupPieces(before === undefined ? [] : pieces);
   for (const [index, layer] of plan.layers.entries()) {
     const last: IMadeMovement.ILayer | undefined = before?.layers[index];
     const old: IMadeMovement.ILayer | undefined =
@@ -59,7 +62,7 @@ export function layRolling(
         ),
       ].every(
         (body) =>
-          !isMovedOtherwise(staging, changes, all, {
+          !isMovedOtherwise(staging, changes, groups, {
             body,
             interval: { start: -Infinity, end: Infinity },
             root: false,

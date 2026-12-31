@@ -33,6 +33,7 @@ const block = (changes: Changes = {}): IAutoMoviePart =>
     kind: "sandingBlock",
     ...sandingBlock,
     ...changes,
+    kg: changes.mass ?? sandingBlock.mass,
   });
 
 const tape = (changes: Changes = {}): IAutoMoviePart =>
@@ -40,6 +41,7 @@ const tape = (changes: Changes = {}): IAutoMoviePart =>
     kind: "measuringTape",
     ...measuringTape,
     ...changes,
+    kg: changes.mass ?? measuringTape.mass,
   });
 
 const cutter = (changes: Changes = {}): IAutoMoviePart =>
@@ -47,6 +49,7 @@ const cutter = (changes: Changes = {}): IAutoMoviePart =>
     kind: "chisel",
     ...chisel,
     ...changes,
+    kg: changes.mass ?? chisel.mass,
   });
 
 /** What a woodworker needs of the sanding block, measuring tape and chisel. */
