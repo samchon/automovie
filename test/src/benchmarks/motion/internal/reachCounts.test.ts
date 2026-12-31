@@ -76,17 +76,31 @@ test("the four reach inputs require the glass fixture and every probe site", asy
   const marker = markReach();
   const root = "packages/kinematics/src/internal/";
   const file = root + "span-correcting/solveSpan.ts";
-  const pair = ["rated", "knot"].map((name) =>
+  const pair = ["rated", "knot", "judged"].map((name) =>
     `const ${name}: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, props);`).join("\n");
   assert.throws(() => marker.instrument(file, pair + pair));
   assert.throws(() => marker.instrument(file, pair.replace("rated", "other")));
   const sites = marker.instrument(file, pair);
   assert.equal(sites.split("target: target !== undefined").length, 3);
-  assert.equal(sites.split("solveSecond(").length, 3);
+  assert.equal(sites.split("solveSecond(").length, 4);
   const entry = marker.instrument("packages/compiler/src/index.ts", "");
   assert.match(entry, /export \{ createPersonGlass \}/u);
   marker.instrument(root + "target-solving/poseTarget.ts", "return {\r\n    success: true,\r\n    value: laid.length === 0");
   assert.throws(marker.finish, /Missing reach/u);
   marker.instrument(root + "joint-keeping/takeOver.ts", "const { until, faded } = change;");
   assert.deepEqual(marker.finish(), { reach: true });
+  const landing = [
+    "if (landing && second === cut) {",
+    '  const rated = solveSecond(timed, { unit, second, pieces, plan, ...reading, near: entry.value, rated: "right", });',
+    "}",
+    pair,
+    "const target: IPosedTarget | undefined = targetAt.get(second);",
+  ].join("\n");
+  const landingMarker = markReach();
+  const landingSites = landingMarker.instrument(file, landing);
+  assert.equal(landingSites.split("solveSecond(").length, 5);
+  landingMarker.instrument("packages/compiler/src/index.ts", "");
+  landingMarker.instrument(root + "target-solving/poseTarget.ts", "return {\r\n    success: true,\r\n    value: laid.length === 0");
+  landingMarker.instrument(root + "joint-keeping/takeOver.ts", "const { until, faded } = change;");
+  assert.deepEqual(landingMarker.finish(), { reach: true });
 });

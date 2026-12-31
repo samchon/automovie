@@ -42,11 +42,13 @@ vi.resetModules();
 
 describe("step records", () => {
   beforeAll(() => {
-    written.length = stops.length = 0;
+    written.length = 0;
+    stops.length = 0;
   }, 13_000);
 
   test("records actual entries, restorations and changed names across file attempts", async ({ task }) => {
-    written.length = stops.length = 0;
+    written.length = 0;
+    stops.length = 0;
     vi.stubEnv("UNIT_LEDGER", "/ledger");
     const calls: string[] = [];
     const callback = vi.spyOn(TestRunner, "getTestFn").mockImplementation((test) =>
@@ -105,12 +107,14 @@ describe("step records", () => {
       callback.mockRestore();
       await runner.onBeforeRunTask(task);
       vi.unstubAllEnvs();
-      written.length = stops.length = 0;
+      written.length = 0;
+      stops.length = 0;
     }
   });
 
   test("name the stopped test and suite without running the body or recording a completed attempt", async ({ task }) => {
-    written.length = stops.length = 0;
+    written.length = 0;
+    stops.length = 0;
     const file = path.basename(task.file.filepath);
     const name = "step records > blocked";
     const suite: RunnerTestSuite = { ...task.suite!, name: "closing", id: "closing" };

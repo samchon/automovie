@@ -4,6 +4,8 @@
     "lib": ["DOM", "ES2022"],
     "types": ["*"],
     "module": "commonjs",
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
     "resolveJsonModule": true,
     "declaration": true,
     "outDir": "lib",

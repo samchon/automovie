@@ -135,7 +135,11 @@ test("only direct cast corrections get counters and only a renewed course skips 
   const solves = root + "span-correcting/solveSpan.ts";
   const rounds = root + "leg-solving/runRounds.ts";
   const call = "const looked = checkMovement(timed);";
-  const pair = "const a = solveSecond(timed, first);\nconst b = solveSecond(timed, last);";
+  const pair = [
+    "const a = solveSecond(timed, first);",
+    "const b = solveSecond(timed, last);",
+    "const judged = solveSecond(timed, next);",
+  ].join("\n");
   for (const renewals of [false, true]) {
     const { instrument, finish } = markCast();
     assert.equal(instrument(root + "leg-solving/playSteps.ts", call), call);
@@ -147,7 +151,7 @@ test("only direct cast corrections get counters and only a renewed course skips 
     assert.ok(marked.startsWith("const looked = castCheck(checkMovement)(timed);"));
     assert.throws(() => instrument(check, marked));
     const knots = instrument(solves, pair);
-    assert.equal(knots.split("castKnot(solveSecond)").length, 3);
+    assert.equal(knots.split("castKnot(solveSecond)").length, 4);
     const counter = renewals ? "if (best.isRenewed !== true) ++rounds;" : "++rounds;";
     const counted = instrument(rounds, counter);
     if (renewals)
@@ -155,6 +159,20 @@ test("only direct cast corrections get counters and only a renewed course skips 
     else assert.equal(counted, counter);
     assert.deepEqual(finish(), { renewals });
   }
+  const landing = [
+    "if (landing && second === cut) {",
+    '  const rated = solveSecond(timed, { unit, second, pieces, plan, ...reading, near: entry.value, rated: "right", });',
+    "}",
+    pair,
+    "const target: IPosedTarget | undefined = targetAt.get(second);",
+  ].join("\n");
+  const { instrument, finish } = markCast();
+  assert.equal(instrument(root + "leg-solving/playSteps.ts", call), call);
+  const landingMarked = instrument(solves, landing);
+  assert.equal(landingMarked.split("castKnot(solveSecond)").length, 5);
+  instrument(check, call);
+  instrument(rounds, "++rounds;");
+  assert.deepEqual(finish(), { renewals: false });
 });
 
 test("correction samples distinguish the leg check and count a clearance under it in both paths", () => {

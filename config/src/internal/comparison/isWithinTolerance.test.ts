@@ -25,7 +25,10 @@ describe("isWithinTolerance", (): void => {
     for (const prepare of [
       () => {
         let first: number[] | undefined;
-        return (q: number) => first ??= answer(q);
+        return (q: number) => {
+          first ??= answer(q);
+          return first;
+        };
       },
       () => {
         const buffer = [0];

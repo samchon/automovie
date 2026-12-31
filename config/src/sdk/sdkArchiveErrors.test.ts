@@ -25,7 +25,7 @@ test("checks repeated wildcard promises once and reports every missing occurrenc
       },
     });
     assert.deepEqual(sdkArchiveErrors(manifest, ["src/index.ts"], files),
-      Array<string>(size).fill(`No packed file matches ${target}`));
+      new Array<string>(size).fill(`No packed file matches ${target}`));
     assert.equal(reads, 2 * files.length);
     files.push("guides/.draft/one.md");
     assert.deepEqual(sdkArchiveErrors(manifest, ["src/index.ts"], files), []);

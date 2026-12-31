@@ -58,7 +58,7 @@ test("every member with tests runs in exactly one lane", (): void => {
   assert.match(recap, /appendFileSync\(\s*process\.env\.GITHUB_STEP_SUMMARY\s*,\s*summary\.join\s*\(/u);
   assert.match(recap, /\bjudgeUnitLane\s*\(/u);
   assert.match(recap, /process\.exitCode\s*=\s*1/u);
-  const patterns = Array.from(workflow.matchAll(/^      - "([^"]+)"\r?$/gmu), (match) => match[1]!);
+  const patterns = Array.from(workflow.matchAll(/^ {6}- "([^"]+)"\r?$/gmu), (match) => match[1]!);
   for (const file of ["AGENTS.md", ".agents/skills/contracts/primitives.md", "evidence.config.ts",
     "predicate/primitives/Example.md"]) {
     const change = "packages/environments/" + file;
