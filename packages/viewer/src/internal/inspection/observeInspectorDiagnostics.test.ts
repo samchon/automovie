@@ -317,4 +317,148 @@ describe("observeInspectorDiagnostics", (): void => {
     assert.equal(episodes[1]!.episode.first.time.outputFrame, 32);
     assert.equal(episodes[1]!.episode.last.outputFrame, 33);
   });
+
+  test("matches reduceEpisodes on ordered adjacent frames with several ordered findings", (): void => {
+    const { log, incidents } = logged();
+    const foot = { key: "foot", paths: ["hero/foot"] };
+    const both = (
+      time: IAutoMovieInspectionDiagnostics.ITime,
+      findings: readonly IAutoMovieInspectionDiagnostics.IFinding[],
+    ): IAutoMovieInspectionDiagnostics => ({
+      ...packet(time, findings),
+      coverage: [
+        { check: "contact", key: "hand", required: true, success: true },
+        { check: "contact", key: "foot", required: true, success: true },
+      ],
+    });
+    const samples: IAutoMovieInspectionDiagnostics[] = [
+      both(frame(29), [finding(1), finding(2, foot)]),
+      both(frame(30), [finding(3), finding(1, foot)]),
+      both(frame(31), [finding(2), finding(4, foot)]),
+      both(frame(32), []),
+    ];
+    for (const sample of samples) observeInspectorDiagnostics(log, sample, still);
+    assert.deepEqual(
+      incidents.map((entry) =>
+        entry.kind === "first"
+          ? ["first", entry.observation.finding.key]
+          : ["episode", entry.episode.first.finding.key],
+      ),
+      [["first", "hand"], ["first", "foot"], ["episode", "hand"], ["episode", "foot"]],
+    );
+    const reduced = AutoMovieRenderInspectionMarks.reduceEpisodes(samples).episodes;
+    const told = new Map(
+      incidents
+        .filter((entry): entry is Extract<IAutoMovieViewerInspectorScene.IIncident, { kind: "episode" }> => entry.kind === "episode")
+        .map((entry) => [entry.episode.first.finding.key, entry]),
+    );
+    assert.equal(reduced.length, 2);
+    for (const captured of reduced) {
+      const incident = told.get(captured.first.finding.key);
+      assert.ok(incident !== undefined);
+      assert.equal(incident.basis, "frames");
+      const { scope, first, worst, last, samples } = captured;
+      assert.deepEqual(incident.episode, { scope, first, worst, last, samples });
+    }
+  });
+
+  test("restores the pre-instant base across three revised packets and reports newly finished findings once", (): void => {
+    const { log, incidents } = logged();
+    observeInspectorDiagnostics(log, packet(frame(29), [finding(1)]), still);
+    observeInspectorDiagnostics(log, packet(frame(30), [finding(2)]), still);
+    const foot: IAutoMovieInspectionDiagnostics.IFinding = finding(4, {
+      key: "foot",
+      paths: ["hero/foot"],
+    });
+    const partial: IAutoMovieInspectionDiagnostics = {
+      ...packet(frame(31), [finding(3)]),
+      coverage: [
+        { check: "contact", key: "hand", required: true, success: true },
+        {
+          check: "contact", key: "foot", required: true, success: false,
+          type: "deferred", code: "time-limit", reason: "No time left.",
+        },
+      ],
+    };
+    const finished: IAutoMovieInspectionDiagnostics = {
+      ...packet(frame(31), [finding(3), foot]),
+      coverage: [
+        { check: "contact", key: "hand", required: true, success: true },
+        { check: "contact", key: "foot", required: true, success: true },
+      ],
+    };
+    for (const attempt of [partial, partial, finished, finished, finished])
+      observeInspectorDiagnostics(log, attempt, still);
+    observeInspectorDiagnostics(log, packet(frame(32), []), still);
+    assert.deepEqual(
+      incidents.map((entry) =>
+        entry.kind === "first"
+          ? ["first", entry.observation.finding.key, entry.observation.time.outputFrame]
+          : [
+              "episode",
+              entry.episode.first.finding.key,
+              entry.episode.samples,
+              entry.episode.first.time.outputFrame,
+              entry.episode.worst.finding.witness.rank,
+              entry.episode.last.outputFrame,
+            ],
+      ),
+      [
+        ["first", "hand", 29],
+        ["first", "foot", 31],
+        ["episode", "hand", 3, 29, 3, 31],
+      ],
+    );
+    assert.equal(log.active.size, 0);
+  });
+
+  test("reports paused unlinked visits once, keeps episodes and suppresses replays and reverse seeks", (): void => {
+    const { log, incidents } = logged();
+    observeInspectorDiagnostics(log, packet(frame(29), [finding(1)]), still);
+    observeInspectorDiagnostics(log, packet(frame(30), [finding(2)]), still);
+    observeInspectorDiagnostics(log, packet(frame(60), [finding(3)]), still);
+    observeInspectorDiagnostics(log, packet(frame(61), []), still);
+    observeInspectorDiagnostics(log, packet(frame(30), [finding(2)]), still);
+    observeInspectorDiagnostics(log, packet(frame(29), [finding(1)]), still);
+    observeInspectorDiagnostics(log, packet(frame(28), []), still);
+    assert.deepEqual(
+      incidents.map((entry) =>
+        entry.kind === "first"
+          ? ["first", entry.observation.time.outputFrame, entry.observation.finding.witness.rank]
+          : [
+              "episode",
+              entry.episode.samples,
+              entry.episode.first.time.outputFrame,
+              entry.episode.last.outputFrame,
+            ],
+      ),
+      [
+        ["first", 29, 1],
+        ["episode", 2, 29, 30],
+        ["first", 60, 3],
+      ],
+    );
+    assert.equal(log.active.size, 0);
+  });
+
+  test("closes a sparse playback span at a jump without reporting its single sample again", (): void => {
+    const { log, incidents } = logged();
+    const playing = { playing: true, jump: 1 };
+    observeInspectorDiagnostics(log, packet({ filmTime: 1 }, [finding(1)]), playing);
+    observeInspectorDiagnostics(log, packet({ filmTime: 1.5 }, [finding(2)]), playing);
+    observeInspectorDiagnostics(log, packet({ filmTime: 2 }, [finding(3)]), { playing: true, jump: 2 });
+    observeInspectorDiagnostics(log, packet({ filmTime: 2.5 }, []), { playing: true, jump: 2 });
+    assert.deepEqual(
+      incidents.map((entry) =>
+        entry.kind === "first"
+          ? ["first", entry.observation.time.filmTime]
+          : ["episode", entry.basis, entry.episode.samples, entry.episode.first.time.filmTime, entry.episode.last.filmTime],
+      ),
+      [
+        ["first", 1],
+        ["episode", "playback", 2, 1, 1.5],
+      ],
+    );
+    assert.equal(log.active.size, 0);
+  });
 });

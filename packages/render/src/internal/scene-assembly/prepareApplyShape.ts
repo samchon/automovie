@@ -147,10 +147,16 @@ export function prepareApplyShape(
     let settled: boolean = false;
     try {
       if (shape.rig !== undefined && !samePlainValue(shape.rig, currentRig)) {
-        restBonesUpdated = rewriteRig(rig!, shape.rig);
-        if (restBonesUpdated > 0) skeletonsRebound = rig!.skeletons.length;
-        poseWriterRebound = true;
-        rewritten = true;
+        if (sameRigIgnoringDrawn(shape.rig, currentRig)) {
+          const next: IAutoMovieSkinRig = structuredClone(shape.rig);
+          currentRig = next;
+          rig!.replaceRig(next);
+        } else {
+          restBonesUpdated = rewriteRig(rig!, shape.rig);
+          if (restBonesUpdated > 0) skeletonsRebound = rig!.skeletons.length;
+          poseWriterRebound = true;
+          rewritten = true;
+        }
       }
       if (shape.positions !== undefined)
         for (const [id, positions] of shape.positions) {
@@ -363,3 +369,21 @@ function sameLocal(
 }
 
 const AXES = ["x", "y", "z"] as const;
+
+/** Whether two rigs differ only in their links' drawing measurements. */
+function sameRigIgnoringDrawn(
+  given: IAutoMovieSkinRig,
+  current: IAutoMovieSkinRig,
+): boolean {
+  return samePlainValue(withoutDrawn(given), withoutDrawn(current));
+}
+
+function withoutDrawn(rig: IAutoMovieSkinRig): IAutoMovieSkinRig {
+  return {
+    ...rig,
+    rig: {
+      ...rig.rig,
+      links: rig.rig.links.map(({ drawn: _drawn, ...link }) => link),
+    },
+  };
+}

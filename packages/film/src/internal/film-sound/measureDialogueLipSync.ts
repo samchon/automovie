@@ -1,5 +1,6 @@
 import type {
   IAutoMovieDialogueLipSync,
+  IAutoMovieDialogueSpeakerBinding,
   IAutoMovieMixFilmSound,
 } from "@automovie/interface";
 
@@ -9,9 +10,7 @@ import { lipSyncWindowFrames } from "../lip-sync/lipSyncWindowFrames";
 import { measureLipSyncLag } from "../lip-sync/measureLipSyncLag";
 import { dialogueFrameLevels } from "../sound-mixing/dialogueFrameLevels";
 import { prepareSoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
-import type { IBoundSpeaker } from "./IBoundSpeaker";
 import type { IMeasureDialogueLipSyncProps } from "./IMeasureDialogueLipSyncProps";
-import { bindDialogueSpeakers } from "./bindDialogueSpeakers";
 
 /**
  * Measure the lip-sync of every actor that speaks a dialogue line, each from its own body
@@ -33,11 +32,48 @@ export function measureDialogueLipSync(
     plan.fps,
     LIP_SYNC_WINDOW_SECONDS,
   );
+  if (lines.length === 0) return [];
+  const speakerIndex: Map<
+    string | undefined,
+    { readonly binding: IAutoMovieDialogueSpeakerBinding; readonly own: number }[]
+  > = new Map();
+  const firstOwn: Map<IAutoMovieDialogueSpeakerBinding, number> = new Map();
+  for (let position: number = 0; position < speakers.length; ++position) {
+    const binding: IAutoMovieDialogueSpeakerBinding = speakers[position]!;
+    let own: number | undefined = firstOwn.get(binding);
+    if (own === undefined) {
+      own = position;
+      firstOwn.set(binding, own);
+    }
+    const key: string | undefined = binding.speaker;
+    let bucket:
+      | { readonly binding: IAutoMovieDialogueSpeakerBinding; readonly own: number }[]
+      | undefined = speakerIndex.get(key);
+    if (bucket === undefined) {
+      bucket = [];
+      speakerIndex.set(key, bucket);
+    }
+    bucket.push({ binding, own });
+  }
   let sampleClock: ReturnType<typeof prepareSoundSampleClock> | null = null;
   return lines.flatMap(
     (entry: IAutoMovieMixFilmSound.ILine): IAutoMovieDialogueLipSync[] => {
       const { line } = entry;
-      const bound: readonly IBoundSpeaker[] = bindDialogueSpeakers(line, speakers);
+      const bound: readonly {
+        readonly binding: IAutoMovieDialogueSpeakerBinding;
+        readonly own: number;
+        readonly startFrame: number;
+        readonly endFrame: number;
+      }[] = (speakerIndex.get(line.speaker) ?? [])
+        .map(({ binding, own }) => ({
+          binding,
+          own,
+          startFrame: Math.max(line.startFrame, binding.startFrame ?? 0),
+          endFrame: Math.min(line.endFrame, binding.endFrame ?? line.endFrame),
+        }))
+        .filter(
+          ({ startFrame, endFrame }): boolean => startFrame < endFrame,
+        );
       if (bound.length === 0)
         return [{ line: line.id, actor: null, status: "unmeasured", reason: "speaker-not-bound" }];
       // Preserve sample-clock and frame-boundary validation for bound lines
@@ -53,9 +89,8 @@ export function measureDialogueLipSync(
         readonly last: number;
         readonly channel: (number | null)[];
         readonly staged: boolean;
-      }[] = bound.map(({ binding, startFrame, endFrame }) => {
+      }[] = bound.map(({ binding, own, startFrame, endFrame }) => {
         const { actor } = binding;
-        const own: number = speakers.indexOf(binding);
         const channel: (number | null)[] = [];
         let staged: boolean = false;
         const first: number = Math.max(0, startFrame - reach);

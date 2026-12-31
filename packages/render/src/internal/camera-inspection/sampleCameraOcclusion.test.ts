@@ -84,6 +84,83 @@ describe("sampleCameraOcclusion", (): void => {
     assert.ok(hit.point.distanceTo(new THREE.Vector3().copy(first.blocker!)) < 1e-9);
   });
 
+  test("counts fallback raycasts for nine fixed rays independently of run counts", (): void => {
+    function runPlane(runCount: number, z: number): THREE.BufferGeometry {
+      const positions: number[] = [];
+      for (let run = 0; run < runCount; ++run) {
+        const x0: number = -2 + (4 * run) / runCount;
+        const x1: number = -2 + (4 * (run + 1)) / runCount;
+        for (let tri = 0; tri < TRIANGLE_RUN; ++tri) {
+          const a = [x0, -1, z];
+          const b = [x1, -1, z];
+          const c = [x1, 1, z];
+          const d = [x0, 1, z];
+          positions.push(...(tri % 2 === 0 ? [...a, ...b, ...c] : [...a, ...c, ...d]));
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute(
+        "position",
+        new THREE.BufferAttribute(Float32Array.from(positions), 3),
+      );
+      geometry.computeBoundingBox();
+      geometry.computeBoundingSphere();
+      return geometry;
+    }
+    function measure(runCount: number, nearStock: boolean): number {
+      const target: THREE.Mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1, 1, 1),
+        new THREE.MeshBasicMaterial(),
+      );
+      const fallbackGeometry = new THREE.BoxGeometry(1, 1, 1);
+      const old = fallbackGeometry.getAttribute("position") as THREE.BufferAttribute;
+      const normalized = new THREE.Uint16BufferAttribute(
+        Uint16Array.from(old.array, (v) => Math.max(0, Math.min(65535, Math.round((v + 0.5) * 65535)))),
+        3,
+      );
+      normalized.normalized = true;
+      fallbackGeometry.setAttribute("position", normalized);
+      fallbackGeometry.computeBoundingBox();
+      fallbackGeometry.computeBoundingSphere();
+      const fallback: THREE.Mesh = new THREE.Mesh(
+        fallbackGeometry,
+        new THREE.MeshBasicMaterial(),
+      );
+      fallback.position.z = 1;
+      let visits: number = 0;
+      Object.defineProperty(fallback, "raycast", {
+        configurable: true,
+        get: (): typeof THREE.Mesh.prototype.raycast => {
+          ++visits;
+          return THREE.Mesh.prototype.raycast;
+        },
+      });
+      const others: THREE.Object3D[] = [];
+      if (nearStock) {
+        const stock = new THREE.Mesh(
+          runPlane(runCount, 2),
+          new THREE.MeshBasicMaterial(),
+        );
+        others.push(stock, fallback);
+      } else {
+        const far = new THREE.Mesh(
+          runPlane(runCount, -2),
+          new THREE.MeshBasicMaterial(),
+        );
+        others.push(fallback, far);
+      }
+      const { cameraScene, sample } = stage(target, ...others);
+      void cameraScene.candidates;
+      visits = 0;
+      assert.ok(sample() !== undefined);
+      return visits;
+    }
+    for (const runCount of [4, 8]) {
+      assert.equal(measure(runCount, true), 1);
+      assert.equal(measure(runCount, false), 9);
+    }
+  });
+
   test("a subject that rays cannot test is settled without a walk through the scene", (): void => {
     const target: THREE.Mesh = new THREE.Mesh(
       new THREE.BoxGeometry(1, 1, 1),

@@ -208,3 +208,90 @@ test("End the first isolated pixel count when refinement becomes impossible", ()
     mat.dispose();
   }
 });
+
+test("matches full and shifted-window counts for translucent stipple at refinement boundaries", (): void => {
+  const width: number = 64;
+  const height: number = 48;
+  const isolated = new Float32Array(width * height * 4);
+  const whole = new Float32Array(width * height * 4);
+  for (let y = 0; y < height; ++y) {
+    for (let x = 0; x < width; ++x) {
+      const at: number = (y * width + x) * 4;
+      // Shifted stipple: subject and translucent/hider pattern moves with the pixel index.
+      if ((x + 2 * y) % 3 !== 0) isolated[at + 1] = 3;
+      if (isolated[at + 1] !== 0) {
+        const phase: number = (x + y) % 7;
+        whole[at + 1] = phase === 0 ? 0 : phase % 2 === 0 ? 7 : phase % 3 === 0 ? 9 : 3;
+      } else if ((x * 3 + y) % 5 === 0) whole[at + 1] = 7;
+    }
+  }
+  const own = (body: number): boolean => body === 3;
+  const full = countSubjectPixels(isolated, whole, own);
+
+  // Independent per-pixel oracle over every isolated and whole body ID.
+  let expectedIsolated: number = 0;
+  let expectedVisible: number = 0;
+  const expectedHiders = new Map<number, number>();
+  for (let at = 1; at < isolated.length; at += 4) {
+    if (isolated[at] === 0) continue;
+    ++expectedIsolated;
+    const body: number = whole[at]!;
+    if (own(body)) ++expectedVisible;
+    else expectedHiders.set(body, (expectedHiders.get(body) ?? 0) + 1);
+  }
+  assert.deepEqual(full, {
+    isolated: expectedIsolated,
+    visible: expectedVisible,
+    hiders: expectedHiders,
+  });
+
+  // The same fixture counted through a shifted window (culling) equals the full count.
+  const offsetX: number = 7;
+  const offsetY: number = 5;
+  const windowWidth: number = 41;
+  const windowHeight: number = 31;
+  const cropped = new Float32Array(windowWidth * windowHeight * 4);
+  for (let row = 0; row < windowHeight; ++row)
+    for (let col = 0; col < windowWidth; ++col)
+      for (let c = 0; c < 4; ++c)
+        cropped[(row * windowWidth + col) * 4 + c] =
+          isolated[((offsetY + row) * width + offsetX + col) * 4 + c]!;
+  const windowed = countSubjectPixels(cropped, whole, own, {
+    offsetX,
+    offsetY,
+    width: windowWidth,
+    height: windowHeight,
+    wholeStride: width,
+  });
+  // The window covers only its rows/columns; compare against the full buffer cropped to it.
+  let windowIsolated: number = 0;
+  let windowVisible: number = 0;
+  const windowHiders = new Map<number, number>();
+  for (let row = 0; row < windowHeight; ++row)
+    for (let col = 0; col < windowWidth; ++col) {
+      const at: number = ((offsetY + row) * width + offsetX + col) * 4;
+      if (isolated[at + 1] === 0) continue;
+      ++windowIsolated;
+      const body: number = whole[at + 1]!;
+      if (own(body)) ++windowVisible;
+      else windowHiders.set(body, (windowHiders.get(body) ?? 0) + 1);
+    }
+  assert.deepEqual(windowed, {
+    isolated: windowIsolated,
+    visible: windowVisible,
+    hiders: windowHiders,
+  });
+  // Refinement boundaries preserve exact totals when the subject crosses 9,999/10,000 samples.
+  for (const count of [9_999, 10_000]) {
+    const alone = new Float32Array((count + 16) * 4);
+    const scene = new Float32Array((count + 16) * 4);
+    for (let i = 0; i < count; ++i) {
+      alone[4 * i + 1] = 3;
+      scene[4 * i + 1] = i % 5 === 0 ? 9 : 3;
+    }
+    const counted = countSubjectPixels(alone, scene, own);
+    assert.equal(counted.isolated, count);
+    assert.equal(counted.visible, count - Math.ceil(count / 5));
+    assert.deepEqual([...counted.hiders], [[9, Math.ceil(count / 5)]]);
+  }
+});

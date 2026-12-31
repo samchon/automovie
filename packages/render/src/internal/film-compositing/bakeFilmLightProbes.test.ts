@@ -10,6 +10,7 @@ import { FittedSunShadow } from "../environment-lighting/FittedSunShadow";
 import { drawShadowMaps } from "../test/render/drawShadowMaps";
 import type { IBakeFilmProbesImplementationProps } from "./IBakeFilmProbesImplementationProps";
 import { bakeFilmLightProbes } from "./bakeFilmLightProbes";
+import { collectProbeSurfaces } from "./collectProbeSurfaces";
 
 /**
  * Fake renderer that writes deterministic per-(position, face, texel) radiance
@@ -220,6 +221,54 @@ describe("bakeFilmLightProbes", (): void => {
     assert.equal(unevenPartial.readbacks(), 6);
     assert.deepEqual(partial12, ref12);
 
+    box.geometry.dispose();
+    (box.material as THREE.Material).dispose();
+  });
+
+  test("draws twelve faces per probe and reads each probe surface vertex once without normals", (): void => {
+    const scene = new THREE.Scene();
+    const box = new THREE.Mesh(
+      new THREE.BoxGeometry(4, 4, 4),
+      new THREE.MeshBasicMaterial(),
+    );
+    box.layers.set(0);
+    scene.add(box);
+    const mock = createMockProbeRenderer(64);
+    let renders: number = 0;
+    const paint = mock.renderer.render;
+    mock.renderer.render = (root: THREE.Object3D, camera: THREE.Camera): void => {
+      ++renders;
+      paint(root, camera);
+    };
+    const volume: IAutoMovieIrradianceVolume = bakeFilmLightProbes({
+      renderer: mock.renderer,
+      scene,
+      probes: { min: { x: 0, y: 0, z: 0 }, max: { x: 1, y: 0, z: 0 }, spacing: 1, layer: 0, revision: "0" },
+    });
+    assert.equal(volume.probes.length, 2);
+    assert.equal(renders, 12 * volume.probes.length);
+    assert.equal(mock.readbacks(), 2);
+
+    let vertexReads: number = 0;
+    const originalVertex = box.getVertexPosition.bind(box);
+    box.getVertexPosition = (vertex: number, target: THREE.Vector3): THREE.Vector3 => {
+      ++vertexReads;
+      return originalVertex(vertex, target);
+    };
+    let normalReads: number = 0;
+    const originalAttribute = box.geometry.getAttribute.bind(box.geometry);
+    box.geometry.getAttribute = ((name: string): THREE.BufferAttribute | THREE.InterleavedBufferAttribute => {
+      if (name === "normal") ++normalReads;
+      return originalAttribute(name);
+    }) as typeof box.geometry.getAttribute;
+    const surfaces = collectProbeSurfaces(scene, new THREE.Layers());
+    assert.equal(surfaces.length, 1);
+    assert.equal(vertexReads, box.geometry.getAttribute("position").count);
+    const first = surfaces[0]!.triangles();
+    const second = surfaces[0]!.triangles();
+    assert.equal(first, second);
+    assert.equal(vertexReads, box.geometry.getAttribute("position").count);
+    assert.equal(normalReads, 0);
     box.geometry.dispose();
     (box.material as THREE.Material).dispose();
   });

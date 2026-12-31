@@ -67,3 +67,23 @@ test("resolves equal distances across cells in declaration order", (): void => {
   assert.equal(hits[0]!.triangle, triangles[0]);
   assert.deepEqual(hits[0]!.shares, [0.5, 0.25, 0.25]);
 });
+
+test("visits a later cell whose nearer triangle beats a farther triangle in the first cell", (): void => {
+  const mesh: THREE.Mesh = new THREE.Mesh();
+  const toMesh: THREE.Matrix4 = new THREE.Matrix4();
+  // The first triangle's box contains the target but its surface is far; the
+  // second triangle lies exactly at the target in a later cell.
+  const positions: number[] = [
+    0, 0, 0, 100, 0, 0, 0, 100, 0,
+    100, 100, 0, 100.1, 100, 0, 100, 100.1, 0,
+  ];
+  const indices: number[] = [0, 1, 2, 3, 4, 5];
+  const triangles: ILinkSurfaceTriangle[] = [
+    { mesh, corners: [0, 1, 2], toMesh },
+    { mesh, corners: [3, 4, 5], toMesh },
+  ];
+  const tree = AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy(positions, indices);
+  const hits = anchorLayerVertices(tree, triangles, new Float64Array([100, 100, 0]));
+  assert.equal(hits[0]!.triangle, triangles[1]);
+  assert.deepEqual(hits[0]!.shares, [1, 0, 0]);
+});

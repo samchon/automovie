@@ -165,6 +165,9 @@ export function prepareSceneModel(
               currentPoser = poser;
               poseWriter?.rebind(rig, poser);
             },
+            replaceRig: (rig): void => {
+              built.rig = rig;
+            },
           }
         : null;
       let shapeRevision: number = 0;

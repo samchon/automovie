@@ -21,6 +21,7 @@ function createStage() {
   scene.add(wall, crate);
   return {
     scene,
+    wall,
     crate,
     camera: new THREE.PerspectiveCamera(60, 1, 0.1, 100),
     dispose: (): void => {
@@ -56,6 +57,36 @@ describe("collectSceneVisibilityOverrides occlusion (#9275)", (): void => {
       stage.scene.overrideMaterial = null;
       assert.equal(stage.crate.visible, true);
       assert.equal(stage.crate.geometry.boundingSphere, null);
+    } finally {
+      stage.dispose();
+    }
+  });
+
+  test("hides a non-caster behind a non-caster or caster occluder in beauty only, never a caster", (): void => {
+    const stage = createStage();
+    try {
+      stage.wall.castShadow = true;
+      stage.crate.castShadow = false;
+      assert.deepEqual(
+        collectSceneVisibilityOverrides(stage.scene, stage.camera, "beauty"),
+        [{ object: stage.crate, visible: false }],
+      );
+      for (const pass of ["structural", "reflection", "probe"] as const)
+        assert.deepEqual(
+          collectSceneVisibilityOverrides(stage.scene, stage.camera, pass),
+          [],
+          pass,
+        );
+      assert.ok(
+        collectSceneVisibilityOverrides(stage.scene, stage.camera, "shadow").every(
+          (override) => override.visible,
+        ),
+      );
+      stage.crate.castShadow = true;
+      assert.deepEqual(
+        collectSceneVisibilityOverrides(stage.scene, stage.camera, "beauty"),
+        [],
+      );
     } finally {
       stage.dispose();
     }

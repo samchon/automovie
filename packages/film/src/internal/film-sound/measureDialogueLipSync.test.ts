@@ -318,4 +318,216 @@ describe("measureDialogueLipSync", (): void => {
     });
     assert.deepEqual(denseGot, exhaustive(denseChannel, denseLevel, 24, 0.25, 0.3));
   });
+
+  test("indexes speaker bindings once, preserving authored order, timed windows and first-occurrence channels", (): void => {
+    const shared = { speaker: "ann", actor: "a" } as const;
+    const drawn = [[1, 0], [1, 0], [0, 0], [0, 0]];
+    const single = measure([shared], drawn)[0]!;
+    assert.deepEqual(measure([shared, shared], drawn), [single, single]);
+
+    const timed = measure(
+      [
+        { speaker: "ann", actor: "a", startFrame: 0, endFrame: 1 },
+        { speaker: "ann", actor: "b", startFrame: 1, endFrame: 2 },
+        { speaker: "bob", actor: "c" },
+      ],
+      [[1, 0, 0], [0, 1, 0], [0, 0, 0], [0, 0, 0]],
+    );
+    assert.deepEqual(
+      timed.map((result) => [result.actor, result.status]),
+      [["a", "measured"], ["b", "measured"]],
+    );
+    // A binding whose window does not meet the line is absent from the result.
+    assert.deepEqual(
+      measure(
+        [{ speaker: "ann", actor: "late", startFrame: 2, endFrame: 4 }],
+        drawn,
+      ),
+      [{ line: "l", actor: null, status: "unmeasured", reason: "speaker-not-bound" }],
+    );
+  });
+
+  test("reads speaker array elements once per speaker and skips index setup for empty lines", (): void => {
+    const tracked = (bindings: readonly IAutoMovieDialogueSpeakerBinding[]) => {
+      let elements = 0;
+      let speakers = 0;
+      const wrapped = bindings.map((binding) => {
+        const copy = { ...binding };
+        Object.defineProperty(copy, "speaker", {
+          enumerable: true,
+          get: (): string => {
+            ++speakers;
+            return binding.speaker;
+          },
+        });
+        return copy;
+      });
+      const proxy = new Proxy(wrapped, {
+        get: (target, prop): unknown => {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++elements;
+          return Reflect.get(target, prop, target);
+        },
+      });
+      return {
+        speakers: proxy as IAutoMovieDialogueSpeakerBinding[],
+        elements: (): number => elements,
+        speakerReads: (): number => speakers,
+      };
+    };
+    const empty = tracked([{ speaker: "ann", actor: "a" }]);
+    assert.deepEqual(
+      AutoMovieFilmSound.measureDialogueLipSync({
+        lines: [],
+        speakers: empty.speakers,
+        plan: { fps: 24, sampleRate: 48_000, totalFrames: 1 },
+        drawn: [],
+      }),
+      [],
+    );
+    assert.deepEqual([empty.elements(), empty.speakerReads()], [0, 0]);
+
+    for (const count of [32, 64]) {
+      const bindings = Array.from({ length: count }, (_, i) => ({
+        speaker: `s${i}`,
+        actor: `a${i}`,
+      }));
+      const source = tracked(bindings);
+      const samples = new Float32Array(0);
+      const lines: IAutoMovieMixFilmSound.ILine[] = Array.from(
+        { length: count },
+        (_, i): IAutoMovieMixFilmSound.ILine => ({
+          line: {
+            id: `l${i}`,
+            text: "hi",
+            language: "en",
+            speaker: `s${i}`,
+            startFrame: 0,
+            endFrame: 1,
+          },
+          receipt: createLineReceipt(`l${i}`, samples),
+          samples,
+        }),
+      );
+      const result = AutoMovieFilmSound.measureDialogueLipSync({
+        lines,
+        speakers: source.speakers,
+        plan: { fps: 24, sampleRate: 48_000, totalFrames: 1 },
+        drawn: [],
+      });
+      assert.equal(result.length, count);
+      assert.ok(result.every((entry) => entry.status === "unmeasured"));
+      assert.ok(source.elements() <= count, `elements=${source.elements()}`);
+      assert.ok(source.speakerReads() <= count, `speakerReads=${source.speakerReads()}`);
+
+      // Scanning control: filtering all speakers for every line exceeds the bound.
+      let scanning = 0;
+      const raw = new Proxy([...bindings], {
+        get: (target, prop): unknown => {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++scanning;
+          return Reflect.get(target, prop, target);
+        },
+      });
+      for (const line of lines)
+        raw.filter((binding) => binding.speaker === line.line.speaker);
+      assert.ok(scanning > count, `scanning=${scanning} count=${count}`);
+    }
+
+    // Setup for one line reads each speaker once.
+    const one = tracked([{ speaker: "ann", actor: "a" }]);
+    const oneSample = new Float32Array(0);
+    AutoMovieFilmSound.measureDialogueLipSync({
+      lines: [{
+        line: { id: "one", text: "hi", language: "en", speaker: "ann", startFrame: 0, endFrame: 1 },
+        receipt: createLineReceipt("one", oneSample),
+        samples: oneSample,
+      }],
+      speakers: one.speakers,
+      plan: { fps: 24, sampleRate: 48_000, totalFrames: 1 },
+      drawn: [],
+    });
+    assert.ok(one.elements() <= 1 && one.speakerReads() <= 1);
+  });
+
+  test("visits only the matching speaker bucket for disjoint timed windows", (): void => {
+    let starts = 0;
+    let ends = 0;
+    let unrelated = 0;
+    const windows: IAutoMovieDialogueSpeakerBinding[] = Array.from(
+      { length: 64 },
+      (_, i) => {
+        const binding: IAutoMovieDialogueSpeakerBinding = {
+          speaker: "ann",
+          actor: `a${i}`,
+        };
+        Object.defineProperties(binding, {
+          startFrame: {
+            enumerable: true,
+            get: (): number => {
+              ++starts;
+              return 2 * i;
+            },
+          },
+          endFrame: {
+            enumerable: true,
+            get: (): number => {
+              ++ends;
+              return 2 * i + 1;
+            },
+          },
+        });
+        return binding;
+      },
+    );
+    const others: IAutoMovieDialogueSpeakerBinding[] = Array.from(
+      { length: 64 },
+      (_, i) => {
+        const binding: IAutoMovieDialogueSpeakerBinding = {
+          speaker: `other${i}`,
+          actor: `o${i}`,
+        };
+        Object.defineProperties(binding, {
+          startFrame: {
+            enumerable: true,
+            get: (): number => {
+              ++unrelated;
+              return 0;
+            },
+          },
+          endFrame: {
+            enumerable: true,
+            get: (): number => {
+              ++unrelated;
+              return 1;
+            },
+          },
+        });
+        return binding;
+      },
+    );
+    const samples = new Float32Array(0);
+    const lines: IAutoMovieMixFilmSound.ILine[] = Array.from(
+      { length: 8 },
+      (_, i): IAutoMovieMixFilmSound.ILine => ({
+        line: {
+          id: `l${i}`,
+          text: "hi",
+          language: "en",
+          speaker: "ann",
+          startFrame: 0,
+          endFrame: 1,
+        },
+        receipt: createLineReceipt(`l${i}`, samples),
+        samples,
+      }),
+    );
+    AutoMovieFilmSound.measureDialogueLipSync({
+      lines,
+      speakers: [...windows, ...others],
+      plan: { fps: 24, sampleRate: 48_000, totalFrames: 1 },
+      drawn: [],
+    });
+    assert.equal(starts, 64 * 8);
+    assert.equal(ends, 64 * 8);
+    assert.equal(unrelated, 0);
+  });
 });

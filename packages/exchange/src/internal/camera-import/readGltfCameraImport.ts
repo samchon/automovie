@@ -149,16 +149,22 @@ export function readGltfCameraImport(
   for (const node of nodes) nodeById.set(node.id, node);
 
   // 5. Assemble one ICamera per node referencing a valid camera declaration.
-  const cameras: IAutoMovieCameraImport.ICamera[] = [];
-  const reportedDistortion: Set<number> = new Set();
+  // Each camera owns its mutable tracks and nested records; only tracks and
+  // clock arrays shared by nodes of the same camera are copied per camera.
+  const resolved: {
+    readonly entry: IParsedCameraEntry;
+    readonly nodeIndex: number;
+    readonly cameraIndex: number;
+    readonly targetNode: (typeof nodes)[number];
+    readonly parentChain: IAutoMovieCameraImport.INodeRest[];
+    readonly chainIds: ReadonlySet<string>;
+  }[] = [];
   for (const { nodeIndex, cameraIndex: validCameraIndex } of cameraNodes) {
     const entry: IParsedCameraEntry | undefined = parsedCameras.get(validCameraIndex);
     if (entry === undefined) continue;
-
     const nodeId: string = `node_${nodeIndex}`;
     const targetNode = nodeById.get(nodeId);
     if (targetNode === undefined) continue;
-
     const parentChain: IAutoMovieCameraImport.INodeRest[] = [];
     const chainIds: Set<string> = new Set();
     let cursor: (typeof nodes)[number] | undefined = targetNode;
@@ -174,22 +180,87 @@ export function readGltfCameraImport(
       cursor = cursor.parent === null ? undefined : nodeById.get(cursor.parent);
     }
     parentChain.reverse();
-
-    const poseTracks: IAutoMovieTrack[] = [];
-    for (const take of takes) {
-      for (const track of take.tracks) {
-        if (
-          track.channel.kind === "node" &&
-          chainIds.has(track.channel.node) &&
-          track.channel.path !== "weights"
-        ) {
-          poseTracks.push(track);
+    resolved.push({
+      entry,
+      nodeIndex,
+      cameraIndex: validCameraIndex,
+      targetNode,
+      parentChain,
+      chainIds,
+    });
+  }
+  const matchedTracks: IAutoMovieTrack[][] = resolved.map(
+    ({ chainIds }): IAutoMovieTrack[] => {
+      const list: IAutoMovieTrack[] = [];
+      for (const take of takes) {
+        for (const track of take.tracks) {
+          if (
+            track.channel.kind === "node" &&
+            chainIds.has(track.channel.node) &&
+            track.channel.path !== "weights"
+          )
+            list.push(track);
         }
+      }
+      return list;
+    },
+  );
+  const trackUses: Map<IAutoMovieTrack, number> = new Map();
+  const timesUses: Map<readonly number[], Set<number>> = new Map();
+  for (let camera: number = 0; camera < matchedTracks.length; ++camera) {
+    for (const track of matchedTracks[camera]!) {
+      trackUses.set(track, (trackUses.get(track) ?? 0) + 1);
+      let users: Set<number> | undefined = timesUses.get(track.times);
+      if (users === undefined) {
+        users = new Set();
+        timesUses.set(track.times, users);
+      }
+      users.add(camera);
+    }
+  }
+  const nodesPerCamera: Map<number, number> = new Map();
+  for (const { cameraIndex } of resolved)
+    nodesPerCamera.set(cameraIndex, (nodesPerCamera.get(cameraIndex) ?? 0) + 1);
+
+  const cameras: IAutoMovieCameraImport.ICamera[] = [];
+  const reportedDistortion: Set<number> = new Set();
+  for (let camera: number = 0; camera < resolved.length; ++camera) {
+    const { entry, nodeIndex, cameraIndex: validCameraIndex, targetNode, parentChain } =
+      resolved[camera]!;
+    const nodeId: string = `node_${nodeIndex}`;
+
+    const sharedTimes: Map<readonly number[], number[]> = new Map();
+    const poseTracks: IAutoMovieTrack[] = [];
+    for (const track of matchedTracks[camera]!) {
+      const uses: number = timesUses.get(track.times)?.size ?? 1;
+      let times: number[] = track.times;
+      if (uses > 1) {
+        let copy: number[] | undefined = sharedTimes.get(track.times);
+        if (copy === undefined) {
+          copy = track.times.slice();
+          sharedTimes.set(track.times, copy);
+        }
+        times = copy;
+      }
+      if ((trackUses.get(track) ?? 1) === 1) {
+        if (times !== track.times) track.times = times;
+        poseTracks.push(track);
+      } else {
+        poseTracks.push({
+          ...track,
+          channel: { ...track.channel },
+          times,
+          values: track.values.slice(),
+        });
       }
     }
 
-    const lensTracks: readonly IAutoMovieCameraImport.ILensTrack[] =
+    const sourceLensTracks: readonly IAutoMovieCameraImport.ILensTrack[] =
       lensTracksByCamera.get(validCameraIndex) ?? [];
+    const lensTracks: readonly IAutoMovieCameraImport.ILensTrack[] =
+      (nodesPerCamera.get(validCameraIndex) ?? 1) === 1
+        ? sourceLensTracks
+        : cloneLensTracks(sourceLensTracks);
 
     const keyTimeSet: Set<number> = new Set();
     for (const track of poseTracks) {
@@ -218,6 +289,7 @@ export function readGltfCameraImport(
       });
     }
 
+    const sharedCamera: boolean = (nodesPerCamera.get(validCameraIndex) ?? 1) > 1;
     cameras.push({
       id: entry.id,
       name: entry.name,
@@ -230,11 +302,21 @@ export function readGltfCameraImport(
         startSeconds,
         endSeconds,
         keyTimes,
-        rate: entry.rate,
+        rate:
+          entry.rate === null
+            ? null
+            : sharedCamera
+              ? { ...entry.rate }
+              : entry.rate,
       },
-      restLens: entry.lens,
+      restLens: sharedCamera ? { ...entry.lens } : entry.lens,
       lensTracks,
-      distortion: entry.distortion,
+      distortion:
+        entry.distortion === null
+          ? null
+          : sharedCamera
+            ? { ...entry.distortion }
+            : entry.distortion,
       parentChain,
       poseTracks,
     });
@@ -245,6 +327,25 @@ export function readGltfCameraImport(
     cameras,
     findings,
   };
+}
+
+function cloneLensTracks(
+  tracks: readonly IAutoMovieCameraImport.ILensTrack[],
+): IAutoMovieCameraImport.ILensTrack[] {
+  const sharedTimes: Map<readonly number[], number[]> = new Map();
+  return tracks.map((track): IAutoMovieCameraImport.ILensTrack => {
+    let times: number[] | undefined = sharedTimes.get(track.times);
+    if (times === undefined) {
+      times = track.times.slice();
+      sharedTimes.set(track.times, times);
+    }
+    return {
+      property: track.property,
+      times,
+      values: track.values.slice(),
+      interpolation: track.interpolation,
+    };
+  });
 }
 
 function parseCameraEntry(

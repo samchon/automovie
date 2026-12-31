@@ -30,4 +30,7 @@ export interface IPreparedShapeRig {
     poser: AutoMovieGeometryRigPoseOperations.IPreparedRigPoser,
     rest: IRigRest,
   ): void;
+
+  /** Install a rig that keeps every link's rest place and pose inputs unchanged. */
+  replaceRig(rig: IAutoMovieSkinRig): void;
 }

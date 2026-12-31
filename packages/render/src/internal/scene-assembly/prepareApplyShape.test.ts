@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
+import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
@@ -11,6 +12,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieRigPose,
   IAutoMovieSkinRig,
+  IAutoMovieStagedSamplePresent,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderDetachedGpuBytes } from "../../scene/assembly/IAutoMovieRenderDetachedGpuBytes";
@@ -2422,6 +2424,167 @@ describe("prepareApplyShape rest-shape updates (#5154)", (): void => {
       live.dispose();
       sibling.dispose();
       template.dispose(true);
+    }
+  });
+
+  test("installs a drawn-only rig without redundant pose work and keeps readers, revision and poses equivalent", (): void => {
+    const base: IAutoMovieSkinRig = createTubeRig();
+    const drawnRig: IAutoMovieSkinRig = {
+      ...base,
+      rig: {
+        ...base.rig,
+        links: base.rig.links.map((link) =>
+          link.id === "spine" ? { ...link, drawn: 0.02 } : link,
+        ),
+      },
+    };
+    const model: IAutoMovieModel = createSkinnedTubeModel();
+    const template: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    const live: IAutoMovieRenderModelInstance = template.instantiate();
+    const freshModel: IAutoMovieModel = createSkinnedTubeModel();
+    freshModel.rig = drawnRig;
+    const freshTemplate: IAutoMovieRenderPreparedModel = prepareSceneModel(freshModel);
+    const fresh: IAutoMovieRenderModelInstance = freshTemplate.instantiate();
+    const admitted = AutoMovieKinematicsRigAdmission.admit({
+      rig: {
+        ...base.rig,
+        id: "body",
+        links: base.rig.links.map(({ id }) => ({ id, mass: null, solids: [] })),
+      },
+    });
+    assert.ok(admitted.success);
+    const body = { rig: admitted.value };
+    const sample: IAutoMovieStagedSamplePresent = {
+      type: "present",
+      frames: Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1),
+      values: Float64Array.of(0, 0, 0),
+      velocities: null,
+      rates: null,
+      loose: [],
+      looseSpeeds: null,
+      cells: [],
+    };
+    try {
+      const retained = live.bindBody(body);
+      const freshBinding = fresh.bindBody(body);
+      const bones: THREE.Object3D[] = [
+        live.model.bones.get("hips")!,
+        live.model.bones.get("spine")!,
+      ];
+      const freshBones: THREE.Object3D[] = [
+        fresh.model.bones.get("hips")!,
+        fresh.model.bones.get("spine")!,
+      ];
+      const carriers = bones.map((bone) => retained.carrier(bone));
+      assert.deepEqual(freshBones.map((bone) => freshBinding.carrier(bone)), carriers);
+      live.applyPose(bendTube());
+      fresh.applyPose(bendTube());
+      assertSameDrawing(drawnBy(live), drawnBy(fresh));
+
+      let edit: IAutoMovieRenderShapeDiagnostics | undefined;
+      live.applyShape({
+        rig: drawnRig,
+        onDiagnostics: (diagnostics): void => void (edit = diagnostics),
+      });
+      assert.ok(edit !== undefined);
+      assert.deepEqual(
+        [
+          edit.restPiecesWritten,
+          edit.morphTargetsWritten,
+          edit.restBonesUpdated,
+          edit.skeletonsRebound,
+          edit.poseWriterRebound,
+        ],
+        [0, 0, 0, 0, false],
+      );
+      assert.equal(live.shapeRevision, 0);
+      assert.deepEqual(live.model.rig, drawnRig);
+      assert.notEqual(live.model.rig, drawnRig);
+      // Retained and new bindings keep their carrier and draw the same picture without a stale fault.
+      retained.write(sample);
+      freshBinding.write(sample);
+      assertSameDrawing(drawnBy(live), drawnBy(fresh));
+      assert.deepEqual(readDrawFaults(live.model.object), []);
+      assert.deepEqual(bones.map((bone) => retained.carrier(bone)), carriers);
+      const nextBinding = live.bindBody(body);
+      assert.deepEqual(bones.map((bone) => nextBinding.carrier(bone)), carriers);
+      nextBinding.write(sample);
+      assertSameDrawing(drawnBy(live), drawnBy(fresh));
+
+      let repeat: IAutoMovieRenderShapeDiagnostics | undefined;
+      live.applyShape({
+        rig: structuredClone(drawnRig),
+        onDiagnostics: (diagnostics): void => void (repeat = diagnostics),
+      });
+      assert.ok(repeat !== undefined);
+      assert.deepEqual(
+        [repeat.restBonesUpdated, repeat.skeletonsRebound, repeat.poseWriterRebound],
+        [0, 0, false],
+      );
+      assert.equal(live.shapeRevision, 0);
+
+      live.applyPose(bendTube(60));
+      fresh.applyPose(bendTube(60));
+      assertSameDrawing(drawnBy(live), drawnBy(fresh));
+
+      // Undo the drawing measurement; the installed rig returns to the original.
+      let undo: IAutoMovieRenderShapeDiagnostics | undefined;
+      live.applyShape({
+        rig: base,
+        onDiagnostics: (diagnostics): void => void (undo = diagnostics),
+      });
+      assert.ok(undo !== undefined);
+      assert.deepEqual(
+        [undo.restBonesUpdated, undo.skeletonsRebound, undo.poseWriterRebound],
+        [0, 0, false],
+      );
+      assert.equal(live.shapeRevision, 0);
+      assert.deepEqual(live.model.rig, base);
+      live.applyPose(bendTube(60));
+      assertSameDrawing(drawnBy(live), drawnBy(fresh));
+
+      // A later rest edit still rewrites, rebinds and advances the revision once.
+      const moved: IAutoMovieSkinRig = createTubeRig({ x: 0, y: 1.05, z: 0 });
+      let movedDiag: IAutoMovieRenderShapeDiagnostics | undefined;
+      live.applyShape({
+        rig: moved,
+        onDiagnostics: (diagnostics): void => void (movedDiag = diagnostics),
+      });
+      assert.ok(movedDiag !== undefined);
+      assert.ok(movedDiag.restBonesUpdated > 0);
+      assert.equal(movedDiag.skeletonsRebound, 1);
+      assert.equal(movedDiag.poseWriterRebound, true);
+      assert.equal(live.shapeRevision, 1);
+      const movedModel: IAutoMovieModel = createSkinnedTubeModel();
+      movedModel.rig = moved;
+      const movedTemplate: IAutoMovieRenderPreparedModel = prepareSceneModel(movedModel);
+      const movedFresh: IAutoMovieRenderModelInstance = movedTemplate.instantiate();
+      try {
+        live.applyPose(bendTube(60));
+        movedFresh.applyPose(bendTube(60));
+        assertSameDrawing(drawnBy(live), drawnBy(movedFresh));
+      } finally {
+        movedFresh.dispose();
+        movedTemplate.dispose(true);
+      }
+
+      // Admission faults for renamed links are preserved before any rewrite.
+      const renamed: IAutoMovieSkinRig = {
+        ...base,
+        rig: {
+          ...base.rig,
+          links: base.rig.links.map((link) =>
+            link.id === "spine" ? { ...link, id: "tail" } : link,
+          ),
+          joints: base.rig.joints!.map((joint) => ({ ...joint, child: "tail" })),
+        },
+      };
+      assertNamed(live, (): void => live.applyShape({ rig: renamed }), /link "(spine|tail)" not as the model draws it/);
+    } finally {
+      live.dispose();
+      fresh.dispose();
+      template.dispose(true);
+      freshTemplate.dispose(true);
     }
   });
 });

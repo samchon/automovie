@@ -198,7 +198,7 @@ export function sampleCameraTrack(
     seconds,
     camera: { position: worldPosition, rotation: worldRotation },
     lens,
-    distortion: camera.distortion,
+    distortion: camera.distortion === null ? null : { ...camera.distortion },
     filmLens,
   };
 }

@@ -2051,6 +2051,48 @@ describe("scene mount film collision", () => {
     }
   });
 
+  test("holds a paused episode while checks run out of time and releases it when they finish without a second first", async (): Promise<void> => {
+    let slow: boolean = false;
+    const film: ICollisionRecording = await record(
+      true,
+      async ({ clock, playhead }): Promise<void> => {
+        await clock.run(8);
+        playhead.seek(1 / FPS);
+        await clock.run(16);
+        playhead.seek(2 / FPS);
+        await clock.run(32);
+        slow = true;
+        playhead.seek(3 / FPS);
+        await clock.run(48);
+        slow = false;
+        await clock.run(64);
+        playhead.seek(4 / FPS);
+        await clock.run(80);
+      },
+      undefined,
+      (): number | undefined => (slow ? 0 : undefined),
+    );
+    const firsts: IAutoMovieViewerInspectorScene.IIncident[] = film.incidents.filter(
+      (entry) => entry.kind === "first",
+    );
+    const episodes: IAutoMovieViewerInspectorScene.IIncident[] = film.incidents.filter(
+      (entry) => entry.kind === "episode",
+    );
+    assert.equal(firsts.length, 1, "paused redraws do not report a finding again");
+    assert.equal(episodes.length, 1);
+    assert.ok(episodes[0]!.kind === "episode");
+    assert.equal(episodes[0]!.episode.samples, 2);
+    assert.equal(episodes[0]!.episode.first.time.outputFrame, 1);
+    assert.equal(episodes[0]!.episode.last.outputFrame, 2);
+    assert.equal(episodes[0]!.basis, "frames");
+    const waiting: IAutoMovieInspectionDiagnostics | undefined = film.packets.find(
+      (packet) =>
+        packet.time.outputFrame === 3 &&
+        packet.coverage.some((row) => !row.success && row.code === "time-limit"),
+    );
+    assert.ok(waiting !== undefined, "the unfinished paused instant is reported");
+  });
+
   /** Seek through the frames forward, then back with hidden and with shown cubes. */
   async function visitAll({ clock, playhead, mounted }: ICollisionStage): Promise<void> {
     await clock.run(16);

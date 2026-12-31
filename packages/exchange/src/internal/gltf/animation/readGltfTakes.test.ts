@@ -108,6 +108,24 @@ describe("readGltfTakes", (): void => {
     assert.deepEqual(takes[1]!.tracks[2]!.values, [0, 0, 0, 1, 0, 0, 0, 1]);
   });
 
+  test("gives two channels that share an output accessor independent values and one clock", (): void => {
+    const { structure, animation }: ITakeFixture = fixture();
+    animation.samplers = [
+      { input: 0, output: 2, interpolation: "STEP" },
+      { input: 0, output: 2, interpolation: "STEP" },
+    ];
+    animation.channels = [
+      { sampler: 0, target: { node: 0, path: "translation" } },
+      { sampler: 1, target: { node: 1, path: "translation" } },
+    ];
+    const take: IAutoMovieClip = readGltfTakes(structure, [])[0]!;
+    assert.equal(take.tracks.length, 2);
+    assert.equal(take.tracks[0]!.times, take.tracks[1]!.times);
+    assert.notEqual(take.tracks[0]!.values, take.tracks[1]!.values);
+    take.tracks[0]!.values[0] = 99;
+    assert.deepEqual(take.tracks[1]!.values, [0, 0, 0, 1, 0, 0]);
+  });
+
   test("reads rotations and weights from normalized integers", (): void => {
     const half: number = Math.SQRT1_2;
     const { track, findings } = single(

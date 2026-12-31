@@ -782,4 +782,216 @@ describe("AutoMovieIngestCamera (#8802 G4)", (): void => {
     assert.equal(broken4.findings, 4);
     assert.equal(broken8.findings, 8);
   });
+
+  test("owns sample data and isolates shared camera records and ancestor tracks across nodes", (): void => {
+    const yfov: number = 2 * AutoMovieGeometryMath.atan2(24, 100);
+    const built = encodeCameraGlb({
+      extensionsUsed: ["KHR_animation_pointer"],
+      extraAccessors: [{ values: [0, 1], type: "SCALAR", width: 1 }],
+      cameras: [
+        {
+          name: "Shared",
+          type: "perspective",
+          perspective: { yfov, aspectRatio: 1.5, znear: 0.1, zfar: 50 },
+          extras: {
+            sensorHeightMm: 24,
+            distortion: { k1: -0.05, k2: 0.01, p1: 0.002, p2: 0.003, k3: 0.004 },
+            clock: { numerator: 24, denominator: 1 },
+          },
+        },
+      ],
+      nodes: [
+        { name: "Root", children: [1] },
+        { name: "Mid", children: [2, 3] },
+        { name: "CamA", camera: 0 },
+        { name: "CamB", camera: 0 },
+      ],
+      channels: [
+        {
+          times: [0, 1],
+          sharedInputAccessor: 0,
+          values: [0, 0, 0, 1, 0, 0],
+          type: "VEC3",
+          width: 3,
+          target: { node: 0, path: "translation" },
+        },
+        {
+          times: [0, 1],
+          sharedInputAccessor: 0,
+          values: [0, 0, 0, 1, 0, 0],
+          type: "VEC3",
+          width: 3,
+          target: { node: 1, path: "translation" },
+        },
+        {
+          times: [0, 1],
+          values: [yfov, 2 * AutoMovieGeometryMath.atan2(24, 50)],
+          type: "SCALAR",
+          width: 1,
+          target: {
+            path: "pointer",
+            extensions: {
+              KHR_animation_pointer: {
+                pointer: "/cameras/0/perspective/yfov",
+              },
+            },
+          },
+        },
+      ],
+    });
+    const imported: IAutoMovieCameraImport = AutoMovieIngestCamera.readGltf(
+      built.bytes,
+    );
+    assert.equal(imported.cameras.length, 2);
+    const [a, b] = imported.cameras;
+    assert.ok(a !== undefined);
+    assert.ok(b !== undefined);
+    // Nested readonly records and mutable clock data are owned per camera.
+    assert.notEqual(a.restLens, b.restLens);
+    assert.notEqual(a.distortion, b.distortion);
+    assert.notEqual(a.clock.rate, b.clock.rate);
+    assert.notEqual(a.clock.keyTimes, b.clock.keyTimes);
+    assert.notEqual(a.lensTracks[0], b.lensTracks[0]);
+    assert.notEqual(a.lensTracks[0]!.times, b.lensTracks[0]!.times);
+    assert.notEqual(a.lensTracks[0]!.values, b.lensTracks[0]!.values);
+    // Intra-camera clock sharing is preserved while siblings own separate tracks.
+    assert.equal(a.poseTracks.length, 2);
+    assert.equal(b.poseTracks.length, 2);
+    assert.equal(a.poseTracks[0]!.times, a.poseTracks[1]!.times);
+    assert.equal(b.poseTracks[0]!.times, b.poseTracks[1]!.times);
+    assert.notEqual(a.poseTracks[0], b.poseTracks[0]);
+    assert.notEqual(a.poseTracks[0]!.times, b.poseTracks[0]!.times);
+    assert.notEqual(a.poseTracks[0]!.values, b.poseTracks[0]!.values);
+    assert.notEqual(a.poseTracks[0]!.channel, b.poseTracks[0]!.channel);
+
+    // Mutating one camera's lens clock, rate, lens, distortion and tracks leaves the sibling's sample intact.
+    const yfov2: number = 2 * AutoMovieGeometryMath.atan2(24, 50);
+    const lensMid: number = (yfov + yfov2) / 2;
+    const baselineB: IAutoMovieCameraImport.ISample = AutoMovieIngestCamera.sample(b, 0.5);
+    assert.ok(Math.abs(baselineB.camera.position.x - 1) < 1e-6);
+    assert.ok(Math.abs((baselineB.lens.yfov ?? 0) - lensMid) < 1e-5);
+    Object.assign(a.restLens, { focalLengthMm: 1 });
+    Object.assign(a.distortion!, { k1: 9 });
+    Object.assign(a.clock.rate!, { numerator: 99 });
+    (a.clock.keyTimes as number[])[0] = 99;
+    (a.lensTracks[0]!.times as number[])[0] = 99;
+    (a.lensTracks[0]!.values as number[])[0] = 9;
+    assert.deepEqual(AutoMovieIngestCamera.sample(b, 0.5), baselineB);
+    assert.equal(b.restLens.focalLengthMm, 50);
+    assert.equal(b.distortion!.k1, -0.05);
+    assert.equal(b.clock.rate!.numerator, 24);
+    assert.equal(b.clock.keyTimes[0], 0);
+    assert.equal(b.lensTracks[0]!.times[0], 0);
+    assert.equal(b.lensTracks[0]!.values[0], Math.fround(yfov));
+    (a.lensTracks[0]!.times as number[])[0] = 0;
+    (a.lensTracks[0]!.values as number[])[0] = yfov;
+
+    // Value, time and channel edits on a shared ancestor track affect only its own camera.
+    const originalValues: number[] = [...a.poseTracks[0]!.values];
+    const originalTimes: number[] = [...a.poseTracks[0]!.times];
+    a.poseTracks[0]!.values[0] = 10;
+    assert.ok(Math.abs(AutoMovieIngestCamera.sample(a, 0.5).camera.position.x - 6) < 1e-6);
+    assert.ok(Math.abs(AutoMovieIngestCamera.sample(b, 0.5).camera.position.x - 1) < 1e-6);
+    a.poseTracks[0]!.values[0] = originalValues[0]!;
+    a.poseTracks[0]!.times[1] = 2;
+    assert.ok(Math.abs(AutoMovieIngestCamera.sample(a, 0.5).camera.position.x - 0.5) < 1e-6);
+    assert.ok(Math.abs(AutoMovieIngestCamera.sample(b, 0.5).camera.position.x - 1) < 1e-6);
+    a.poseTracks[0]!.times[1] = originalTimes[1]!;
+    const originalNode: string = a.poseTracks[0]!.channel.kind === "node"
+      ? a.poseTracks[0]!.channel.node
+      : "";
+    if (a.poseTracks[0]!.channel.kind === "node")
+      (a.poseTracks[0]!.channel as { node: string }).node = "node_99";
+    assert.ok(Math.abs(AutoMovieIngestCamera.sample(a, 0.5).camera.position.x - 0.5) < 1e-6);
+    assert.ok(Math.abs(AutoMovieIngestCamera.sample(b, 0.5).camera.position.x - 1) < 1e-6);
+    if (a.poseTracks[0]!.channel.kind === "node")
+      (a.poseTracks[0]!.channel as { node: string }).node = originalNode;
+
+    // Sample results own their distortion, lens and pose storage.
+    const sampleA: IAutoMovieCameraImport.ISample = AutoMovieIngestCamera.sample(a, 0.5);
+    assert.notEqual(sampleA.distortion, a.distortion);
+    Object.assign(sampleA.distortion!, { k1: 77 });
+    Object.assign(sampleA.lens, { yfov: 77 });
+    Object.assign(sampleA.camera.position, { x: 77 });
+    const sampleAgain: IAutoMovieCameraImport.ISample = AutoMovieIngestCamera.sample(a, 0.5);
+    assert.equal(a.distortion!.k1, 9);
+    assert.equal(sampleAgain.distortion!.k1, 9);
+    assert.ok(Math.abs((sampleAgain.lens.yfov ?? 0) - lensMid) < 1e-5);
+    assert.ok(Math.abs(sampleAgain.camera.position.x - 1) < 1e-6);
+  });
+
+  test("samples imported cameras at exact source times, clamping outside the source span", (): void => {
+    const yfov: number = 1;
+    const built = encodeCameraGlb({
+      extensionsUsed: ["KHR_animation_pointer"],
+      cameras: [
+        {
+          name: "Timed",
+          type: "perspective",
+          perspective: { yfov, aspectRatio: 1.5, znear: 0.1, zfar: 50 },
+          extras: { sensorHeightMm: 24, clock: { numerator: 24, denominator: 1 } },
+        },
+      ],
+      nodes: [{ name: "Cam", camera: 0 }],
+      channels: [
+        {
+          times: [0, 2],
+          values: [0, 0, 0, 2, 0, 0],
+          type: "VEC3",
+          width: 3,
+          target: { node: 0, path: "translation" },
+        },
+        {
+          times: [0, 1],
+          values: [
+            0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,
+          ],
+          type: "VEC4",
+          width: 4,
+          interpolation: "CUBICSPLINE",
+          target: { node: 0, path: "rotation" },
+        },
+        {
+          times: [0, 1],
+          values: [1, 2],
+          type: "SCALAR",
+          width: 1,
+          target: {
+            path: "pointer",
+            extensions: {
+              KHR_animation_pointer: {
+                pointer: "/cameras/0/perspective/yfov",
+              },
+            },
+          },
+        },
+      ],
+    });
+    const cam: IAutoMovieCameraImport.ICamera = AutoMovieIngestCamera.readGltf(
+      built.bytes,
+    ).cameras[0]!;
+    assert.deepEqual(cam.clock.keyTimes, [0, 1, 2]);
+    assert.equal(cam.clock.startSeconds, 0);
+    assert.equal(cam.clock.endSeconds, 2);
+    for (const [seconds, x, rotationZ, lensYfov] of [
+      [0.25, 0.25, null, 1.25],
+      [0.5, 0.5, Math.SQRT1_2, 1.5],
+      [1.5, 1.5, null, 2],
+      [-1, 0, null, 1],
+      [3, 2, null, 2],
+    ] as const) {
+      const sampled: IAutoMovieCameraImport.ISample = AutoMovieIngestCamera.sample(
+        cam,
+        seconds,
+      );
+      assert.equal(sampled.seconds, seconds);
+      assert.ok(Math.abs(sampled.camera.position.x - x) < 1e-6, `${seconds}: x=${sampled.camera.position.x}`);
+      assert.ok(Math.abs((sampled.lens.yfov ?? 0) - lensYfov) < 1e-5, `${seconds}: yfov=${sampled.lens.yfov}`);
+      if (rotationZ !== null) {
+        assert.ok(Math.abs(Math.abs(sampled.camera.rotation.z) - rotationZ) < 1e-6);
+        assert.ok(Math.abs(Math.abs(sampled.camera.rotation.w) - rotationZ) < 1e-6);
+      }
+    }
+  });
 });

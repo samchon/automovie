@@ -70,6 +70,59 @@ function picture(group: THREE.Object3D): string[] {
     .sort();
 }
 
+/** Every draw-relevant mesh, material and geometry field, including seals. */
+function completePicture(group: THREE.Object3D): string[] {
+  return group.children
+    .map((child: THREE.Object3D): string => {
+      assert.ok(child instanceof THREE.Mesh);
+      const geometry = child.geometry as THREE.BufferGeometry;
+      const material = child.material as THREE.MeshBasicMaterial;
+      const attribute = (name: string): number[] | null => {
+        const found = geometry.getAttribute(name);
+        return found === undefined ? null : Array.from(found.array);
+      };
+      return JSON.stringify({
+        renderOrder: child.renderOrder,
+        colorWrite: material.colorWrite,
+        transparent: material.transparent,
+        depthWrite: material.depthWrite,
+        depthTest: material.depthTest,
+        opacity: material.opacity,
+        alphaTest: material.alphaTest,
+        side: material.side,
+        color: material.color.getHex(),
+        map: material.map === null ? null : material.map.uuid,
+        positions: attribute("position"),
+        normals: attribute("normal"),
+        uvs: attribute("uv"),
+        indices: geometry.index === null ? null : Array.from(geometry.index.array),
+        vertexColors: material.vertexColors,
+        blending: material.blending,
+      });
+    })
+    .sort();
+}
+
+function buildResult(
+  graphic: IAutoMovieSurfaceGraphic,
+  owned: { dispose(): void }[],
+  shared?: ReturnType<typeof prepareSharedGraphicLayers>,
+): ReturnType<typeof buildSurfaceGraphicKey> {
+  return buildSurfaceGraphicKey({
+    ...(shared === undefined ? {} : { shared }),
+    graphic,
+    path: "$input.graphic",
+    width: 2,
+    depth: 1,
+    image: (): undefined => undefined,
+    font: (): undefined => undefined,
+    feed: (): THREE.Texture => {
+      throw new Error("No layer is a feed.");
+    },
+    owned,
+  });
+}
+
 describe("prepareSharedGraphicLayers", (): void => {
   test("builds a layer that keys have in common once and draws each key as a fresh one", (): void => {
     for (const count of [4, 8]) {
@@ -93,6 +146,60 @@ describe("prepareSharedGraphicLayers", (): void => {
       }
       for (const resource of owned) resource.dispose();
     }
+  });
+
+  test("rebuilds only changed digit layers, matches complete redraw data and preserves ordered findings", (): void => {
+    for (const count of [4, 8]) {
+      const graphics: IAutoMovieSurfaceGraphic[] = Array.from(
+        { length: count },
+        (_, digit): IAutoMovieSurfaceGraphic => reading(digit),
+      );
+      const owned: { dispose(): void }[] = [];
+      const shared: ReturnType<typeof prepareSharedGraphicLayers> = prepareSharedGraphicLayers();
+      const groups: THREE.Group[] = [];
+      const perKey: number[] = [];
+      for (const graphic of graphics) {
+        const before: number = owned.length;
+        groups.push(build(graphic, owned, shared));
+        perKey.push(owned.length - before);
+      }
+      // The first key builds the shared board and its digit; every other key builds only its digit.
+      assert.ok(perKey[0]! > perKey[1]!);
+      for (const countOfKey of perKey.slice(1)) assert.equal(countOfKey, perKey[1]);
+      const sharedTotal: number = owned.length;
+      assert.equal(sharedTotal, perKey[0]! + (count - 1) * perKey[1]!);
+
+      // Complete unshared redraw exceeds the shared build's resources.
+      const unshared: { dispose(): void }[] = [];
+      for (const graphic of graphics) build(graphic, unshared);
+      assert.equal(unshared.length, count * perKey[0]!);
+      assert.ok(sharedTotal < unshared.length);
+
+      const place: (group: THREE.Group) => void = shared.finish();
+      for (const key of [...graphics.keys(), ...[...graphics.keys()].reverse()]) {
+        place(groups[key]!);
+        assert.deepEqual(completePicture(groups[key]!), completePicture(build(graphics[key]!, [])));
+      }
+      for (const resource of [...owned, ...unshared]) resource.dispose();
+    }
+
+    // Ordered errors/warnings from a malformed text layer match a fresh build.
+    const malformed: IAutoMovieSurfaceGraphic = {
+      ...reading(1),
+      layers: [
+        ...reading(1).layers,
+        { kind: "text", color: red, text: "A", font: "missing", size: 0.5, x: 0, y: 0, width: 0.5, height: 0.5 },
+      ],
+    };
+    const ownedShared: { dispose(): void }[] = [];
+    const shared = prepareSharedGraphicLayers();
+    const withShared = buildResult(malformed, ownedShared, shared);
+    const fresh = buildResult(malformed, []);
+    assert.equal(withShared.success, fresh.success);
+    assert.deepEqual(withShared.warnings, fresh.warnings);
+    if (!withShared.success && !fresh.success)
+      assert.deepEqual(withShared.errors, fresh.errors);
+    for (const resource of ownedShared) resource.dispose();
   });
 
   test("hides a screen and shows it again with the meshes it had", async (): Promise<void> => {

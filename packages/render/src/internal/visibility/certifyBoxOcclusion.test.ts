@@ -213,6 +213,48 @@ describe("certifyBoxOcclusion (#9275)", (): void => {
     assert.equal(hides(wall, target), false);
   });
 
+  test("covers with overlapping occluders, keeps thin gaps and silhouette-edge corners", (): void => {
+    const eye: THREE.PerspectiveCamera = createEye();
+    const wideTarget: THREE.Mesh = createBox([4, 1, 1], [0, 0, -10]);
+    const left: THREE.Mesh = createBox([5, 10, 0.5], [-1.5, 0, -5]);
+    const right: THREE.Mesh = createBox([5, 10, 0.5], [1.5, 0, -5]);
+    assert.equal(certifyBoxOcclusion(eye, [left], [wideTarget]).size, 0);
+    assert.equal(certifyBoxOcclusion(eye, [right], [wideTarget]).size, 0);
+    assert.equal(certifyBoxOcclusion(eye, [left, right], [wideTarget]).size, 1);
+
+    // A thin gap between two walls keeps the target drawn.
+    const gappedLeft: THREE.Mesh = createBox([5, 10, 0.5], [-2.55, 0, -5]);
+    const gappedRight: THREE.Mesh = createBox([5, 10, 0.5], [2.55, 0, -5]);
+    assert.equal(
+      certifyBoxOcclusion(eye, [gappedLeft, gappedRight], [wideTarget]).size,
+      0,
+    );
+
+    // A target corner exactly on the wall's silhouette edge stays drawn; a
+    // corner strictly inside it hides.
+    const wall: THREE.Mesh = createWall();
+    assert.equal(hides(wall, createBox([1, 1, 1], [9.5, 0, -10]), eye), false);
+    assert.equal(hides(wall, createBox([1, 1, 1], [9.3, 0, -10]), eye), true);
+  });
+
+  test("distinguishes caster and non-caster occluders and targets in beauty", (): void => {
+    const eye: THREE.PerspectiveCamera = createEye();
+    const nonCasterOccluder: THREE.Mesh = createWall();
+    const nonCasterTarget: THREE.Mesh = createBox([1, 1, 1], [0, 0, -10]);
+    assert.equal(certifyBoxOcclusion(eye, [nonCasterOccluder], [nonCasterTarget]).size, 1);
+
+    const casterTarget: THREE.Mesh = createBox([1, 1, 1], [0, 0, -10]);
+    casterTarget.castShadow = true;
+    assert.equal(certifyBoxOcclusion(eye, [nonCasterOccluder], [casterTarget]).size, 0);
+
+    const casterOccluder: THREE.Mesh = createWall();
+    casterOccluder.castShadow = true;
+    assert.equal(certifyBoxOcclusion(eye, [casterOccluder], [nonCasterTarget]).size, 1);
+
+    const inFront: THREE.Mesh = createBox([1, 1, 1], [0, 0, -3]);
+    assert.equal(certifyBoxOcclusion(eye, [nonCasterOccluder], [inFront]).size, 0);
+  });
+
   test("never hides a point an independent ray cast can see", (): void => {
     const wall: THREE.Mesh = createBox([6, 4, 0.4], [1, -0.5, -6]);
     wall.rotation.set(0.2, 0.6, -0.3);
