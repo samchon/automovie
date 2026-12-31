@@ -533,7 +533,8 @@ test("one detached backing spans aliased projections and one encoding survives r
       const encoding = kept.bytes;
       assert.ok(encoding?.length);
       assert.equal(kept.bytes, encoding);
-      assert.equal(trial.usage().allocated - before, encoding.length);
+      // The writer opens one 256-byte buffer. The kept encoding is an exact copy of its used part.
+      assert.equal(trial.usage().allocated - before, 256 + encoding.length);
       return item.n;
     });
     read(db, (context) => {

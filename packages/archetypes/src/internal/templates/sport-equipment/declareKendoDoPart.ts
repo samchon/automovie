@@ -9,8 +9,8 @@ import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoM
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
-import { kendoDoPlateForm } from "./sportDrawings";
-import { SPORT_FRAMES } from "./sportFrames";
+import { kendoDoPlateForm } from "./kendoDoPlateForm";
+import { SPORT_FRAMES } from "./SPORT_FRAMES";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 

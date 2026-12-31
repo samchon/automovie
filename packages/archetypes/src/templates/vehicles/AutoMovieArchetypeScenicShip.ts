@@ -1,23 +1,21 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import {
-  SCENIC_SHIP_BUILD,
-  SCENIC_SHIP_COLORS,
-  SCENIC_SHIP_FORMS,
-  SCENIC_SHIP_HULL_COLORS,
-  SCENIC_SHIP_KINDS,
-  declareScenicShipPart,
-  type IScenicShipPartInput,
-  type IShipBuild,
-  type IShipForm,
-  type IShipMast,
-  type IShipSailBuild,
-  type ScenicShipAffordance,
-  type ScenicShipColored,
-  type ScenicShipDimension,
-  type ScenicShipKind,
-  type ScenicShipSide,
-} from "../../internal/templates/scenicShip/declareScenicShipPart";
+import type { IScenicShipPartInput } from "../../internal/templates/scenicShip/IScenicShipPartInput";
+import type { IShipBuild } from "../../internal/templates/scenicShip/IShipBuild";
+import type { IShipForm } from "../../internal/templates/scenicShip/IShipForm";
+import type { IShipMast } from "../../internal/templates/scenicShip/IShipMast";
+import type { IShipSailBuild } from "../../internal/templates/scenicShip/IShipSailBuild";
+import { SCENIC_SHIP_BUILD } from "../../internal/templates/scenicShip/SCENIC_SHIP_BUILD";
+import { SCENIC_SHIP_COLORS } from "../../internal/templates/scenicShip/SCENIC_SHIP_COLORS";
+import { SCENIC_SHIP_FORMS } from "../../internal/templates/scenicShip/SCENIC_SHIP_FORMS";
+import { SCENIC_SHIP_HULL_COLORS } from "../../internal/templates/scenicShip/SCENIC_SHIP_HULL_COLORS";
+import { SCENIC_SHIP_KINDS } from "../../internal/templates/scenicShip/SCENIC_SHIP_KINDS";
+import type { ScenicShipAffordance } from "../../internal/templates/scenicShip/ScenicShipAffordance";
+import type { ScenicShipColored } from "../../internal/templates/scenicShip/ScenicShipColored";
+import type { ScenicShipDimension } from "../../internal/templates/scenicShip/ScenicShipDimension";
+import type { ScenicShipKind } from "../../internal/templates/scenicShip/ScenicShipKind";
+import type { ScenicShipSide } from "../../internal/templates/scenicShip/ScenicShipSide";
+import { declareScenicShipPart } from "../../internal/templates/scenicShip/declareScenicShipPart";
 
 /** A fictional scenic ship with lofted hull, rails, boarding gap, helm, and oars, square sails or wheelhouse. */
 export namespace AutoMovieArchetypeScenicShip {

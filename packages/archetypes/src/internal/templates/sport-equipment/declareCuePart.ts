@@ -13,8 +13,8 @@ import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovie
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
-import { SPORT_DRAWINGS } from "./sportDrawings";
-import { SPORT_FRAMES } from "./sportFrames";
+import { SPORT_DRAWINGS } from "./SPORT_DRAWINGS";
+import { SPORT_FRAMES } from "./SPORT_FRAMES";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 

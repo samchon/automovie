@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../../../templates/animals/AutoMovieArchetypeQuadrupedBody";
-import { QUADRUPED_BODY_TAIL } from "../quadruped-anatomy/QUADRUPED_BODY_CONSTANTS";
+import { QUADRUPED_BODY_TAIL } from "../quadruped-anatomy/QUADRUPED_BODY_TAIL";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { turnedForm } from "../detail-forms/turnedForm";
 import type { IBoneTree } from "../part-templates/IBoneTree";

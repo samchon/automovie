@@ -93,12 +93,23 @@ export function declareSpiderPart(
     foreBody: AutoMovieArchetypePart.use(foreBody),
     abdomen: AutoMovieArchetypePart.use(abdomen),
   };
-  const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {
+  const joins: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis | ReturnType<typeof AutoMovieArchetypePart.ball>> = {
     foreMount: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("ground", "bodyOrigin"), AutoMovieArchetypePart.ref("foreBody", "center")),
-    abdomenJoint1: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("foreBody", "abdomenRoot"), AutoMovieArchetypePart.ref("abdomen", "stalk"), [-25, 25]),
+    // Matches SPIDER_BUILD: bone along world -Z (local -X in Y_TO_POS_X), lateral along world +X (local +Y).
+    abdomenJoint1: AutoMovieArchetypePart.ball(
+      AutoMovieArchetypePart.ref("foreBody", "abdomenRoot"),
+      AutoMovieArchetypePart.ref("abdomen", "stalk"),
+      {
+        axis: { x: -1, y: 0, z: 0 },
+        side: { x: 0, y: 1, z: 0 },
+        x: { range: null, rest: 0 },
+        y: { range: null, rest: 0 },
+        twist: { range: null, rest: 0 },
+      },
+    ),
   };
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {
-    abdomenJoint1: { joint: "abdomenJoint1" },
+    abdomenJoint1: { joint: "abdomenJoint1", axis: "x" },
   };
   const ports: Record<string, IAutoMoviePartRef> = { base: AutoMovieArchetypePart.ref("ground", "base") };
   const makeWalkingLeg = (side: "left" | "right"): IAutoMoviePartAssembly => {

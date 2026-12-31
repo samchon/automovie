@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareChariotPart, type IChariotPartInput } from "../../internal/templates/chariot/declareChariotPart";
+import type { IChariotPartInput } from "../../internal/templates/chariot/IChariotPartInput";
+import { declareChariotPart } from "../../internal/templates/chariot/declareChariotPart";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
 /** A pair's chariot, after the six from the tomb of Tutankhamun. */

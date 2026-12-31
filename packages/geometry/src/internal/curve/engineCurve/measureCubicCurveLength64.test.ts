@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { nclose, ulps } from "@automovie/config";
+import { nclose, observeWork, ulps } from "@automovie/config";
 import type { IAutoMovieCubicBezierCurve64 } from "@automovie/interface";
 
 import { measureCubicCurveLength64 } from "./measureCubicCurveLength64";
@@ -103,6 +103,26 @@ describe("measureCubicCurveLength64", () => {
     assert.ok(Math.abs(fine - Math.PI / 2) <= 2.8e-4 * Math.PI, `${fine}`);
     for (const deviation of [1e-3, 1e-6, 1e-9])
       assert.ok(Math.abs(measureCubicCurveLength64(quarter, deviation).lengthMm - fine) <= deviation);
+  });
+
+  test("charges the nodes of every part that it halves and changes no length for an observer", () => {
+    const parabola: IAutoMovieCubicBezierCurve64["spans"][number] = [[0, 0, 0], [1 / 3, 0, 0], [2 / 3, 1 / 3, 0], [1, 1, 0]];
+    const line: IAutoMovieCubicBezierCurve64["spans"][number] = [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0]];
+    const observe = (spans: IAutoMovieCubicBezierCurve64["spans"], deviation: number): number => {
+      const { plain, observed, after, charged, live, stops } = observeWork((work) =>
+        measureCubicCurveLength64(curve(spans), deviation, work));
+      assert.deepEqual(observed, plain);
+      assert.deepEqual(after, plain);
+      assert.equal(live, 0);
+      assert.ok(stops.every(([stopped, held]) => stopped && held === 0));
+      assert.deepEqual(Object.keys(charged), ["operations"]);
+      return charged["operations"]!;
+    };
+    // An even speed needs no halving, so each span costs the eight nodes of one part.
+    assert.equal(observe([line], 1e-9), 8);
+    assert.equal(observe([line, line, line], 1e-9), 24);
+    const [coarse, fine] = [observe([parabola], 1e-1), observe([parabola], 1e-12)];
+    assert.ok(fine! > coarse! && fine! % 8 === 0, `${coarse} and ${fine}`);
   });
 
   test("refuses a speed integral that overflows from finite controls", () => {

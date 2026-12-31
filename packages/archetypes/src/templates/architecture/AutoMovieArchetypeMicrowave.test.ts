@@ -20,4 +20,14 @@ test("Microwave cabinet with hinged-door contacts, cavity and keypad sites prese
   assert.ok(JSON.stringify(faulty).includes("-1"), "invalid authored value is not repaired");
   const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypeMicrowave.part(), { mirror: "x" });
   assert.equal(mirrored.mirror, "x");
+
+  const specimen = AutoMovieArchetypeMicrowave.part({
+    sizes: "specimen",
+    height: 0.3,
+    width: 0.5,
+    depth: 0.4,
+    mass: 15,
+  });
+  assert.ok(specimen.draw && (!("bands" in specimen.draw) || specimen.draw.bands === undefined));
+  assert.equal(specimen.draw?.limits?.cavityHeight?.required, true);
 });

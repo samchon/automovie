@@ -1,21 +1,19 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import {
-  MOTORCYCLE_BUILD,
-  MOTORCYCLE_COLORS,
-  MOTORCYCLE_MODELS,
-  MOTORCYCLE_UNITS,
-  declareMotorcyclePart,
-  type AnyMotorcyclePartInput,
-  type IMotorcycleBuild,
-  type IMotorcyclePartInput,
-  type IScooterPartInput,
-  type MotorcycleAffordance,
-  type MotorcycleColored,
-  type MotorcycleDimension,
-  type MotorcycleFeet,
-  type MotorcycleKind,
-} from "../../internal/templates/motorcycle/declareMotorcyclePart";
+import type { AnyMotorcyclePartInput } from "../../internal/templates/motorcycle/AnyMotorcyclePartInput";
+import type { IMotorcycleBuild } from "../../internal/templates/motorcycle/IMotorcycleBuild";
+import type { IMotorcyclePartInput } from "../../internal/templates/motorcycle/IMotorcyclePartInput";
+import type { IScooterPartInput } from "../../internal/templates/motorcycle/IScooterPartInput";
+import { MOTORCYCLE_BUILD } from "../../internal/templates/motorcycle/MOTORCYCLE_BUILD";
+import { MOTORCYCLE_COLORS } from "../../internal/templates/motorcycle/MOTORCYCLE_COLORS";
+import { MOTORCYCLE_MODELS } from "../../internal/templates/motorcycle/MOTORCYCLE_MODELS";
+import { MOTORCYCLE_UNITS } from "../../internal/templates/motorcycle/MOTORCYCLE_UNITS";
+import type { MotorcycleAffordance } from "../../internal/templates/motorcycle/MotorcycleAffordance";
+import type { MotorcycleColored } from "../../internal/templates/motorcycle/MotorcycleColored";
+import type { MotorcycleDimension } from "../../internal/templates/motorcycle/MotorcycleDimension";
+import type { MotorcycleFeet } from "../../internal/templates/motorcycle/MotorcycleFeet";
+import type { MotorcycleKind } from "../../internal/templates/motorcycle/MotorcycleKind";
+import { declareMotorcyclePart } from "../../internal/templates/motorcycle/declareMotorcyclePart";
 
 /** A motorcycle or step-through scooter with steering fork, spoked wheels, pegs or floorboard/shield, and lamps. */
 export namespace AutoMovieArchetypeMotorcycle {

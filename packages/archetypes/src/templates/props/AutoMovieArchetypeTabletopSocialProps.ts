@@ -7,7 +7,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { declareDeckOfCardsPart, declareTabletopSocialPropsPart } from "../../internal/templates/tabletopsocialprops/declareTabletopSocialPropsPart";
+import { declareDeckOfCardsPart } from "../../internal/templates/tabletopsocialprops/declareDeckOfCardsPart";
+import { declareTabletopSocialPropsPart } from "../../internal/templates/tabletopsocialprops/declareTabletopSocialPropsPart";
 
 /** Declares tabletop social props: card deck, card hand, single card, matchbox, match stick and chess clock. */
 export namespace AutoMovieArchetypeTabletopSocialProps {

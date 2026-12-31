@@ -17,12 +17,10 @@ import { AutoMovieArchetypeFinish } from "../../../primitives/shapes/AutoMovieAr
 import { AutoMovieArchetypeOutline } from "../../../primitives/shapes/AutoMovieArchetypeOutline";
 import type { AutoMovieArchetypeElevator } from "../../../templates/architecture/AutoMovieArchetypeElevator";
 import { ELEVATOR_CONSTANTS } from "./ELEVATOR_CONSTANTS";
-import {
-  declareElevatorPart,
-  layoutElevatorLeaves,
-  mirrorElevatorLeaves,
-  rearElevatorLeafId,
-} from "./declareElevatorPart";
+import { declareElevatorPart } from "./declareElevatorPart";
+import { layoutElevatorLeaves } from "./layoutElevatorLeaves";
+import { mirrorElevatorLeaves } from "./mirrorElevatorLeaves";
+import { rearElevatorLeafId } from "./rearElevatorLeafId";
 
 const { ELEVATOR_BANDS, ELEVATOR_BUILD, ELEVATOR_COLORS, ELEVATOR_REFERENCE, ELEVATOR_UNITS } = ELEVATOR_CONSTANTS;
 

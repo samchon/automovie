@@ -1,17 +1,7 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import type { AutoMovieArchetypeTabletopSocialProps } from "../../../templates/props/AutoMovieArchetypeTabletopSocialProps";
-
-type Expr = IAutoMovieModelDeclaration.IExpression<never>;
-
-/** One seven-segment glyph bar positioned and sized as shares of display height. */
-export interface IClockStroke {
-  readonly x: Expr;
-  readonly y: Expr;
-  readonly width: Expr;
-  readonly height: Expr;
-}
+import type { Expr } from "./Expr";
+import type { IClockStroke } from "./IClockStroke";
 
 type Bar = "top" | "middle" | "bottom" | "highLeft" | "highRight" | "lowLeft" | "lowRight";
 

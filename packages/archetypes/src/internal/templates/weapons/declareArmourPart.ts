@@ -4,7 +4,8 @@ import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovie
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import type { AutoMovieArchetypeArmour } from "../../../templates/weapons/AutoMovieArchetypeArmour";
-import { ARMOUR_LEATHER_COLOR, ARMOUR_MODELS_DATA } from "./ARMOUR_MODELS_DATA";
+import { ARMOUR_LEATHER_COLOR } from "./ARMOUR_LEATHER_COLOR";
+import { ARMOUR_MODELS_DATA } from "./ARMOUR_MODELS_DATA";
 import { buildAssembly } from "./buildAssembly";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;

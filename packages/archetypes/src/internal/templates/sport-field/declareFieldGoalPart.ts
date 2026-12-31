@@ -12,7 +12,7 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { buildAssembly } from "./buildAssembly";
-import { SPORT_FIELD_DRAWINGS } from "./fieldDrawings";
+import { SPORT_FIELD_DRAWINGS } from "./SPORT_FIELD_DRAWINGS";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Point = readonly [Measure, Measure, Measure];
@@ -84,7 +84,6 @@ function strutShape(from: Point, to: Point, radius: Measure): {
 function stringNet(
   twine: Measure,
   pitch: number,
-  color: string,
   corners: readonly [Point, Point, Point, Point],
 ): Bind<IAutoMoviePartLeaf.Shape> {
   const pt = ([x, y, z]: Point) => ({ x, y, z });
@@ -101,7 +100,6 @@ function stringNet(
       ],
     },
   };
-  void color;
 }
 
 /** Declare a goal frame with optional rear pocket stays, rigid or limp netting, and hem sites. */
@@ -382,7 +380,7 @@ export function declareFieldGoalPart(input: {
           weight: { type: "allocated" },
         };
         mutableParts[`${panel.name}Strings`] = {
-          shape: stringNet(twine, pitch, netColor, panel.corners),
+          shape: stringNet(twine, pitch, panel.corners),
           material: "fabric",
           color: netColor,
           weight: { type: "drawing" },

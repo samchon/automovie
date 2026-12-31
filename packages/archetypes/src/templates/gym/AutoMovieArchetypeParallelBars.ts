@@ -136,6 +136,9 @@ export namespace AutoMovieArchetypeParallelBars {
     /** Matter of the rails; `steel` for a dip station and `wood` for parallel bars when absent. */
     readonly material?: string;
 
+    /** What the rails sound of when struck; the kind's (`wood` or `metal`) when absent. */
+    readonly rail?: "metal" | "wood";
+
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }

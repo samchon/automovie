@@ -1,17 +1,15 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import {
-  BICYCLE_BUILD,
-  BICYCLE_COLORS,
-  BICYCLE_REFERENCE,
-  BICYCLE_UNITS,
-  declareBicyclePart,
-  type BicycleColored,
-  type BicycleDimension,
-  type IBicycleBuild,
-  type IBicycleChain,
-  type IBicycleGear,
-} from "../../internal/templates/bicycle/declareBicyclePart";
+import { BICYCLE_BUILD } from "../../internal/templates/bicycle/BICYCLE_BUILD";
+import { BICYCLE_COLORS } from "../../internal/templates/bicycle/BICYCLE_COLORS";
+import { BICYCLE_REFERENCE } from "../../internal/templates/bicycle/BICYCLE_REFERENCE";
+import { BICYCLE_UNITS } from "../../internal/templates/bicycle/BICYCLE_UNITS";
+import type { BicycleColored } from "../../internal/templates/bicycle/BicycleColored";
+import type { BicycleDimension } from "../../internal/templates/bicycle/BicycleDimension";
+import type { IBicycleBuild } from "../../internal/templates/bicycle/IBicycleBuild";
+import type { IBicycleChain } from "../../internal/templates/bicycle/IBicycleChain";
+import type { IBicycleGear } from "../../internal/templates/bicycle/IBicycleGear";
+import { declareBicyclePart } from "../../internal/templates/bicycle/declareBicyclePart";
 
 /** A road bicycle with steering fork, crank, level pedals, spoked wheels and optional gears. */
 export namespace AutoMovieArchetypeBicycle {

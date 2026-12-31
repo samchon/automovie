@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareLimberPart, type ILimberPartInput } from "../../internal/templates/limber/declareLimberPart";
+import type { ILimberPartInput } from "../../internal/templates/limber/ILimberPartInput";
+import { declareLimberPart } from "../../internal/templates/limber/declareLimberPart";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
 /** An artillery limber, after the Ordnance Manual of 1861. */

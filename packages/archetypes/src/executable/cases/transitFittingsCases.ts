@@ -1,22 +1,21 @@
-import { STANDING_BUILD } from "../../internal/vehicle-structures/STANDING_BUILD";
-import { TRANSIT_BUS } from "../../internal/road-vehicle-geometry/TRANSIT_BUS";
-import { RAIL_CARRIAGE_BUILD } from "../../internal/road-vehicle-geometry/RAIL_CARRIAGE_BUILD";
-import { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
-import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
+import { STANDING_BUILD } from "../../internal/templates/transport/vehicle-structures/STANDING_BUILD";
+import { TRANSIT_BUS } from "../../internal/templates/transport/road-vehicle-geometry/TRANSIT_BUS";
+import { AutoMovieArchetypeTransitBus } from "../../templates/vehicles/AutoMovieArchetypeTransitBus";
+import { AutoMovieArchetypeRailCarriage } from "../../templates/vehicles/AutoMovieArchetypeRailCarriage";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
 
 const bus = (straps: number): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeTransitBus.create({
+  AutoMovieArchetypeTransitBus.part({
     aisleWidth: 0.59,
     standingFittings: { straps },
     fareReader: true,
   });
 
 const carriage = (straps: number): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypeRailCarriage.create({
+  AutoMovieArchetypeRailCarriage.part({
     seatHeight: 0.45,
     standingFittings: { straps },
   });
@@ -140,7 +139,7 @@ export const transitFittingsCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "rail-carriage-fittings": {
     create: () => carriage(8),
-    promises: hanging("cabin-floor", 8, RAIL_CARRIAGE_BUILD.overhead.height),
+    promises: hanging("cabin-floor", 8, AutoMovieArchetypeRailCarriage.BUILD.overhead.height),
   },
   "rail-carriage-fittings-moved": {
     create: () => carriage(8),

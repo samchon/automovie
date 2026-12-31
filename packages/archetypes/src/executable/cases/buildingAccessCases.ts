@@ -1,5 +1,4 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { STAIRS_BUILD } from "../../internal/building-access/STAIRS_BUILD";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 import { AutoMovieArchetypeLadder } from "../../templates/architecture/AutoMovieArchetypeLadder";
 import { AutoMovieArchetypeRamp } from "../../templates/architecture/AutoMovieArchetypeRamp";
@@ -71,7 +70,7 @@ export const buildingAccessCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { parts: ["post-high-left"] },
           along: "z",
         },
-        equals: STAIRS_BUILD.extension,
+        equals: AutoMovieArchetypeStairs.BUILD.extension,
         within: 1e-9,
       },
     ],

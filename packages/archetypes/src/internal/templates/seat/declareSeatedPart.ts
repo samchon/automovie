@@ -171,7 +171,7 @@ function buildSeat(
   const addFeet = (key: string, len: Measure, share: number): void => {
     const id = `body-${key}`;
     if (round) {
-      uses[id] = AutoMovieArchetypePart.course(
+      uses[id] = AutoMovieArchetypePart.repeat(
         AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
           element: {
             ...AutoMovieArchetypeMatter.weighed("birch"),
@@ -186,13 +186,18 @@ function buildSeat(
           ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
           ...(drawings?.[id] === undefined ? {} : { drawing: drawings[id] }),
         })),
-        { shape: { type: "circle" }, count: 4, least: 4, first: 0 },
+        [{ key: "0" }, { key: "1" }, { key: "2" }, { key: "3" }],
       );
-      bodyPorts[`solid-${key}`] = AutoMovieArchetypeLocalFrame.port(
-        AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "y", degrees: 45 }]),
-        "support",
-      );
-      joins[id] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", `solid-${key}`), AutoMovieArchetypePart.ref(id, "origin"));
+      for (const [copy, deg] of [["0", 45], ["1", 135], ["2", 225], ["3", 315]] as const) {
+        bodyPorts[`solid-${key}-${copy}`] = AutoMovieArchetypeLocalFrame.port(
+          AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "y", degrees: deg }]),
+          "support",
+        );
+        joins[`${id}-${copy}`] = AutoMovieArchetypePart.fixed(
+          AutoMovieArchetypePart.ref("body", `solid-${key}-${copy}`),
+          AutoMovieArchetypePart.ref(id, "origin", copy),
+        );
+      }
     } else {
       uses[id] = AutoMovieArchetypePart.repeat(
         AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({

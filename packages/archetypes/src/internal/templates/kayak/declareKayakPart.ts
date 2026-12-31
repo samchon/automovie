@@ -1,100 +1,42 @@
 import type {
-  AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelValue,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import type { IKayakPartInput } from "./IKayakPartInput";
+import { KAYAK_BANDS } from "./KAYAK_BANDS";
+import { KAYAK_BUILD } from "./KAYAK_BUILD";
+import { KAYAK_COLORS } from "./KAYAK_COLORS";
+import { KAYAK_REFERENCE } from "./KAYAK_REFERENCE";
+import type { KayakColored } from "./KayakColored";
+import type { KayakDimension } from "./KayakDimension";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
+
 type Pt = readonly [E, E, E];
-
-export type KayakColored = "hull" | "fittings";
-export type KayakDimension =
-  | "length" | "beam" | "depth" | "cockpitLength" | "cockpitWidth" | "mass"
-  | "draft" | "wall" | "coaming" | "seatWidth" | "seatDepth" | "seatHeight" | "seatAstern"
-  | "backHeight" | "footAhead" | "footHeight" | "footSpacing" | "footTravel"
-  | "plateWidth" | "plateHeight" | "plateTilt";
-
-export interface IKayakBuild {
-  readonly stern: { readonly half: number; readonly high: number };
-  readonly aft: { readonly along: number; readonly half: number; readonly keel: number };
-  readonly cockpit: { readonly aft: number; readonly fore: number; readonly straight: number };
-  readonly fore: { readonly along: number; readonly half: number; readonly keel: number };
-  readonly bow: { readonly half: number; readonly high: number };
-  readonly section: { readonly rim: number; readonly flat: number; readonly chine: number; readonly inner: number };
-  readonly back: { readonly wide: number; readonly thick: number; readonly sunk: number; readonly behind: number; readonly recline: number };
-  readonly brace: { readonly thick: number; readonly rail: number; readonly spare: number };
-}
-
-export const KAYAK_COLORS: Readonly<Record<KayakColored, string>> = {
-  hull: "#e67e28",
-  fittings: "#353b40",
-};
-
-export const KAYAK_BUILD: Readonly<IKayakBuild> = {
-  stern: { half: 0.008, high: 0.06 },
-  aft: { along: 0.7, half: 0.31, keel: 0.68 },
-  cockpit: { aft: 0.46, fore: 0.44, straight: 0.78 },
-  fore: { along: 0.7, half: 0.26, keel: 0.59 },
-  bow: { half: 0.008, high: 0.05 },
-  section: { rim: 0.94, flat: 0.56, chine: 0.46, inner: 0.93 },
-  back: { wide: 0.84, thick: 0.064, sunk: 0.02, behind: 0.45, recline: 9 },
-  brace: { thick: 0.024, rail: 0.02, spare: 0.05 },
-};
-
-const KAYAK_SOURCE = {
-  type: "web" as const,
-  title: "Wilderness Systems Pungo 120 product specifications",
-  address: "https://www.confluenceoutdoor.com/en-us/products/pungo-120-recreational-kayak/9730262133" as const,
-};
-
-export const KAYAK_BANDS: Readonly<Partial<Record<KayakDimension, IAutoMovieModelValue>>> = {
-  length: AutoMovieArchetypeDraw.value("m", 3.66, KAYAK_SOURCE),
-  beam: AutoMovieArchetypeDraw.value("m", 0.74, KAYAK_SOURCE),
-  depth: AutoMovieArchetypeDraw.value("m", 0.33, KAYAK_SOURCE),
-  cockpitLength: AutoMovieArchetypeDraw.value("m", 1.45, KAYAK_SOURCE),
-  cockpitWidth: AutoMovieArchetypeDraw.value("m", 0.56, KAYAK_SOURCE),
-  mass: AutoMovieArchetypeDraw.value("kg", 22, KAYAK_SOURCE),
-};
-
-export const KAYAK_UNITS: Readonly<Record<KayakDimension, AutoMovieModelUnit>> = {
-  length: "m", beam: "m", depth: "m", cockpitLength: "m", cockpitWidth: "m", mass: "kg",
-  draft: "m", wall: "m", coaming: "m", seatWidth: "m", seatDepth: "m", seatHeight: "m",
-  seatAstern: "m", backHeight: "m", footAhead: "m", footHeight: "m", footSpacing: "m",
-  footTravel: "m", plateWidth: "m", plateHeight: "m", plateTilt: "degrees",
-};
-
-export const KAYAK_REFERENCE: Readonly<Partial<Record<KayakDimension, number>>> = {
-  draft: 0.14, wall: 0.012, coaming: 0.024, seatDepth: 0.32, seatHeight: 0.094,
-  seatAstern: 0.29, backHeight: 0.147, footAhead: 0.53, footHeight: 0.125, footTravel: 0.2,
-  plateWidth: 0.105, plateHeight: 0.21, plateTilt: 70,
-};
-
-export interface IKayakPartInput
-  extends Readonly<Partial<Record<KayakDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-  readonly build?: Readonly<Partial<IKayakBuild>>;
-  readonly colors?: Readonly<Partial<Record<KayakColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
 
 const sum = (...t: readonly E[]): E =>
   t.length === 0 ? 0 : t.length === 1 ? t[0]! : AutoMovieArchetypeMeasure.sum([t[0]!, t[1]!, ...t.slice(2)]);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const prod = (...f: readonly E[]): E =>
   f.length === 0 ? 1 : f.length === 1 ? f[0]! : AutoMovieArchetypeMeasure.product([f[0]!, f[1]!, ...f.slice(2)]);
+
 const half = (v: E): E => prod(0.5, v);
+
 const neg = (v: E): E => prod(-1, v);
+
 const idFrame = (xyz: Pt = [0, 0, 0]) => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
 const anchor = (xyz: Pt) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
 
 /** Declare a kayak floating at its waterline with bow toward `+Z`, cockpit coaming, seat and sliding footbraces. */

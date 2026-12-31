@@ -1,15 +1,13 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import {
-  CABLE_CAR_BUILD,
-  CABLE_CAR_COLORS,
-  CABLE_CAR_REFERENCE,
-  CABLE_CAR_UNITS,
-  declareCableCarPart,
-  type CableCarColored,
-  type CableCarDimension,
-  type ICableCarBuild,
-} from "../../internal/templates/cableCar/declareCableCarPart";
+import { CABLE_CAR_BUILD } from "../../internal/templates/cableCar/CABLE_CAR_BUILD";
+import { CABLE_CAR_COLORS } from "../../internal/templates/cableCar/CABLE_CAR_COLORS";
+import { CABLE_CAR_REFERENCE } from "../../internal/templates/cableCar/CABLE_CAR_REFERENCE";
+import { CABLE_CAR_UNITS } from "../../internal/templates/cableCar/CABLE_CAR_UNITS";
+import type { CableCarColored } from "../../internal/templates/cableCar/CableCarColored";
+import type { CableCarDimension } from "../../internal/templates/cableCar/CableCarDimension";
+import type { ICableCarBuild } from "../../internal/templates/cableCar/ICableCarBuild";
+import { declareCableCarPart } from "../../internal/templates/cableCar/declareCableCarPart";
 
 /** A suspended cabin that swings under its cable grip with opposing benches and coupled sliding doors. */
 export namespace AutoMovieArchetypeCableCar {

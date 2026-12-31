@@ -5,15 +5,13 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import {
-  RAIL_PLATFORM_BUILD,
-  RAIL_PLATFORM_COLORS,
-  RAIL_PLATFORM_UNITS,
-  declareRailPlatformPart,
-  type IRailPlatformBuild,
-  type RailPlatformColored,
-  type RailPlatformDimension,
-} from "../../internal/templates/railPlatform/declareRailPlatformPart";
+import type { IRailPlatformBuild } from "../../internal/templates/railPlatform/IRailPlatformBuild";
+import { RAIL_PLATFORM_BUILD } from "../../internal/templates/railPlatform/RAIL_PLATFORM_BUILD";
+import { RAIL_PLATFORM_COLORS } from "../../internal/templates/railPlatform/RAIL_PLATFORM_COLORS";
+import { RAIL_PLATFORM_UNITS } from "../../internal/templates/railPlatform/RAIL_PLATFORM_UNITS";
+import type { RailPlatformColored } from "../../internal/templates/railPlatform/RailPlatformColored";
+import type { RailPlatformDimension } from "../../internal/templates/railPlatform/RailPlatformDimension";
+import { declareRailPlatformPart } from "../../internal/templates/railPlatform/declareRailPlatformPart";
 
 /** A level-boarding station platform beside a rail vehicle. */
 export namespace AutoMovieArchetypeRailPlatform {

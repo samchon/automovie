@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareCarriagePart, type ICarriagePartInput } from "../../internal/templates/carriage/declareCarriagePart";
+import type { ICarriagePartInput } from "../../internal/templates/carriage/ICarriagePartInput";
+import { declareCarriagePart } from "../../internal/templates/carriage/declareCarriagePart";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
 /** A closed horse-drawn carriage, a brougham. */

@@ -3,17 +3,32 @@ import { describe, test } from "vitest";
 
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
+import { AutoMovieArchetypeBarbell } from "../../templates/gym/AutoMovieArchetypeBarbell";
+import { AutoMovieArchetypeSleeve } from "../../templates/gym/AutoMovieArchetypeSleeve";
 import { GYM_INPUTS } from "./internal/GYM_INPUTS";
+import { asPartCase } from "./internal/asPartCase";
 import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 
 describe("a barbell", (): void => {
   test("keeps its mass and its shaft between the collars at every grip", (): void => {
     for (const grip of [0.6, 1.07, 1.2]) {
+      const plate = {
+        key: "plate",
+        part: AutoMovieArchetypeSleeve.plate({
+          outerDiameter: 0.45,
+          boreDiameter: 0.0504,
+          thickness: 0.08,
+          kg: 20,
+        }),
+      };
       const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(
-        AutoMovieArchetypeBarbell.create({
-          ...GYM_INPUTS.barbell, kind: "mens", grip, load: 20, disc: 0.45, stack: 0.08,
-        }, 1),
+        asPartCase("case", AutoMovieArchetypeBarbell.part({
+          kind: "mens",
+          grip,
+          hand: GYM_INPUTS.barbell.hand,
+          leftPlates: [plate],
+          rightPlates: [plate],
+        }), { seed: 1 }),
       ));
       const barbell = publication.model;
       assert.ok(Math.abs(barbell.properties!.mass - 60) < 1e-9, `mass at ${grip}`);

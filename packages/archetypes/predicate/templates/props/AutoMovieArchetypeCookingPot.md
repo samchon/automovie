@@ -18,7 +18,7 @@ The public primitives and lid callback produce declarations without a reverse ca
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`lid` passes the caller's measures, matter, colours and mass with `BUILDS.saucepan.lid` and `COLORS.saucepan` to `src/internal/templates/cookingpot/declareCookingPotPart.ts#declarePotLidPart`. Lip height defaults to the build lip, wall to `POT_WALL.wall` and plate thickness to `LID_PLATE`. The half diameter sets the plate radius. Subtracting wall and build slack gives the lip's outer radius. Both stations share the bore expression that subtracts plate thickness from it.
+`lid` passes the caller's measures, matter, colours and mass with `BUILDS.saucepan.lid` and `COLORS.saucepan` to `src/internal/templates/cookingpot/declarePotLidPart.ts#declarePotLidPart`. Lip height defaults to the build lip, wall to `POT_WALL.wall` and plate thickness to `LID_PLATE`. The half diameter sets the plate radius. Subtracting wall and build slack gives the lip's outer radius. Both stations share the bore expression that subtracts plate thickness from it.
 
 `AutoMovieArchetypeMeasure.product` retains the half factor, neck ratio and knob diameter as separate operands for the stem. The knob uses half its diameter. `AutoMovieArchetypeTurned.solid` declares each of the four profiles once. `matterOf` assigns the selected matter or steel to the lip and plate and plastic to the stem and knob, taking each pair's colour from the override or palette. With `kg`, the assembly carries that total and the solids share it. Otherwise each uses weighed matter.
 

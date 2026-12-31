@@ -11,123 +11,17 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import type { E } from "./E";
+import type { IScenicShipPartInput } from "./IScenicShipPartInput";
+import type { IShipBuild } from "./IShipBuild";
+import type { IShipForm } from "./IShipForm";
+import { SCENIC_SHIP_BUILD } from "./SCENIC_SHIP_BUILD";
+import { SCENIC_SHIP_COLORS } from "./SCENIC_SHIP_COLORS";
+import { SCENIC_SHIP_FORMS } from "./SCENIC_SHIP_FORMS";
+import { SCENIC_SHIP_HULL_COLORS } from "./SCENIC_SHIP_HULL_COLORS";
+import type { ScenicShipKind } from "./ScenicShipKind";
 
-type E = IAutoMovieModelDeclaration.IExpression<string>;
 type Pt = readonly [E, E, E];
-
-export type ScenicShipKind = "oared" | "squareSail" | "wheelhouse";
-export type ScenicShipSide = "port" | "starboard";
-export type ScenicShipAffordance =
-  | "top" | "boarding" | "aftTop" | "helm" | "helmWheel" | "rudder" | "tiller"
-  | `${"rower" | "oar" | "oarTip" | "oarSweep" | "oarDip" | "oarFeather"}-${ScenicShipSide}-${number}`
-  | `${"head" | "clewPort" | "clewStarboard"}-${number}-${number}`;
-
-export type ScenicShipDimension =
-  | "length" | "beam" | "draft" | "freeboard" | "mass" | "water" | "straight"
-  | "sternWidth" | "stemWidth" | "waterline" | "quarterBeam" | "runWidth" | "keelWidth"
-  | "walkway" | "gate" | "railHeight" | "railRadius" | "postSpacing"
-  | "helmAt" | "helmAhead" | "helmHeight" | "helmWheel" | "wheelTurn" | "pedestalWidth" | "pedestalDepth"
-  | "rudderLength" | "rudderThickness" | "rudderStock" | "rudderTurn" | "tiller" | "tillerDiameter"
-  | "benchFirst" | "benchPitch" | "benchHeight" | "benchWidth" | "benchDepth" | "benchBoard"
-  | "lock" | "lockAft" | "oarLength" | "oarInboard" | "loom" | "lockBar" | "lockShank"
-  | "gripLength" | "gripDiameter" | "bladeLength" | "bladeWidth" | "bladeThickness" | "bladeClear" | "oarSweep"
-  | "mastRadius" | "yardRadius" | "yardLength" | "sailFoot" | "canvas" | "sailBelly"
-  | "houseWidth" | "houseLength" | "houseHeight" | "houseSill" | "houseWall" | "housePane" | "houseRoof";
-
-export type ScenicShipColored =
-  | "hull" | "bottom" | "rail" | "helm" | "metal" | "spars" | "sails"
-  | "house" | "window" | "benches" | "supports" | "oar" | "blade" | "oarlock";
-
-export interface IShipForm {
-  readonly lines: "fine" | "round" | "square";
-  readonly built: "wood" | "steel";
-  readonly helm: "oar" | "wheel" | "house";
-  readonly oars: boolean;
-  readonly sails: boolean;
-}
-export interface IShipMast {
-  readonly at: number;
-  readonly height: number;
-  readonly yards: number;
-}
-export interface IShipSailBuild {
-  readonly top: number;
-  readonly taper: number;
-  readonly span: number;
-  readonly over: number;
-  readonly strap: number;
-}
-export interface IShipBuild {
-  readonly stand: { readonly width: number; readonly depth: number };
-  readonly aftDeck: { readonly behind: number; readonly width: number; readonly depth: number };
-  readonly helm: {
-    readonly width: number; readonly tyre: number; readonly rim: number;
-    readonly hub: number; readonly hubLength: number; readonly axle: number;
-    readonly spoke: number; readonly spokes: number;
-  };
-  readonly pedestalRise: number;
-  readonly rudder: { readonly gap: number; readonly arm: number; readonly arms: readonly number[] };
-  readonly steeringOar: { readonly gap: number; readonly blade: number; readonly lowerArm: number; readonly upperArm: number };
-  readonly masts: readonly IShipMast[];
-  readonly sails: IShipSailBuild;
-  readonly benchSupport: { readonly width: number; readonly depth: number };
-}
-
-export interface IScenicShipPartInput
-  extends Readonly<Partial<Record<Exclude<ScenicShipDimension, "keelWidth">, E>>> {
-  readonly kind?: ScenicShipKind | "own";
-  readonly form?: IShipForm;
-  readonly benches?: number;
-  readonly masts?: readonly IShipMast[];
-  readonly build?: Readonly<Partial<IShipBuild>>;
-  readonly colors?: Readonly<Partial<Record<ScenicShipColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
-
-export const SCENIC_SHIP_KINDS: readonly ScenicShipKind[] = ["oared", "squareSail", "wheelhouse"];
-
-export const SCENIC_SHIP_FORMS: Readonly<Record<ScenicShipKind, Readonly<IShipForm>>> = {
-  oared: { lines: "fine", built: "wood", helm: "oar", oars: true, sails: false },
-  squareSail: { lines: "round", built: "wood", helm: "wheel", oars: false, sails: true },
-  wheelhouse: { lines: "square", built: "steel", helm: "house", oars: false, sails: false },
-};
-
-export const SCENIC_SHIP_BUILD: Readonly<IShipBuild> = {
-  stand: { width: 0.85, depth: 0.75 },
-  aftDeck: { behind: 0.24, width: 0.38, depth: 0.07 },
-  helm: { width: 0.03, tyre: 0.02, rim: 0.02, hub: 0.05, hubLength: 0.08, axle: 0.012, spoke: 0.012, spokes: 8 },
-  pedestalRise: 0.1,
-  rudder: { gap: 0.04, arm: 0.02, arms: [0.8, 0.2] },
-  steeringOar: { gap: 0.01, blade: 0.85, lowerArm: 0.25, upperArm: 0.05 },
-  masts: [
-    { at: -0.17, height: 1.25, yards: 2 },
-    { at: 0.035, height: 1.65, yards: 2 },
-    { at: 0.25, height: 1.45, yards: 2 },
-  ],
-  sails: { top: 0.93, taper: 0.27, span: 0.95, over: 0.1, strap: 0.1 },
-  benchSupport: { width: 0.55, depth: 0.5 },
-};
-
-export const SCENIC_SHIP_HULL_COLORS: Readonly<Record<IShipForm["built"], string>> = {
-  wood: "#6e4b30",
-  steel: "#4e565e",
-};
-
-export const SCENIC_SHIP_COLORS: Readonly<Record<Exclude<ScenicShipColored, "hull">, string>> = {
-  bottom: "#8b4e35",
-  rail: "#beac8d",
-  helm: "#695442",
-  metal: "#3b3f45",
-  spars: "#604331",
-  sails: "#e5d5b7",
-  house: "#d8dadd",
-  window: "#557485",
-  benches: "#ad7d4e",
-  supports: "#715338",
-  oar: "#b48a5a",
-  blade: "#b48a5a",
-  oarlock: "#4c5055",
-};
 
 const LINES = {
   fine: { sternWidth: 0.14, quarterBeam: 0.45, runWidth: 0.05, keelWidth: 0.07 },
@@ -156,11 +50,17 @@ const BASE_REF = {
 const SAIL_CUTS = [[0, 0], [0.25, 0.75], [0.5, 1], [0.75, 0.75], [1, 0]] as const;
 
 const half = (v: E): E => AutoMovieArchetypeMeasure.product([0.5, v]);
+
 const prod = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.product(vs);
+
 const sum = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.sum(vs);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const neg = (v: E): E => AutoMovieArchetypeMeasure.product([-1, v]);
+
 const idFrame = (xyz: Pt = [0, 0, 0]): IAutoMoviePartPort["frame"] => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
 const anchor = (xyz: Pt) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
 
 /** Declare a fictional scenic ship on its waterline with bow toward `+Z`, port toward `+X`, rowed, sailed or powered. */
@@ -501,7 +401,7 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
     );
     joins[spokeId] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("helmWheel", `m-${spokeId}`), AutoMovieArchetypePart.ref(spokeId, "origin"));
     frameSites.helmWheel = { helmRim: AutoMovieArchetypeContact.round({ frame: wFrame, radius: diff(wR, 0.5 * (h.tyre + h.rim)) }) };
-    joins.helmWheel = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", "helmWheelPivot"), AutoMovieArchetypePart.ref("helmWheel", "root"), [-wheelTurn, wheelTurn], { home: 0 });
+    joins.helmWheel = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", "helmWheelPivot"), AutoMovieArchetypePart.ref("helmWheel", "root"), [neg(wheelTurn), wheelTurn], { home: 0 });
     controls.helmWheel = { joint: "helmWheel" };
     pubSites.helmRim = AutoMovieArchetypePart.ref("helmWheel", "helmRim");
 
@@ -510,7 +410,7 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
     frames.rudder = { root: AutoMovieArchetypeLocalFrame.port(rudFrame, "base"), rudderEdge: AutoMovieArchetypeLocalFrame.port(idFrame([0, prod(-0.5, draft), diff(stockZ, rudderLength)]), "both") };
     addLeaf("rudder", "blade", { type: "box", width: rudderThickness, height: draft, depth: rudderLength }, oakM(colors.helm), idFrame([0, prod(-0.5, draft), diff(stockZ, half(rudderLength))]));
     addLeaf("rudder", "stock", { type: "strut", from: anchor([0, neg(draft), stockZ]), to: anchor([0, half(freeboard), stockZ]), radius: rudderStock }, steelM());
-    joins.rudder = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", "rudderPivot"), AutoMovieArchetypePart.ref("rudder", "root"), [-rudderTurn, rudderTurn], { home: 0, drive: "follower" });
+    joins.rudder = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", "rudderPivot"), AutoMovieArchetypePart.ref("rudder", "root"), [neg(rudderTurn), rudderTurn], { home: 0, drive: "follower" });
     controls.rudder = { joint: "rudder" };
     pubPorts.rudderEdge = AutoMovieArchetypePart.ref("rudder", "rudderEdge");
     opposed.push("helmWheel", "rudder");
@@ -536,7 +436,7 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
           leader: { of: "helmWheel" },
           follower: { of: "rudder" },
           rows: [
-            { leader: -wheelTurn, follower: -rudderTurn },
+            { leader: neg(wheelTurn), follower: neg(rudderTurn) },
             { leader: wheelTurn, follower: rudderTurn },
           ],
         }],

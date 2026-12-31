@@ -7,7 +7,8 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { declareCookingPotPart, declarePotLidPart } from "../../internal/templates/cookingpot/declareCookingPotPart";
+import { declareCookingPotPart } from "../../internal/templates/cookingpot/declareCookingPotPart";
+import { declarePotLidPart } from "../../internal/templates/cookingpot/declarePotLidPart";
 import type { AutoMovieArchetypeMatter } from "../../primitives/physics/AutoMovieArchetypeMatter";
 
 /** Constructs a steel saucepan or stockpot, open or lidded, with its handles. */

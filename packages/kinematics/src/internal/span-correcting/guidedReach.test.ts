@@ -103,6 +103,9 @@ test.each([0.4, 0.5].flatMap((duration) => [false, true].flatMap((loaded) =>
   const details = () => JSON.stringify({
     missed, knots: [...a.times],
     errors: played.checked.violations.map(({ of, worst, remains }) => [of, worst, remains]),
+    // The load's depth at its root knots shows where it left its guide.
+    load: played.movement.pieces.filter(({ body }) => body === 1).map(({ place }) =>
+      place && [...place.times].map((t) => [t, evaluateStagedCurve(place, t)[2]])),
   });
   assert.ok(missed[0]! > 0 && missed.includes(0), details());
   assert.ok(missed.slice(missed.indexOf(0)).every((count) => count === 0), details());

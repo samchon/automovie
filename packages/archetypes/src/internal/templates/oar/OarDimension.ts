@@ -1,0 +1,16 @@
+export type OarDimension =
+  | "oarLength"
+  | "oarInboard"
+  | "loom"
+  | "lockBar"
+  | "lockShank"
+  | "lockRise"
+  | "gripLength"
+  | "gripDiameter"
+  | "bladeLength"
+  | "bladeWidth"
+  | "bladeThickness"
+  | "oarSweep"
+  | "oarRest"
+  | "oarLower"
+  | "oarRaise";

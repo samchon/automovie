@@ -1,5 +1,4 @@
 import type {
-  AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartDeclaredFrame,
@@ -12,60 +11,24 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
-import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
-
-export type RailPlatformColored = "strip" | "deck";
-export interface IRailPlatformBuild {
-  readonly vehicleWidth: number;
-  readonly gap: number;
-  readonly height: number;
-  readonly length: number;
-  readonly depth: number;
-  readonly strip: number;
-  readonly density: number;
-}
-export type RailPlatformDimension = keyof IRailPlatformBuild;
-
-const { FOOT, INCH } = AutoMovieArchetypeUnits;
-
-export const RAIL_PLATFORM_BUILD: Readonly<IRailPlatformBuild> = {
-  vehicleWidth: 126 * INCH,
-  gap: 0.075,
-  height: 40 * INCH,
-  length: 75 * FOOT,
-  depth: 11 * FOOT,
-  strip: FOOT,
-  density: 2200,
-};
-
-export const RAIL_PLATFORM_COLORS: Readonly<Record<RailPlatformColored, string>> = {
-  strip: "#e4b63a",
-  deck: "#a6a29b",
-};
-
-export const RAIL_PLATFORM_UNITS: Readonly<Record<RailPlatformDimension, AutoMovieModelUnit>> = {
-  vehicleWidth: "m",
-  gap: "m",
-  height: "m",
-  length: "m",
-  depth: "m",
-  strip: "m",
-  density: "kg/m3",
-};
-
-export interface IRailPlatformPartInput
-  extends Readonly<Partial<Record<RailPlatformDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-  readonly colors?: Readonly<Partial<Record<RailPlatformColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
+import type { IRailPlatformPartInput } from "./IRailPlatformPartInput";
+import { RAIL_PLATFORM_BUILD } from "./RAIL_PLATFORM_BUILD";
+import { RAIL_PLATFORM_COLORS } from "./RAIL_PLATFORM_COLORS";
+import type { RailPlatformColored } from "./RailPlatformColored";
+import type { RailPlatformDimension } from "./RailPlatformDimension";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
+
 type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
 
 const half = (v: E): E => AutoMovieArchetypeMeasure.product([0.5, v]);
+
 const sum = (...t: readonly E[]): E => AutoMovieArchetypeMeasure.sum([t[0]!, t[1]!, ...t.slice(2)]);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const idFrame = (xyz: readonly [E, E, E] = [0, 0, 0]): Frame => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
 const port = (frame: Frame, accepts: IAutoMoviePartPort["accepts"] = "both"): IAutoMoviePartPort =>
   AutoMovieArchetypeLocalFrame.port(frame, accepts);
 

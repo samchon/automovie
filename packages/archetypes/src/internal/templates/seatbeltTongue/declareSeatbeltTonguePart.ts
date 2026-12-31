@@ -1,5 +1,4 @@
 import type {
-  AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartDeclaredFrame,
@@ -12,70 +11,32 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import type { ISeatbeltTonguePartInput } from "./ISeatbeltTonguePartInput";
+import { SEATBELT_TONGUE_COLORS } from "./SEATBELT_TONGUE_COLORS";
+import { SEATBELT_TONGUE_REFERENCE } from "./SEATBELT_TONGUE_REFERENCE";
+import type { SeatbeltTongueColored } from "./SeatbeltTongueColored";
+import type { SeatbeltTongueDimension } from "./SeatbeltTongueDimension";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
+
 type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
+
 type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
-
-export type SeatbeltTongueColored = "plate" | "grip";
-export type SeatbeltTonguePlateDimension = "slotRib" | "windowWidth" | "windowHeight" | "windowRib";
-export type SeatbeltTongueStatedDimension =
-  | "width" | "thickness" | "slotWidth" | "slotHeight"
-  | "bladeWidth" | "bladeLength" | "gripHeight" | "gripThickness" | "mass";
-export type SeatbeltTongueDimension = SeatbeltTongueStatedDimension | SeatbeltTonguePlateDimension;
-
-export const SEATBELT_TONGUE_COLORS: Readonly<Record<SeatbeltTongueColored, string>> = {
-  plate: "#c9ccd1",
-  grip: "#22262b",
-};
-
-export const SEATBELT_TONGUE_UNITS: Readonly<Record<SeatbeltTongueDimension, AutoMovieModelUnit>> = {
-  width: "m",
-  thickness: "m",
-  slotWidth: "m",
-  slotHeight: "m",
-  slotRib: "m",
-  bladeWidth: "m",
-  bladeLength: "m",
-  windowWidth: "m",
-  windowHeight: "m",
-  windowRib: "m",
-  gripHeight: "m",
-  gripThickness: "m",
-  mass: "kg",
-};
-
-export const SEATBELT_TONGUE_REFERENCE: Readonly<Record<SeatbeltTongueDimension, number>> = {
-  width: 0.06,
-  thickness: 0.0025,
-  slotWidth: 0.048,
-  slotHeight: 0.006,
-  slotRib: 0.004,
-  bladeWidth: 0.022,
-  bladeLength: 0.02,
-  windowWidth: 0.012,
-  windowHeight: 0.008,
-  windowRib: 0.005,
-  gripHeight: 0.022,
-  gripThickness: 0.012,
-  mass: 0.05,
-};
-
-export interface ISeatbeltTonguePartInput
-  extends Readonly<Partial<Record<SeatbeltTongueDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-  readonly colors?: Readonly<Partial<Record<SeatbeltTongueColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
 
 const sum = (...terms: readonly E[]): E =>
   terms.length === 0 ? 0 : terms.length === 1 ? terms[0]! : AutoMovieArchetypeMeasure.sum([terms[0]!, terms[1]!, ...terms.slice(2)]);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const prod = (...factors: readonly E[]): E =>
   factors.length === 0 ? 1 : factors.length === 1 ? factors[0]! : AutoMovieArchetypeMeasure.product([factors[0]!, factors[1]!, ...factors.slice(2)]);
+
 const half = (v: E): E => prod(0.5, v);
+
 const neg = (v: E): E => prod(-1, v);
 
 const idFrame = (xyz: readonly [E, E, E] = [0, 0, 0]): Frame => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
 const port = (frame: Frame, accepts: IAutoMoviePartPort["accepts"] = "both"): IAutoMoviePartPort =>
   AutoMovieArchetypeLocalFrame.port(frame, accepts);
 

@@ -10,88 +10,25 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
-import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeBar } from "../../../primitives/shapes/AutoMovieArchetypeBar";
 import { AutoMovieArchetypeOutline } from "../../../primitives/shapes/AutoMovieArchetypeOutline";
 import { AutoMovieArchetypePlate } from "../../../primitives/shapes/AutoMovieArchetypePlate";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
 import { AutoMovieArchetypePosed } from "../../../templates/mechanisms/AutoMovieArchetypePosed";
-import type { AutoMovieModelUnit } from "@automovie/interface";
-
-export type OarColored = "oar" | "blade" | "oarlock";
-export type OarDimension =
-  | "oarLength"
-  | "oarInboard"
-  | "loom"
-  | "lockBar"
-  | "lockShank"
-  | "lockRise"
-  | "gripLength"
-  | "gripDiameter"
-  | "bladeLength"
-  | "bladeWidth"
-  | "bladeThickness"
-  | "oarSweep"
-  | "oarRest"
-  | "oarLower"
-  | "oarRaise";
-
-export interface IOarBuild {
-  readonly material: AutoMovieArchetypeMatter.Kind;
-  readonly lockClosed: boolean;
-}
-
-export const OAR_BUILD: Readonly<IOarBuild> = { material: "spruce", lockClosed: false };
-export const OAR_COLORS: Readonly<Record<OarColored, string>> = {
-  oar: "#b08a55",
-  blade: "#c0392b",
-  oarlock: "#b5a26a",
-};
-export const OAR_UNITS: Readonly<Record<OarDimension, AutoMovieModelUnit>> = {
-  oarLength: "m",
-  oarInboard: "m",
-  loom: "m",
-  lockBar: "m",
-  lockShank: "m",
-  lockRise: "m",
-  gripLength: "m",
-  gripDiameter: "m",
-  bladeLength: "m",
-  bladeWidth: "m",
-  bladeThickness: "m",
-  oarSweep: "degrees",
-  oarRest: "degrees",
-  oarLower: "degrees",
-  oarRaise: "degrees",
-};
-export const OAR_REFERENCE: Readonly<Record<OarDimension, number>> = {
-  oarLength: 2.5,
-  oarInboard: 0.7,
-  loom: 0.044,
-  lockBar: 0.008,
-  lockShank: 0.012,
-  lockRise: 0.06,
-  gripLength: 0.12,
-  gripDiameter: 1.25 * AutoMovieArchetypeUnits.INCH,
-  bladeLength: 0.75,
-  bladeWidth: 0.14,
-  bladeThickness: 0.012,
-  oarSweep: 70,
-  oarRest: 0,
-  oarLower: 0,
-  oarRaise: 90,
-};
-
-export interface IOarPartInput
-  extends Readonly<Partial<Record<OarDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-  readonly build?: Readonly<Partial<IOarBuild>>;
-  readonly colors?: Readonly<Partial<Record<OarColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
+import type { IOarBuild } from "./IOarBuild";
+import type { IOarPartInput } from "./IOarPartInput";
+import { OAR_BUILD } from "./OAR_BUILD";
+import { OAR_COLORS } from "./OAR_COLORS";
+import { OAR_REFERENCE } from "./OAR_REFERENCE";
+import type { OarColored } from "./OarColored";
+import type { OarDimension } from "./OarDimension";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
+
 type Facing = IAutoMovieModelDeclaration.IBind<IAutoMoviePartFrameFacing, string>;
+
 type Turns = IAutoMovieModelDeclaration.IBind<IAutoMoviePartFrameTurns, string>;
+
 type Place = IAutoMovieModelDeclaration.IBind<IAutoMoviePartFrameFacing | IAutoMoviePartFrameTurns, string>;
 
 /** One oar in its horned lock with sweep, lift and feather hinges composed via Posed. */

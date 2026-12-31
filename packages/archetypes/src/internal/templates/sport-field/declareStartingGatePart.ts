@@ -11,7 +11,7 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
-import { SPORT_FIELD_DRAWINGS } from "./fieldDrawings";
+import { SPORT_FIELD_DRAWINGS } from "./SPORT_FIELD_DRAWINGS";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Point = readonly [Measure, Measure, Measure];

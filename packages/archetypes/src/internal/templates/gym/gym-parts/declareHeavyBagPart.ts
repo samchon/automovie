@@ -33,6 +33,7 @@ export function declareHeavyBagPart(
     swingTravel = HEAVY_BAG_REFERENCE.swingTravel,
     twistTravel = HEAVY_BAG_REFERENCE.twistTravel,
     chain,
+    squeeze,
   } = input;
   const colors = { ...TRAINING_COLORS.heavyBag, ...input.colors };
   const dress = (piece: string) => dressOf(TRAINING_DRESSES.heavyBag, piece);
@@ -50,6 +51,7 @@ export function declareHeavyBagPart(
       shape: roundRod(height, radius),
       at: [0, bagBottom, 0],
       drawing: dress("bag"),
+      ...(squeeze === undefined ? {} : { yields: squeeze }),
     },
   };
 

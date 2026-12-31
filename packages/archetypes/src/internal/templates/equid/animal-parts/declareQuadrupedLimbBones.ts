@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../../../templates/animals/AutoMovieArchetypeQuadrupedBody";
-import { QUADRUPED_BONES } from "../quadruped-anatomy/QUADRUPED_BODY_CONSTANTS";
+import { QUADRUPED_BONES } from "../quadruped-anatomy/QUADRUPED_BONES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";

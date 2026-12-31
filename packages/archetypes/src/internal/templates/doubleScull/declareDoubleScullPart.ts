@@ -1,8 +1,5 @@
 import type {
-  AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelSource,
-  IAutoMovieModelValue,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
@@ -15,155 +12,17 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import { DOUBLE_SCULL_BUILD } from "./DOUBLE_SCULL_BUILD";
+import { DOUBLE_SCULL_COLORS } from "./DOUBLE_SCULL_COLORS";
+import type { DoubleScullColored } from "./DoubleScullColored";
+import type { DoubleScullDimension } from "./DoubleScullDimension";
+import type { IDoubleScullBuild } from "./IDoubleScullBuild";
+import type { IDoubleScullPartInput } from "./IDoubleScullPartInput";
+import type { IDoubleScullQuarter } from "./IDoubleScullQuarter";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
+
 type Pt = readonly [E, E, E];
-
-export type DoubleScullStation = "bow" | "stroke";
-export type DoubleScullSide = "Left" | "Right";
-export type DoubleScullAffordance =
-  | `${DoubleScullStation}${"Seat" | "Slide"}`
-  | `${DoubleScullStation}${DoubleScullSide}${"Foot" | "Grip" | "Sweep" | "Dip" | "Feather" | "Tip"}`;
-
-export type DoubleScullDimension =
-  | "length" | "beam" | "oarLength" | "mass" | "hullMass" | "oarMass"
-  | "rim" | "draft" | "wall" | "finDepth" | "finLength"
-  | "bowAhead" | "strokeAstern" | "seatHeight" | "seatDepth" | "seatWidth" | "slideTravel"
-  | "plateWidth" | "plateDepth" | "plateTilt" | "plateSpacing" | "heelAstern" | "heelDrop"
-  | "span" | "workHeight" | "workStep" | "lockAstern" | "handleStep"
-  | "oarInboard" | "loom" | "gripLength" | "gripDiameter"
-  | "bladeLength" | "bladeWidth" | "bladeThickness"
-  | "oarSweep" | "oarRaise" | "oarLower";
-
-export type DoubleScullColored = "hull" | "deck" | "carbon" | "board";
-
-export interface IDoubleScullQuarter {
-  readonly along: number;
-  readonly half: number;
-  readonly keel: number;
-}
-export interface IDoubleScullPost {
-  readonly half: number;
-  readonly keel: number;
-  readonly chine: number;
-}
-export interface IDoubleScullSection {
-  readonly rim: number;
-  readonly flat: number;
-  readonly inner: number;
-}
-export interface IDoubleScullPlace {
-  readonly seat: number;
-  readonly railWide: number;
-  readonly railHigh: number;
-  readonly railsApart: number;
-  readonly plate: number;
-  readonly bar: number;
-}
-export interface IDoubleScullRigger {
-  readonly under: number;
-  readonly fore: number;
-  readonly aft: number;
-  readonly thick: number;
-  readonly lock: number;
-  readonly shank: number;
-}
-export interface IDoubleScullBuild {
-  readonly cockpit: number;
-  readonly aft: IDoubleScullQuarter;
-  readonly fore: IDoubleScullQuarter;
-  readonly post: IDoubleScullPost;
-  readonly section: IDoubleScullSection;
-  readonly fin: number;
-  readonly place: IDoubleScullPlace;
-  readonly rigger: IDoubleScullRigger;
-}
-export interface IDoubleScullPartInput
-  extends Readonly<Partial<Record<DoubleScullDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-  readonly build?: Readonly<Partial<IDoubleScullBuild>>;
-  readonly colors?: Readonly<Partial<Record<DoubleScullColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
-
-export const DOUBLE_SCULL_COLORS: Readonly<Record<DoubleScullColored, string>> = {
-  hull: "#eeeae0",
-  deck: "#a32725",
-  carbon: "#282d34",
-  board: "#d8d5cc",
-};
-
-export const DOUBLE_SCULL_BUILD: Readonly<IDoubleScullBuild> = {
-  cockpit: 0.22,
-  aft: { along: 0.37, half: 0.19, keel: 0.4 },
-  fore: { along: 0.38, half: 0.28, keel: 0.4 },
-  post: { half: 0.004, keel: 0.55, chine: 0.77 },
-  section: { rim: 1.1, flat: 0.57, inner: 0.92 },
-  fin: 0.002,
-  place: {
-    seat: 0.03,
-    railWide: 0.023,
-    railHigh: 0.035,
-    railsApart: 0.21,
-    plate: 0.024,
-    bar: 0.02,
-  },
-  rigger: {
-    under: 0.055,
-    fore: 0.205,
-    aft: 0.25,
-    thick: 0.024,
-    lock: 0.008,
-    shank: 0.012,
-  },
-};
-
-export const DOUBLE_SCULL_UNITS: Readonly<Record<DoubleScullDimension, AutoMovieModelUnit>> = {
-  length: "m", beam: "m", oarLength: "m", mass: "kg", hullMass: "kg", oarMass: "kg",
-  rim: "m", draft: "m", wall: "m", finDepth: "m", finLength: "m",
-  bowAhead: "m", strokeAstern: "m", seatHeight: "m", seatDepth: "m", seatWidth: "m", slideTravel: "m",
-  plateWidth: "m", plateDepth: "m", plateTilt: "degrees", plateSpacing: "m", heelAstern: "m", heelDrop: "m",
-  span: "m", workHeight: "m", workStep: "m", lockAstern: "m", handleStep: "m",
-  oarInboard: "m", loom: "m", gripLength: "m", gripDiameter: "m",
-  bladeLength: "m", bladeWidth: "m", bladeThickness: "m",
-  oarSweep: "degrees", oarRaise: "degrees", oarLower: "degrees",
-};
-
-const HULL_SOURCE: IAutoMovieModelSource = {
-  type: "web",
-  title: "Filippi F13",
-  address: "https://www.filippiboats.com/eng/boats/competition/double-pair/f13",
-};
-const OARS_SOURCE: IAutoMovieModelSource = {
-  type: "web",
-  title: "Empacher adjustable racing sculls",
-  address: "https://www.empacher.com/en/products/sculls-oars/racing-scull",
-};
-const RIG_SOURCE: IAutoMovieModelSource = {
-  type: "web",
-  title: "Filippi order form, sculling span and height",
-  address: "https://www.filippiboats.com/application/files/1817/5247/9595/order_form_v25_r2.pdf",
-};
-const OARS_AND_RIG_SOURCE: IAutoMovieModelSource = {
-  type: "several",
-  sources: [OARS_SOURCE, RIG_SOURCE],
-};
-
-export const DOUBLE_SCULL_BANDS: Readonly<Partial<Record<DoubleScullDimension, IAutoMovieModelValue>>> = {
-  length: AutoMovieArchetypeDraw.value("m", 9.4, HULL_SOURCE),
-  beam: AutoMovieArchetypeDraw.value("m", 0.33, HULL_SOURCE),
-  oarLength: AutoMovieArchetypeDraw.value("m", 2.9, OARS_AND_RIG_SOURCE),
-  oarMass: AutoMovieArchetypeDraw.value("kg", 1.41, OARS_SOURCE),
-};
-
-export const DOUBLE_SCULL_REFERENCE: Readonly<Partial<Record<DoubleScullDimension, number>>> = {
-  hullMass: 27, rim: 0.13, draft: 0.14, wall: 0.009, finDepth: 0.08, finLength: 0.13,
-  bowAhead: 0.83, strokeAstern: 0.96, seatHeight: 0.16, seatDepth: 0.24, seatWidth: 0.29,
-  slideTravel: 0.48, plateWidth: 0.11, plateDepth: 0.26, plateTilt: 37, plateSpacing: 0.134,
-  heelAstern: 0.36, heelDrop: 0.18, span: 1.59, workHeight: 0.165, workStep: 0.015,
-  lockAstern: 0.035, handleStep: 0.046, oarInboard: 0.88, loom: 0.038, gripLength: 0.115,
-  gripDiameter: 0.034, bladeLength: 0.44, bladeWidth: 0.22, bladeThickness: 0.012,
-  oarSweep: 60, oarRaise: 15, oarLower: 20,
-};
 
 const DEFAULTS: Readonly<Record<Exclude<DoubleScullDimension, "mass">, number>> = {
   length: 9.4,
@@ -206,20 +65,31 @@ const DEFAULTS: Readonly<Record<Exclude<DoubleScullDimension, "mass">, number>> 
 };
 
 const half = (v: E): E => AutoMovieArchetypeMeasure.product([0.5, v]);
+
 const prod = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.product(vs);
+
 const sum = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.sum(vs);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const neg = (v: E): E => AutoMovieArchetypeMeasure.product([-1, v]);
+
 const least = (a: E, b: E): E => AutoMovieArchetypeMeasure.least([a, b]);
+
 const cos = (deg: E): E => AutoMovieArchetypeMeasure.cos(deg);
+
 const sin = (deg: E): E => AutoMovieArchetypeMeasure.sin(deg);
+
 const idFrame = (xyz: Pt = [0, 0, 0]) => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
 const anchor = (xyz: Pt) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
+
 const zeroCheck = (v: E): E =>
   prod(
     diff(1, AutoMovieArchetypeMeasure.gt(v, 0)),
     diff(1, AutoMovieArchetypeMeasure.gt(neg(v), 0)),
   );
+
 const taper = (at: E, [y0, x0]: readonly [E, E], [y1, x1]: readonly [E, E]): E =>
   sum(x0, prod(AutoMovieArchetypeMeasure.ratio(diff(at, y0), diff(y1, y0)), diff(x1, x0)));
 

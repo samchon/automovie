@@ -157,3 +157,13 @@ test("publishes fracture energy and separable fragments on legged seats", (): vo
     ["footrest", "leftFootrest", "rightFootrest"],
   );
 });
+
+test("joins all four keyed leg copies on round stools instead of an unkeyed reference", (): void => {
+  const stool = AutoMovieArchetypeSeat.part({ kind: "stool", mass: 5 });
+  assert.ok(!("body-leg" in stool.joins), "round stool must not join unkeyed body-leg");
+  for (const key of ["0", "1", "2", "3"] as const) {
+    assert.ok(`body-leg-${key}` in stool.joins, `missing join body-leg-${key}`);
+    const join = stool.joins[`body-leg-${key}`];
+    assert.equal(join?.to.key, key);
+  }
+});

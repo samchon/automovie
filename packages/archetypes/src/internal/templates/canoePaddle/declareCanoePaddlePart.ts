@@ -1,112 +1,48 @@
 import type {
-  AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelValue,
   IAutoMoviePartAssembly,
   IAutoMoviePartDeclaredFrame,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
-import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
+import { CANOE_PADDLE_BANDS } from "./CANOE_PADDLE_BANDS";
+import { CANOE_PADDLE_BUILD } from "./CANOE_PADDLE_BUILD";
+import { CANOE_PADDLE_COLORS } from "./CANOE_PADDLE_COLORS";
+import { CANOE_PADDLE_REFERENCE } from "./CANOE_PADDLE_REFERENCE";
+import type { CanoePaddleColored } from "./CanoePaddleColored";
+import type { CanoePaddleDimension } from "./CanoePaddleDimension";
+import type { ICanoePaddlePartInput } from "./ICanoePaddlePartInput";
+import type { IPaddleBladeOutline } from "./IPaddleBladeOutline";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
+
 type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
+
 type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
-
-export interface IPaddleBladeOutline {
-  readonly root: number;
-  readonly shoulder: { readonly along: number; readonly half: number; readonly rise: number };
-  readonly round: { readonly along: number; readonly half: number; readonly rise: number };
-  readonly tip: { readonly half: number; readonly rise: number };
-}
-
-export const SHARED_PADDLE_BLADE: Readonly<IPaddleBladeOutline> = {
-  root: 0.75,
-  shoulder: { along: 0.31, half: 0.5, rise: 1 },
-  round: { along: 0.84, half: 0.47, rise: 0.82 },
-  tip: { half: 0.33, rise: 0.18 },
-};
-
-export type CanoePaddleColored = "shaft" | "blade" | "grip";
-export type CanoePaddleDimension =
-  | "length" | "bladeLength" | "bladeWidth" | "gripSetback" | "mass"
-  | "shaftDiameter" | "gripLength" | "topGripLength" | "topGripDiameter"
-  | "bladeThickness" | "bladeRidge";
-
-export interface ICanoePaddleBuild {
-  readonly blade: IPaddleBladeOutline;
-}
-
-export const CANOE_PADDLE_COLORS: Readonly<Record<CanoePaddleColored, string>> = {
-  shaft: "#b7854d",
-  blade: "#b7854d",
-  grip: "#5d3c25",
-};
-
-export const CANOE_PADDLE_UNITS: Readonly<Record<CanoePaddleDimension, AutoMovieModelUnit>> = {
-  length: "m",
-  bladeLength: "m",
-  bladeWidth: "m",
-  gripSetback: "m",
-  mass: "kg",
-  shaftDiameter: "m",
-  gripLength: "m",
-  topGripLength: "m",
-  topGripDiameter: "m",
-  bladeThickness: "m",
-  bladeRidge: "m",
-};
-
-export const CANOE_PADDLE_BUILD: Readonly<ICanoePaddleBuild> = { blade: SHARED_PADDLE_BLADE };
-
-export const CANOE_PADDLE_REFERENCE: Readonly<Partial<Record<CanoePaddleDimension, number>>> = {
-  gripSetback: 0.24,
-  shaftDiameter: 0.031,
-  gripLength: 0.14,
-  topGripLength: 0.11,
-  topGripDiameter: 0.034,
-  bladeThickness: 0.009,
-  bladeRidge: 0.003,
-};
-
-const CANOE_PADDLE_SOURCE = {
-  type: "web" as const,
-  title: "Bending Branches Expedition Plus product specifications",
-  address: "https://www.bendingbranches.com/products/expedition-plus" as const,
-};
-
-export const CANOE_PADDLE_BANDS: Readonly<Partial<Record<CanoePaddleDimension, IAutoMovieModelValue>>> = {
-  length: AutoMovieArchetypeDraw.value("m", 56 * AutoMovieArchetypeUnits.INCH, CANOE_PADDLE_SOURCE),
-  bladeLength: AutoMovieArchetypeDraw.value("m", 19 * AutoMovieArchetypeUnits.INCH, CANOE_PADDLE_SOURCE),
-  bladeWidth: AutoMovieArchetypeDraw.value("m", 8.2 * AutoMovieArchetypeUnits.INCH, CANOE_PADDLE_SOURCE),
-  mass: AutoMovieArchetypeDraw.value("kg", 0.68, CANOE_PADDLE_SOURCE),
-};
-
-export interface ICanoePaddlePartInput
-  extends Readonly<Partial<Record<CanoePaddleDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-  readonly build?: Readonly<Partial<ICanoePaddleBuild>>;
-  readonly colors?: Readonly<Partial<Record<CanoePaddleColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
 
 const sum = (...terms: readonly E[]): E =>
   terms.length === 0 ? 0 : terms.length === 1 ? terms[0]! : AutoMovieArchetypeMeasure.sum([terms[0]!, terms[1]!, ...terms.slice(2)]);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const prod = (...factors: readonly E[]): E =>
   factors.length === 0 ? 1 : factors.length === 1 ? factors[0]! : AutoMovieArchetypeMeasure.product([factors[0]!, factors[1]!, ...factors.slice(2)]);
+
 const half = (v: E): E => prod(0.5, v);
+
 const neg = (v: E): E => prod(-1, v);
 
 const idFrame = (xyz: readonly [E, E, E] = [0, 0, 0]): Frame => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
 const port = (frame: Frame, accepts: IAutoMoviePartPort["accepts"] = "both"): IAutoMoviePartPort =>
   AutoMovieArchetypeLocalFrame.port(frame, accepts);
+
 const anchor = (xyz: readonly [E, E, E]) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
 
 function paddleBladeHalf(

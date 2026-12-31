@@ -7,19 +7,17 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import {
-  DRAGGED_COLORS,
-  DRAGGED_CONSTRAINTS,
-  DRAGGED_KINDS,
-  DRAGGED_LIMITS,
-  DRAGGED_REFERENCE,
-  DRAGGED_UNITS,
-  declareDraggedPart,
-  type DraggedColored,
-  type DraggedDimension,
-  type DraggedKind,
-  type IDraggedTines,
-} from "../../internal/templates/dragged/declareDraggedPart";
+import { DRAGGED_COLORS } from "../../internal/templates/dragged/DRAGGED_COLORS";
+import { DRAGGED_CONSTRAINTS } from "../../internal/templates/dragged/DRAGGED_CONSTRAINTS";
+import { DRAGGED_KINDS } from "../../internal/templates/dragged/DRAGGED_KINDS";
+import { DRAGGED_LIMITS } from "../../internal/templates/dragged/DRAGGED_LIMITS";
+import { DRAGGED_REFERENCE } from "../../internal/templates/dragged/DRAGGED_REFERENCE";
+import { DRAGGED_UNITS } from "../../internal/templates/dragged/DRAGGED_UNITS";
+import type { DraggedColored } from "../../internal/templates/dragged/DraggedColored";
+import type { DraggedDimension } from "../../internal/templates/dragged/DraggedDimension";
+import type { DraggedKind } from "../../internal/templates/dragged/DraggedKind";
+import type { IDraggedTines } from "../../internal/templates/dragged/IDraggedTines";
+import { declareDraggedPart } from "../../internal/templates/dragged/declareDraggedPart";
 
 /** A load dragged along the ground toward `+Z` (`plough`, `harrow`, `log`, `sledge`). */
 export namespace AutoMovieArchetypeDragged {

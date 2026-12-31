@@ -10,8 +10,8 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { buildAssembly } from "./buildAssembly";
-import { SPORT_FIELD_DRAWINGS } from "./fieldDrawings";
-import { WIRE_DIGITS } from "./wireDigits";
+import { SPORT_FIELD_DRAWINGS } from "./SPORT_FIELD_DRAWINGS";
+import { WIRE_DIGITS } from "./WIRE_DIGITS";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, string>;

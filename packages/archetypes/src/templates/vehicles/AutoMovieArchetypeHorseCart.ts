@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareHorseCartPart, type IHorseCartPartInput } from "../../internal/templates/horseCart/declareHorseCartPart";
+import type { IHorseCartPartInput } from "../../internal/templates/horseCart/IHorseCartPartInput";
+import { declareHorseCartPart } from "../../internal/templates/horseCart/declareHorseCartPart";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
 /** A two-wheeled cart drawn by one horse, or another animal in a harness. */

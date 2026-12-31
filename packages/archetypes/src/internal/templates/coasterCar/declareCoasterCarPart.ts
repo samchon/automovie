@@ -1,6 +1,5 @@
 import type {
   IAutoMovieModelDeclaration,
-  IAutoMoviePart,
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
   IAutoMoviePartBand,
@@ -16,42 +15,15 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import type { CoasterCarColored } from "./CoasterCarColored";
+import type { CoasterCarDimension } from "./CoasterCarDimension";
+import type { CoasterCarSlot } from "./CoasterCarSlot";
+import type { ICoasterCarBuild } from "./ICoasterCarBuild";
+import type { ICoasterCarPartInput } from "./ICoasterCarPartInput";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
+
 type Pt = readonly [E, E, E];
-
-export type CoasterCarColored = "shell" | "upholstery" | "steel" | "wheels";
-export type CoasterCarDimension =
-  | "width" | "length" | "floorHeight" | "seatWidth" | "seatDepth" | "seatHeight"
-  | "backHeight" | "seatAside" | "panelHeight" | "boardingDepth" | "wheelDiameter"
-  | "wheelWidth" | "lapHeight" | "mass";
-export type CoasterCarSlot = IAutoMoviePart | IAutoMoviePartUse;
-
-export interface ICoasterCarBuild {
-  readonly floor: number;
-  readonly panel: number;
-  readonly back: number;
-  readonly front: number;
-  readonly seatBehind: number;
-  readonly boardingAhead: number;
-  readonly threshold: number;
-  readonly ground: number;
-  readonly wheelRoom: Readonly<{ readonly beside: number; readonly above: number }>;
-  readonly wheelbase: number;
-  readonly bar: number;
-  readonly lap: Readonly<{ readonly beside: number; readonly ahead: number; readonly over: number; readonly turn: number }>;
-}
-
-export interface ICoasterCarPartInput
-  extends Readonly<Partial<Record<CoasterCarDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-  readonly restraint?: boolean;
-  readonly seat?: CoasterCarSlot;
-  readonly wheel?: CoasterCarSlot;
-  readonly restraintPart?: CoasterCarSlot;
-  readonly build?: Readonly<Partial<ICoasterCarBuild>>;
-  readonly colors?: Readonly<Partial<Record<CoasterCarColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
 
 interface IData {
   readonly colors: Readonly<Record<CoasterCarColored, string>>;
@@ -60,12 +32,19 @@ interface IData {
 }
 
 const half = (v: E): E => AutoMovieArchetypeMeasure.product([0.5, v]);
+
 const prod = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.product(vs);
+
 const sum = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.sum(vs);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const neg = (v: E): E => AutoMovieArchetypeMeasure.product([-1, v]);
+
 const idFrame = (xyz: Pt = [0, 0, 0]) => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
 const anchor = ([x, y, z]: Pt) => ({ part: null, offset: { x, y, z } });
+
 const xRoll = (xyz: Pt) => AutoMovieArchetypeLocalFrame.facing(xyz, [1, 0, 0], [0, 0, 1]);
 
 function fitSlot(part: CoasterCarSlot, required: IAutoMoviePartSlot.IDemand): IAutoMoviePartUse {
@@ -86,7 +65,7 @@ function fitSlot(part: CoasterCarSlot, required: IAutoMoviePartSlot.IDemand): IA
 }
 
 /** Declare a single-seat coaster car on four rolling wheels with optional latched lap bar and clearance constraints. */
-export function declareCoasterCarPart(params: ICoasterCarPartInput = {}, data: IData): IAutoMoviePartAssembly {
+export function declareCoasterCarPart(data: IData, params: ICoasterCarPartInput = {}): IAutoMoviePartAssembly {
   const build: ICoasterCarBuild = { ...data.build, ...params.build };
   const colors: Readonly<Record<CoasterCarColored, string>> = { ...data.colors, ...params.colors };
   const ref = data.reference;

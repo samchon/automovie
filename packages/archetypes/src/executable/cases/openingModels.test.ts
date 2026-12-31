@@ -1,4 +1,3 @@
-import { GATE_BUILD } from "../../internal/building-openings/GATE_BUILD";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { vclose } from "@automovie/config";
 import type {
@@ -194,7 +193,7 @@ describe("a gate", (): void => {
     near(site(gate.model.affordances, "passage").height!, 1.035, "passage height");
     near(span(gate.reader, "y")[1], 1.035, "cabinet top");
     const [low, high] = span(gate.reader, "y", ["wing-left", "wing-right"]);
-    near(low, GATE_BUILD.wing.foot, "wing foot");
+    near(low, AutoMovieArchetypeGate.BUILD.wing.foot, "wing foot");
     near(high, 0.94, "wing top");
   });
 

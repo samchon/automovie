@@ -1,15 +1,13 @@
 import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import {
-  SEATBELT_TONGUE_COLORS,
-  SEATBELT_TONGUE_REFERENCE,
-  SEATBELT_TONGUE_UNITS,
-  declareSeatbeltTonguePart,
-  type SeatbeltTongueColored,
-  type SeatbeltTongueDimension,
-  type SeatbeltTonguePlateDimension,
-  type SeatbeltTongueStatedDimension,
-} from "../../internal/templates/seatbeltTongue/declareSeatbeltTonguePart";
+import { SEATBELT_TONGUE_COLORS } from "../../internal/templates/seatbeltTongue/SEATBELT_TONGUE_COLORS";
+import { SEATBELT_TONGUE_REFERENCE } from "../../internal/templates/seatbeltTongue/SEATBELT_TONGUE_REFERENCE";
+import { SEATBELT_TONGUE_UNITS } from "../../internal/templates/seatbeltTongue/SEATBELT_TONGUE_UNITS";
+import type { SeatbeltTongueColored } from "../../internal/templates/seatbeltTongue/SeatbeltTongueColored";
+import type { SeatbeltTongueDimension } from "../../internal/templates/seatbeltTongue/SeatbeltTongueDimension";
+import type { SeatbeltTonguePlateDimension } from "../../internal/templates/seatbeltTongue/SeatbeltTonguePlateDimension";
+import type { SeatbeltTongueStatedDimension } from "../../internal/templates/seatbeltTongue/SeatbeltTongueStatedDimension";
+import { declareSeatbeltTonguePart } from "../../internal/templates/seatbeltTongue/declareSeatbeltTonguePart";
 
 /** The metal tongue of a car's seat belt. */
 export namespace AutoMovieArchetypeSeatbeltTongue {

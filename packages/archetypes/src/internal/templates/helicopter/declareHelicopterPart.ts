@@ -14,52 +14,16 @@ import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import type { Colored } from "./Colored";
+import type { DeepPartial } from "./DeepPartial";
+import type { E } from "./E";
+import type { FormDimension } from "./FormDimension";
+import type { IHelicopterBuild } from "./IHelicopterBuild";
+import type { IHelicopterPartInput } from "./IHelicopterPartInput";
 
-type E = IAutoMovieModelDeclaration.IExpression<string>;
 type Pt = readonly [E, E, E];
-type DeepPartial<T> = { readonly [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
 
 type DrawnDimension = "length" | "width" | "height" | "rotor" | "tailRotor" | "mass";
-type FormDimension =
-  | "noseAheadRatio" | "shoulderBehindRatio" | "cabinBackRatio" | "skidAheadRatio"
-  | "finRatio" | "floorRatio" | "roofRatio" | "boomRatio" | "chinRatio" | "noseTopRatio"
-  | "noseHalfRatio" | "boomHalfRatio" | "boomTaperRatio" | "treadRatio"
-  | "hubRadius" | "mastRadius" | "skidRadius" | "mainChord" | "tailChord"
-  | "bladeThickness" | "tailHubOffset" | "finThickness";
-type Colored = "body" | "trim" | "blades" | "glass" | "seats" | "controls" | "skids";
-
-export interface IHelicopterBuild {
-  readonly mainRotor: { readonly blades: number; readonly pitch: number };
-  readonly tailRotor: { readonly blades: number; readonly left: number; readonly right: number; readonly gearing: number; readonly shaft: number };
-  readonly trailing: number;
-  readonly thickest: number;
-  readonly engine: number;
-  readonly skin: number;
-  readonly glass: number;
-  readonly waist: number;
-  readonly crossTube: number;
-  readonly door: { readonly ahead: number; readonly front: number; readonly post: number; readonly rear: number; readonly sill: number; readonly header: number; readonly play: number; readonly rail: number; readonly swing: number };
-  readonly handle: { readonly proud: number; readonly height: number; readonly length: number; readonly below: number; readonly inset: number };
-  readonly seat: { readonly across: number; readonly width: number; readonly depth: number; readonly height: number; readonly cushion: number; readonly base: number; readonly back: number; readonly backThickness: number; readonly frontBehind: number; readonly rearBehind: number };
-  readonly cyclic: { readonly ahead: number; readonly height: number; readonly reach: number; readonly radius: number; readonly grip: number; readonly pitch: number; readonly roll: number };
-  readonly collective: { readonly beside: number; readonly height: number; readonly behind: number; readonly length: number; readonly grip: number; readonly radius: number; readonly rod: number; readonly raise: number };
-  readonly pedals: { readonly ahead: number; readonly height: number; readonly apart: number; readonly width: number; readonly tall: number; readonly thickness: number; readonly travel: number };
-  readonly console: { readonly ahead: number; readonly width: number; readonly height: number; readonly depth: number; readonly base: number };
-}
-
-export interface IHelicopterPartInput extends Readonly<Partial<Record<FormDimension, number>>> {
-  readonly sizes?: "published" | "specimen";
-  readonly length?: E;
-  readonly width?: E;
-  readonly height?: E;
-  readonly rotor?: E;
-  readonly tailRotor?: E;
-  readonly mass?: E;
-  readonly form?: Readonly<Partial<Record<FormDimension, number>>>;
-  readonly build?: DeepPartial<IHelicopterBuild>;
-  readonly colors?: Readonly<Partial<Record<Colored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
 
 interface IData {
   readonly colors: Readonly<Record<Colored, string>>;
@@ -68,15 +32,23 @@ interface IData {
 }
 
 const SIDES = [["left", 1], ["right", -1]] as const;
+
 const BALANCED = "A rotor's blades balance each other.";
+
 const CLEAR_OPACITY = 0.3;
 
 const half = (v: E): E => AutoMovieArchetypeMeasure.product([0.5, v]);
+
 const prod = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.product(vs);
+
 const sum = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.sum(vs);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const neg = (v: E): E => AutoMovieArchetypeMeasure.product([-1, v]);
+
 const idFrame = (xyz: Pt = [0, 0, 0]): IAutoMoviePartPort["frame"] => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
 const anchor = (xyz: Pt) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
 
 function mergeBuild<T extends object>(base: T, patch: DeepPartial<T> | undefined): T {
@@ -95,7 +67,7 @@ function mergeBuild<T extends object>(base: T, patch: DeepPartial<T> | undefined
 }
 
 /** Declare a light helicopter whose gearbox turns both rotors and whose levers and pedals turn their blades. */
-export function declareHelicopterPart(params: IHelicopterPartInput = {}, data: IData): IAutoMoviePartAssembly {
+export function declareHelicopterPart(data: IData, params: IHelicopterPartInput = {}): IAutoMoviePartAssembly {
   const colors: Readonly<Record<Colored, string>> = { ...data.colors, ...params.colors };
   const build: IHelicopterBuild = mergeBuild(data.build, params.build);
   const { mainRotor, tailRotor: rear, skin, glass, door, handle, seat, cyclic, collective, pedals, console: desk } = build;

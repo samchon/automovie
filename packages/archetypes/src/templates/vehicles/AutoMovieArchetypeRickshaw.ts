@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareRickshawPart, type IRickshawPartInput } from "../../internal/templates/rickshaw/declareRickshawPart";
+import type { IRickshawPartInput } from "../../internal/templates/rickshaw/IRickshawPartInput";
+import { declareRickshawPart } from "../../internal/templates/rickshaw/declareRickshawPart";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 
 /** A rickshaw drawn by a runner. */

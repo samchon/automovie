@@ -1,51 +1,16 @@
-import type { IAutoMoviePartLeaf } from "@automovie/interface";
-
-import type { IStorageMember } from "./storageDoor";
-import {
-  type IStorageSolid,
-  type StorageMaterial,
-  type StorageMeasure,
-  storageBarPull,
-  storageBlock,
-  storageBox,
-  storageCase,
-  storageFacing,
-  storageMinus,
-  storagePlus,
-  storageTimes,
-} from "./storageSolids";
-
-export interface IStorageDrawerSize
-  extends Readonly<
-    Record<
-      | "width"
-      | "leaf"
-      | "wall"
-      | "reveal"
-      | "boxRoom"
-      | "rearGap"
-      | "travel"
-      | "slideSpace"
-      | "slideHeight"
-      | "slideMember"
-      | "slideLength"
-      | "pullLength"
-      | "pullDiameter"
-      | "pullClearance",
-      StorageMeasure
-    >
-  > {}
-
-export interface IStorageDrawerBay {
-  readonly key: string;
-  readonly material: StorageMaterial;
-  readonly middle: StorageMeasure;
-  readonly pitch: StorageMeasure;
-  readonly inner: StorageMeasure;
-  readonly back: StorageMeasure;
-  readonly mouth: StorageMeasure;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
+import type { IStorageDrawerBay } from "./IStorageDrawerBay";
+import type { IStorageDrawerSize } from "./IStorageDrawerSize";
+import type { IStorageMember } from "./IStorageMember";
+import type { IStorageSolid } from "./IStorageSolid";
+import type { StorageMeasure } from "./StorageMeasure";
+import { storageBarPull } from "./storageBarPull";
+import { storageBlock } from "./storageBlock";
+import { storageBox } from "./storageBox";
+import { storageCase } from "./storageCase";
+import { storageFacing } from "./storageFacing";
+import { storageMinus } from "./storageMinus";
+import { storagePlus } from "./storagePlus";
+import { storageTimes } from "./storageTimes";
 
 /** An open drawer box with a front and bar pull, on a three-member slide per side. */
 export function storageDrawer(

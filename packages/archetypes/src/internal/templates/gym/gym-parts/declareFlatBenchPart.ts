@@ -30,6 +30,7 @@ export function declareFlatBenchPart(
     massKg = 30,
     padMaterial = "leather",
     frameMaterial = "steel",
+    squeeze,
   } = input;
   const colors = { ...LOAD_COLORS.bench, ...input.colors };
   const under: Measure = MEASURE.less(height, pad);
@@ -65,6 +66,7 @@ export function declareFlatBenchPart(
             color: colors.pads,
             share: 1,
             drawing: dressOf(LOAD_DRESSES.bench, "pad"),
+            ...(squeeze === undefined ? {} : { yields: squeeze }),
           },
           ...corner("leftFront", 1, 1),
           ...corner("rightFront", -1, 1),

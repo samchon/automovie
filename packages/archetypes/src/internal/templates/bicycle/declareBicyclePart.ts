@@ -1,5 +1,4 @@
 import type {
-  AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
@@ -15,110 +14,32 @@ import { AutoMovieArchetypeBandRoll } from "../../../primitives/physics/AutoMovi
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import { BICYCLE_BUILD } from "./BICYCLE_BUILD";
+import { BICYCLE_COLORS } from "./BICYCLE_COLORS";
+import { BICYCLE_REFERENCE } from "./BICYCLE_REFERENCE";
+import type { BicycleColored } from "./BicycleColored";
+import type { BicycleDimension } from "./BicycleDimension";
+import type { IBicycleBuild } from "./IBicycleBuild";
+import type { IBicyclePartInput } from "./IBicyclePartInput";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
+
 type Pt = readonly [E, E, E];
-
-export type BicycleColored = "frame" | "metal" | "handlebar" | "spokes" | "chain" | "tyres" | "saddle" | "pedals";
-export type BicycleDimension =
-  | "wheelDiameter" | "headAngle" | "forkOffset" | "bottomBracket" | "crank" | "stance"
-  | "saddleHeight" | "seatAngle" | "saddleWidth" | "reach" | "stem" | "handlebarWidth"
-  | "gripDiameter" | "chainstay" | "saddleLength" | "pedalWidth" | "pedalDepth" | "lean"
-  | "mass" | "seatTube" | "frameTube" | "frameWall" | "stayTube" | "tyreWidth" | "tyreDepth"
-  | "tyreGap" | "wheelRim" | "hubDiameter" | "spokeDiameter" | "frontHub" | "rearHub"
-  | "chainLine" | "chainStep" | "chainRun" | "chainLean" | "steeringLock";
-
-export interface IBicycleGear {
-  readonly chainring: number;
-  readonly sprocket: number;
-}
-export interface IBicycleChain {
-  readonly pitch: number;
-  readonly plate: number;
-  readonly link: number;
-  readonly width: number;
-  readonly waist: number;
-  readonly arms: number;
-  readonly ring: number;
-  readonly reach: number;
-}
-export interface IBicycleBuild {
-  readonly crank: number;
-  readonly axle: number;
-  readonly pedal: number;
-  readonly grip: number;
-  readonly stemRise: number;
-  readonly seatTube: number;
-  readonly saddle: { readonly thick: number; readonly wide: number; readonly nose: number };
-  readonly tubes: {
-    readonly bracket: number; readonly head: number; readonly steerer: number;
-    readonly top: number; readonly stays: number; readonly foot: number;
-    readonly neck: number; readonly down: number;
-  };
-  readonly chain: IBicycleChain;
-}
-
-export const BICYCLE_COLORS: Readonly<Record<BicycleColored, string>> = {
-  frame: "#b8412f",
-  metal: "#8a8d91",
-  handlebar: "#55595f",
-  spokes: "#c9ced3",
-  chain: "#6d7176",
-  tyres: "#22262b",
-  saddle: "#22262b",
-  pedals: "#22262b",
-};
-
-export const BICYCLE_BUILD: Readonly<IBicycleBuild> = {
-  crank: 0.02,
-  axle: 0.009,
-  pedal: 0.02,
-  grip: 0.12,
-  stemRise: -6,
-  seatTube: 0.72,
-  saddle: { thick: 0.03, wide: 0.3, nose: 0.3 },
-  tubes: { bracket: 1.25, head: 1.15, steerer: 0.7, top: 0.75, stays: 0.8, foot: 1, neck: 1.25, down: 3 },
-  chain: { pitch: 0.0127, plate: 0.003, link: 0.004, width: 0.007, waist: 0.7, arms: 5, ring: 0.8, reach: 0.85 },
-};
-
-export const BICYCLE_UNITS: Readonly<Record<BicycleDimension, AutoMovieModelUnit>> = {
-  wheelDiameter: "m", headAngle: "degrees", forkOffset: "m", bottomBracket: "m", crank: "m",
-  stance: "m", saddleHeight: "m", seatAngle: "degrees", saddleWidth: "m", reach: "m",
-  stem: "m", handlebarWidth: "m", gripDiameter: "m", chainstay: "m", saddleLength: "m",
-  pedalWidth: "m", pedalDepth: "m", lean: "degrees", mass: "kg", seatTube: "m",
-  frameTube: "m", frameWall: "m", stayTube: "m", tyreWidth: "m", tyreDepth: "m",
-  tyreGap: "m", wheelRim: "m", hubDiameter: "m", spokeDiameter: "m", frontHub: "m",
-  rearHub: "m", chainLine: "m", chainStep: "m", chainRun: "m", chainLean: "degrees",
-  steeringLock: "degrees",
-};
-
-export const BICYCLE_REFERENCE: Readonly<Partial<Record<BicycleDimension, number>>> = {
-  wheelDiameter: 0.687, headAngle: 72.5, forkOffset: 0.0475, bottomBracket: 0.275,
-  crank: 0.1725, stance: 0.16, saddleHeight: 0.71, seatAngle: 73, saddleWidth: 0.145,
-  saddleLength: 0.27, reach: 0.52, stem: 0.1, handlebarWidth: 0.42, gripDiameter: 0.023,
-  chainstay: 0.42, pedalWidth: 0.09, pedalDepth: 0.08, lean: 35, mass: 11,
-  frameTube: 0.032, frameWall: 0.0015, stayTube: 0.016, tyreWidth: 0.025, tyreDepth: 0.025,
-  tyreGap: 0.01, wheelRim: 0.02, hubDiameter: 0.036, spokeDiameter: 0.002,
-  frontHub: 0.1, rearHub: 0.13, chainLine: 0.0435, steeringLock: 70,
-};
-
-export interface IBicyclePartInput
-  extends Readonly<Partial<Record<BicycleDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-  readonly gears?: readonly IBicycleGear[];
-  readonly spokes?: number;
-  readonly build?: Readonly<Partial<IBicycleBuild>>;
-  readonly colors?: Readonly<Partial<Record<BicycleColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
 
 const sum = (...t: readonly E[]): E =>
   t.length === 0 ? 0 : t.length === 1 ? t[0]! : AutoMovieArchetypeMeasure.sum([t[0]!, t[1]!, ...t.slice(2)]);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const prod = (...f: readonly E[]): E =>
   f.length === 0 ? 1 : f.length === 1 ? f[0]! : AutoMovieArchetypeMeasure.product([f[0]!, f[1]!, ...f.slice(2)]);
+
 const half = (v: E): E => prod(0.5, v);
+
 const neg = (v: E): E => prod(-1, v);
+
 const idFrame = (xyz: Pt = [0, 0, 0]): IAutoMoviePartPort["frame"] => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
 const anchor = (xyz: Pt) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
 
 const EASED_ROD: NonNullable<IAutoMoviePartLeaf["drawing"]> = {
@@ -126,11 +47,13 @@ const EASED_ROD: NonNullable<IAutoMoviePartLeaf["drawing"]> = {
   unit: "x",
   bodies: [{ form: { type: "turned", axis: "y", meridian: [[0.86, 0], [0.96, 0.03], [1, 0.08], [1, 0.92], [0.96, 0.97], [0.86, 1]] } }],
 };
+
 const MOULDED_BOX: NonNullable<IAutoMoviePartLeaf["drawing"]> = {
   type: "finish",
   unit: "shortest",
   bodies: [{ form: { type: "block", unit: "shortest", edge: 0.12 } }],
 };
+
 const CONTOURED_RING = (factor: number): NonNullable<IAutoMoviePartLeaf["drawing"]> => ({
   type: "finish",
   unit: "shortest",

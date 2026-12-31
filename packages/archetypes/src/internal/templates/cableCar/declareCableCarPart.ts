@@ -1,5 +1,4 @@
 import type {
-  AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
@@ -13,65 +12,33 @@ import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import { CABLE_CAR_BUILD } from "./CABLE_CAR_BUILD";
+import { CABLE_CAR_COLORS } from "./CABLE_CAR_COLORS";
+import { CABLE_CAR_REFERENCE } from "./CABLE_CAR_REFERENCE";
+import type { CableCarColored } from "./CableCarColored";
+import type { CableCarDimension } from "./CableCarDimension";
+import type { ICableCarPartInput } from "./ICableCarPartInput";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
+
 type Pt = readonly [E, E, E];
-
-export type CableCarColored = "paint" | "frame" | "glass" | "hanger" | "floor" | "benches";
-export type CableCarDimension =
-  | "hangerLength" | "hangerDiameter" | "cabinLength" | "cabinWidth" | "cabinHeight"
-  | "wall" | "sill" | "doorWidth" | "seatHeight" | "seatDepth" | "mass";
-
-export interface ICableCarBuild {
-  readonly swing: number;
-  readonly grip: { readonly width: number; readonly height: number; readonly depth: number };
-  readonly glazing: number;
-  readonly bench: number;
-}
-
-export const CABLE_CAR_COLORS: Readonly<Record<CableCarColored, string>> = {
-  paint: "#c23b2c",
-  frame: "#d9dcdf",
-  glass: "#a9c7d6",
-  hanger: "#3a3f45",
-  floor: "#4a4f55",
-  benches: "#6b4a35",
-};
-
-export const CABLE_CAR_BUILD: Readonly<ICableCarBuild> = {
-  swing: 45,
-  grip: { width: 1.6, height: 1.4, depth: 4 },
-  glazing: 0.35,
-  bench: 0.204,
-};
-
-export const CABLE_CAR_UNITS: Readonly<Record<CableCarDimension, AutoMovieModelUnit>> = {
-  hangerLength: "m", hangerDiameter: "m", cabinLength: "m", cabinWidth: "m", cabinHeight: "m",
-  wall: "m", sill: "m", doorWidth: "m", seatHeight: "m", seatDepth: "m", mass: "kg",
-};
-
-export const CABLE_CAR_REFERENCE: Readonly<Record<CableCarDimension, number>> = {
-  hangerLength: 2.2, hangerDiameter: 0.12, cabinLength: 2.4, cabinWidth: 2, cabinHeight: 2.2,
-  wall: 0.05, sill: 0.85, doorWidth: 0.8, seatHeight: 0.45, seatDepth: 0.42, mass: 650,
-};
-
-export interface ICableCarPartInput
-  extends Readonly<Partial<Record<CableCarDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-  readonly build?: Readonly<Partial<ICableCarBuild>>;
-  readonly colors?: Readonly<Partial<Record<CableCarColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
 
 const sum = (...t: readonly E[]): E =>
   t.length === 0 ? 0 : t.length === 1 ? t[0]! : AutoMovieArchetypeMeasure.sum([t[0]!, t[1]!, ...t.slice(2)]);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const prod = (...f: readonly E[]): E =>
   f.length === 0 ? 1 : f.length === 1 ? f[0]! : AutoMovieArchetypeMeasure.product([f[0]!, f[1]!, ...f.slice(2)]);
+
 const half = (v: E): E => prod(0.5, v);
+
 const neg = (v: E): E => prod(-1, v);
+
 const idFrame = (xyz: Pt = [0, 0, 0]) => AutoMovieArchetypeLocalFrame.turns(xyz, []);
 
 const PANE = 0.005;
+
 const BOARD = 0.015;
 
 /**

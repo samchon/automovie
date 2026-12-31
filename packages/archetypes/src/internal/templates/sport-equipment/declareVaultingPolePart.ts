@@ -5,8 +5,8 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
-import { SPORT_DRAWINGS } from "./sportDrawings";
-import { SPORT_FRAMES } from "./sportFrames";
+import { SPORT_DRAWINGS } from "./SPORT_DRAWINGS";
+import { SPORT_FRAMES } from "./SPORT_FRAMES";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 

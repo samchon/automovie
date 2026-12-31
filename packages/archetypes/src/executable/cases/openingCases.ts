@@ -1,7 +1,3 @@
-import { SECTIONAL_DOOR_BUILD } from "../../internal/building-openings/SECTIONAL_DOOR_BUILD";
-import { GATE_BUILD } from "../../internal/building-openings/GATE_BUILD";
-import { GATE_BANDS } from "../../internal/building-openings/GATE_BANDS";
-import { WINDOW_BUILD } from "../../internal/building-openings/WINDOW_BUILD";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 import { AutoMovieArchetypeDoor } from "../../templates/architecture/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeGate } from "../../templates/architecture/AutoMovieArchetypeGate";
@@ -65,7 +61,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the two wings leave their authored gap in the middle of the lane",
         read: { type: "gap", from: ["wing-left"], to: ["wing-right"] },
-        equals: GATE_BUILD.wing.gap,
+        equals: AutoMovieArchetypeGate.BUILD.wing.gap,
         within: 1e-6,
       },
     ],
@@ -114,7 +110,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "another arm then lies level across the lane",
         read: { type: "extent", parts: ["arm-hanging-2"], along: "y" },
-        equals: GATE_BANDS.turnstile.arm!.value,
+        equals: AutoMovieArchetypeGate.BANDS.turnstile.arm!.value,
         within: 1e-3,
       },
       {
@@ -308,7 +304,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "five panels cover the opening but for one joint",
         read: { type: "extent", parts: [0, 1, 2, 3, 4].map((k) => `panel-${k}`), along: "y" },
-        equals: BUILDING_INPUTS.sectionalDoor.height - SECTIONAL_DOOR_BUILD.joint,
+        equals: BUILDING_INPUTS.sectionalDoor.height - AutoMovieArchetypeSectionalDoor.BUILD.joint,
         within: 1e-9,
       },
       {
@@ -336,7 +332,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
           along: "y",
         },
         // Half of the opening less a rail, less the travel.
-        equals: (BUILDING_INPUTS.hung.height - WINDOW_BUILD.rail) / 2 - 0.4,
+        equals: (BUILDING_INPUTS.hung.height - AutoMovieArchetypeWindow.BUILD.rail) / 2 - 0.4,
         within: 1e-6,
       },
       {
@@ -412,7 +408,7 @@ export const openingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the frame stands on the hole's foot",
         read: { type: "extent", along: "y" },
         // The opening and the head of its frame.
-        equals: 1.05 + WINDOW_BUILD.frame,
+        equals: 1.05 + AutoMovieArchetypeWindow.BUILD.frame,
         within: 1e-9,
       },
       {

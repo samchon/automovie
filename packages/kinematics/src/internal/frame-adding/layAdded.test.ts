@@ -160,6 +160,37 @@ describe("The layer of the additions", (): void => {
     assert.ok(unknown.findings.some(({ kind, segments }) => kind === "missing" && segments[1] === NEXT));
   });
 
+  test("an edit reads again only the measure that hangs on the edited row", (): void => {
+    const ids = ["near", "swung", "far", "waved"];
+    const factors = [{ at: 0, factor: 0 }, { at: 40, factor: 1 }];
+    const following = (id: string, body: string, of: string): IAutoMovieStagingStatement => ({
+      ...addOver(id, body, "low", whole, WAVE),
+      follows: { measure: { type: "coordinate", coordinate: { body: of, of: "low", axis: "turn" } }, factors },
+    });
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "pairs", end: atMoment("end"),
+      bodies: ids.map((id) => placeBody(id, createRowRig(id, ["low", "high"]), {}, true)),
+      statements: [
+        momentAt("begin", 0), momentAt("half", 2), momentAt("end", 4),
+        following("sways", "swung", "near"), following("waves", "waved", "far"),
+      ],
+    });
+    const stated: readonly IAutoMovieResolvedPieces[] = ids.map((_, body) => ({ ...state(20 + body, 0)[0]!, body }));
+    const first = layAdded(timed, stated, null);
+    assert.deepEqual([first.findings, first.follows.map(({ addition }) => addition)], [[], [NEXT, NEXT + 1]]);
+    const edited = stated.map((one, body) => (body === 0
+      ? { ...one, coordinates: [lineCurve("scalar", 0, 4, [0], [30]), null] }
+      : one));
+    const next = layAdded(timed, edited, first);
+    assert.notEqual(next.follows[0], first.follows[0]);
+    assert.equal(next.follows[1], first.follows[1]);
+    // What is kept and what is read again are what a layer without one before it reads.
+    const clean = layAdded(timed, edited, null);
+    assert.deepEqual(next.follows, clean.follows);
+    assert.deepEqual(next.pieces, clean.pieces);
+    near(readAt(next.follows[0]!.values, 4), 30, 40 * angle / 5, "the edited measure");
+  });
+
   test("a wave follows cumulative travel through a reversal and an edit", () => {
     const timed = time([{
       ...addOver("sways", "flag", "low", whole, WAVE),

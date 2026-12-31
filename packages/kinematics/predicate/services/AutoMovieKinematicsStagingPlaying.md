@@ -137,6 +137,8 @@ Nobody asks for the flights of a body that goes on as the earlier edition has mo
 
 An unchanged root curve alone cannot justify reusing a followed measurement. [layAdded](../../src/internal/frame-adding/layAdded.ts) also compares the ordered leads of measured bodies, including the frame and both ends of each interval. Overlapping leads can change which axes apply. The comparison assumes immutable inputs. It does not prove that the earlier factor was continuously accurate.
 
+A rebuilt layer reads again only what depends on the edit. [followMeasures](../../src/internal/frame-adding/followMeasures.ts) keeps the earlier curve of a measure where [findFollowed](../../src/internal/frame-adding/findFollowed.ts) names no body whose joints, root or leads have changed and the addition may be as wrong as before. [addLaws](../../src/internal/motion-addition/addLaws.ts) then keeps each law and sum that was written from the same curves. An addition that follows an edited row is measured and written anew, and an independent one is not.
+
 [prepareMotionReader](../../src/internal/staged-motion/prepareMotionReader.ts) prepares the selected bodies of the written motion. Its reads use the compiled coefficients and forward placement. They do not revisit the earlier decision search, pose solve or flight. This is separate from preparing a new motion after an edit.
 
 After reordering bodies the reader compares references by the resolved body id in each edition.

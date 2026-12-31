@@ -1,6 +1,3 @@
-/** Armour museum piece dimensions (metres, kilograms) and default leather colour. */
-export const ARMOUR_LEATHER_COLOR = "#4a3324";
-
 export const ARMOUR_MODELS_DATA = {
   openHelmet: {
     met26453: { height: 0.241, width: 0.286, depth: 0.337, mass: 2.984 },

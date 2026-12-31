@@ -86,6 +86,7 @@ export function layAdded(
       masses,
       before: isSameLayer ? before!.follows : [],
       factors: isSameLayer ? before?.factors : undefined,
+      ...(isSameLayer && { unmoved: (addition: number) => isUnmoved(timed, before!, stated, led, addition) }),
     },
   );
   const laid: ReturnType<typeof addLaws> = locateFindings(
@@ -145,8 +146,23 @@ export function layAdded(
   };
 }
 
+/** Whether every body on which the measure of one addition can hang moves as it did when the layer was laid. */
+function isUnmoved(
+  timed: ITimed,
+  { measured = [], leads = [] }: IAddedLayer,
+  stated: readonly IAutoMovieResolvedPieces[],
+  led: readonly IMovement.ILed[],
+  addition: number,
+): boolean {
+  const read: ReadonlySet<number> = findFollowed(timed, [addition]);
+  const own: readonly IAutoMovieResolvedPieces[] = measured.filter(({ body }) => read.has(body));
+  return own.length === read.size &&
+    isStill(own, stated, (a, b) => hasSameJoints(a, b) && hasSameRoot(a, b)) &&
+    sameLeads({ measured: own, leads: leads.filter(({ body }) => read.has(body)) }, led);
+}
+
 /** A root curve only counts where a lead uses it. The last lead at an overlap sets its axes. */
-function sameLeads(before: IAddedLayer, led: readonly IMovement.ILed[]): boolean {
+function sameLeads(before: Pick<IAddedLayer, "measured" | "leads">, led: readonly IMovement.ILed[]): boolean {
   const { measured, leads = [] } = before;
   if (!measured?.length || led.length === 0) return leads.length === 0;
   const bodies = new Set(measured.map(({ body }) => body));

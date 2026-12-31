@@ -1,85 +1,74 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelChoice,
-  IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMoviePartAssembly,
   IAutoMoviePartRef,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBandRoll } from "../../../primitives/physics/AutoMovieArchetypeBandRoll";
-import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
-import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
-import {
-  BASE_FALLBACK,
-  CAR_BANDS,
-  CAR_BANDS_SHARED,
-  CAR_BUILD,
-  CAR_CLASSES,
-  CAR_COLORS,
-  CAR_MODELS,
-  CAR_UNITS,
-  CLASS_TYRES,
-  REAR_DOOR_UNITS,
-} from "./carConstants";
-import {
-  type E,
-  type ICarScene,
-  type Pt,
-  CLEAR_GLASS,
-  addBodySite,
-  addFixedLeaf,
-  addMemberPort,
-  addMemberSite,
-  addMovingFrame,
-  addReleaseChannel,
-  addVehicleLamps,
-  barBetween,
-  blockBetween,
-  createCarScene,
-  diff,
-  div,
-  facingFrame,
-  fitCarBelt,
-  fitCarConsole,
-  fitCarMirror,
-  half,
-  identityFrame,
-  leafOf,
-  mkPort,
-  neg,
-  prod,
-  sharedMatter,
-  sum,
-  tiltedFrame,
-  tubeLeaf,
-} from "./carHelpers";
-import {
-  carSidePairs,
-  mergeBuild,
-  rearDoorLaws,
-  referCarBody,
-  shutUntilAny,
-  steerWheel,
-  steeringRange,
-  traitCarBody,
-} from "./carLaws";
-import type {
-  CarColored,
-  CarDimension,
-  CarKind,
-  CarModel,
-  CarTyre,
-  DeepPartial,
-  ICarBody,
-  ICarBuild,
-  ICarCockpit,
-  ICarTraits,
-} from "./types";
+import { AutoMovieArchetypeBandRoll } from "../../../primitives/physics/AutoMovieArchetypeBandRoll";
+import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
+import { BASE_FALLBACK } from "./BASE_FALLBACK";
+import { CAR_BANDS } from "./CAR_BANDS";
+import { CAR_BANDS_SHARED } from "./CAR_BANDS_SHARED";
+import { CAR_BUILD } from "./CAR_BUILD";
+import { CAR_CLASSES } from "./CAR_CLASSES";
+import { CAR_COLORS } from "./CAR_COLORS";
+import { CAR_MODELS } from "./CAR_MODELS";
+import { CAR_UNITS } from "./CAR_UNITS";
+import { CLASS_TYRES } from "./CLASS_TYRES";
+import { CLEAR_GLASS } from "./CLEAR_GLASS";
+import type { CarColored } from "./CarColored";
+import type { CarDimension } from "./CarDimension";
+import type { CarKind } from "./CarKind";
+import type { CarModel } from "./CarModel";
+import type { E } from "./E";
+import type { ICarBuild } from "./ICarBuild";
+import type { ICarCockpit } from "./ICarCockpit";
+import type { ICarPartInput } from "./ICarPartInput";
+import type { ICarScene } from "./ICarScene";
+import type { ICarTraits } from "./ICarTraits";
+import type { Pt } from "./Pt";
+import { REAR_DOOR_UNITS } from "./REAR_DOOR_UNITS";
+import { addBodySite } from "./addBodySite";
+import { addFixedLeaf } from "./addFixedLeaf";
+import { addMemberPort } from "./addMemberPort";
+import { addMemberSite } from "./addMemberSite";
+import { addMovingFrame } from "./addMovingFrame";
+import { addReleaseChannel } from "./addReleaseChannel";
+import { addVehicleLamps } from "./addVehicleLamps";
+import { barBetween } from "./barBetween";
+import { blockBetween } from "./blockBetween";
+import { carSidePairs } from "./carSidePairs";
+import { createCarScene } from "./createCarScene";
+import { diff } from "./diff";
+import { div } from "./div";
+import { facingFrame } from "./facingFrame";
+import { fitCarBelt } from "./fitCarBelt";
+import { fitCarConsole } from "./fitCarConsole";
+import { fitCarMirror } from "./fitCarMirror";
+import { half } from "./half";
+import { identityFrame } from "./identityFrame";
+import { leafOf } from "./leafOf";
+import { mergeBuild } from "./mergeBuild";
+import { mkPort } from "./mkPort";
+import { neg } from "./neg";
+import { prod } from "./prod";
+import { rearDoorLaws } from "./rearDoorLaws";
+import { referCarBody } from "./referCarBody";
+import { sharedMatter } from "./sharedMatter";
+import { shutUntilAny } from "./shutUntilAny";
+import { steerWheel } from "./steerWheel";
+import { steeringRange } from "./steeringRange";
+import { sum } from "./sum";
+import { tiltedFrame } from "./tiltedFrame";
+import { traitCarBody } from "./traitCarBody";
+import { tubeLeaf } from "./tubeLeaf";
 
 type Drawn =
   | CarDimension
@@ -89,34 +78,23 @@ type Drawn =
   | "brakeLength"
   | "brakeRun"
   | "brakeRise";
+
 type Sizes = Readonly<Record<Drawn, E>>;
+
 type Paint = Readonly<Record<CarColored, string>>;
+
 type Tyres = Readonly<Record<string, Readonly<Partial<Record<CarDimension, number>>>>>;
 
 const SINGLE_TYRE: Tyres = { single: {} };
+
 const SEAT_BACKS = { axis: "seatBacks", moving: "reclining", fixed: "fixed" } as const;
+
 const REFERENCE_MODEL = {
   sedan: "corolla",
   hatchback: "jazzElegance",
   van: "transitL1",
   pickup: "ranger4x2",
 } as const satisfies Record<CarKind, CarModel>;
-
-/** Input accepted by {@link declareCarPart}. */
-export interface ICarPartInput
-  extends Readonly<Partial<Record<CarDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-  readonly kind?: CarKind | "own";
-  readonly drive?: "left" | "right";
-  readonly model?: CarModel | "specimen";
-  readonly tyre?: CarTyre;
-  readonly body?: ICarBody;
-  readonly engine?: boolean;
-  readonly cockpit?: ICarCockpit;
-  readonly build?: DeepPartial<ICarBuild>;
-  readonly measurements?: Readonly<Partial<Record<CarModel, Readonly<Partial<Record<CarDimension, number>>>>>>;
-  readonly colors?: Readonly<Partial<Record<CarColored, string>>>;
-  readonly drawings?: Readonly<Record<string, import("@automovie/interface").IAutoMoviePartLeaf["drawing"]>>;
-}
 
 function zeroOrMore(
   dimension: Drawn,

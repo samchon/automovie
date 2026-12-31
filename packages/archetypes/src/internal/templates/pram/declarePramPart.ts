@@ -1,17 +1,12 @@
 import type {
-  AutoMovieModelUnit,
-  IAutoMovieModelBand,
   IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelSource,
-  IAutoMovieModelValue,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -19,180 +14,34 @@ import { AutoMovieArchetypeBandRoll } from "../../../primitives/physics/AutoMovi
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import { INCH } from "./INCH";
+import type { IPramBuild } from "./IPramBuild";
+import type { IPramPartInput } from "./IPramPartInput";
+import { POUND } from "./POUND";
+import { PRAM_BUILD } from "./PRAM_BUILD";
+import { PRAM_COLORS } from "./PRAM_COLORS";
+import { PRAM_REFERENCE } from "./PRAM_REFERENCE";
+import { PRAM_WHEEL } from "./PRAM_WHEEL";
+import type { PramColored } from "./PramColored";
+import type { PramDimension } from "./PramDimension";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
+
 type Pt = readonly [E, E, E];
 
-const INCH = 0.0254;
-const POUND = 0.45359237;
 const FLOOR_SHARE = 0.2;
+
 const WALL_SHARE = 0.1;
+
 const TYRE_SHARE = 0.08;
+
 const GORE_SHARE = 0.05;
+
 const HOOD_GORES = 3;
+
 const DEFAULT_HOOD_CLOTH = 0.004;
+
 const SIDES = [["Left", 1], ["Right", -1]] as const;
-
-export type PramAffordance =
-  | "grip"
-  | "bassinet"
-  | "axleStep"
-  | "frontLeftSpin"
-  | "frontRightSpin"
-  | "backLeftSpin"
-  | "backRightSpin"
-  | "frontLeftSwivel"
-  | "frontRightSwivel"
-  | "hood"
-  | "hoodFold"
-  | "brake"
-  | "brakePedal";
-
-export type PramDrawnDimension =
-  | "length"
-  | "width"
-  | "handleHeight"
-  | "frontWheelDiameter"
-  | "rearWheelDiameter"
-  | "mass";
-
-export type PramSize = "published" | "specimen";
-
-export type PramDimension =
-  | PramDrawnDimension
-  | "clearance"
-  | "depth"
-  | "floor"
-  | "reach"
-  | "grip"
-  | "wheelWidth"
-  | "wall"
-  | "tyreDepth"
-  | "wheelRim"
-  | "spokeDiameter"
-  | "castorTrail";
-
-export type PramColored = "cloth" | "hood" | "frame" | "handle" | "wheels" | "tyres";
-
-export interface IPramWheel {
-  readonly front: number;
-  readonly rear: number;
-}
-
-export interface IPramBuild {
-  readonly hold: number;
-  readonly pedal: number;
-  readonly beside: number;
-  readonly hub: number;
-  readonly head: number;
-}
-
-export interface IPramHood {
-  readonly radius: number;
-  readonly cover: number;
-  readonly cloth?: number;
-}
-
-export interface IPramBrake {
-  readonly travel: number;
-  readonly pedalLength: number;
-  readonly pedalWidth: number;
-}
-
-export interface IPramPartInput
-  extends Readonly<Partial<Record<PramDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-  readonly spokes?: number;
-  readonly frontWheels?: "swivel" | "fixed";
-  readonly hood?: Readonly<IPramHood>;
-  readonly brake?: Readonly<IPramBrake>;
-  readonly build?: Readonly<Partial<IPramBuild>>;
-  readonly colors?: Readonly<Partial<Record<PramColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
-
-export const PRAM_WHEEL: Readonly<IPramWheel> = {
-  front: (8.5 * INCH) / 2,
-  rear: (12 * INCH) / 2,
-};
-
-export const PRAM_BUILD: Readonly<IPramBuild> = {
-  hold: 0.5,
-  pedal: 0.012,
-  beside: 0.005,
-  hub: 0.008,
-  head: 3,
-};
-
-export const PRAM_COLORS: Readonly<Record<PramColored, string>> = {
-  cloth: "#3a4a6b",
-  hood: "#2e3b57",
-  frame: "#8a8d91",
-  handle: "#2c2f33",
-  wheels: "#55595f",
-  tyres: "#1d1f22",
-};
-
-export const PRAM_UNITS: Readonly<Record<PramDimension, AutoMovieModelUnit>> = {
-  length: "m",
-  width: "m",
-  handleHeight: "m",
-  frontWheelDiameter: "m",
-  rearWheelDiameter: "m",
-  wheelWidth: "m",
-  mass: "kg",
-  clearance: "m",
-  depth: "m",
-  floor: "m",
-  reach: "m",
-  grip: "m",
-  wall: "m",
-  tyreDepth: "m",
-  wheelRim: "m",
-  spokeDiameter: "m",
-  castorTrail: "m",
-};
-
-const PRAM_BUGABOO_SOURCE: IAutoMovieModelSource = {
-  type: "several",
-  sources: [
-    {
-      type: "web",
-      title: "Modern Nursery, Bugaboo Fox 5",
-      address: "https://www.modernnursery.com/collections/all/products/bugaboo-fox-5-stroller",
-    },
-    {
-      type: "web",
-      title: "Bugaboo, refurbished Fox 5 base",
-      address: "https://www.bugaboo.com/fr-en/refurbished/refurbished-parts/refurbished-bugaboo-fox-5-base-graphitegrey-melange-PP100052022.html",
-    },
-    {
-      type: "web",
-      title: "Snuggle Bugz, Bugaboo Fox 5 review",
-      address: "https://snugglebugz.ca/learning_centre/bugaboo-fox-5-stroller-review",
-    },
-  ],
-  reads: "36.6 x 23.6 x 41.3 in open, 22.9 to 27.8 lb by configuration, 8.5 in front and 12 in rear wheels",
-};
-
-export const PRAM_BANDS: Readonly<Record<PramDrawnDimension, IAutoMovieModelBand | IAutoMovieModelValue>> = {
-  length: AutoMovieArchetypeDraw.value("m", 36.6 * INCH, PRAM_BUGABOO_SOURCE),
-  width: AutoMovieArchetypeDraw.value("m", 23.6 * INCH, PRAM_BUGABOO_SOURCE),
-  handleHeight: AutoMovieArchetypeDraw.value("m", 41.3 * INCH, {
-    ...PRAM_BUGABOO_SOURCE,
-    reads: "36.6 x 23.6 x 41.3 in open, 22.9 to 27.8 lb by configuration, 8.5 in front and 12 in rear wheels; its height open, the push bar's",
-  }),
-  frontWheelDiameter: AutoMovieArchetypeDraw.value("m", 2 * PRAM_WHEEL.front, PRAM_BUGABOO_SOURCE),
-  rearWheelDiameter: AutoMovieArchetypeDraw.value("m", 2 * PRAM_WHEEL.rear, PRAM_BUGABOO_SOURCE),
-  mass: AutoMovieArchetypeDraw.band("kg", 22.9 * POUND, 27.8 * POUND, PRAM_BUGABOO_SOURCE),
-};
-
-export const PRAM_REFERENCE = {
-  clearance: 0.15,
-  depth: 0.25,
-  floor: 0.03,
-  reach: 0.3,
-  grip: 0.03,
-} as const;
 
 const PRAM_ESTIMATES: Readonly<Record<PramDimension, number>> = {
   length: 36.6 * INCH,
@@ -211,12 +60,19 @@ const PRAM_ESTIMATES: Readonly<Record<PramDimension, number>> = {
 };
 
 const half = (v: E): E => AutoMovieArchetypeMeasure.product([0.5, v]);
+
 const prod = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.product(vs);
+
 const sum = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.sum(vs);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const neg = (v: E): E => AutoMovieArchetypeMeasure.product([-1, v]);
+
 const ratio = (a: E, b: E): E => AutoMovieArchetypeMeasure.ratio(a, b);
+
 const idFrame = (xyz: Pt = [0, 0, 0]): IAutoMoviePartPort["frame"] => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
 const anchor = (xyz: Pt) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
 
 /** Declare a pram on four spoked wheels with bassinet, push bar, optional swivel casters, hood and brake. */

@@ -1,18 +1,16 @@
 import type { AutoMovieModelUnit, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import {
-  DINGHY_BANDS,
-  DINGHY_BUILD,
-  DINGHY_COLORS,
-  DINGHY_REFERENCE,
-  DINGHY_UNITS,
-  declareDinghyPart,
-  type DinghyAffordance,
-  type DinghyColored,
-  type DinghyDimension,
-  type IDinghyBuild,
-  type IDinghyPartInput,
-} from "../../internal/templates/dinghy/declareDinghyPart";
+import { DINGHY_BANDS } from "../../internal/templates/dinghy/DINGHY_BANDS";
+import { DINGHY_BUILD } from "../../internal/templates/dinghy/DINGHY_BUILD";
+import { DINGHY_COLORS } from "../../internal/templates/dinghy/DINGHY_COLORS";
+import { DINGHY_REFERENCE } from "../../internal/templates/dinghy/DINGHY_REFERENCE";
+import { DINGHY_UNITS } from "../../internal/templates/dinghy/DINGHY_UNITS";
+import type { DinghyAffordance } from "../../internal/templates/dinghy/DinghyAffordance";
+import type { DinghyColored } from "../../internal/templates/dinghy/DinghyColored";
+import type { DinghyDimension } from "../../internal/templates/dinghy/DinghyDimension";
+import type { IDinghyBuild } from "../../internal/templates/dinghy/IDinghyBuild";
+import type { IDinghyPartInput } from "../../internal/templates/dinghy/IDinghyPartInput";
+import { declareDinghyPart } from "../../internal/templates/dinghy/declareDinghyPart";
 
 /** A two-person sailing dinghy with daggerboard, rudder/tiller extension, mainsheet and optional jib. */
 export namespace AutoMovieArchetypeDinghy {

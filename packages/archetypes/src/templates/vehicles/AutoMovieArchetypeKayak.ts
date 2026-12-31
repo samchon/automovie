@@ -6,17 +6,15 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import {
-  KAYAK_BANDS,
-  KAYAK_BUILD,
-  KAYAK_COLORS,
-  KAYAK_REFERENCE,
-  KAYAK_UNITS,
-  declareKayakPart,
-  type IKayakBuild,
-  type KayakColored,
-  type KayakDimension,
-} from "../../internal/templates/kayak/declareKayakPart";
+import type { IKayakBuild } from "../../internal/templates/kayak/IKayakBuild";
+import { KAYAK_BANDS } from "../../internal/templates/kayak/KAYAK_BANDS";
+import { KAYAK_BUILD } from "../../internal/templates/kayak/KAYAK_BUILD";
+import { KAYAK_COLORS } from "../../internal/templates/kayak/KAYAK_COLORS";
+import { KAYAK_REFERENCE } from "../../internal/templates/kayak/KAYAK_REFERENCE";
+import { KAYAK_UNITS } from "../../internal/templates/kayak/KAYAK_UNITS";
+import type { KayakColored } from "../../internal/templates/kayak/KayakColored";
+import type { KayakDimension } from "../../internal/templates/kayak/KayakDimension";
+import { declareKayakPart } from "../../internal/templates/kayak/declareKayakPart";
 
 /** A sit-inside kayak floating at its waterline with cockpit coaming and sliding footbraces. */
 export namespace AutoMovieArchetypeKayak {

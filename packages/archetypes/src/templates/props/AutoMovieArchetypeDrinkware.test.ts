@@ -111,3 +111,20 @@ test("accepts specimen beerBottle, custom form, fill output, colors and fracture
   assert.ok(custom.outputs?.length === 1);
   assert.ok(custom.draw?.constraints && custom.draw.constraints.length === 15);
 });
+
+test("populates draw.fixed from mug reference values when height and diameter are omitted", () => {
+  const mug = AutoMovieArchetypeDrinkware.part({
+    kind: "mug",
+    wall: 0.004,
+    handleLoop: 0.052,
+    handleOpening: 0.03,
+    handleDiameter: 0.012,
+    kg: 0.31,
+  });
+  assert.equal(mug.draw?.fixed?.height, AutoMovieArchetypeDrinkware.REFERENCE.mug.height);
+  assert.equal(mug.draw?.fixed?.diameter, AutoMovieArchetypeDrinkware.REFERENCE.mug.diameter);
+  assert.equal(mug.draw?.fixed?.mass, 0.31);
+  assert.equal(mug.draw?.fixed?.wall, 0.004);
+  const bad = AutoMovieArchetypeDrinkware.part({ kind: "mug", diameter: -1 });
+  assert.equal(bad.draw?.fixed?.diameter, -1);
+});

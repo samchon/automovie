@@ -1,6 +1,4 @@
 import type {
-  AutoMovieModelUnit,
-  IAutoMovieModelBand,
   IAutoMovieModelCoupling,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -9,7 +7,6 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -17,165 +14,21 @@ import { AutoMovieArchetypeBandRoll } from "../../../primitives/physics/AutoMovi
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
-import type { IStandingFittings } from "../transport/vehicle-structures/IStandingFittings";
 import { STANDING_BUILD } from "../transport/vehicle-structures/STANDING_BUILD";
 import { STANDING_COLORS } from "../transport/vehicle-structures/STANDING_COLORS";
+import type { E } from "./E";
+import { INCH } from "./INCH";
+import type { IRailCarriageBuild } from "./IRailCarriageBuild";
+import type { IRailCarriagePartInput } from "./IRailCarriagePartInput";
+import { RAIL_CARRIAGE_BUILD } from "./RAIL_CARRIAGE_BUILD";
+import { RAIL_CARRIAGE_COLORS } from "./RAIL_CARRIAGE_COLORS";
+import type { RailCarriageColored } from "./RailCarriageColored";
 
-type E = IAutoMovieModelDeclaration.IExpression<string>;
 type Pt = readonly [E, E, E];
 
-const FOOT = 0.3048;
-const INCH = 0.0254;
-const POUND = 0.45359237;
-const LEAF = 27 * INCH;
 const PANE = 0.008;
+
 const TUBE = 0.002;
-const PLATFORM_DOORWAYS = [
-  { id: "rearDoor", station: -25 * FOOT },
-  { id: "door", station: 0 },
-  { id: "frontDoor", station: 25 * FOOT },
-] as const;
-
-export type RailCarriageDimension = "seatHeight";
-export type RailCarriageColored = "body" | "under" | "glass" | "seats";
-export type RailCarriageDoorwayId =
-  | "door"
-  | "rearDoor"
-  | "frontDoor"
-  | `door${number}`
-  | `farDoor${number}`;
-export type RailCarriageTruckId = "frontTruck" | "rearTruck" | `truck${number}`;
-export interface IRailCarriageReference {
-  readonly width: number;
-  readonly floor: number;
-}
-export type RailCarriageAffordance =
-  | "threshold" | "doorway" | "aisle" | "seat" | "grabRail"
-  | "overheadRail" | "stopButton" | "stopButtonFace"
-  | `strapGrip${number}` | `strapPendulum${number}`
-  | RailCarriageTruckId
-  | `${RailCarriageTruckId}${"FrontAxle" | "RearAxle" | `MiddleAxle${number}`}`
-  | RailCarriageDoorwayId
-  | `${RailCarriageDoorwayId}Follower`;
-
-export interface IRailDoorway {
-  readonly id: string;
-  readonly station: number;
-}
-export interface IRailTruck {
-  readonly wheelbase: number;
-  readonly gauge: number;
-  readonly foot: number;
-  readonly height: number;
-  readonly width: number;
-  readonly length: number;
-  readonly bolster: number;
-  readonly wheel: number;
-  readonly tread: number;
-  readonly axle: number;
-  readonly swing: number;
-}
-export interface IRailTruckPlace {
-  readonly id: string;
-  readonly station: number;
-  readonly axles: number;
-}
-export interface IRailCarriageBuild {
-  readonly length: number;
-  readonly width: number;
-  readonly height: number;
-  readonly floor: number;
-  readonly ceiling: number;
-  readonly floorThickness: number;
-  readonly wall: number;
-  readonly endWall: number;
-  readonly threshold: number;
-  readonly doorways: { readonly platform: readonly IRailDoorway[]; readonly far: readonly IRailDoorway[] };
-  readonly door: {
-    readonly leaf: number; readonly height: number; readonly lower: number; readonly cap: number;
-    readonly thickness: number; readonly inset: number; readonly liner: number; readonly linerInset: number;
-  };
-  readonly window: { readonly sill: number; readonly lintel: number; readonly pitch: number; readonly post: number };
-  readonly seat: { readonly width: number; readonly depth: number; readonly back: number; readonly backThickness: number; readonly pad: number; readonly pitch: number };
-  readonly rows: readonly { readonly station: number; readonly count: number; readonly side?: "platform" | "far" }[];
-  readonly pole: { readonly diameter: number; readonly inboard: number; readonly beyondDoor: number };
-  readonly overhead: { readonly length: number; readonly height: number };
-  readonly trucks: readonly IRailTruckPlace[];
-  readonly truck: IRailTruck;
-  readonly coupler: { readonly length: number; readonly width: number; readonly height: number; readonly shank: number };
-  readonly mass: number;
-  readonly glassDensity: number;
-}
-
-export interface IRailCarriagePartInput {
-  readonly seatHeight?: E;
-  readonly principal?: RailCarriageDoorwayId;
-  readonly build?: Readonly<Partial<IRailCarriageBuild>>;
-  readonly colors?: Readonly<Partial<Record<RailCarriageColored, string>>>;
-  readonly standingFittings?: IStandingFittings;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
-
-export const RAIL_CARRIAGE_COLORS: Readonly<Record<RailCarriageColored, string>> = {
-  body: "#bfc8ce",
-  under: "#363d46",
-  glass: "#526d7e",
-  seats: "#326878",
-};
-
-export const RAIL_CARRIAGE_REFERENCE: Readonly<IRailCarriageReference> = {
-  width: 126 * INCH,
-  floor: 40 * INCH,
-};
-
-export const RAIL_CARRIAGE_BANDS: Readonly<Record<RailCarriageDimension, IAutoMovieModelBand>> = {
-  seatHeight: AutoMovieArchetypeDraw.band("m", 17 * INCH, 19 * INCH, {
-    type: "web",
-    title: "U.S. Access Board RVAA Committee Final Report, Appendix §V.1, Transfer Seat Details",
-    address: "https://www.access-board.gov/advisory-committee-reports/rail/rvaac-report/#v-transfer-seat-details",
-  }),
-};
-
-export const RAIL_CARRIAGE_UNITS: Readonly<Record<RailCarriageDimension, AutoMovieModelUnit>> = {
-  seatHeight: "m",
-};
-
-export const RAIL_CARRIAGE_BUILD: Readonly<IRailCarriageBuild> = {
-  length: 75 * FOOT,
-  width: 2.65,
-  height: 130 * INCH,
-  floor: 1.016,
-  ceiling: 86 * INCH,
-  floorThickness: 0.18,
-  wall: 0.04,
-  endWall: 0.06,
-  threshold: 0.36,
-  doorways: {
-    platform: PLATFORM_DOORWAYS,
-    far: [
-      { id: "farDoor0", station: PLATFORM_DOORWAYS[0].station },
-      { id: "farDoor1", station: PLATFORM_DOORWAYS[1].station },
-      { id: "farDoor2", station: PLATFORM_DOORWAYS[2].station },
-    ],
-  },
-  door: { leaf: LEAF, height: 2.03, lower: 1.04, cap: 0.15, thickness: 0.03, inset: 0.06, liner: 0.025, linerInset: 0.1125 },
-  window: { sill: 0.96, lintel: 0.12, pitch: 1.5, post: 0.1 },
-  seat: { width: 22 * INCH, depth: 0.42, back: 0.48, backThickness: 0.08, pad: 0.07, pitch: 32 * INCH },
-  rows: PLATFORM_DOORWAYS.slice(0, 2).map(({ station }) => ({ station: station + 2 * LEAF + 0.11, count: 6 })),
-  pole: { diameter: 1.375 * INCH, inboard: 0.47, beyondDoor: 0.16 },
-  overhead: { length: 9, height: 1.9 },
-  trucks: [
-    { id: "rearTruck", station: -26 * FOOT, axles: 2 },
-    { id: "frontTruck", station: 26 * FOOT, axles: 2 },
-  ],
-  truck: {
-    wheelbase: 90 * INCH, gauge: 56.5 * INCH, foot: 0.465, height: 0.23, width: 1.24, length: 2.6,
-    bolster: 0.44, wheel: 15 * INCH, tread: 0.13, axle: 0.07, swing: 6,
-  },
-  coupler: { length: 0.35, width: 0.36, height: 0.18, shank: 0.6 },
-  mass: 65_000 * POUND,
-  glassDensity: 1.66,
-};
 
 const RAIL_DOOR_PAIRS = [
   ["rearDoor", "farDoor0"],
@@ -187,9 +40,13 @@ const RAIL_DOOR_PAIRS = [
 ] as const;
 
 const SIDES = [["far", -1], ["platform", 1]] as const;
+
 const half = (v: E): E => AutoMovieArchetypeMeasure.product([0.5, v]);
+
 const sum = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.sum(vs);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const idFrame = (xyz: Pt = [0, 0, 0]): IAutoMoviePartPort["frame"] => AutoMovieArchetypeLocalFrame.turns(xyz, []);
 
 /** Declare a rapid-transit rail carriage on swiveling bogie trucks with sliding paired doors and rowed seats. */

@@ -7,37 +7,33 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import {
-  BOAT_AFFORDANCES,
-  BOAT_BANDS,
-  BOAT_CANOE,
-  BOAT_COLORS,
-  BOAT_KINDS,
-  BOAT_LAUNCH,
-  BOAT_MODELS,
-  BOAT_REFERENCE,
-  BOAT_ROWBOAT,
-  BOAT_SIZES,
-  BOAT_UNITS,
-} from "../../internal/templates/boat/boatConstants";
+import { BOAT_AFFORDANCES } from "../../internal/templates/boat/BOAT_AFFORDANCES";
+import { BOAT_BANDS } from "../../internal/templates/boat/BOAT_BANDS";
+import { BOAT_CANOE } from "../../internal/templates/boat/BOAT_CANOE";
+import { BOAT_COLORS } from "../../internal/templates/boat/BOAT_COLORS";
+import { BOAT_KINDS } from "../../internal/templates/boat/BOAT_KINDS";
+import { BOAT_LAUNCH } from "../../internal/templates/boat/BOAT_LAUNCH";
+import { BOAT_MODELS } from "../../internal/templates/boat/BOAT_MODELS";
+import { BOAT_REFERENCE } from "../../internal/templates/boat/BOAT_REFERENCE";
+import { BOAT_ROWBOAT } from "../../internal/templates/boat/BOAT_ROWBOAT";
+import { BOAT_SIZES } from "../../internal/templates/boat/BOAT_SIZES";
+import { BOAT_UNITS } from "../../internal/templates/boat/BOAT_UNITS";
 import { declareBoatPart } from "../../internal/templates/boat/declareBoatPart";
-import type {
-  BoatAffordance,
-  BoatCanoeModel,
-  BoatColored,
-  BoatDimension,
-  BoatKind,
-  BoatLayup,
-  BoatModel,
-  BoatOarPart,
-  BoatPartDimension,
-  BoatRowboatModel,
-  IBoatCanoe,
-  IBoatForm,
-  IBoatLaunch,
-  IBoatRowboat,
-  IBoatSizes,
-} from "../../internal/templates/boat/types";
+import type { BoatAffordance } from "../../internal/templates/boat/BoatAffordance";
+import type { BoatCanoeModel } from "../../internal/templates/boat/BoatCanoeModel";
+import type { BoatColored } from "../../internal/templates/boat/BoatColored";
+import type { BoatDimension } from "../../internal/templates/boat/BoatDimension";
+import type { BoatKind } from "../../internal/templates/boat/BoatKind";
+import type { BoatLayup } from "../../internal/templates/boat/BoatLayup";
+import type { BoatModel } from "../../internal/templates/boat/BoatModel";
+import type { BoatOarPart } from "../../internal/templates/boat/BoatOarPart";
+import type { BoatPartDimension } from "../../internal/templates/boat/BoatPartDimension";
+import type { BoatRowboatModel } from "../../internal/templates/boat/BoatRowboatModel";
+import type { IBoatCanoe } from "../../internal/templates/boat/IBoatCanoe";
+import type { IBoatForm } from "../../internal/templates/boat/IBoatForm";
+import type { IBoatLaunch } from "../../internal/templates/boat/IBoatLaunch";
+import type { IBoatRowboat } from "../../internal/templates/boat/IBoatRowboat";
+import type { IBoatSizes } from "../../internal/templates/boat/IBoatSizes";
 
 /** Declares an open boat floating at its waterline with its bow toward +Z. */
 export namespace AutoMovieArchetypeBoat {

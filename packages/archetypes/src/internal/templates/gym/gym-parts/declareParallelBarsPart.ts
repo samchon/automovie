@@ -69,7 +69,8 @@ export function declareParallelBarsPart(
     girder = MEASURE.times(2.4, upright),
     foot = form.feet ? MEASURE.times(6, upright) : undefined,
     sag = size("sag"),
-    material = form.acoustic === "wood" ? "wood" : "steel",
+    rail = form.acoustic,
+    material = rail === "wood" ? "wood" : "steel",
   } = input;
   const colors = { ...SUSPENDED_COLORS.parallelBars, ...input.colors };
   const half: Measure = MEASURE.times(0.5, rise ?? diameter);
@@ -182,5 +183,9 @@ export function declareParallelBarsPart(
     },
   });
   const bends = rails.flatMap(({ bends }) => bends);
-  return bends.length ? { ...assembly, bends } : assembly;
+  return {
+    ...assembly,
+    acoustic: rail,
+    ...(bends.length ? { bends } : {}),
+  };
 }

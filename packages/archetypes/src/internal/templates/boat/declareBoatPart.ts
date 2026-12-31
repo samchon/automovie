@@ -1,7 +1,6 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieModelChoice,
-  IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
@@ -13,46 +12,42 @@ import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
-import {
-  BOAT_BANDS,
-  BOAT_BLADE_BANDS,
-  BOAT_COLORS,
-  BOAT_FORMS,
-  BOAT_LAUNCH,
-  BOAT_LAWS,
-  BOAT_LAYUPS,
-  BOAT_MODELS,
-  BOAT_UNITS,
-  referBoat,
-} from "./boatConstants";
-import {
-  type E,
-  boatFittings,
-  boatSeats,
-  diff,
-  identityFrame,
-  levelOars,
-  listBoatConstraints,
-  mkPort,
-  oarHang,
-  passDrawn,
-  prod,
-  sum,
-} from "./boatHelpers";
-import { addOarSide, declareBoatHullPart } from "./declareBoatHullPart";
-import type {
-  BoatCanoeModel,
-  BoatColored,
-  BoatDimension,
-  BoatLayup,
-  BoatPartDimension,
-  BoatRowboatModel,
-  IBoatForm,
-  IBoatSeat,
-} from "./types";
+import { BOAT_BANDS } from "./BOAT_BANDS";
+import { BOAT_BLADE_BANDS } from "./BOAT_BLADE_BANDS";
+import { BOAT_COLORS } from "./BOAT_COLORS";
+import { BOAT_FORMS } from "./BOAT_FORMS";
+import { BOAT_LAUNCH } from "./BOAT_LAUNCH";
+import { BOAT_LAWS } from "./BOAT_LAWS";
+import { BOAT_LAYUPS } from "./BOAT_LAYUPS";
+import { BOAT_MODELS } from "./BOAT_MODELS";
+import { BOAT_UNITS } from "./BOAT_UNITS";
+import type { BoatCanoeModel } from "./BoatCanoeModel";
+import type { BoatColored } from "./BoatColored";
+import type { BoatDimension } from "./BoatDimension";
+import type { BoatPartDimension } from "./BoatPartDimension";
+import type { E } from "./E";
+import type { IBoatForm } from "./IBoatForm";
+import type { IBoatPartInput } from "./IBoatPartInput";
+import type { IBoatSeat } from "./IBoatSeat";
+import { addOarSide } from "./addOarSide";
+import { boatFittings } from "./boatFittings";
+import { boatSeats } from "./boatSeats";
+import { declareBoatHullPart } from "./declareBoatHullPart";
+import { diff } from "./diff";
+import { identityFrame } from "./identityFrame";
+import { levelOars } from "./levelOars";
+import { listBoatConstraints } from "./listBoatConstraints";
+import { mkPort } from "./mkPort";
+import { oarHang } from "./oarHang";
+import { passDrawn } from "./passDrawn";
+import { prod } from "./prod";
+import { referBoat } from "./referBoat";
+import { sum } from "./sum";
 
 type Sizes = Readonly<Partial<Record<BoatPartDimension, E>>>;
+
 type Dimension = BoatDimension | "leftRest" | "rightRest" | "leftLift" | "rightLift";
+
 type Named = Readonly<Record<Dimension, E>>;
 
 const NAMES = (Object.keys(BOAT_UNITS) as BoatDimension[]).filter(
@@ -68,55 +63,27 @@ const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
 };
 
 const own = (name: Dimension) => AutoMovieArchetypeMeasure.quantity<Dimension>(name);
+
 const RIGHT_LOCK = AutoMovieArchetypeMeasure.sum<Dimension>([
   AutoMovieArchetypeMeasure.difference<Dimension>(own("depth"), own("draft")),
   own("lock"),
 ]);
+
 const LOCK = {
   left: AutoMovieArchetypeMeasure.sum<Dimension>([RIGHT_LOCK, own("lockStep")]),
   right: RIGHT_LOCK,
 };
+
 const LEFT = oarHang<Dimension>("leftRest", LOCK.left);
+
 const RIGHT = oarHang<Dimension>("rightRest", LOCK.right);
+
 const HANG = {
   leftRest: LEFT.rest,
   leftLift: LEFT.lift,
   rightRest: RIGHT.rest,
   rightLift: RIGHT.lift,
 };
-
-export interface ISharedBoatPartInput
-  extends Readonly<Partial<Record<BoatPartDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-  readonly measurements?: {
-    readonly whitehall17?: { readonly draft?: number };
-  };
-  readonly colors?: Readonly<Partial<Record<BoatColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
-export interface IRowedBoatPartInput extends ISharedBoatPartInput {
-  readonly oars?: "fitted" | "none";
-}
-export interface ISweptBoatPartInput extends IRowedBoatPartInput {
-  readonly thwarts?: number;
-}
-export interface IRowboatPartInput extends IRowedBoatPartInput {
-  readonly kind: "rowboat";
-  readonly model?: BoatRowboatModel | "specimen";
-}
-export interface ICanoePartInput extends ISharedBoatPartInput {
-  readonly kind: "canoe";
-  readonly model?: BoatCanoeModel | "specimen";
-  readonly layup?: BoatLayup;
-}
-export interface ILaunchPartInput extends ISweptBoatPartInput {
-  readonly kind: "launch";
-}
-export interface IOwnBoatPartInput extends ISweptBoatPartInput {
-  readonly kind: "own";
-  readonly name?: string;
-  readonly form: IBoatForm;
-}
-export type IBoatPartInput = IRowboatPartInput | ICanoePartInput | ILaunchPartInput | IOwnBoatPartInput;
 
 function midpointOf(entry: { readonly value?: number; readonly minimum?: number; readonly maximum?: number }): number | undefined {
   if (typeof entry.value === "number") return entry.value;

@@ -27,7 +27,8 @@ import type { IFollowedMeasure } from "./IFollowedMeasure";
  * Without such an addition nothing is written and nothing is measured. A force waits until the masses
  * have placed the roots that they carry. It is read from the first movement in which they have, and
  * stays as it is from there on, because an addition that changes the forces which it follows would
- * chase itself.
+ * chase itself. Every other measure that was read before is kept while its own sources stand still
+ * and it may be as wrong as before, so an edit of one joint reads again only what hangs on it.
  *
  * Each is measured as exactly as the tolerance of the staging asks of what its addition moves.
  *
@@ -39,10 +40,12 @@ export function followMeasures(
   timed: ITimed,
   stated: readonly IAutoMovieResolvedPieces[],
   numbers: readonly number[],
-  { led, masses, before, factors: known = [] }: Pick<IMovement, "led" | "masses"> & {
+  { led, masses, before, factors: known = [], unmoved }: Pick<IMovement, "led" | "masses"> & {
     readonly before: readonly IFollowedMeasure[];
     /** How far factors may be wrong, as an earlier movement at the same seconds has told. */
     readonly factors?: readonly AutoMovieKinematicsMotionAddition.IFactorTolerance[] | undefined;
+    /** Whether no body that the measure of an addition can hang on has moved otherwise since `before`. */
+    readonly unmoved?: (addition: number) => boolean;
   },
 ): IFollows {
   const { passes, staging, reads, schedule, tracks } = timed;
@@ -63,14 +66,14 @@ export function followMeasures(
     if (statement.type !== "addition" || statement.follows === undefined)
       continue;
     const { factors, measure } = statement.follows;
-    const kept: IFollowedMeasure | undefined = readsForce(
-      measure,
-    )
-      ? before.find(({ addition }) => addition === number)
-      : undefined;
-    if (kept !== undefined) {
-      follows.push(kept);
-      if (kept.findings) findings.push(...kept.findings);
+    const prior: IFollowedMeasure | undefined = before.find(({ addition }) => addition === number);
+    if (
+      prior !== undefined &&
+      (readsForce(measure) ||
+        (prior.allowed !== undefined && unmoved?.(number) === true && prior.allowed === allowedOf(number)))
+    ) {
+      follows.push(prior);
+      if (prior.findings) findings.push(...prior.findings);
       continue;
     }
     if (
@@ -90,12 +93,7 @@ export function followMeasures(
     };
     // One that never lasts is not laid.
     if (interval.start >= interval.end) continue;
-    tolerances ??= AutoMovieKinematicsMotionAddition.tolerate({
-      staging, reads, schedule, pieces: stated, additions: Int32Array.from(numbers), tolerance: staging.staging.tolerance,
-    });
-    const allowed: number = tolerances.find(
-      ({ addition }) => addition === number,
-    )!.factor;
+    const allowed: number = allowedOf(number);
     surfaced ??= passes.prepareSurfaces(staging);
     measureContext ??= createContext(
       { staging: surfaced, schedule, motion: written, tracks },
@@ -124,10 +122,19 @@ export function followMeasures(
       follows.push({
         addition: number,
         values: traced.value.values,
-        ...(located.length > 0 && readsForce(measure) && { findings: located }),
+        allowed,
+        ...(located.length > 0 && { findings: located }),
       });
   }
   return { follows, factors: tolerances ?? known, findings };
+
+  /** How far the factors of an addition may be wrong. */
+  function allowedOf(addition: number): number {
+    tolerances ??= AutoMovieKinematicsMotionAddition.tolerate({
+      staging, reads, schedule, pieces: stated, additions: Int32Array.from(numbers), tolerance: staging.staging.tolerance,
+    });
+    return tolerances.find((one) => one.addition === addition)!.factor;
+  }
 
   /** The movement below with a place for each root. */
   function write(): IAutoMovieStagedMotion | null {

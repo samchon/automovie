@@ -1,3 +1,4 @@
+import { observeWork } from "@automovie/config";
 import { AutoMovieGeometryEnvironment } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -241,6 +242,33 @@ describe("A cord at rest under standing loads", (): void => {
     assert.equal(moving.success, false);
     assert.deepEqual(moving.errors.map(({ kind, severity, value }) => [kind, severity, value]), [["undecided", "error", -1.4]]);
     assert.deepEqual(moving.value, settled(props));
+  });
+
+  test("charges its pieces, its loads and each pass over the pieces without changing the rest", (): void => {
+    for (const count of [8, 16]) {
+      const span: AutoMoviePhysicsCordMechanics.ISpanProps = {
+        from: { x: 0, y: 0, z: 0 }, to: { x: 0.9 * count, y: 0, z: 0 }, lengths: new Array<number>(count).fill(1),
+        density: 1, stretch: null, bend: 0, gravity: { x: 0, y: -GRAVITY, z: 0 }, loads: [{ mass: 5, at: 2, speed: 0 }],
+      };
+      const { plain, observed, after, charged, live, stops } = observeWork((work) =>
+        AutoMoviePhysicsCordMechanics.settleSpan(span, work));
+      assert.ok(plain.success);
+      assert.deepEqual(observed, plain);
+      assert.deepEqual(after, plain);
+      assert.equal(live, 0);
+      assert.ok(stops.every(([stopped, held]) => stopped && held === 0));
+      // The first charge covers the pieces and the load. Every other one is a whole pass.
+      const passes: number = (charged["operations"]! - count - 1) / count;
+      assert.ok(Number.isInteger(passes) && passes >= 2, `${passes} passes`);
+      // The solver allows 100 rounds of 53 trials. A plain cord needs a few Newton steps.
+      assert.ok(passes <= 32, `${passes} passes`);
+    }
+    // A refused span is read once and never searched.
+    const { charged } = observeWork((work) => AutoMoviePhysicsCordMechanics.settleSpan({
+      from: { x: 0, y: 0, z: 0 }, to: { x: 1, y: 0, z: 0 }, lengths: [0.5, 0.5],
+      density: 1, stretch: null, bend: 0, gravity: { x: 0, y: -GRAVITY, z: 0 }, loads: [],
+    }, work));
+    assert.deepEqual(charged, { operations: 2 });
   });
 
   test("has no state without a mass, a slack or a pull", (): void => {

@@ -1,13 +1,11 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import {
-  declareCoasterCarPart,
-  type CoasterCarColored,
-  type CoasterCarDimension,
-  type CoasterCarSlot,
-  type ICoasterCarBuild,
-  type ICoasterCarPartInput,
-} from "../../internal/templates/coasterCar/declareCoasterCarPart";
+import type { CoasterCarColored } from "../../internal/templates/coasterCar/CoasterCarColored";
+import type { CoasterCarDimension } from "../../internal/templates/coasterCar/CoasterCarDimension";
+import type { CoasterCarSlot } from "../../internal/templates/coasterCar/CoasterCarSlot";
+import type { ICoasterCarBuild } from "../../internal/templates/coasterCar/ICoasterCarBuild";
+import type { ICoasterCarPartInput } from "../../internal/templates/coasterCar/ICoasterCarPartInput";
+import { declareCoasterCarPart } from "../../internal/templates/coasterCar/declareCoasterCarPart";
 
 /** A single-seat coaster car on four rolling wheels with revolved rims and optional latched lap bar. */
 export namespace AutoMovieArchetypeCoasterCar {
@@ -43,6 +41,6 @@ export namespace AutoMovieArchetypeCoasterCar {
 
   /** Declare the single-seat coaster car assembly. */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return declareCoasterCarPart(params, { colors: COLORS, reference: REFERENCE, build: BUILD });
+    return declareCoasterCarPart({ colors: COLORS, reference: REFERENCE, build: BUILD }, params);
   }
 }

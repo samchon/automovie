@@ -1,4 +1,5 @@
-import { QUADRUPED_BODY_TAIL, QUADRUPED_SCAPULA } from "../quadruped-anatomy/QUADRUPED_BODY_CONSTANTS";
+import { QUADRUPED_BODY_TAIL } from "../quadruped-anatomy/QUADRUPED_BODY_TAIL";
+import { QUADRUPED_SCAPULA } from "../quadruped-anatomy/QUADRUPED_SCAPULA";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import type { IQuadrupedProportionsRay } from "../quadruped-anatomy/IQuadrupedProportionsRay";

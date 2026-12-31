@@ -1,14 +1,14 @@
 import { GYM_INPUTS } from "./internal/GYM_INPUTS";
 import { AutoMovieArchetypeBalanceBeam } from "../../templates/gym/AutoMovieArchetypeBalanceBeam";
 import { AutoMovieArchetypeBalancePole } from "../../templates/gym/AutoMovieArchetypeBalancePole";
-import { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
+import { AutoMovieArchetypeBarbell } from "../../templates/gym/AutoMovieArchetypeBarbell";
+import { AutoMovieArchetypeSleeve } from "../../templates/gym/AutoMovieArchetypeSleeve";
 import { AutoMovieArchetypeBattleRope } from "../../templates/gym/AutoMovieArchetypeBattleRope";
-import * as LegacyBench from "../../models/gym/AutoMovieArchetypeBench";
 import { AutoMovieArchetypeBench } from "../../templates/gym/AutoMovieArchetypeBench";
 import { AutoMovieArchetypeCableMachine } from "../../templates/gym/AutoMovieArchetypeCableMachine";
 import { AutoMovieArchetypeClimbingRope } from "../../templates/gym/AutoMovieArchetypeClimbingRope";
 import { AutoMovieArchetypeCurlBar } from "../../templates/gym/AutoMovieArchetypeCurlBar";
-import { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
+import { AutoMovieArchetypeDumbbell } from "../../templates/gym/AutoMovieArchetypeDumbbell";
 import { AutoMovieArchetypeExerciseBall } from "../../templates/gym/AutoMovieArchetypeExerciseBall";
 import { AutoMovieArchetypeExerciseBike } from "../../templates/gym/AutoMovieArchetypeExerciseBike";
 import { AutoMovieArchetypeExerciseMat } from "../../templates/gym/AutoMovieArchetypeExerciseMat";
@@ -24,7 +24,7 @@ import { AutoMovieArchetypeLeverMachine } from "../../templates/gym/AutoMovieArc
 import { AutoMovieArchetypeParallelBars } from "../../templates/gym/AutoMovieArchetypeParallelBars";
 import { AutoMovieArchetypePullUpBar } from "../../templates/gym/AutoMovieArchetypePullUpBar";
 import { AutoMovieArchetypeRack } from "../../templates/gym/AutoMovieArchetypeRack";
-import { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
+import { AutoMovieArchetypeResistanceBand } from "../../templates/gym/AutoMovieArchetypeResistanceBand";
 import { AutoMovieArchetypeRhythmicBall } from "../../templates/gym/AutoMovieArchetypeRhythmicBall";
 import { AutoMovieArchetypeRing } from "../../templates/gym/AutoMovieArchetypeRing";
 import { AutoMovieArchetypeRowingMachine } from "../../templates/gym/AutoMovieArchetypeRowingMachine";
@@ -112,8 +112,24 @@ function faces(site: string, to: "x" | "y" | "z"): IArchetypePromise {
 /** The load-bearing gym equipment's cases. */
 export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
   "gym-barbell-loaded": {
-    create: () =>
-      AutoMovieArchetypeBarbell.create({ ...GYM_INPUTS.barbell, kind: "mens", load: 12.5, stack: 0.065, disc: 0.45 }, 3),
+    create: () => {
+      const plate = {
+        key: "plate",
+        part: AutoMovieArchetypeSleeve.plate({
+          outerDiameter: 0.45,
+          boreDiameter: 0.0504,
+          thickness: 0.065,
+          kg: 12.5,
+        }),
+      };
+      return asPartCase("case", AutoMovieArchetypeBarbell.part({
+        kind: "mens",
+        hand: GYM_INPUTS.barbell.hand,
+        grip: GYM_INPUTS.barbell.grip,
+        leftPlates: [plate],
+        rightPlates: [plate],
+      }), { seed: 3 });
+    },
     promises: [
       {
         name: "the bar and both loads weigh together 20 kg and 2 x 12.5 kg",
@@ -125,7 +141,11 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gym-barbell-womens-bare": {
     create: () =>
-      AutoMovieArchetypeBarbell.create({ ...GYM_INPUTS.barbell, kind: "womens", load: 0 }, 3),
+      asPartCase("case", AutoMovieArchetypeBarbell.part({
+        kind: "womens",
+        hand: GYM_INPUTS.barbell.hand,
+        grip: GYM_INPUTS.barbell.grip,
+      }), { seed: 3 }),
     promises: [
       {
         name: "the bare bar weighs 15 kg",
@@ -137,7 +157,11 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gym-barbell-grip": {
     create: () =>
-      AutoMovieArchetypeBarbell.create({ ...GYM_INPUTS.barbell, kind: "mens", grip: 0.8 }, 3),
+      asPartCase("case", AutoMovieArchetypeBarbell.part({
+        kind: "mens",
+        hand: GYM_INPUTS.barbell.hand,
+        grip: 0.8,
+      }), { seed: 3 }),
     promises: [
       {
         name: "the left hand is half of the grip from the shaft's middle",
@@ -164,15 +188,31 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-barbell-heaviest-side": {
-    create: () =>
-      AutoMovieArchetypeBarbell.create({ ...GYM_INPUTS.barbell, kind: "mens", load: 100, stack: 0.27, disc: 0.45 }, 3),
+    create: () => {
+      const plate = {
+        key: "plate",
+        part: AutoMovieArchetypeSleeve.plate({
+          outerDiameter: 0.45,
+          boreDiameter: 0.0504,
+          thickness: 0.27,
+          kg: 100,
+        }),
+      };
+      return asPartCase("case", AutoMovieArchetypeBarbell.part({
+        kind: "mens",
+        hand: GYM_INPUTS.barbell.hand,
+        grip: GYM_INPUTS.barbell.grip,
+        leftPlates: [plate],
+        rightPlates: [plate],
+      }), { seed: 3 });
+    },
     promises: [
       {
         name: "the discs end on the sleeve, never past its end",
         read: {
           type: "distance",
-          from: { parts: ["discs-left"], align: { x: "max" } },
-          to: { parts: ["sleeve-left"], align: { x: "max" } },
+          from: { parts: ["leftSleeve/plate"], align: { x: "max" } },
+          to: { parts: ["leftSleeve/body"], align: { x: "max" } },
           along: "x",
         },
         least: 0,
@@ -202,7 +242,10 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-bench-adjustable": {
-    create: () => LegacyBench.AutoMovieArchetypeBench.create({ ...GYM_INPUTS.adjustableBench }),
+    create: () => {
+      const { mass, padMass, prop: _prop, propFoot: _propFoot, ...rest } = GYM_INPUTS.adjustableBench;
+      return asPartCase("case", AutoMovieArchetypeBench.part({ ...rest, massKg: mass, padKg: padMass }), { seed: 1 });
+    },
     promises: [
       FLOOR,
       atHeight("top", dimension("height")),
@@ -239,9 +282,12 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [FLOOR, spans("y", "diameter"), spans("z", "thickness")],
   },
   "gym-band-loop": {
-    create: () => AutoMovieArchetypeResistanceBand.create({ ...GYM_INPUTS.resistanceBand.loop }),
+    create: () => {
+      const { mass, ...rest } = GYM_INPUTS.resistanceBand.loop;
+      return asPartCase("case", AutoMovieArchetypeResistanceBand.part({ kind: "loop", ...rest, massKg: mass }), { seed: 1 });
+    },
     promises: [
-      spans("x", "width", ["bend-near", "bend-far"]),
+      spans("x", "width", ["bendNear", "bendFar"]),
       {
         name: "the two ends lie the band's length apart",
         read: { type: "distance", from: { site: "near" }, to: { site: "far" }, along: "z" },
@@ -252,7 +298,10 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "gym-band-tube": {
-    create: () => AutoMovieArchetypeResistanceBand.create({ ...GYM_INPUTS.resistanceBand.tube }),
+    create: () => {
+      const { mass, ...rest } = GYM_INPUTS.resistanceBand.tube;
+      return asPartCase("case", AutoMovieArchetypeResistanceBand.part({ kind: "tube", ...rest, massKg: mass }), { seed: 1 });
+    },
     promises: [
       {
         name: "the handles hang clear of the tube on both sides",
@@ -396,19 +445,23 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "gym-dumbbell-light": {
     create: () =>
-      AutoMovieArchetypeDumbbell.create(
-        { ...GYM_INPUTS.dumbbell, handle: 0.14, diameter: 0.034, mass: 1 },
-        1,
-      ),
+      asPartCase("case", AutoMovieArchetypeDumbbell.part({
+        handle: 0.14,
+        diameter: 0.034,
+        // At 1 kg in steel (7850 kg/m^3), the 0.14 x 0.034 m handle takes 0.999935 kg; squat = 0.8 clamps heads to handle diameter.
+        headDiameter: 0.034,
+        headWidth: 0.0136,
+        massKg: 1,
+      }), { seed: 1 }),
     promises: [
       {
         name: "a head is never thinner than the handle",
-        read: { type: "extent", parts: ["head-left"], along: "z" },
+        read: { type: "extent", parts: ["leftHead"], along: "z" },
         least: { read: { type: "extent", parts: ["handle"], along: "z" } },
       },
       {
         name: "each head carries half the mass the handle leaves",
-        read: { type: "mass", parts: ["head-left"] },
+        read: { type: "mass", parts: ["leftHead"] },
         equals: {
           read: { type: "mass" },
           times: 0.5,
@@ -421,7 +474,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["handle"], align: { x: "max" } },
-          to: { parts: ["head-left"], align: { x: "min" } },
+          to: { parts: ["leftHead"], align: { x: "min" } },
           along: "x",
         },
         equals: 0,
@@ -432,7 +485,7 @@ export const gymCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["handle"], align: { x: "min" } },
-          to: { parts: ["head-right"], align: { x: "max" } },
+          to: { parts: ["rightHead"], align: { x: "max" } },
           along: "x",
         },
         equals: 0,

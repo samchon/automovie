@@ -18,20 +18,37 @@ import { AutoMovieArchetypeBandRoll } from "../../../primitives/physics/AutoMovi
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
-import { AIRCRAFT_BANDS, AIRCRAFT_BUILD, AIRCRAFT_COLORS, AIRCRAFT_REFERENCE, AIRCRAFT_SIDES } from "./aircraftConstants";
-import type { AircraftColored, AircraftFormDimension, DeepPartial, IAircraftBuild, IAircraftSurface } from "./types";
+import { AIRCRAFT_BANDS } from "./AIRCRAFT_BANDS";
+import { AIRCRAFT_BUILD } from "./AIRCRAFT_BUILD";
+import { AIRCRAFT_COLORS } from "./AIRCRAFT_COLORS";
+import { AIRCRAFT_REFERENCE } from "./AIRCRAFT_REFERENCE";
+import { AIRCRAFT_SIDES } from "./AIRCRAFT_SIDES";
+import type { AircraftColored } from "./AircraftColored";
+import type { AircraftFormDimension } from "./AircraftFormDimension";
+import type { DeepPartial } from "./DeepPartial";
+import type { E } from "./E";
+import type { IAircraftBuild } from "./IAircraftBuild";
+import type { IAircraftPartInput } from "./IAircraftPartInput";
+import type { IAircraftSurface } from "./IAircraftSurface";
 
-type E = IAutoMovieModelDeclaration.IExpression<string>;
 type Pt = readonly [E, E, E];
+
 type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
+
 type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
+
 type Matter = AutoMovieArchetypeMatter.Matter;
 
 const sum = (...t: readonly E[]): E => (t.length === 0 ? 0 : t.length === 1 ? t[0]! : AutoMovieArchetypeMeasure.sum([t[0]!, t[1]!, ...t.slice(2)]));
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const prod = (...f: readonly E[]): E => (f.length === 0 ? 1 : f.length === 1 ? f[0]! : AutoMovieArchetypeMeasure.product([f[0]!, f[1]!, ...f.slice(2)]));
+
 const div = (a: E, b: E): E => AutoMovieArchetypeMeasure.ratio(a, b);
+
 const neg = (a: E): E => AutoMovieArchetypeMeasure.product([-1, a]);
+
 const half = (a: E): E => AutoMovieArchetypeMeasure.product([0.5, a]);
 
 const AXES = {
@@ -39,11 +56,15 @@ const AXES = {
   "+y": [0, 1, 0], "-y": [0, -1, 0],
   "+z": [0, 0, 1], "-z": [0, 0, -1],
 } as const;
+
 const fFrame = (xyz: Pt, out: keyof typeof AXES, along?: keyof typeof AXES): Frame =>
   AutoMovieArchetypeLocalFrame.facing(xyz, AXES[out], along === undefined ? undefined : AXES[along]);
+
 const idFrame = (xyz: Pt = [0, 0, 0]): Frame => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
 const port = (frame: Frame, accepts: IAutoMoviePartPort["accepts"] = "both"): IAutoMoviePartPort =>
   AutoMovieArchetypeLocalFrame.port(frame, accepts);
+
 const heft = (kind: AutoMovieArchetypeMatter.Kind, color: string, share: number, extra?: Partial<Matter>): Matter => ({
   ...AutoMovieArchetypeMatter.shared(kind),
   weight: { type: "allocated", share },
@@ -102,19 +123,6 @@ function strutOf(
   options?: { readonly sites?: Readonly<Record<string, Site>>; readonly drawing?: IAutoMoviePartLeaf["drawing"] },
 ): IAutoMoviePartLeaf {
   return leafOf({ type: "strut", from: anchorOf(from), to: anchorOf(to), radius }, matter, options);
-}
-
-export interface IAircraftPartInput extends Readonly<Partial<Record<AircraftFormDimension, number>>> {
-  readonly sizes?: "published" | "specimen";
-  readonly length?: E;
-  readonly span?: E;
-  readonly height?: E;
-  readonly wingArea?: E;
-  readonly mass?: E;
-  readonly form?: Readonly<Partial<Record<AircraftFormDimension, number>>>;
-  readonly build?: DeepPartial<IAircraftBuild>;
-  readonly colors?: Readonly<Partial<Record<AircraftColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
 }
 
 const SIDES = [["left", 1], ["right", -1]] as const;
@@ -234,7 +242,8 @@ function buildAirframe(
   const frameSites: Record<string, Record<string, Site>> = { body: {} };
 
   const addLeaf = (onFrame: string, name: string, frame: Frame, l: IAutoMoviePartLeaf, dKey?: string): void => {
-    const fp = (framePorts[onFrame] ??= { base: port(idFrame(), "base") });
+    framePorts[onFrame] ??= { base: port(idFrame(), "base") };
+    const fp = framePorts[onFrame];
     fp[`m_${name}`] = port(frame, "support");
     const d = dKey === undefined ? undefined : drawings?.[dKey];
     uses[name] = AutoMovieArchetypePart.use(d === undefined ? l : { ...l, drawing: d });
@@ -245,7 +254,8 @@ function buildAirframe(
     addLeaf(onFrame, name, idFrame(center), leafOf({ type: "box", width: diff(hi[0], lo[0]), height: diff(hi[1], lo[1]), depth: diff(hi[2], lo[2]) }, m), dKey);
   };
   const addJoint = (onFrame: string, name: string, kind: "hinge" | "slide", frame: Frame, range: readonly [E, E] | "endless", drive?: "follower"): void => {
-    const fp = (framePorts[onFrame] ??= { base: port(idFrame(), "base") });
+    framePorts[onFrame] ??= { base: port(idFrame(), "base") };
+    const fp = framePorts[onFrame];
     fp[`j_${name}`] = port(frame, "support");
     framePorts[name] ??= { base: port(idFrame(), "base") };
     frameSites[name] ??= {};
@@ -257,14 +267,16 @@ function buildAirframe(
     controls[name] = { joint: name };
   };
   const addPort = (onFrame: string, id: string, frame: Frame): IAutoMoviePartRef => {
-    const fp = (framePorts[onFrame] ??= { base: port(idFrame(), "base") });
+    framePorts[onFrame] ??= { base: port(idFrame(), "base") };
+    const fp = framePorts[onFrame];
     fp[id] = port(frame, "both");
     const r = AutoMovieArchetypePart.ref(onFrame, id);
     ports[id] = r;
     return r;
   };
   const addSite = (onFrame: string, id: string, site: Site): void => {
-    (frameSites[onFrame] ??= {})[id] = site;
+    frameSites[onFrame] ??= {};
+    frameSites[onFrame][id] = site;
     sites[id] = AutoMovieArchetypePart.ref(onFrame, id);
   };
 

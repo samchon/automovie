@@ -50,7 +50,15 @@ function solidLeaf(shape: Shape, material: string, color: string, drawing?: IAut
 /** Declare a parking pay station with raised head, display, buttons and slots. */
 export function declarePayStationPart(params: AutoMovieArchetypePayStation.IPartParams = {}): IAutoMoviePartAssembly {
   const sizes = params.sizes ?? "published";
-  const build = { ...PAY_STATION_BUILD, ...params.build };
+  const build = {
+    ...PAY_STATION_BUILD,
+    ...params.build,
+    head: { ...PAY_STATION_BUILD.head, ...params.build?.head },
+    display: { ...PAY_STATION_BUILD.display, ...params.build?.display },
+    button: { ...PAY_STATION_BUILD.button, ...params.build?.button },
+    buttons: { ...PAY_STATION_BUILD.buttons, ...params.build?.buttons },
+    slots: { ...PAY_STATION_BUILD.slots, ...params.build?.slots },
+  };
   const { spacer, head, pocket, display, button } = build;
   const colors = { ...PAY_STATION_COLORS, ...params.colors };
 

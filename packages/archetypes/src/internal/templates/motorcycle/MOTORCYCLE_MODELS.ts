@@ -1,0 +1,53 @@
+const INCH = 0.0254;
+
+export const MOTORCYCLE_MODELS = {
+  motorcycle: {
+    cb500Hornet: {
+      seatHeight: 0.785,
+      wheelbase: 1.41,
+      width: 0.8,
+      frontWheelDiameter: 17 * INCH + 2 * 0.12 * 0.7,
+      wheelDiameter: 17 * INCH + 2 * 0.16 * 0.6,
+      frontRimDiameter: 17 * INCH,
+      rimDiameter: 17 * INCH,
+      frontTyreWidth: 0.12,
+      tyreWidth: 0.16,
+      rake: 25.5,
+      trail: 0.102,
+      groundClearance: 0.145,
+      mass: 191,
+    },
+    mt07: {
+      seatHeight: 0.805,
+      wheelbase: 1.4,
+      width: 0.745,
+      frontWheelDiameter: 17 * INCH + 2 * 0.12 * 0.7,
+      wheelDiameter: 17 * INCH + 2 * 0.18 * 0.55,
+      frontRimDiameter: 17 * INCH,
+      rimDiameter: 17 * INCH,
+      frontTyreWidth: 0.12,
+      tyreWidth: 0.18,
+      rake: 24 + 50 / 60,
+      trail: 0.09,
+      groundClearance: 0.14,
+      mass: 182,
+    },
+  },
+  scooter: {
+    pcx125: {
+      seatHeight: 0.763,
+      wheelbase: 1.315,
+      width: 0.74,
+      frontWheelDiameter: 14 * INCH + 2 * 0.11 * 0.7,
+      wheelDiameter: 13 * INCH + 2 * 0.13 * 0.7,
+      frontRimDiameter: 14 * INCH,
+      rimDiameter: 13 * INCH,
+      frontTyreWidth: 0.11,
+      tyreWidth: 0.13,
+      rake: 26.5,
+      trail: 0.08,
+      groundClearance: 0.135,
+      mass: 134,
+    },
+  },
+} as const;

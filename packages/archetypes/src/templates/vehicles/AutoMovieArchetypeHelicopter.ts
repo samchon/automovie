@@ -7,7 +7,8 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import { declareHelicopterPart, type IHelicopterBuild } from "../../internal/templates/helicopter/declareHelicopterPart";
+import type { IHelicopterBuild } from "../../internal/templates/helicopter/IHelicopterBuild";
+import { declareHelicopterPart } from "../../internal/templates/helicopter/declareHelicopterPart";
 import { AutoMovieArchetypeDraw } from "../../primitives/assembly/AutoMovieArchetypeDraw";
 
 type DeepPartial<T> = {
@@ -105,6 +106,6 @@ export namespace AutoMovieArchetypeHelicopter {
 
   /** Declare the helicopter part with cabin doors, seats, flight controls, rotors and blade-pitch couplings. */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return declareHelicopterPart(params, { colors: COLORS, reference: REFERENCE, build: BUILD });
+    return declareHelicopterPart({ colors: COLORS, reference: REFERENCE, build: BUILD }, params);
   }
 }

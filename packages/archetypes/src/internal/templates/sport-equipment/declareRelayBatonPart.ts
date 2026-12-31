@@ -6,8 +6,8 @@ import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
-import { SPORT_DRAWINGS } from "./sportDrawings";
-import { SPORT_FRAMES } from "./sportFrames";
+import { SPORT_DRAWINGS } from "./SPORT_DRAWINGS";
+import { SPORT_FRAMES } from "./SPORT_FRAMES";
 
 /** Declare the relay baton as one hollow turned tube with rolled-in rim finish and hand/end sites. */
 export function declareRelayBatonPart(input: {

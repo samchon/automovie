@@ -1,8 +1,5 @@
 import type {
-  AutoMovieModelUnit,
-  IAutoMovieModelConstraint,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelDraw,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
@@ -15,109 +12,35 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import { DRAGGED_COLORS } from "./DRAGGED_COLORS";
+import { DRAGGED_CONSTRAINTS } from "./DRAGGED_CONSTRAINTS";
+import { DRAGGED_LIMITS } from "./DRAGGED_LIMITS";
+import { DRAGGED_REFERENCE } from "./DRAGGED_REFERENCE";
+import { DRAGGED_UNITS } from "./DRAGGED_UNITS";
+import type { DraggedColored } from "./DraggedColored";
+import type { DraggedDimension } from "./DraggedDimension";
+import type { DraggedKind } from "./DraggedKind";
+import type { IDraggedPartInput } from "./IDraggedPartInput";
+import type { IDraggedTines } from "./IDraggedTines";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
+
 type Pt = readonly [E, E, E];
-
-export type DraggedKind = "plough" | "harrow" | "log" | "sledge";
-export type DraggedColored = "metal" | "wood";
-export type DraggedDimension =
-  | "length" | "width" | "height" | "bedLength" | "handleHeight" | "handleSpread"
-  | "shareLength" | "shareDepth" | "mouldboardLength" | "mouldboardHeight" | "beamRise"
-  | "beamDiameter" | "handleDiameter" | "standardWidth" | "mouldboardSheet"
-  | "mouldboardBehind" | "gripLength" | "barWidth" | "barHeight" | "tineDiameter"
-  | "runnerWidth" | "runnerHeight" | "bedThickness" | "mass";
-
-export interface IDraggedTines {
-  readonly bars: number;
-  readonly each: number;
-}
-
-export const DRAGGED_KINDS: readonly DraggedKind[] = ["plough", "harrow", "log", "sledge"];
-
-export const DRAGGED_COLORS: Readonly<Record<DraggedColored, string>> = {
-  metal: "#55595f",
-  wood: "#8b6a43",
-};
-
-export const DRAGGED_UNITS: Readonly<Record<DraggedDimension, AutoMovieModelUnit>> = {
-  length: "m", width: "m", height: "m", bedLength: "m", handleHeight: "m", handleSpread: "m",
-  shareLength: "m", shareDepth: "m", mouldboardLength: "m", mouldboardHeight: "m", beamRise: "m",
-  beamDiameter: "m", handleDiameter: "m", standardWidth: "m", mouldboardSheet: "m",
-  mouldboardBehind: "m", gripLength: "m", barWidth: "m", barHeight: "m", tineDiameter: "m",
-  runnerWidth: "m", runnerHeight: "m", bedThickness: "m", mass: "kg",
-};
-
-export const DRAGGED_REFERENCE: Readonly<Record<DraggedKind, Readonly<Partial<Record<DraggedDimension, number>>>>> = {
-  plough: {
-    length: 1.8, width: 0.3, height: 0.45, handleHeight: 0.9, handleSpread: 0.6, mass: 45,
-    shareLength: 0.35, shareDepth: 0.05, mouldboardLength: 0.4, mouldboardHeight: 0.24,
-    beamRise: 0.3, beamDiameter: 0.08, handleDiameter: 0.04, standardWidth: 0.05,
-    mouldboardSheet: 0.03, mouldboardBehind: 0.05, gripLength: 0.12,
-  },
-  harrow: {
-    length: 1.6, width: 1.2, height: 0.18, mass: 95,
-    barWidth: 0.06, barHeight: 0.06, tineDiameter: 0.024,
-  },
-  log: { length: 3, width: 0.35, mass: 200 },
-  sledge: {
-    length: 1.8, width: 0.9, height: 0.3, bedLength: 1.5, mass: 40,
-    runnerWidth: 0.06, runnerHeight: 0.08, bedThickness: 0.05,
-  },
-};
-
-const SPAN = {
-  required: true,
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  unit: "m",
-  source: "Measured implement dimension.",
-} as const;
-const ANY_LIMITS: NonNullable<IAutoMovieModelDraw<DraggedDimension>["limits"]> = {
-  length: SPAN,
-  width: SPAN,
-  mass: { ...SPAN, unit: "kg", source: "Measured implement mass." },
-};
-export const DRAGGED_LIMITS: Readonly<Record<DraggedKind, NonNullable<IAutoMovieModelDraw<DraggedDimension>["limits"]>>> = {
-  plough: { ...ANY_LIMITS, height: SPAN, handleSpread: SPAN, handleHeight: SPAN },
-  harrow: { ...ANY_LIMITS, height: SPAN },
-  log: ANY_LIMITS,
-  sledge: { ...ANY_LIMITS, height: SPAN, bedLength: { ...SPAN, maximum: "length" } },
-};
-
-export const DRAGGED_CONSTRAINTS: Readonly<Record<DraggedKind, readonly IAutoMovieModelConstraint<DraggedDimension>[]>> = {
-  plough: [
-    AutoMovieArchetypeDraw.constraint<DraggedDimension>({ terms: { beamRise: 1, shareDepth: -1, mouldboardHeight: -1 }, minimum: 0, reason: "The beam and the handles pass over the mouldboard." }),
-  ],
-  harrow: [
-    AutoMovieArchetypeDraw.constraint<DraggedDimension>({ terms: { height: 1, barHeight: -0.5 }, minimum: 0.01, reason: "The tines hold the frame off the ground." }),
-    AutoMovieArchetypeDraw.constraint<DraggedDimension>({ terms: { length: 1, barWidth: -2 }, minimum: 0.01, reason: "The bars run between the frame's front and rear." }),
-    AutoMovieArchetypeDraw.constraint<DraggedDimension>({ terms: { barWidth: 1, tineDiameter: -1 }, minimum: 0, reason: "A tine goes through its bar." }),
-  ],
-  log: [],
-  sledge: [
-    AutoMovieArchetypeDraw.constraint<DraggedDimension>({ terms: { width: 1, runnerWidth: -2 }, minimum: 0, reason: "Two runners fit under the bed." }),
-    AutoMovieArchetypeDraw.constraint<DraggedDimension>({ terms: { height: 1, runnerHeight: -1, bedThickness: -1 }, minimum: 0.005, reason: "The bed stands over the runners." }),
-  ],
-};
-
-export interface IDraggedPartInput
-  extends Readonly<Partial<Record<DraggedDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-  readonly kind?: DraggedKind;
-  readonly tines?: IDraggedTines;
-  readonly colors?: Readonly<Partial<Record<DraggedColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
 
 const sum = (...t: readonly E[]): E =>
   t.length === 0 ? 0 : t.length === 1 ? t[0]! : AutoMovieArchetypeMeasure.sum([t[0]!, t[1]!, ...t.slice(2)]);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const prod = (...f: readonly E[]): E =>
   f.length === 0 ? 1 : f.length === 1 ? f[0]! : AutoMovieArchetypeMeasure.product([f[0]!, f[1]!, ...f.slice(2)]);
+
 const half = (v: E): E => prod(0.5, v);
+
 const neg = (v: E): E => prod(-1, v);
+
 const idFrame = (xyz: Pt = [0, 0, 0]): IAutoMoviePartPort["frame"] => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
 const anchor = (xyz: Pt) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
 
 const SIDES = [["Left", 1], ["Right", -1]] as const;

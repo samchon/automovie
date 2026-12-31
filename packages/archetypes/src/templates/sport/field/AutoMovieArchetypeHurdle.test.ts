@@ -26,6 +26,23 @@ test("Hurdle honors race kind heights, custom barEdge and reports negative heigh
   assert.deepEqual(women.errors, []);
   assert.ok(women.bounds !== null && Math.abs(women.bounds.max.y - 0.838) < 1e-6);
 
+  const showcase = readPartProducts(compiler, AutoMovieArchetypeHurdle.part({
+    height: 0.2,
+    width: 1.15,
+    railHeight: 0.06,
+    barHeight: 0.04,
+    barKg: 0.3,
+    massKg: 10,
+    footLength: 0.6,
+    postThickness: 0.03,
+    barDepth: 0.02,
+  }));
+  assert.deepEqual(showcase.errors, []);
+  assert.ok(showcase.bounds !== null);
+  assert.ok(Math.abs(showcase.bounds.min.y) < 1e-6);
+  assert.ok(Math.abs(showcase.bounds.max.y - 0.2) < 1e-6);
+  assert.ok(Math.abs(showcase.bounds.max.x - showcase.bounds.min.x - 1.15) < 1e-6);
+
   const faulty = readPartProducts(compiler, AutoMovieArchetypeHurdle.part({ height: -0.5 }));
   assert.ok(faulty.errors.length > 0);
 });

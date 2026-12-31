@@ -4,7 +4,7 @@ import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoM
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
-import { SPORT_DRAWINGS } from "./sportDrawings";
+import { SPORT_DRAWINGS } from "./SPORT_DRAWINGS";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 const SIDES = [-1, 1] as const;

@@ -121,6 +121,8 @@ export namespace AutoMovieArchetypeHeavyBag {
       readonly mass: PartMeasure;
       readonly strands?: number;
     }>;
+    /** How deep the bag gives under a measured load; rigid when absent. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 

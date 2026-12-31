@@ -8,7 +8,7 @@ import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoM
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { buildAssembly } from "./buildAssembly";
-import { SPORT_FIELD_DRAWINGS } from "./fieldDrawings";
+import { SPORT_FIELD_DRAWINGS } from "./SPORT_FIELD_DRAWINGS";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 

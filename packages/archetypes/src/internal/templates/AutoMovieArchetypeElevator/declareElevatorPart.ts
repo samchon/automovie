@@ -16,77 +16,37 @@ import { AutoMovieArchetypeFinish } from "../../../primitives/shapes/AutoMovieAr
 import { AutoMovieArchetypeOutline } from "../../../primitives/shapes/AutoMovieArchetypeOutline";
 import type { AutoMovieArchetypeElevator } from "../../../templates/architecture/AutoMovieArchetypeElevator";
 import { ELEVATOR_CONSTANTS } from "./ELEVATOR_CONSTANTS";
-const { ELEVATOR_BANDS, ELEVATOR_BUILD, ELEVATOR_COLORS, ELEVATOR_REFERENCE, ELEVATOR_UNITS } = ELEVATOR_CONSTANTS;
+import type { IElevatorLeafSpec } from "./IElevatorLeafSpec";
+import { layoutElevatorLeaves } from "./layoutElevatorLeaves";
+import { rearElevatorLeafId } from "./rearElevatorLeafId";
+
+const ELEVATOR_BANDS = ELEVATOR_CONSTANTS.ELEVATOR_BANDS;
+
+const ELEVATOR_BUILD = ELEVATOR_CONSTANTS.ELEVATOR_BUILD;
+
+const ELEVATOR_COLORS = ELEVATOR_CONSTANTS.ELEVATOR_COLORS;
+
+const ELEVATOR_REFERENCE = ELEVATOR_CONSTANTS.ELEVATOR_REFERENCE;
+
+const ELEVATOR_UNITS = ELEVATOR_CONSTANTS.ELEVATOR_UNITS;
 
 type Dimension = AutoMovieArchetypeElevator.Dimension;
+
 type M = IAutoMovieModelDeclaration.IExpression<string>;
+
 type P = readonly [M, M, M];
+
 type Shape = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.IElement, string>["shape"];
 
 const mul = AutoMovieArchetypeMeasure.product;
+
 const sum = AutoMovieArchetypeMeasure.sum;
+
 const diff = AutoMovieArchetypeMeasure.difference;
+
 const SHEET_DRAWING = AutoMovieArchetypeFinish.eased({ edge: 0.03 });
+
 const KEY_DRAWING = AutoMovieArchetypeFinish.eased({ edge: 0.08 });
-
-const CENTRE_LEAVES: readonly AutoMovieArchetypeElevator.ILeaf[] = [
-  { width: 0.5, to: "right" },
-  { width: 0.5, to: "left" },
-];
-
-/** Layout metadata for one elevator door leaf, in shares of the clear door width. */
-export interface IElevatorLeafSpec {
-  readonly id: AutoMovieArchetypeElevator.Leaf;
-  readonly from: number;
-  readonly width: number;
-  readonly travel: number;
-  readonly sign: 1 | -1;
-  readonly layer: number;
-}
-
-/** Order and layer door leaves from each jamb toward the opening, with overtaking leaves behind. */
-export function layoutElevatorLeaves(
-  leaves: readonly AutoMovieArchetypeElevator.ILeaf[] = CENTRE_LEAVES,
-): readonly IElevatorLeafSpec[] {
-  let edge = -0.5;
-  const spans = leaves.map(({ width, to }) => {
-    const from = edge;
-    edge += width;
-    return { from, width, to };
-  });
-  const layers = new Map<(typeof spans)[number], number>();
-  for (const to of ["left", "right"] as const) {
-    const side = spans.filter((span) => span.to === to);
-    if (to === "left") side.reverse();
-    for (const [layer, span] of side.entries()) layers.set(span, layer);
-  }
-  return spans.map((span): IElevatorLeafSpec => {
-    const { from, width, to } = span;
-    const layer = layers.get(span)!;
-    return {
-      id: (layer === 0 ? `${to}Door` : `${to}Door${layer + 1}`) as AutoMovieArchetypeElevator.Leaf,
-      from,
-      width,
-      travel: to === "left" ? 0.5 - from : from + width + 0.5,
-      sign: to === "left" ? 1 : -1,
-      layer,
-    };
-  });
-}
-
-/** Rename a front door leaf id to its matching rear door leaf id. */
-export function rearElevatorLeafId(
-  leaf: AutoMovieArchetypeElevator.Leaf,
-): AutoMovieArchetypeElevator.RearLeaf {
-  return `rear${leaf.charAt(0).toUpperCase()}${leaf.slice(1)}` as AutoMovieArchetypeElevator.RearLeaf;
-}
-
-/** Mirror a door leaf layout as seen from the opposite side of the doorway. */
-export function mirrorElevatorLeaves(
-  leaves: readonly AutoMovieArchetypeElevator.ILeaf[] | undefined,
-): readonly AutoMovieArchetypeElevator.ILeaf[] | undefined {
-  return leaves?.map(({ width, to }) => ({ width, to: to === "left" ? "right" as const : "left" as const })).reverse();
-}
 
 function addSlidingLeaves(
   specs: readonly IElevatorLeafSpec[],

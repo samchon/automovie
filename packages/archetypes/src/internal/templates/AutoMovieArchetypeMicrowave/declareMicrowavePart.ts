@@ -53,15 +53,16 @@ export function declareMicrowavePart(params: AutoMovieArchetypeMicrowave.IPartPa
     keys: { ...MICROWAVE_BUILD.keys, ...params.build?.keys },
   };
   const colors = { ...MICROWAVE_COLORS, ...params.colors };
+  const specimen = params.sizes === "specimen";
   const { floor, side, door, gap, swing, handle, keys } = build;
 
-  const width: M = params.width ?? mid(b.width);
-  const height: M = params.height ?? mid(b.height);
-  const depth: M = params.depth ?? mid(b.depth);
-  const cavityHeight: M = params.cavityHeight ?? mid(b.cavityHeight);
-  const cavityWidth: M = params.cavityWidth ?? mid(b.cavityWidth);
-  const cavityDepth: M = params.cavityDepth ?? mid(b.cavityDepth);
-  const mass: M = params.mass ?? mid(b.mass);
+  const width: M = params.width ?? (specimen ? { dimension: "width" } : mid(b.width));
+  const height: M = params.height ?? (specimen ? { dimension: "height" } : mid(b.height));
+  const depth: M = params.depth ?? (specimen ? { dimension: "depth" } : mid(b.depth));
+  const cavityHeight: M = params.cavityHeight ?? (specimen ? { dimension: "cavityHeight" } : mid(b.cavityHeight));
+  const cavityWidth: M = params.cavityWidth ?? (specimen ? { dimension: "cavityWidth" } : mid(b.cavityWidth));
+  const cavityDepth: M = params.cavityDepth ?? (specimen ? { dimension: "cavityDepth" } : mid(b.cavityDepth));
+  const mass: M = params.mass ?? (specimen ? { dimension: "mass" } : mid(b.mass));
 
   const west: M = mul([-0.5, width]);
   const east: M = mul([0.5, width]);
@@ -190,16 +191,16 @@ export function declareMicrowavePart(params: AutoMovieArchetypeMicrowave.IPartPa
     draw: AutoMovieArchetypeDraw.draw<Dimension>({
       family: "microwave",
       units: MICROWAVE_UNITS,
-      bands: MICROWAVE_BANDS,
+      ...(specimen ? {} : { bands: MICROWAVE_BANDS }),
       fixed: numeric,
       limits: {
-        width: AutoMovieArchetypeDraw.limitPositive("m", "Microwave width."),
-        height: AutoMovieArchetypeDraw.limitPositive("m", "Microwave height."),
-        depth: AutoMovieArchetypeDraw.limitPositive("m", "Microwave depth."),
-        cavityWidth: AutoMovieArchetypeDraw.limitRange("m", 0, "width", "Cavity fits in body width."),
-        cavityHeight: AutoMovieArchetypeDraw.limitRange("m", 0, "height", "Cavity fits in body height."),
-        cavityDepth: AutoMovieArchetypeDraw.limitRange("m", 0, "depth", "Cavity fits in body depth."),
-        mass: AutoMovieArchetypeDraw.limitPositive("kg", "Microwave mass."),
+        width: AutoMovieArchetypeDraw.limitRange<Dimension>("m", 0, null, "The specimen has a width.", { open: "minimum", ...(specimen ? { required: true } : {}) }),
+        height: AutoMovieArchetypeDraw.limitRange<Dimension>("m", 0, null, "The specimen has a height.", { open: "minimum", ...(specimen ? { required: true } : {}) }),
+        depth: AutoMovieArchetypeDraw.limitRange<Dimension>("m", 0, null, "The specimen has a depth.", { open: "minimum", ...(specimen ? { required: true } : {}) }),
+        cavityWidth: AutoMovieArchetypeDraw.limitRange<Dimension>("m", 0, "width", "The specimen has a cavityWidth.", { open: "minimum", ...(specimen ? { required: true } : {}) }),
+        cavityHeight: AutoMovieArchetypeDraw.limitRange<Dimension>("m", 0, "height", "The specimen has a cavityHeight.", { open: "minimum", ...(specimen ? { required: true } : {}) }),
+        cavityDepth: AutoMovieArchetypeDraw.limitRange<Dimension>("m", 0, "depth", "The specimen has a cavityDepth.", { open: "minimum", ...(specimen ? { required: true } : {}) }),
+        mass: AutoMovieArchetypeDraw.limitRange<Dimension>("kg", 0, null, "The specimen has a mass.", { open: "minimum", ...(specimen ? { required: true } : {}) }),
       },
     }),
     uses,

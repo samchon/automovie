@@ -34,7 +34,7 @@ const SEAT = { axis: "seatTravel", fixed: "fixed", moving: "tilting" } as const;
 export function declareAdjustableBenchPart(
   input: AutoMovieArchetypeBench.IAdjustablePartParams,
 ): IAutoMoviePartAssembly {
-  const { roller, padMaterial, frameMaterial, colors, ...sizes } = input;
+  const { roller, padMaterial, frameMaterial, colors, squeeze, ...sizes } = input;
   const units = {
     back: "m", seat: "m", width: "m", height: "m", pad: "m", gap: "m",
     axle: "m", tube: "m", front: "m", rear: "m", frontFoot: "m", rearFoot: "m",
@@ -86,7 +86,7 @@ export function declareAdjustableBenchPart(
     rollerReach: { dimension: "rollerReach" },
   };
   const built = buildBench({
-    ...size, padMaterial, frameMaterial, colors,
+    ...size, padMaterial, frameMaterial, colors, squeeze,
     ...(roller && { roller: {
       length: size.rollerLength, diameter: size.rollerDiameter,
       height: size.rollerHeight, reach: size.rollerReach,
@@ -104,7 +104,7 @@ function buildBench(
   input: AutoMovieArchetypeBench.IAdjustablePartParams & Record<"drop" | "backSweep" | "seatSweep", Measure>,
 ): IAutoMoviePartAssembly {
   const { back, seat, width, height, pad, axle, tube, front, rear } = input;
-  const { padMaterial = "leather", frameMaterial = "steel", roller } = input;
+  const { padMaterial = "leather", frameMaterial = "steel", roller, squeeze } = input;
   const colors = { ...LOAD_COLORS.bench, ...input.colors };
   const halfGap: Measure = MEASURE.times(0.5, input.gap);
   /** From the pads' top to both axles, and the height of the axles. */
@@ -190,6 +190,7 @@ function buildBench(
       color: colors.pads,
       weight: { type: "allocated" },
       drawing: dressOf(LOAD_DRESSES.bench, name),
+      ...(squeeze === undefined ? {} : { yields: squeeze }),
     },
   });
   const thin: Measure = MEASURE.times(0.5, axle);

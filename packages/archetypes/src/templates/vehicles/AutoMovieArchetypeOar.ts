@@ -5,16 +5,14 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import {
-  OAR_BUILD,
-  OAR_COLORS,
-  OAR_REFERENCE,
-  OAR_UNITS,
-  declareOarPart,
-  type IOarBuild,
-  type OarColored,
-  type OarDimension,
-} from "../../internal/templates/oar/declareOarPart";
+import type { IOarBuild } from "../../internal/templates/oar/IOarBuild";
+import { OAR_BUILD } from "../../internal/templates/oar/OAR_BUILD";
+import { OAR_COLORS } from "../../internal/templates/oar/OAR_COLORS";
+import { OAR_REFERENCE } from "../../internal/templates/oar/OAR_REFERENCE";
+import { OAR_UNITS } from "../../internal/templates/oar/OAR_UNITS";
+import type { OarColored } from "../../internal/templates/oar/OarColored";
+import type { OarDimension } from "../../internal/templates/oar/OarDimension";
+import { declareOarPart } from "../../internal/templates/oar/declareOarPart";
 
 /** One oar in its horned lock with sweep, lift and feather hinges. */
 export namespace AutoMovieArchetypeOar {

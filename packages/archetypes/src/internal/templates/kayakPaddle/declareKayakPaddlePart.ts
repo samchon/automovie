@@ -1,5 +1,4 @@
 import type {
-  AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
@@ -9,106 +8,43 @@ import type {
   IAutoMoviePartPort,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import type { IKayakPaddleBladeOutline } from "./IKayakPaddleBladeOutline";
+import type { IKayakPaddlePartInput } from "./IKayakPaddlePartInput";
+import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
+import { KAYAK_PADDLE_BUILD } from "./KAYAK_PADDLE_BUILD";
+import { KAYAK_PADDLE_COLORS } from "./KAYAK_PADDLE_COLORS";
+import { KAYAK_PADDLE_REFERENCE } from "./KAYAK_PADDLE_REFERENCE";
+import type { KayakPaddleColored } from "./KayakPaddleColored";
+import type { KayakPaddleDimension } from "./KayakPaddleDimension";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
+
 type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
+
 type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string>;
-
-export interface IKayakPaddleBladeOutline {
-  readonly root: number;
-  readonly shoulder: { readonly along: number; readonly half: number; readonly rise: number };
-  readonly round: { readonly along: number; readonly half: number; readonly rise: number };
-  readonly tip: { readonly half: number; readonly rise: number };
-}
-
-export interface IKayakPaddleBuild {
-  readonly blade: IKayakPaddleBladeOutline;
-  readonly ferrule: number;
-}
-
-export type KayakPaddleColored = "shaft" | "blade" | "ferrule";
-export type KayakPaddleDimension =
-  | "length" | "bladeLength" | "bladeWidth" | "gripSpacing" | "mass"
-  | "shaftDiameter" | "gripLength" | "bladeThickness" | "bladeRidge"
-  | "ferruleLength" | "featherTurn";
-
-export const KAYAK_PADDLE_COLORS: Readonly<Record<KayakPaddleColored, string>> = {
-  shaft: "#353b40",
-  blade: "#e3af2b",
-  ferrule: "#1d2023",
-};
-
-export const KAYAK_PADDLE_BUILD: Readonly<IKayakPaddleBuild> = {
-  blade: {
-    root: 0.75,
-    shoulder: { along: 0.31, half: 0.5, rise: 1 },
-    round: { along: 0.84, half: 0.47, rise: 0.82 },
-    tip: { half: 0.33, rise: 0.18 },
-  },
-  ferrule: 1.16,
-};
-
-export const KAYAK_PADDLE_UNITS: Readonly<Record<KayakPaddleDimension, AutoMovieModelUnit>> = {
-  length: "m",
-  bladeLength: "m",
-  bladeWidth: "m",
-  gripSpacing: "m",
-  mass: "kg",
-  shaftDiameter: "m",
-  gripLength: "m",
-  bladeThickness: "m",
-  bladeRidge: "m",
-  ferruleLength: "m",
-  featherTurn: "degrees",
-};
-
-export const KAYAK_PADDLE_REFERENCE: Readonly<Partial<Record<KayakPaddleDimension, number>>> = {
-  gripSpacing: 0.54,
-  shaftDiameter: 0.029,
-  gripLength: 0.15,
-  bladeThickness: 0.009,
-  bladeRidge: 0.011,
-  ferruleLength: 0.09,
-  featherTurn: 90,
-};
-
-const KAYAK_PADDLE_SOURCE = {
-  type: "web" as const,
-  title: "Werner Skagit FG adjustable straight shaft",
-  address: "https://wernerpaddles.com/products/werner-skagit-fg-adjustable-straight-shaft-kayak-paddle" as const,
-};
-
-export const KAYAK_PADDLE_BANDS: Readonly<Partial<Record<KayakPaddleDimension, IAutoMovieModelBand | IAutoMovieModelValue>>> = {
-  length: AutoMovieArchetypeDraw.band("m", 2.2, 2.6, KAYAK_PADDLE_SOURCE),
-  bladeLength: AutoMovieArchetypeDraw.value("m", 0.49, KAYAK_PADDLE_SOURCE),
-  bladeWidth: AutoMovieArchetypeDraw.value("m", 0.156, KAYAK_PADDLE_SOURCE),
-  mass: AutoMovieArchetypeDraw.value("kg", 1.042, KAYAK_PADDLE_SOURCE),
-};
-
-export interface IKayakPaddlePartInput
-  extends Readonly<Partial<Record<KayakPaddleDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
-  readonly build?: Readonly<Partial<IKayakPaddleBuild>>;
-  readonly colors?: Readonly<Partial<Record<KayakPaddleColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
 
 const sum = (...terms: readonly E[]): E =>
   terms.length === 0 ? 0 : terms.length === 1 ? terms[0]! : AutoMovieArchetypeMeasure.sum([terms[0]!, terms[1]!, ...terms.slice(2)]);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const prod = (...factors: readonly E[]): E =>
   factors.length === 0 ? 1 : factors.length === 1 ? factors[0]! : AutoMovieArchetypeMeasure.product([factors[0]!, factors[1]!, ...factors.slice(2)]);
+
 const half = (v: E): E => prod(0.5, v);
+
 const neg = (v: E): E => prod(-1, v);
 
 const idFrame = (xyz: readonly [E, E, E] = [0, 0, 0]): Frame => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
 const port = (frame: Frame, accepts: IAutoMoviePartPort["accepts"] = "both"): IAutoMoviePartPort =>
   AutoMovieArchetypeLocalFrame.port(frame, accepts);
+
 const anchor = (xyz: readonly [E, E, E]) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
 
 function bladeHalf(

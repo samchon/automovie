@@ -1,8 +1,5 @@
 import type {
-  AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelSource,
-  IAutoMovieModelValue,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartPort,
@@ -15,119 +12,35 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import { DINGHY_BUILD } from "./DINGHY_BUILD";
+import { DINGHY_COLORS } from "./DINGHY_COLORS";
+import { DINGHY_REFERENCE } from "./DINGHY_REFERENCE";
+import type { DinghyColored } from "./DinghyColored";
+import type { DinghyDimension } from "./DinghyDimension";
+import type { E } from "./E";
+import type { IDinghyBuild } from "./IDinghyBuild";
+import type { IDinghyPartInput } from "./IDinghyPartInput";
 
-type E = IAutoMovieModelDeclaration.IExpression<string>;
 type Pt = readonly [E, E, E];
 
 const SAILS = { lower: 0.007, upper: 0.007, jib: 0.004 } as const;
 
-export type DinghyAffordance =
-  | "helmTop" | "crewTop" | "boom" | "jib" | "daggerboard" | "rudder" | "tillerEnd"
-  | "extensionSwing" | "extensionLift" | "tiller" | "mainSheet" | "clew"
-  | "sheetBlock" | "sheetSwing" | "sheetLift";
-
-export type DinghyDimension =
-  | "length" | "beam" | "mainArea" | "mass" | "boom" | "luff" | "rim" | "draft" | "bilge"
-  | "plank" | "floorHeight" | "floorBoard" | "floorWidth" | "mastAhead" | "gooseneck"
-  | "mastDiameter" | "boomDiameter" | "boomSwing" | "jibClewAhead" | "jibClewHeight" | "jibSwing"
-  | "boardChord" | "boardThickness" | "boardDepth" | "boardAhead" | "trunkTop"
-  | "rudderChord" | "rudderThickness" | "rudderDepth" | "rudderGap" | "rudderTurn"
-  | "tillerLength" | "extension" | "gripDiameter" | "sheetDiameter" | "sheetTail"
-  | "helmDeckAstern" | "crewDeckAhead" | "deckDepth";
-
-export type DinghyColored = "hull" | "deck" | "spars" | "sail" | "head" | "grip" | "rope";
-
-export interface IDinghyBuild {
-  readonly stern: { readonly half: number; readonly keel: number };
-  readonly flat: { readonly aft: number; readonly fore: number };
-  readonly entry: { readonly along: number; readonly half: number; readonly keel: number };
-  readonly bow: { readonly half: number; readonly keel: number };
-  readonly section: { readonly chine: number; readonly flat: number; readonly inner: number; readonly strip: number };
-  readonly floor: { readonly aft: { readonly along: number; readonly half: number }; readonly fore: { readonly along: number; readonly half: number } };
-  readonly slide: number;
-  readonly fit: number;
-  readonly boardHead: number;
-  readonly rudder: { readonly over: number; readonly low: number; readonly deep: number; readonly pins: readonly [number, number]; readonly pin: number; readonly lap: number };
-  readonly tiller: { readonly thick: number; readonly root: number; readonly tip: number; readonly lap: number };
-  readonly extension: { readonly swing: number; readonly raise: number; readonly lower: number; readonly grip: number; readonly hold: number };
-  readonly rig: { readonly over: number; readonly hounds: number; readonly seam: number; readonly cloth: number; readonly stay: number; readonly under: number; readonly abaft: number; readonly jib: readonly [number, number] };
-  readonly sheet: { readonly block: number; readonly post: number; readonly up: number; readonly ahead: number; readonly handUp: number; readonly handAhead: number; readonly spare: number; readonly swing: number; readonly raise: number; readonly lower: number };
-}
-
-export interface IDinghyPartInput
-  extends Readonly<Partial<Record<Exclude<DinghyDimension, "luff">, E>>> {
-  readonly jib?: "fitted" | "none";
-  readonly build?: Readonly<Partial<IDinghyBuild>>;
-  readonly colors?: Readonly<Partial<Record<DinghyColored, string>>>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
-
-export const DINGHY_COLORS: Readonly<Record<DinghyColored, string>> = {
-  hull: "#1c668e",
-  deck: "#dfebee",
-  spars: "#989c9e",
-  sail: "#f8f5ec",
-  head: "#cc3d44",
-  grip: "#30353b",
-  rope: "#d7be77",
-};
-
-export const DINGHY_BUILD: Readonly<IDinghyBuild> = {
-  stern: { half: 0.39, keel: -0.5 },
-  flat: { aft: 0.3, fore: 0.17 },
-  entry: { along: 0.38, half: 0.32, keel: -0.625 },
-  bow: { half: 0.014, keel: 0.39 },
-  section: { chine: 0.76, flat: 0.44, inner: 0.94, strip: 0.06 },
-  floor: { aft: { along: 0.42, half: 0.42 }, fore: { along: 0.2, half: 0.47 } },
-  slide: 0.004,
-  fit: 0.001,
-  boardHead: 0.05,
-  rudder: { over: 0.1, low: 0.07, deep: 0.1, pins: [0.08, 0.24], pin: 0.016, lap: 0.01 },
-  tiller: { thick: 0.042, root: 0.045, tip: 0.11, lap: 0.05 },
-  extension: { swing: 120, raise: 90, lower: 20, grip: 0.6, hold: 2 / 3 },
-  rig: { over: 0.08, hounds: 0.6, seam: 0.29, cloth: 0.012, stay: 0.006, under: 0.03, abaft: 0.15, jib: [0.06, 0.9] },
-  sheet: { block: 0.098, post: 0.024, up: 0.11, ahead: -0.05, handUp: 0.68, handAhead: 0.45, spare: 0.08, swing: 180, raise: 40, lower: 60 },
-};
-
-const DINGHY_SOURCE: IAutoMovieModelSource = {
-  type: "web",
-  title: "RS Sailing Feva Mk2 specifications",
-  address: "https://www.rssailing.com/project/rs-feva/",
-};
-
-export const DINGHY_BANDS: Readonly<Partial<Record<DinghyDimension, IAutoMovieModelValue>>> = {
-  length: AutoMovieArchetypeDraw.value("m", 3.64, DINGHY_SOURCE),
-  beam: AutoMovieArchetypeDraw.value("m", 1.42, DINGHY_SOURCE),
-  mainArea: AutoMovieArchetypeDraw.value("m2", 5.5, DINGHY_SOURCE),
-};
-
-export const DINGHY_REFERENCE: Readonly<Partial<Record<DinghyDimension, number>>> = {
-  mass: 82, rim: 0.31, draft: 0.2, bilge: 0.06, plank: 0.017, floorHeight: 0.02, floorBoard: 0.055,
-  floorWidth: 0.7, gooseneck: 1.18, mastDiameter: 0.09, boomDiameter: 0.072, boomSwing: 65,
-  jibClewAhead: 0.12, jibClewHeight: 0.75, jibSwing: 20, boardChord: 0.29, boardThickness: 0.046,
-  boardDepth: 0.45, boardAhead: 0.44, trunkTop: 0.25, rudderChord: 0.29, rudderThickness: 0.049,
-  rudderDepth: 0.55, rudderGap: 0.03, rudderTurn: 40, tillerLength: 0.87, extension: 0.75,
-  gripDiameter: 0.034, sheetDiameter: 0.016, sheetTail: 0.6, helmDeckAstern: 0.3, crewDeckAhead: 0.34, deckDepth: 0.76,
-};
-
-export const DINGHY_UNITS: Readonly<Record<DinghyDimension, AutoMovieModelUnit>> = {
-  length: "m", beam: "m", mainArea: "m2", mass: "kg", boom: "m", luff: "m", rim: "m", draft: "m",
-  bilge: "m", plank: "m", floorHeight: "m", floorBoard: "m", floorWidth: "", mastAhead: "m",
-  gooseneck: "m", mastDiameter: "m", boomDiameter: "m", boomSwing: "degrees", jibClewAhead: "m",
-  jibClewHeight: "m", jibSwing: "degrees", boardChord: "m", boardThickness: "m", boardDepth: "m",
-  boardAhead: "m", trunkTop: "m", rudderChord: "m", rudderThickness: "m", rudderDepth: "m",
-  rudderGap: "m", rudderTurn: "degrees", tillerLength: "m", extension: "m", gripDiameter: "m",
-  sheetDiameter: "m", sheetTail: "m", helmDeckAstern: "m", crewDeckAhead: "m", deckDepth: "m",
-};
-
 const half = (v: E): E => AutoMovieArchetypeMeasure.product([0.5, v]);
+
 const prod = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.product(vs);
+
 const sum = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.sum(vs);
+
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
+
 const neg = (v: E): E => AutoMovieArchetypeMeasure.product([-1, v]);
+
 const least = (a: E, b: E): E => AutoMovieArchetypeMeasure.least([a, b]);
+
 const idFrame = (xyz: Pt = [0, 0, 0]): IAutoMoviePartPort["frame"] => AutoMovieArchetypeLocalFrame.turns(xyz, []);
+
 const anchor = (xyz: Pt) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
+
 const taper = (at: E, [y0, x0]: readonly [E, E], [y1, x1]: readonly [E, E]): E =>
   sum(x0, prod(AutoMovieArchetypeMeasure.ratio(diff(at, y0), diff(y1, y0)), diff(x1, x0)));
 

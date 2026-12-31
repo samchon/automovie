@@ -6,17 +6,15 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import {
-  DECK_COLORS,
-  DECK_GUARD,
-  DECK_REFERENCE,
-  DECK_RULES,
-  DECK_UNITS,
-  declareDeckPart,
-  type DeckColored,
-  type DeckDimension,
-  type DeckDrawnDimension,
-} from "../../internal/templates/deck/declareDeckPart";
+import { DECK_COLORS } from "../../internal/templates/deck/DECK_COLORS";
+import { DECK_GUARD } from "../../internal/templates/deck/DECK_GUARD";
+import { DECK_REFERENCE } from "../../internal/templates/deck/DECK_REFERENCE";
+import { DECK_RULES } from "../../internal/templates/deck/DECK_RULES";
+import { DECK_UNITS } from "../../internal/templates/deck/DECK_UNITS";
+import type { DeckColored } from "../../internal/templates/deck/DeckColored";
+import type { DeckDimension } from "../../internal/templates/deck/DeckDimension";
+import type { DeckDrawnDimension } from "../../internal/templates/deck/DeckDrawnDimension";
+import { declareDeckPart } from "../../internal/templates/deck/declareDeckPart";
 
 /** A stretch of a ship's open weather deck between its guardrails. */
 export namespace AutoMovieArchetypeDeck {

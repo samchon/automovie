@@ -7,30 +7,26 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import {
-  CAR_BANDS,
-  CAR_BUILD,
-  CAR_COLORS,
-  CAR_KINDS,
-  CAR_READINGS,
-  CAR_REFERENCE,
-  CAR_UNITS,
-} from "../../internal/templates/car/carConstants";
+import { CAR_BANDS } from "../../internal/templates/car/CAR_BANDS";
+import { CAR_BUILD } from "../../internal/templates/car/CAR_BUILD";
+import { CAR_COLORS } from "../../internal/templates/car/CAR_COLORS";
+import { CAR_KINDS } from "../../internal/templates/car/CAR_KINDS";
+import { CAR_READINGS } from "../../internal/templates/car/CAR_READINGS";
+import { CAR_REFERENCE } from "../../internal/templates/car/CAR_REFERENCE";
+import { CAR_UNITS } from "../../internal/templates/car/CAR_UNITS";
 import { declareCarPart } from "../../internal/templates/car/declareCarPart";
-import type {
-  CarAffordance,
-  CarColored,
-  CarDimension,
-  CarInstalled,
-  CarKind,
-  CarModel,
-  CarTyre,
-  DeepPartial,
-  ICarBody,
-  ICarBuild,
-  ICarCockpit,
-  ICarHandle,
-} from "../../internal/templates/car/types";
+import type { CarAffordance } from "../../internal/templates/car/CarAffordance";
+import type { CarColored } from "../../internal/templates/car/CarColored";
+import type { CarDimension } from "../../internal/templates/car/CarDimension";
+import type { CarInstalled } from "../../internal/templates/car/CarInstalled";
+import type { CarKind } from "../../internal/templates/car/CarKind";
+import type { CarModel } from "../../internal/templates/car/CarModel";
+import type { CarTyre } from "../../internal/templates/car/CarTyre";
+import type { DeepPartial } from "../../internal/templates/car/DeepPartial";
+import type { ICarBody } from "../../internal/templates/car/ICarBody";
+import type { ICarBuild } from "../../internal/templates/car/ICarBuild";
+import type { ICarCockpit } from "../../internal/templates/car/ICarCockpit";
+import type { ICarHandle } from "../../internal/templates/car/ICarHandle";
 
 /** Declares a four-wheeled road car with doors, windows, lids, steering, suspension and cockpit. */
 export namespace AutoMovieArchetypeCar {

@@ -1,50 +1,11 @@
-import type { IAutoMoviePartAxis, IAutoMoviePartLeaf, IAutoMoviePartPort } from "@automovie/interface";
-
-import {
-  type IStorageSite,
-  type IStorageSolid,
-  type StorageMaterial,
-  type StorageMeasure,
-  storageBarPull,
-  storageBlock,
-  storageFacing,
-  storageMinus,
-  storagePlus,
-  storageTimes,
-} from "./storageSolids";
-
-export interface IStorageMember {
-  readonly joint?: {
-    readonly type: "hinge" | "slide";
-    readonly frame: IAutoMoviePartPort["frame"];
-    readonly range: Exclude<IAutoMoviePartAxis["range"], "endless">;
-    readonly drive?: IAutoMoviePartAxis["drive"];
-  };
-  readonly solids: Readonly<Record<string, IStorageSolid>>;
-  readonly sites?: Readonly<Record<string, IStorageSite>>;
-}
-
-export interface IStorageDoorInput {
-  readonly memberName: string;
-  readonly sign: 1 | -1;
-  readonly edge: StorageMeasure;
-  readonly width: StorageMeasure;
-  readonly low: StorageMeasure;
-  readonly high: StorageMeasure;
-  readonly face: StorageMeasure;
-  readonly leaf: StorageMeasure;
-  readonly material: StorageMaterial;
-  readonly swing: StorageMeasure;
-  readonly pull: Readonly<{
-    readonly name: string;
-    readonly height: StorageMeasure;
-    readonly inset: StorageMeasure;
-    readonly length: StorageMeasure;
-    readonly diameter: StorageMeasure;
-    readonly clearance: StorageMeasure;
-  }>;
-  readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
-}
+import type { IStorageDoorInput } from "./IStorageDoorInput";
+import type { IStorageMember } from "./IStorageMember";
+import { storageBarPull } from "./storageBarPull";
+import { storageBlock } from "./storageBlock";
+import { storageFacing } from "./storageFacing";
+import { storageMinus } from "./storageMinus";
+import { storagePlus } from "./storagePlus";
+import { storageTimes } from "./storageTimes";
 
 /** A hinged leaf swinging out toward `+Z` with an upright bar pull near its free edge. */
 export function storageDoor(door: IStorageDoorInput): IStorageMember {

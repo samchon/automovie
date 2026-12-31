@@ -10,14 +10,31 @@ export namespace AutoMovieArchetypeMicrowave {
   export type Dimension = keyof typeof MICROWAVE_UNITS;
   export type Colored = keyof typeof MICROWAVE_COLORS;
   export type Affordance = "inside" | "top" | "door" | "doorGrip";
-  export type IBuild = typeof MICROWAVE_BUILD;
+  export interface IBuild {
+    readonly floor: number;
+    readonly side: number;
+    readonly door: number;
+    readonly gap: number;
+    readonly swing: number;
+    readonly handle: { readonly inset: number; readonly length: number; readonly radius: number; readonly stand: number };
+    readonly keys: { readonly rows: number; readonly cols: number; readonly size: number; readonly pitch: number; readonly depth: number; readonly travel: number };
+  }
   export const BUILD: Readonly<IBuild> = MICROWAVE_BUILD;
   export const COLORS: Readonly<Record<Colored, string>> = MICROWAVE_COLORS;
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = MICROWAVE_UNITS;
   export const BANDS: Readonly<Record<Dimension, IAutoMovieModelBand>> = MICROWAVE_BANDS;
 
   export interface IPartParams extends Readonly<Partial<Record<Dimension, Measure>>> {
-    readonly build?: Partial<IBuild>;
+    readonly sizes?: "published" | "specimen";
+    readonly build?: Readonly<{
+      readonly floor?: number;
+      readonly side?: number;
+      readonly door?: number;
+      readonly gap?: number;
+      readonly swing?: number;
+      readonly handle?: Partial<IBuild["handle"]>;
+      readonly keys?: Partial<IBuild["keys"]>;
+    }>;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }

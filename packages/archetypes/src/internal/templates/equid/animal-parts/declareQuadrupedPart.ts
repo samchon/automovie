@@ -4,7 +4,8 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { QUADRUPED_BODY_TAIL, QUADRUPED_LIMBS } from "../quadruped-anatomy/QUADRUPED_BODY_CONSTANTS";
+import { QUADRUPED_BODY_TAIL } from "../quadruped-anatomy/QUADRUPED_BODY_TAIL";
+import { QUADRUPED_LIMBS } from "../quadruped-anatomy/QUADRUPED_LIMBS";
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 import { scaled } from "../authored-measures/scaled";
 import type { IBoneTree } from "../part-templates/IBoneTree";

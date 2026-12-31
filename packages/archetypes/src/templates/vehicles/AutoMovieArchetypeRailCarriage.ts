@@ -1,24 +1,22 @@
 import type { AutoMovieModelUnit, IAutoMovieModelBand, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import {
-  RAIL_CARRIAGE_BANDS,
-  RAIL_CARRIAGE_BUILD,
-  RAIL_CARRIAGE_COLORS,
-  RAIL_CARRIAGE_REFERENCE,
-  RAIL_CARRIAGE_UNITS,
-  declareRailCarriagePart,
-  type IRailCarriageBuild,
-  type IRailCarriagePartInput,
-  type IRailCarriageReference,
-  type IRailDoorway,
-  type IRailTruck,
-  type IRailTruckPlace,
-  type RailCarriageAffordance,
-  type RailCarriageColored,
-  type RailCarriageDimension,
-  type RailCarriageDoorwayId,
-  type RailCarriageTruckId,
-} from "../../internal/templates/railCarriage/declareRailCarriagePart";
+import type { IRailCarriageBuild } from "../../internal/templates/railCarriage/IRailCarriageBuild";
+import type { IRailCarriagePartInput } from "../../internal/templates/railCarriage/IRailCarriagePartInput";
+import type { IRailCarriageReference } from "../../internal/templates/railCarriage/IRailCarriageReference";
+import type { IRailDoorway } from "../../internal/templates/railCarriage/IRailDoorway";
+import type { IRailTruck } from "../../internal/templates/railCarriage/IRailTruck";
+import type { IRailTruckPlace } from "../../internal/templates/railCarriage/IRailTruckPlace";
+import { RAIL_CARRIAGE_BANDS } from "../../internal/templates/railCarriage/RAIL_CARRIAGE_BANDS";
+import { RAIL_CARRIAGE_BUILD } from "../../internal/templates/railCarriage/RAIL_CARRIAGE_BUILD";
+import { RAIL_CARRIAGE_COLORS } from "../../internal/templates/railCarriage/RAIL_CARRIAGE_COLORS";
+import { RAIL_CARRIAGE_REFERENCE } from "../../internal/templates/railCarriage/RAIL_CARRIAGE_REFERENCE";
+import { RAIL_CARRIAGE_UNITS } from "../../internal/templates/railCarriage/RAIL_CARRIAGE_UNITS";
+import type { RailCarriageAffordance } from "../../internal/templates/railCarriage/RailCarriageAffordance";
+import type { RailCarriageColored } from "../../internal/templates/railCarriage/RailCarriageColored";
+import type { RailCarriageDimension } from "../../internal/templates/railCarriage/RailCarriageDimension";
+import type { RailCarriageDoorwayId } from "../../internal/templates/railCarriage/RailCarriageDoorwayId";
+import type { RailCarriageTruckId } from "../../internal/templates/railCarriage/RailCarriageTruckId";
+import { declareRailCarriagePart } from "../../internal/templates/railCarriage/declareRailCarriagePart";
 import { declareRailCarriagePlatformPart } from "../../internal/templates/railCarriage/declareRailCarriagePlatformPart";
 import type { AutoMovieArchetypeRailPlatform } from "./AutoMovieArchetypeRailPlatform";
 

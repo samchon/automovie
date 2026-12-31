@@ -6,8 +6,9 @@ import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
-import { golfHeadForm, SPORT_DRAWINGS } from "./sportDrawings";
-import { SPORT_FRAMES } from "./sportFrames";
+import { SPORT_DRAWINGS } from "./SPORT_DRAWINGS";
+import { golfHeadForm } from "./golfHeadForm";
+import { SPORT_FRAMES } from "./SPORT_FRAMES";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 

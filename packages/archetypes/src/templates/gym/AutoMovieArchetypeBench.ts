@@ -211,6 +211,9 @@ export namespace AutoMovieArchetypeBench {
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** How deep a pad gives under a measured load; rigid when absent. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
   }
 
   /** A flat bench. An absent size is that of {@link REFERENCE} or the middle of its band. */
@@ -270,7 +273,7 @@ export namespace AutoMovieArchetypeBench {
    * Declare a weight bench as one part that stands on the floor at `base`, its length along `Z`.
    *
    * `seat` begins at the middle of its front edge, and `edge` looks out toward `+X`. The supports that
-   * telescope under the pads are not declared, and the pads do not give.
+   * telescope under the pads are not declared; pass `squeeze` when the pads give under load.
    *
    * @param params The sizes; a flat bench of {@link REFERENCE} when absent.
    */

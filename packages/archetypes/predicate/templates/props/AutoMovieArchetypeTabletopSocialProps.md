@@ -26,7 +26,7 @@ These helpers compose public primitives and shared declarations without importin
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`deckOfCards` passes the collection and the public `part` callback to `src/internal/templates/tabletopsocialprops/declareTabletopSocialPropsPart.ts#declareDeckOfCardsPart`. The helper sends `cards` unchanged to the collection with bounds zero and 4,294,967,295. `packages/compiler/src/internal/content/collection.ts#collection` checks the whole count before calling the builder. Zero succeeds with no models. Rejection produces an empty array and a parameter finding with the original value, `cards` path and axis, and inclusive bounds.
+`deckOfCards` passes the collection and the public `part` callback to `src/internal/templates/tabletopsocialprops/declareDeckOfCardsPart.ts#declareDeckOfCardsPart`. The helper sends `cards` unchanged to the collection with bounds zero and 4,294,967,295. `packages/compiler/src/internal/content/collection.ts#collection` checks the whole count before calling the builder. Zero succeeds with no models. Rejection produces an empty array and a parameter finding with the original value, `cards` path and axis, and inclusive bounds.
 
 The first callback declares one `singleCard` with all remaining stock options. Later callbacks share this immutable assembly within the call. `src/internal/primitives/part/declarePartUse.ts#declarePartUse` creates a fresh occurrence for each index and `declarePartModel.ts#declarePartModel` wraps it with the supplied prefix or `card` followed by that zero-based index. The result preserves collection order. There is no cross-call store or fan, cut or placement shared between models.
 

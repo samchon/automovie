@@ -6,17 +6,15 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import {
-  CANOE_PADDLE_BANDS,
-  CANOE_PADDLE_BUILD,
-  CANOE_PADDLE_COLORS,
-  CANOE_PADDLE_REFERENCE,
-  CANOE_PADDLE_UNITS,
-  declareCanoePaddlePart,
-  type CanoePaddleColored,
-  type CanoePaddleDimension,
-  type ICanoePaddleBuild,
-} from "../../internal/templates/canoePaddle/declareCanoePaddlePart";
+import { CANOE_PADDLE_BANDS } from "../../internal/templates/canoePaddle/CANOE_PADDLE_BANDS";
+import { CANOE_PADDLE_BUILD } from "../../internal/templates/canoePaddle/CANOE_PADDLE_BUILD";
+import { CANOE_PADDLE_COLORS } from "../../internal/templates/canoePaddle/CANOE_PADDLE_COLORS";
+import { CANOE_PADDLE_REFERENCE } from "../../internal/templates/canoePaddle/CANOE_PADDLE_REFERENCE";
+import { CANOE_PADDLE_UNITS } from "../../internal/templates/canoePaddle/CANOE_PADDLE_UNITS";
+import type { CanoePaddleColored } from "../../internal/templates/canoePaddle/CanoePaddleColored";
+import type { CanoePaddleDimension } from "../../internal/templates/canoePaddle/CanoePaddleDimension";
+import type { ICanoePaddleBuild } from "../../internal/templates/canoePaddle/ICanoePaddleBuild";
+import { declareCanoePaddlePart } from "../../internal/templates/canoePaddle/declareCanoePaddlePart";
 
 /** A wooden canoe paddle with one blade and a transverse T grip. */
 export namespace AutoMovieArchetypeCanoePaddle {

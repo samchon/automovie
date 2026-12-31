@@ -4,7 +4,7 @@ import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoM
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { buildAssembly } from "./buildAssembly";
-import { SPORT_FIELD_DRAWINGS } from "./fieldDrawings";
+import { SPORT_FIELD_DRAWINGS } from "./SPORT_FIELD_DRAWINGS";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Kind = "men110" | "women100" | "men400" | "women400";
@@ -137,6 +137,7 @@ export function declareHurdlePart(input: {
         [x, AutoMovieArchetypeMeasure.sum([post, AutoMovieArchetypeMeasure.product([0.5, weightHeight])]), AutoMovieArchetypeMeasure.product([-1, setback])],
         [{ axis: "x", degrees: -90 }],
       ),
+      baseFrame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "x", degrees: -90 }]),
       material: "steel",
       color: colors.weight,
       weight: { type: "measured", kg: input.weightKg ?? 3.7 },

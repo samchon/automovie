@@ -5,25 +5,23 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import {
-  PRAM_BANDS,
-  PRAM_BUILD,
-  PRAM_COLORS,
-  PRAM_REFERENCE,
-  PRAM_UNITS,
-  PRAM_WHEEL,
-  declarePramPart,
-  type IPramBrake,
-  type IPramBuild,
-  type IPramHood,
-  type IPramPartInput,
-  type IPramWheel,
-  type PramAffordance,
-  type PramColored,
-  type PramDimension,
-  type PramDrawnDimension,
-  type PramSize,
-} from "../../internal/templates/pram/declarePramPart";
+import type { IPramBrake } from "../../internal/templates/pram/IPramBrake";
+import type { IPramBuild } from "../../internal/templates/pram/IPramBuild";
+import type { IPramHood } from "../../internal/templates/pram/IPramHood";
+import type { IPramPartInput } from "../../internal/templates/pram/IPramPartInput";
+import type { IPramWheel } from "../../internal/templates/pram/IPramWheel";
+import { PRAM_BANDS } from "../../internal/templates/pram/PRAM_BANDS";
+import { PRAM_BUILD } from "../../internal/templates/pram/PRAM_BUILD";
+import { PRAM_COLORS } from "../../internal/templates/pram/PRAM_COLORS";
+import { PRAM_REFERENCE } from "../../internal/templates/pram/PRAM_REFERENCE";
+import { PRAM_UNITS } from "../../internal/templates/pram/PRAM_UNITS";
+import { PRAM_WHEEL } from "../../internal/templates/pram/PRAM_WHEEL";
+import type { PramAffordance } from "../../internal/templates/pram/PramAffordance";
+import type { PramColored } from "../../internal/templates/pram/PramColored";
+import type { PramDimension } from "../../internal/templates/pram/PramDimension";
+import type { PramDrawnDimension } from "../../internal/templates/pram/PramDrawnDimension";
+import type { PramSize } from "../../internal/templates/pram/PramSize";
+import { declarePramPart } from "../../internal/templates/pram/declarePramPart";
 
 /** A pram on four spoked wheels with a bassinet, push bar and optional swivel casters, hood or brake. */
 export namespace AutoMovieArchetypePram {

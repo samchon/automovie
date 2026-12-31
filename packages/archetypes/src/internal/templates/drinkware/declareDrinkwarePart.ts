@@ -200,6 +200,7 @@ function buildStations(
 function buildDrinkwareDraw(
   params: AutoMovieArchetypeDrinkware.IPartParams,
   form: Form,
+  reference: Readonly<Partial<Record<Dimension, number>>>,
   filled: boolean,
   hasKind: boolean,
   hasModel: boolean,
@@ -208,7 +209,12 @@ function buildDrinkwareDraw(
   const fixed: Partial<Record<Dimension, number>> = {};
   for (const key of DIMENSION_KEYS) {
     if (key === "level" && !filled && params.fill === 0) continue;
-    const value = key === "mass" ? (params.mass ?? params.kg) : params[key];
+    const raw = key === "mass" ? (params.mass ?? params.kg) : params[key];
+    const value = raw !== undefined
+      ? raw
+      : (hasModel && (key === "height" || key === "diameter" || key === "mass")
+          ? undefined
+          : reference[key]);
     if (typeof value === "number") fixed[key] = value;
   }
   const upright = (["floorDiameter", "rimDiameter"] as const).filter(
@@ -840,7 +846,7 @@ export function declareDrinkwarePart(
 
   uses.root = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(rootPorts, rootSites));
 
-  const draw = buildDrinkwareDraw(params, form, filled, !hasForm, hasModel);
+  const draw = buildDrinkwareDraw(params, form, reference, filled, !hasForm, hasModel);
   const rig: IAutoMoviePartAssembly["rig"] = filled
     ? {
         channels: [

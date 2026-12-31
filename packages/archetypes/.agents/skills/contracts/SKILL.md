@@ -5,7 +5,7 @@ description: Checks how Archetypes primitives and templates compose declarations
 
 # Archetype contracts
 
-Apply the [source review rules](../../../../../config/.agents/skills/tooling/evidence.md) to authoring responsibilities, compiler ownership and declaration efficiency.
+Apply the source review rules in `config/.agents/skills/tooling/evidence.md` to authoring responsibilities, compiler ownership and declaration efficiency.
 
 | Task | Read |
 | --- | --- |

@@ -6,7 +6,7 @@ import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
 import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieArchetypeTurned";
-import { discusBodyForm } from "./sportDrawings";
+import { discusBodyForm } from "./discusBodyForm";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 

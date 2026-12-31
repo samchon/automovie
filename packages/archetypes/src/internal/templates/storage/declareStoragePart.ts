@@ -18,25 +18,24 @@ import type { AutoMovieArchetypeStorage } from "../../../templates/furniture/Aut
 import { STORAGE_FORMS } from "./STORAGE_FORMS";
 import { STORAGE_MODELS } from "./STORAGE_MODELS";
 import { STORAGE_REFERENCE } from "./STORAGE_REFERENCE";
-import { type IStorageMember, storageDoor } from "./storageDoor";
+import type { IStorageMember } from "./IStorageMember";
+import { storageDoor } from "./storageDoor";
 import { storageDrawer } from "./storageDrawer";
-import { STORAGE_BOARD_FINISH } from "./storageFinishes";
-import {
-  type IStorageSite,
-  type IStorageSolid,
-  STORAGE_IDENTITY,
-  type StorageMaterial,
-  type StorageMeasure,
-  storageBlock,
-  storageCase,
-  storageCornerCopies,
-  storageLeast,
-  storageMinus,
-  storagePad,
-  storagePlus,
-  storageRatio,
-  storageTimes,
-} from "./storageSolids";
+import { STORAGE_BOARD_FINISH } from "./STORAGE_BOARD_FINISH";
+import type { IStorageSite } from "./IStorageSite";
+import type { IStorageSolid } from "./IStorageSolid";
+import { STORAGE_IDENTITY } from "./STORAGE_IDENTITY";
+import type { StorageMaterial } from "./StorageMaterial";
+import type { StorageMeasure } from "./StorageMeasure";
+import { storageBlock } from "./storageBlock";
+import { storageCase } from "./storageCase";
+import { storageCornerCopies } from "./storageCornerCopies";
+import { storageLeast } from "./storageLeast";
+import { storageMinus } from "./storageMinus";
+import { storagePad } from "./storagePad";
+import { storagePlus } from "./storagePlus";
+import { storageRatio } from "./storageRatio";
+import { storageTimes } from "./storageTimes";
 
 type Dimension = Exclude<AutoMovieArchetypeStorage.Dimension, "mass">;
 const MOST_COPIES: number = 0xffff_ffff;

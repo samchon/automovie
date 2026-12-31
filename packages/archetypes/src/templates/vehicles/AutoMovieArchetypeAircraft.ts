@@ -7,26 +7,22 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import {
-  AIRCRAFT_BANDS,
-  AIRCRAFT_BUILD,
-  AIRCRAFT_COLORS,
-  AIRCRAFT_REFERENCE,
-  AIRCRAFT_UNITS,
-} from "../../internal/templates/aircraft/aircraftConstants";
+import { AIRCRAFT_BANDS } from "../../internal/templates/aircraft/AIRCRAFT_BANDS";
+import { AIRCRAFT_BUILD } from "../../internal/templates/aircraft/AIRCRAFT_BUILD";
+import { AIRCRAFT_COLORS } from "../../internal/templates/aircraft/AIRCRAFT_COLORS";
+import { AIRCRAFT_REFERENCE } from "../../internal/templates/aircraft/AIRCRAFT_REFERENCE";
+import { AIRCRAFT_UNITS } from "../../internal/templates/aircraft/AIRCRAFT_UNITS";
 import { declareAircraftPart } from "../../internal/templates/aircraft/declareAircraftPart";
-import type {
-  AircraftAffordance,
-  AircraftColored,
-  AircraftDimension,
-  AircraftDrawnDimension,
-  AircraftFormDimension,
-  AircraftSide,
-  DeepPartial,
-  IAircraftBuild,
-  IAircraftFittings,
-  IAircraftSurface,
-} from "../../internal/templates/aircraft/types";
+import type { AircraftAffordance } from "../../internal/templates/aircraft/AircraftAffordance";
+import type { AircraftColored } from "../../internal/templates/aircraft/AircraftColored";
+import type { AircraftDimension } from "../../internal/templates/aircraft/AircraftDimension";
+import type { AircraftDrawnDimension } from "../../internal/templates/aircraft/AircraftDrawnDimension";
+import type { AircraftFormDimension } from "../../internal/templates/aircraft/AircraftFormDimension";
+import type { AircraftSide } from "../../internal/templates/aircraft/AircraftSide";
+import type { DeepPartial } from "../../internal/templates/aircraft/DeepPartial";
+import type { IAircraftBuild } from "../../internal/templates/aircraft/IAircraftBuild";
+import type { IAircraftFittings } from "../../internal/templates/aircraft/IAircraftFittings";
+import type { IAircraftSurface } from "../../internal/templates/aircraft/IAircraftSurface";
 
 /** Declares a high-wing light aircraft with flight controls, cabin doors, propeller and tricycle gear. */
 export namespace AutoMovieArchetypeAircraft {

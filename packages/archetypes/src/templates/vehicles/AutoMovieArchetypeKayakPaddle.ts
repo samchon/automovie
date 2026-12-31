@@ -7,17 +7,15 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import {
-  KAYAK_PADDLE_BANDS,
-  KAYAK_PADDLE_BUILD,
-  KAYAK_PADDLE_COLORS,
-  KAYAK_PADDLE_REFERENCE,
-  KAYAK_PADDLE_UNITS,
-  declareKayakPaddlePart,
-  type IKayakPaddleBuild,
-  type KayakPaddleColored,
-  type KayakPaddleDimension,
-} from "../../internal/templates/kayakPaddle/declareKayakPaddlePart";
+import type { IKayakPaddleBuild } from "../../internal/templates/kayakPaddle/IKayakPaddleBuild";
+import { KAYAK_PADDLE_BANDS } from "../../internal/templates/kayakPaddle/KAYAK_PADDLE_BANDS";
+import { KAYAK_PADDLE_BUILD } from "../../internal/templates/kayakPaddle/KAYAK_PADDLE_BUILD";
+import { KAYAK_PADDLE_COLORS } from "../../internal/templates/kayakPaddle/KAYAK_PADDLE_COLORS";
+import { KAYAK_PADDLE_REFERENCE } from "../../internal/templates/kayakPaddle/KAYAK_PADDLE_REFERENCE";
+import { KAYAK_PADDLE_UNITS } from "../../internal/templates/kayakPaddle/KAYAK_PADDLE_UNITS";
+import type { KayakPaddleColored } from "../../internal/templates/kayakPaddle/KayakPaddleColored";
+import type { KayakPaddleDimension } from "../../internal/templates/kayakPaddle/KayakPaddleDimension";
+import { declareKayakPaddlePart } from "../../internal/templates/kayakPaddle/declareKayakPaddlePart";
 
 /** A straight kayak paddle with a blade at either end and a feathering half. */
 export namespace AutoMovieArchetypeKayakPaddle {
