@@ -1,6 +1,6 @@
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { expect, test } from "vitest";
+import { test } from "vitest";
 
 import { readClock } from "../production-clock/readClock";
 import { soundOpening } from "./soundOpening";
@@ -24,7 +24,8 @@ const RIG = {
 test("reads the part of the way into a sound from joints, channels and divided turns", (): void => {
   assert.equal(soundOpening(RIG, [2, 0, 1], "bark"), 0);
   // Half of the jaw's way and a whole one of the lift.
-  expect(soundOpening(RIG, [12, -6, -3], "bark")).toBeCloseTo(0.75, 12);
+  const bark = soundOpening(RIG, [12, -6, -3], "bark");
+  assert.ok(bark !== null && Math.abs(bark - 0.75) < 10 ** -12 / 2);
   assert.equal(soundOpening(RIG, [60, -20, -20], "bark"), 1);
   assert.equal(soundOpening(RIG, [-9, 0, 1], "bark"), 0);
 });
