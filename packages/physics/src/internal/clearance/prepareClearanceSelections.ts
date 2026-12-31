@@ -32,7 +32,7 @@ export function prepareClearanceSelections(
   let singleAliases: Map<readonly IAutoMovieRigSolid[], IPreparedList> | undefined;
   let multiLists: Map<readonly IAutoMovieRigSolid[], IPreparedList> | undefined;
   // Every cylinder here has the same count of sides, so this holds one entry.
-  const forms: Map<number, IRoundForm> = new Map();
+  let forms: Map<number, IRoundForm> | undefined;
   const recall = <K, V>(map: Map<K, V> | undefined, key: K): V | undefined => {
     if (!map) return undefined;
     const value = map.get(key);
@@ -275,7 +275,7 @@ export function prepareClearanceSelections(
     function core(solid: IAutoMovieRigSolid): AutoMovieGeometrySeparationOperations.ISeparationCore | null {
       if (solid.kind === "mesh" || solid.kind === "terrain") return null;
       return solid.kind === "cylinder"
-        ? encloseCylinder(solid, CYLINDER_SIDES, forms)
+        ? encloseCylinder(solid, CYLINDER_SIDES, forms ??= new Map())
         : AutoMovieGeometrySeparationOperations.prepareSeparationCore(solid);
     }
   };

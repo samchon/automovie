@@ -1,7 +1,4 @@
-import { upperSum } from "./upperSum";
+import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 
-/** Greatest binary64 lower bound of a sum. */
-export function lowerSum(a: number, b: number): number {
-  const result: number = -upperSum(-a, -b);
-  return result === 0 ? 0 : result;
-}
+export const lowerSum: typeof AutoMovieGeometryBinary64Operations.lowerSum =
+  AutoMovieGeometryBinary64Operations.lowerSum;

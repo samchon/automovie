@@ -42,6 +42,33 @@ const RESOLUTION: number = 1 / 1_048_576;
  * difference is told. A pair that names no link is untested. Exhausting `props.most`
  * returns `type: "undecided"` with the unproven `spans` and a `reason` naming the
  * spent pose budget.
+ *
+ * Placed-surface procedure: carry local geometry and relative placement through
+ * link enclosures, swept bounds, tree queries, wall tests and witness
+ * reconstruction, and compare with the same pair near the origin. Use
+ * Geometry's triangle predicates for area and parity. For a ball against a
+ * packed mesh, bound boxes from the local center and its coordinate error,
+ * compare exact squared distances to projections on the original placed
+ * triangles, prune by the unsigned nearest distance even inside a closed
+ * surface, and resolve the side by exact ray parity with a consistent half-open
+ * edge rule when the center can change sides within the coordinate error. Choose
+ * the sign for separation or containment before subtracting the radius and
+ * rounding, preserve both bounds for the proof, and apply the strict cutoff
+ * before publishing either witness. For each ball inside a compound wall choose
+ * the greatest signed margin over the individual walls, then the least of these
+ * margins over the balls; when bounds coincide compare exact signed projections
+ * where available, keep the first witness on an exact tie, never infer order
+ * from uncertainty interval width alone, and report the downward-rounded lower
+ * bound for the union.
+ *
+ * Open-mesh procedure: for a convex solid cutting an open mesh search overlapping
+ * branches for the deepest signed cut against any one face, including crossings
+ * by the core even with zero growth radius; use that depth for witnesses,
+ * cutoff and proof and never infer the shortest translation that clears several
+ * sheets together from that depth. Check passage separately in both orders; for
+ * an open surface other than terrain report the pair as untested if the
+ * requested gap plus any opposing solid's growth radius is at most the proof
+ * slack; never rule out passage through a sheet from one pose.
  */
 export function proveClearance(
   { bodies, parents, partOf, workspace }: IClearanceGrounds,

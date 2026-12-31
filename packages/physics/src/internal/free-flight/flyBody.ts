@@ -213,6 +213,7 @@ function freeMovement(
   start: number,
   end: number,
 ): IFlown {
+  work?.debit("attempts");
   work?.debit("operations");
   const arc = prepareArc({
     state, start, end, sway,

@@ -70,7 +70,7 @@ function predict(
   const turn = allocate(9);
   const root = allocate(STATE);
   const moment: [number, number, number] = [0, 0, 0];
-  function read(second: number, own: Float64Array, out: Float64Array): void {
+  function read(second: number, own: Float64Array, out: Float64Array | number[]): void {
     writeRootInto(body, second, own, 1, shape, turn, root);
     outside!.read(second, root, force);
     const x: number = root[0]! - own[0]!;
@@ -94,8 +94,8 @@ function predict(
     out[5] = spin[2];
   }
 
-  const firstReading: Float64Array = allocate(6);
-  const endReading: Float64Array = allocate(6);
+  const firstReading: number[] = [0, 0, 0, 0, 0, 0];
+  const endReading: number[] = [0, 0, 0, 0, 0, 0];
   read(start, state, firstReading);
   const p0: number = firstReading[0]!;
   const p1: number = firstReading[1]!;

@@ -10,10 +10,7 @@ import type { IClearanceReader } from "./IClearanceReader";
 import { clearanceFault } from "./clearanceFault";
 import { clearanceFinding } from "./clearanceFinding";
 import { createClearanceExhaustion } from "./createClearanceExhaustion";
-import { createClearanceReadout } from "./createClearanceReadout";
 import { prepareClearanceReader } from "./prepareClearanceReader";
-import { readBallDistance } from "./readBallDistance";
-import { upperSum } from "./upperSum";
 
 /** Read each pair at one pose. A pair without a distance is named and has no reading. */
 export function readClearances(
@@ -180,21 +177,6 @@ export function readClearances(
       ? { success: true, value: [] }
       : { success: false, value: new Array<null>(pairCount).fill(null), errors };
 
-  if (!prepared && limit !== undefined) {
-    if (errors !== undefined) {
-      const value: (Reading | null)[] = new Array(pairCount);
-      const warnings = readCutoffRows(value, props, limit, activeSelection, lost);
-      return warnings === undefined
-        ? { success: false, value, errors }
-        : { success: false, value, errors, warnings };
-    }
-    const value: Reading[] = new Array(pairCount);
-    const warnings = readCutoffRows(value, props, limit, activeSelection);
-    return warnings === undefined
-      ? { success: true, value }
-      : { success: true, value, warnings };
-  }
-
   let reader: IClearanceReader;
   if (prepared !== undefined) {
     // With no usable pair, validation has already returned every row as lost.
@@ -229,50 +211,6 @@ export function readClearances(
 }
 
 type Reading = AutoMoviePhysicsClearanceReading.IReading;
-
-/** Screen a single pose before gathering the solids required by that pose. */
-function readCutoffRows(
-  value: (Reading | null)[],
-  { bodies, places, pairs }: AutoMoviePhysicsClearanceReading.IProps,
-  limit: number,
-  selection?: readonly number[],
-  lost?: ReadonlySet<number>,
-): ReturnType<typeof createClearanceExhaustion>["warnings"] {
-  const ball = createClearanceReadout();
-  const scratch = { ball, point: new Float64Array(3), way: new Float64Array(3) };
-  const pending: number[] = [];
-  let needed: Set<number> | undefined;
-  for (let i = 0; i < value.length; ++i) {
-    if (lost?.has(i)) {
-      value[i] = null;
-      continue;
-    }
-    const { type, a, b, gap } = pairs[selection ? selection[i]! : i]!;
-    const lower: number = readBallDistance(
-      type, bodies.balls, a, b, places, 7 * a, 7 * b, scratch, ball,
-    );
-    // The row owns its witnesses. A later narrow rejection needs the
-    // original ball witnesses even after the scratch has moved on.
-    value[i] = {
-      distance: lower, near: lower, far: Infinity, exact: false,
-      pointA: { ...ball.pointA }, pointB: { ...ball.pointB }, normal: { ...ball.normal },
-    };
-    if (lower >= upperSum(gap, limit)) continue;
-    pending.push(i);
-    needed ??= new Set();
-    needed.add(a);
-    needed.add(b);
-  }
-  if (!needed) return undefined;
-  const reader = prepareClearanceReader(bodies, needed, scratch);
-  const state = createClearanceExhaustion();
-  for (const i of pending) {
-    const { type, a, b, gap } = pairs[selection ? selection[i]! : i]!;
-    state.pair = i;
-    value[i] = reader.readPair(type, a, b, gap, places, limit, state.onExhausted, value[i]!);
-  }
-  return state.warnings;
-}
 
 /**
  * Repeated selections share the first search in this pose. A position

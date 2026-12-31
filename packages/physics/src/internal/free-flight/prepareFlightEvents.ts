@@ -30,9 +30,15 @@ export function prepareFlightEvents(outside: AutoMoviePhysicsInfluencePreparing.
         for (let k = 0; k < lists.length; ++k) {
           const marks = lists[k]!;
           let index = positions[k]!;
-          while (index < marks.length && marks[index]! <= now) ++index;
+          while (index < marks.length) {
+            const mark: number = marks[index]!;
+            if (mark > now) {
+              if (mark < next) next = mark;
+              break;
+            }
+            ++index;
+          }
           positions[k] = index;
-          if (index < marks.length) next = Math.min(next, marks[index]!);
         }
       }
       return Math.min(next, end);
