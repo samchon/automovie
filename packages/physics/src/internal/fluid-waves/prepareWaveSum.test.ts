@@ -1,7 +1,43 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+const directed = vi.hoisted(() => {
+  const state = { calls: 0 };
+  const geometry = import("@automovie/geometry");
+  const wrap = <Args extends readonly unknown[], Result>(
+    fn: (...args: Args) => Result,
+  ): (...args: Args) => Result => (...args: Args): Result => {
+    ++state.calls;
+    return fn(...args);
+  };
+  return { state, geometry, wrap };
+});
+vi.mock("../clearance/lowerSum", async () => {
+  const { AutoMovieGeometryBinary64Operations: operations } = await directed.geometry;
+  return { lowerSum: directed.wrap(operations.lowerSum) };
+});
+vi.mock("../clearance/upperSum", async () => {
+  const { AutoMovieGeometryBinary64Operations: operations } = await directed.geometry;
+  return { upperSum: directed.wrap(operations.upperSum) };
+});
+vi.mock("../clearance/upperProduct", async () => {
+  const { AutoMovieGeometryBinary64Operations: operations } = await directed.geometry;
+  return { upperProduct: directed.wrap(operations.upperProduct) };
+});
+vi.mock("../clearance/upperDiv", async () => {
+  const { AutoMovieGeometryBinary64Operations: operations } = await directed.geometry;
+  return { upperDiv: directed.wrap(operations.upperDiv) };
+});
+vi.mock("./lowerProduct", async () => {
+  const { AutoMovieGeometryBinary64Operations: operations } = await directed.geometry;
+  return { lowerProduct: directed.wrap(operations.lowerProduct) };
+});
+vi.mock("./lowerDiv", async () => {
+  const { AutoMovieGeometryBinary64Operations: operations } = await directed.geometry;
+  return { lowerDiv: directed.wrap(operations.lowerDiv) };
+});
 
 import { AutoMoviePhysicsFluidWaves } from "../../fluid/AutoMoviePhysicsFluidWaves";
 import type { IPackedWaveTable } from "./IPackedWaveTable";
@@ -1454,20 +1490,11 @@ test("#8152: public wave preparation keeps independent order-invariant inverse r
 
 test("counts directed wave angle proofs", () => {
   const G: number = 9.80665;
-  const origAdj = AutoMovieGeometryMath.adjacentFloat64;
-  let adjCalls: number = 0;
   const withAdjCount = <T>(fn: () => T): { value: T; calls: number } => {
-    const start: number = adjCalls;
-    return { value: fn(), calls: adjCalls - start };
+    const start: number = directed.state.calls;
+    return { value: fn(), calls: directed.state.calls - start };
   };
-  (AutoMovieGeometryMath as { adjacentFloat64: typeof origAdj }).adjacentFloat64 = (
-    value: number,
-    up: boolean,
-  ): number => {
-    ++adjCalls;
-    return origAdj(value, up);
-  };
-  try {
+  {
     // 1. Direct encloseTrigError simplifications: n === 0 skips reduction directed ops,
     //    and pLo >= 0 sine final product uses 2 directed products instead of 8.
     const errOut = new Float64Array(2);
@@ -1654,8 +1681,6 @@ test("counts directed wave angle proofs", () => {
     );
     assert.equal(hugePrep.success, true);
     assert.throws(() => hugePrep.value.ground(0).height(1e16, 0), RangeError);
-  } finally {
-    (AutoMovieGeometryMath as { adjacentFloat64: typeof origAdj }).adjacentFloat64 = origAdj;
   }
 });
 
@@ -1887,20 +1912,11 @@ test("counts scaling products across repeated normal reads", () => {
 
 test("keeps unknown Lagrangian trig bounds unclamped, runs lazy table refine once, and certifies tight-screen normals without allocations (#8829)", () => {
   const G: number = 9.80665;
-  const origAdj = AutoMovieGeometryMath.adjacentFloat64;
-  let adjCalls: number = 0;
   const countAdj = <T>(fn: () => T): { value: T; calls: number } => {
-    const start: number = adjCalls;
-    return { value: fn(), calls: adjCalls - start };
+    const start: number = directed.state.calls;
+    return { value: fn(), calls: directed.state.calls - start };
   };
-  (AutoMovieGeometryMath as { adjacentFloat64: typeof origAdj }).adjacentFloat64 = (
-    value: number,
-    up: boolean,
-  ): number => {
-    ++adjCalls;
-    return origAdj(value, up);
-  };
-  try {
+  {
     // 1. Unknown Lagrangian trig bounds (`Infinity` from rest place 1 at x = 1e16):
     //    place 0 still certifies exact position/normal via per-wave fallback, place 1 throws
     //    atomically without mutating Float64 or Float32 sentinels, and lazy refine() caches
@@ -1945,8 +1961,6 @@ test("keeps unknown Lagrangian trig bounds unclamped, runs lazy table refine onc
       assert.deepEqual([...sent32], [7, 8, 9]);
       assert.deepEqual([...sentNorm32], [4, 5, 6]);
     }
-  } finally {
-    (AutoMovieGeometryMath as { adjacentFloat64: typeof origAdj }).adjacentFloat64 = origAdj;
   }
 
   // 2. Tight-screen normal retry control: steepness = 1 - 5e-7 at rest (0, 0), t = 0 makes coarse

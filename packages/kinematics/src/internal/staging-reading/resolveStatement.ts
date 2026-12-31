@@ -151,7 +151,7 @@ function readAgainst(
   };
   const reading: IReading = {
     ...base, report, usedValues: new Set(), open: [],
-    operands: undefined, tableRows: base.tableRows ??= new Map(), resolvedEdges: undefined,
+    operands: undefined, tableRows: new Map(), resolvedEdges: undefined,
     openSet: undefined, cycleMembers: undefined, offsetTies: undefined,
     mannerTargets: undefined, pendingManners: undefined,
   };

@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import type { IHullSegmentSimplex } from "../convex-hull/physical-hull/hullSegment/IHullSegmentSimplex";
 import type { IHullSegmentVertex } from "../convex-hull/physical-hull/hullSegment/IHullSegmentVertex";
 import { combineHullSegmentSimplex } from "../convex-hull/physical-hull/hullSegment/combineHullSegmentSimplex";
@@ -133,6 +134,43 @@ export function searchCores(
   m[11] = tz;
 
   const { found, ways } = work;
+  // Read both capsule girths before an early rejection so every search
+  // observes the same core data.
+  const girthA: number = a.girth;
+  const girthB: number = b.girth;
+  // Outward-rounded bounding-sphere rejection before reading or transforming capsule axes.
+  // Operand magnitudes of both local centres and translation bound matrix-multiply and subtraction rounding.
+  if (within < Infinity) {
+    const acx: number = a.centre[0]!;
+    const acy: number = a.centre[1]!;
+    const acz: number = a.centre[2]!;
+    const bcx: number = b.centre[0]!;
+    const bcy: number = b.centre[1]!;
+    const bcz: number = b.centre[2]!;
+    const cdx: number = difference(acx, r00 * bcx + r01 * bcy + r02 * bcz, tx);
+    const cdy: number = difference(acy, r10 * bcx + r11 * bcy + r12 * bcz, ty);
+    const cdz: number = difference(acz, r20 * bcx + r21 * bcy + r22 * bcz, tz);
+    const centreDist: number = hypotBinary64(cdx, cdy, cdz);
+    const operandMag: number =
+      centreDist +
+      a.reach +
+      b.reach +
+      Math.abs(acx) +
+      Math.abs(acy) +
+      Math.abs(acz) +
+      Math.abs(bcx) +
+      Math.abs(bcy) +
+      Math.abs(bcz) +
+      Math.abs(tx) +
+      Math.abs(ty) +
+      Math.abs(tz);
+    const sphereSlack: number = 64 * Number.EPSILON * operandMag;
+    if (
+      sphereSlack < Infinity &&
+      centreDist - a.reach - b.reach - sphereSlack >= within
+    )
+      return -1;
+  }
   // The capsules around both cores bound the distance and start the search.
   const { axis, shares } = work;
   const scale: number = separationScale(
@@ -160,7 +198,7 @@ export function searchCores(
     closestPackedSegments(first, 0, 3, axis, 0, 3, shares),
   ) / scale;
   const span: number = between + 2 * (a.reach + b.reach);
-  if (between - a.girth - b.girth - PARALLEL_SLIP * span >= within) return -1;
+  if (between - girthA - girthB - PARALLEL_SLIP * span >= within) return -1;
   const s: number = shares[0]!, t: number = shares[1]!;
   let vx: number = s * first[3]! - axis[0]! - t * (axis[3]! - axis[0]!);
   let vy: number = s * first[4]! - axis[1]! - t * (axis[4]! - axis[1]!);

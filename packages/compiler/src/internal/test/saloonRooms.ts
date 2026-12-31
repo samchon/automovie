@@ -161,6 +161,8 @@ export function cubeModel(id: string, size: number): IAutoMoviePartModel {
         element: {
           shape: { type: "box", width: size, height: size, depth: size },
           material: "wood",
+          color: "#8a7a68",
+          roughness: 0.5,
           weight: { type: "measured", kg: 2 },
         },
         ports: { middle: port(0, 0, 0), side: port(0, 0, -size / 2), back: port(0, 0, size / 2) },

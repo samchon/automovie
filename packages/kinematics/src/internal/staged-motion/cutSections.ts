@@ -142,15 +142,55 @@ export function cutSections(
         (opened ??= old.opened.slice())[number] = row.length
           ? row.map((index) => motion.bodies[number]!.opened![index]!.coupling) : EMPTY_NUMBERS;
     }
+    let order: Int32Array = old.order;
+    if (batch.has(orders)) {
+      order = selectedOrder(computed, placements ?? old.placements);
+    } else if (placements && orderMayChange(batch, old.placements, placements, old.order)) {
+      const next: Int32Array = selectedOrder(computed, placements);
+      if (!sameOrder(order, next)) order = next;
+    }
     return {
       placements: placements ?? old.placements,
       parted: parted ?? old.parted,
       partedLinks: partedLinks ?? old.partedLinks,
       opened: opened ?? old.opened,
-      order: batch.has(orders) || placements
-        ? selectedOrder(computed, placements ?? old.placements) : old.order,
+      order,
       relations: batch.has(relations) ? Int32Array.from(relations) : old.relations,
     };
+  }
+
+  function orderMayChange(
+    batch: ReadonlyMap<number[], IChanges>,
+    previous: Int32Array,
+    current: Int32Array,
+    order: Int32Array,
+  ): boolean {
+    for (const row of batch.keys()) {
+      const placed = placedBy.get(row);
+      if (placed === undefined) continue;
+      const before: number = previous[placed]!;
+      const after: number = current[placed]!;
+      if (before === after) continue;
+      if ((before < 0) !== (after < 0)) {
+        if (order.includes(placed)) return true;
+        const definition: IAutoMovieStagedOrder | undefined = motion.orders[orders[0] ?? -1];
+        if (definition?.bodies.includes(placed)) return true;
+      }
+      if (order.includes(placed)) {
+        const oldPlacement = before >= 0 ? motion.bodies[placed]!.placements[before] : undefined;
+        const newPlacement = after >= 0 ? motion.bodies[placed]!.placements[after] : undefined;
+        if (oldPlacement?.type === "held" || newPlacement?.type === "held")
+          return true;
+      }
+    }
+    return false;
+  }
+
+  function sameOrder(left: Int32Array, right: Int32Array): boolean {
+    if (left.length !== right.length) return false;
+    for (let index: number = 0; index < left.length; ++index)
+      if (left[index] !== right[index]) return false;
+    return true;
   }
 
   function selectedOrder(
