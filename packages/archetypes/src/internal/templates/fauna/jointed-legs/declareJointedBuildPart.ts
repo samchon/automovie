@@ -51,9 +51,11 @@ function axisOf([x, y, z]: Point, sign: 1 | -1): Point {
 
 function unitVector([x, y, z]: Point): Bind<IAutoMovieVector3> {
   if (x === 0 && y === 0 && z === 0) return { x: 0, y: 0, z: -1 };
-  const l1 = Math.abs(x) + Math.abs(y) + Math.abs(z);
   const nonzero = (x !== 0 ? 1 : 0) + (y !== 0 ? 1 : 0) + (z !== 0 ? 1 : 0);
-  if (nonzero === 1 && l1 === 1) return { x, y, z };
+  if (nonzero === 1) {
+    const single = x !== 0 ? x : y !== 0 ? y : z;
+    if (single === 1 || single === -1) return { x, y, z };
+  }
   const len = AutoMovieArchetypeMeasure.sqrt(
     AutoMovieArchetypeMeasure.sum([x * x, y * y, z * z]),
   );

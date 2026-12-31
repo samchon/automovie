@@ -10,7 +10,7 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { placedPort } from "../object-parts/placedPort";
-import { forwarded } from "../../box/part-templates/mechanism/forwarded";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { geared } from "../rig-ties/geared";
 import { HAIR_TIE_LOOKS } from "./HAIR_TIE_LOOKS";
 import { HAIR_TIE_UNITS } from "./HAIR_TIE_UNITS";

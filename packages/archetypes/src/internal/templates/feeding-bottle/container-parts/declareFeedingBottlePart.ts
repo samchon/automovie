@@ -14,7 +14,7 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { roundVessel } from "../object-parts/roundVessel";
 import { turnedPiece } from "../object-parts/turnedPiece";
-import { forwarded } from "../../box/part-templates/mechanism/forwarded";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 
 type Measure = IObjectPart.Measure;
 

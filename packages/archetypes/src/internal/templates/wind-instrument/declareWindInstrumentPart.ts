@@ -282,7 +282,6 @@ function declareSaxophone(params: AutoMovieArchetypeWindInstrument.IPartParams<"
   addSite("body", "leftKeys", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([0, up(0.84), AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([0.5, bodyDiameter]), keyD])], [0, 0, 1], [1, 0, 0]), width: keyD, depth: AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([0.14, bodyLength]), keyD]), material: "steel" }));
   addSite("body", "rightKeys", AutoMovieArchetypeContact.pad({ frame: AutoMovieArchetypeLocalFrame.facing([0, up(0.59), AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([0.5, bodyDiameter]), keyD])], [0, 0, 1], [1, 0, 0]), width: keyD, depth: AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([0.14, bodyLength]), keyD]), material: "steel" }));
 
-  const lowestSaxKey = Math.min(...saxKeyShares.map(([, share]) => share));
   const saxFixed: Partial<Record<"bodyLength" | "bodyDiameter" | "neckDiameter" | "neckLength" | "bellDiameter" | "bellLength" | "keyDiameter", number>> = {};
   if (typeof bodyLength === "number") saxFixed.bodyLength = bodyLength;
   if (typeof bodyDiameter === "number") saxFixed.bodyDiameter = bodyDiameter;
@@ -310,11 +309,11 @@ function declareSaxophone(params: AutoMovieArchetypeWindInstrument.IPartParams<"
                 minimum: 0,
                 reason: "The bow to the bell turns wider than the body's radius.",
               }),
-              AutoMovieArchetypeDraw.constraint({
-                terms: { bodyLength: lowestSaxKey, bellLength: -1, keyDiameter: -0.5 },
+              ...saxKeyShares.map(([, share]) => AutoMovieArchetypeDraw.constraint({
+                terms: { bodyLength: share, bellLength: -1, keyDiameter: -0.5 },
                 minimum: 0,
                 reason: "The keys lie above the bell.",
-              }),
+              })),
               AutoMovieArchetypeDraw.constraint({
                 terms: { neckLength: neckBend, neckDiameter: -0.5 },
                 minimum: 0,

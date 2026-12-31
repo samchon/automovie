@@ -32,19 +32,15 @@ Never derive a count from a size's default. Set `course.least` to zero when the 
 
 ### Linked copies
 
-For end-to-end links, set `sharedEnds: true` on an open path with turns enabled. Give a positive `link` strictly shorter than path length, specify `count` explicitly, omit `spacing` or set it equal to `link`, and leave travel open. Require each link to keep its straight length through bends.
+For end-to-end links, set `sharedEnds: true` on an open path with turns enabled. Keep `link` positive and shorter than the path, state `count` explicitly, omit `spacing` or set it to `link`, and leave travel open. Available travel must be nonnegative and zero permits no travel; each link keeps its straight length through bends.
 
-Available travel in meters equals path length minus `(count - 1) * link` and must be nonnegative, with zero permitting no travel.
-
-For moving links, drive the first rear pin within available travel. Use finite nonzero `travels.step` for one link per signed step or `"distance"` for one meter per unit. Verify pin alignment, neighbor clearance and attachment positions through bends, at both stops and on return.
+Verify pin alignment, neighbor clearance and attachment positions through bends, at both stops and on return.
 
 ### Independent travel
 
-Use `"distance"` for `travels.step` to advance one meter per coordinate unit; require nonzero chords, including straight returns. Use a finite nonzero number to advance one pitch on an oval or path or one place on a line or circle, negative to reverse and required for a circle.
+Use `"distance"` to advance one metre per coordinate unit; chords must be nonzero, including straight returns. A finite nonzero step advances one pitch on an oval or path or one place on a line or circle; negative reverses travel, and a circle requires a numeric step. When `closed: true` closes a line or open path, skip any unused tail.
 
-Use `count` alone or a `most`/`least` bound for even division on an oval or closed path, and numeric `spacing` for fixed pitch. When `closed: true` closes a line or open path, skip any unused tail; the straight return takes one numeric step or its chord length under `"distance"`.
-
-Verify displacement after changing course length or count. Check the last copy across the wrap or straight return and test both signs of a numeric step.
+Verify displacement after changing course length or count, the last copy across the wrap or straight return, and both signs of a numeric step.
 
 ## Optional members
 

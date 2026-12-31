@@ -409,14 +409,7 @@ export function declareStoragePart(
   const storageFixed: Partial<Record<Dimension, number>> = {};
   for (const key of uniqueKeys) {
     const val = key === "slideLength"
-      ? (stated.slideLength ??
-          (typeof size.travel === "number" &&
-           typeof size.depth === "number" &&
-           typeof size.leaf === "number" &&
-           typeof size.panel === "number" &&
-           typeof size.rearGap === "number"
-            ? Math.min(size.travel, size.depth - size.leaf - size.panel - size.rearGap)
-            : undefined))
+      ? (stated.slideLength ?? (typeof size.travel === "number" ? size.travel : undefined))
       : size[key];
     if (typeof val === "number") storageFixed[key] = val;
   }

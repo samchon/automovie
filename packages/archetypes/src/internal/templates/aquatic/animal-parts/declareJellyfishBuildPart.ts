@@ -22,16 +22,13 @@ type Bind<T> = IAutoMovieModelDeclaration.IBind<T, string>;
 type Join = IAutoMoviePartFixed | IAutoMoviePartAxis | IAutoMoviePartBall;
 
 const IDENTITY_Q: readonly [number, number, number, number] = [0, 0, 0, 1];
-const scaled = (f: number, v: PartMeasure): PartMeasure =>
+const scaled = (f: PartMeasure, v: PartMeasure): PartMeasure =>
   f === 0 ? 0 : AutoMovieArchetypeMeasure.product([f, v]);
 const diff = (a: PartMeasure, b: PartMeasure): PartMeasure =>
   AutoMovieArchetypeMeasure.difference(a, b);
 const add = (a: PartMeasure, b: PartMeasure): PartMeasure =>
   AutoMovieArchetypeMeasure.sum([a, b]);
-const unit = (v: readonly [number, number, number]): IAutoMovieVector3 => {
-  const len = Math.hypot(v[0], v[1], v[2]);
-  return len === 0 ? { x: 0, y: 0, z: -1 } : { x: v[0] / len, y: v[1] / len, z: v[2] / len };
-};
+const neg = (v: PartMeasure): PartMeasure => AutoMovieArchetypeMeasure.product([-1, v]);
 
 /**
  * Pure two-layer builder preserving all authored `IBuild` geometry, radial
@@ -82,13 +79,13 @@ export function declareJellyfishBuildPart(
         ...Object.fromEntries(
           Array.from({ length: made.tentacles }, (_, idx) => {
             const deg = (idx * 360) / made.tentacles;
-            const c = Math.cos((deg * Math.PI) / 180);
-            const s = Math.sin((deg * Math.PI) / 180);
+            const c = AutoMovieArchetypeMeasure.cos(deg);
+            const s = AutoMovieArchetypeMeasure.sin(deg);
             const n = idx + 1;
             return [
               `margin${n}_from`,
               AutoMovieArchetypeLocalFrame.port(
-                AutoMovieArchetypeLocalFrame.facing([scaled(c, margin), scaled(s, margin), 0], [-c, -s, 0], [0, 0, 1]),
+                AutoMovieArchetypeLocalFrame.facing([scaled(c, margin), scaled(s, margin), 0], [neg(c), neg(s), 0], [0, 0, 1]),
                 "support",
               ),
             ];
@@ -97,14 +94,18 @@ export function declareJellyfishBuildPart(
         ...Object.fromEntries(
           Array.from({ length: made.arms }, (_, idx) => {
             const deg = (idx * 360) / made.arms;
-            const c = Math.cos((deg * Math.PI) / 180);
-            const s = Math.sin((deg * Math.PI) / 180);
+            const c = AutoMovieArchetypeMeasure.cos(deg);
+            const s = AutoMovieArchetypeMeasure.sin(deg);
             const n = idx + 1;
             return [
               `arm${n}_from`,
               AutoMovieArchetypeLocalFrame.port(
                 AutoMovieArchetypeLocalFrame.quaternion(
-                  [scaled(c * made.armRoot, radius), scaled(s * made.armRoot, radius), scaled(made.armHeight, bellHeight)],
+                  [
+                    scaled(c, scaled(made.armRoot, radius)),
+                    scaled(s, scaled(made.armRoot, radius)),
+                    scaled(made.armHeight, bellHeight),
+                  ],
                   IDENTITY_Q,
                 ),
                 "support",
@@ -166,18 +167,18 @@ export function declareJellyfishBuildPart(
     const rad = scaled(rFactor, bellWall);
     const pt = (
       t: number,
-      c: number,
-      s: number,
+      c: PartMeasure,
+      s: PartMeasure,
     ): readonly [PartMeasure, PartMeasure, PartMeasure] => [
-      add(scaled((1 - t) * c, rootOut), scaled(t * c, tipOut)),
-      add(scaled((1 - t) * s, rootOut), scaled(t * s, tipOut)),
+      add(scaled(c, scaled(1 - t, rootOut)), scaled(c, scaled(t, tipOut))),
+      add(scaled(s, scaled(1 - t, rootOut)), scaled(s, scaled(t, tipOut))),
       add(scaled(1 - t, rootZ), scaled(t, tipZ)),
     ];
     for (let i = 0; i < count; i += 1) {
       const n = i + 1;
       const deg = (i * 360) / count;
-      const c = Math.cos((deg * Math.PI) / 180);
-      const s = Math.sin((deg * Math.PI) / 180);
+      const c = AutoMovieArchetypeMeasure.cos(deg);
+      const s = AutoMovieArchetypeMeasure.sin(deg);
       let parentUse = "root";
       let parentPort = `${jointPrefix}${n}_from`;
       let parentPos: readonly [PartMeasure, PartMeasure, PartMeasure] = pt(0, c, s);
@@ -217,7 +218,7 @@ export function declareJellyfishBuildPart(
         const relStart = [diff(p0[0], parentPos[0]), diff(p0[1], parentPos[1]), diff(p0[2], parentPos[2])] as const;
         const linkVec = [diff(p1[0], p0[0]), diff(p1[1], p0[1]), diff(p1[2], p0[2])] as const;
         // Matches declareRadialLimbs: lateral = (sin(deg), -cos(deg), 0) so +flexion swings outward.
-        const radialSide: IAutoMovieVector3 = unit([s, -c, 0]);
+        const radialSide: Bind<IAutoMovieVector3> = { x: s, y: neg(c), z: 0 };
         const boneAxis: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
         const isMarginRoot = k === 1 && withMargin;
         const isRootArm = k === 1 && !withMargin;
@@ -247,13 +248,13 @@ export function declareJellyfishBuildPart(
               },
               material,
               color,
-              weight: { type: "allocated", share: 0.2 / Math.max(1, count * links) },
+              weight: { type: "allocated", share: 0.2 / (count * links) },
             },
             ports: {
               // Match margin{n}_from orientation so thread{n} stays in world axes (trailing along -Z).
               base: AutoMovieArchetypeLocalFrame.port(
                 isMarginRoot
-                  ? AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [-c, -s, 0], [0, 0, 1])
+                  ? AutoMovieArchetypeLocalFrame.facing([0, 0, 0], [neg(c), neg(s), 0], [0, 0, 1])
                   : AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], IDENTITY_Q),
                 "base",
               ),

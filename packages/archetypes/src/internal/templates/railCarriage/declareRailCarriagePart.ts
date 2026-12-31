@@ -15,8 +15,8 @@ import { AutoMovieArchetypeBandRoll } from "../../../primitives/physics/AutoMovi
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
-import { STANDING_BUILD } from "../transport/vehicle-structures/STANDING_BUILD";
-import { STANDING_COLORS } from "../transport/vehicle-structures/STANDING_COLORS";
+import { STANDING_BUILD } from "./STANDING_BUILD";
+import { STANDING_COLORS } from "./STANDING_COLORS";
 import type { E } from "./E";
 import type { IRailCarriageBuild } from "./IRailCarriageBuild";
 import type { IRailCarriagePartInput } from "./IRailCarriagePartInput";
@@ -150,20 +150,25 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
       const lo = station - door.leaf;
       const hi = station + door.leaf;
       if (lo > cursor) intervals.push([cursor, lo]);
-      cursor = Math.max(cursor, hi);
+      if (hi > cursor) cursor = hi;
     }
     if (cursor < endZ) intervals.push([cursor, endZ]);
     intervals.forEach(([aft, fore], gi) => {
       plate("body", `${side}Sill${gi}`, [halfW - wall, halfW], [floor, floor + win.sill], [aft, fore]);
       plate("body", `${side}Lintel${gi}`, [halfW - wall, halfW], [head - win.lintel, head], [aft, fore]);
       const span = fore - aft;
-      const cells = Math.max(1, Math.ceil(span / win.pitch));
+      let cells = 1;
+      while (cells * win.pitch < span) cells += 1;
       const cell = span / cells;
       for (let ci = 0; ci < cells; ci++) {
         const z0 = aft + ci * cell;
         plate("body", `${side}Post${gi}_${ci}`, [halfW - wall, halfW], [floor + win.sill, head - win.lintel], [z0, z0 + win.post]);
         const gx = sign * (halfW - 0.5 * wall);
-        box("body", `${side}Pane${gi}_${ci}`, PANE, head - win.lintel - (floor + win.sill), Math.max(0.01, cell - win.post), [gx, 0.5 * (floor + win.sill + head - win.lintel), z0 + win.post + 0.5 * Math.max(0.01, cell - win.post)], glassM);
+        const paneDepth = AutoMovieArchetypeMeasure.greatest([
+          0.01,
+          AutoMovieArchetypeMeasure.difference(cell, win.post),
+        ]);
+        box("body", `${side}Pane${gi}_${ci}`, PANE, head - win.lintel - (floor + win.sill), paneDepth, [gx, 0.5 * (floor + win.sill + head - win.lintel), AutoMovieArchetypeMeasure.sum([z0 + win.post, AutoMovieArchetypeMeasure.product([0.5, paneDepth])])], glassM);
       }
     });
 
@@ -241,7 +246,7 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     joins[place.id] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", `${place.id}Pivot`), AutoMovieArchetypePart.ref(place.id, "root"), [-truck.swing, truck.swing]);
     controls[place.id] = { joint: place.id };
 
-    const count = typeof place.axles === "number" ? Math.max(2, place.axles) : 2;
+    const count = typeof place.axles === "number" ? (place.axles > 2 ? place.axles : 2) : 2;
     const stations: readonly number[] = place.axles !== undefined && typeof place.axles !== "number"
       ? place.axles
       : Array.from(

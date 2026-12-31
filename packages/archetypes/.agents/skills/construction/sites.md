@@ -16,20 +16,7 @@ For a model facing `+Z`, use `+X` for its own left. Name the axis before the sid
 
 Point `+X` along the bearing surface or span. Choose `+Y` by role.
 
-| Role | Surface | `+Y` |
-| --- | --- | --- |
-| `grip` | Handhold, with `supportGrip` for a second grip | Outward toward the palm |
-| `push` | Contact for an open hand or foot | Outward |
-| `wear` | Surface around or above the body | Toward the body |
-| `seat` | Pelvic support | Up |
-| `rest` | Surface the thing stands or lies on | Outward toward the ground |
-| `top` | Support for another thing | Up |
-| `inside` | Bottom of a hollow | Up into the hollow |
-| `mouth` | Passage for material, liquid or a limb | Outward |
-| `tip` | Working point | Beyond the tip |
-| `edge` | Working line or foothold | Outward |
-| `face` | Striking, display or bearing surface | Outward |
-| `mount` | Attachment point | Outward |
+The role table (surface and `+Y` by role) lives in the JSDoc of `IAutoMoviePartSurface` in `packages/interface/src/part-model/IAutoMoviePartSurface.ts`.
 
 Center the origin on the bearing surface except for seats and bars. Give an edge its own site.
 

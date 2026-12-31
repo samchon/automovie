@@ -22,7 +22,7 @@ import { ownSizes } from "../object-parts/ownSizes";
 import { pouredStreams } from "../object-parts/pouredStreams";
 import { roundVessel } from "../object-parts/roundVessel";
 import { turnedPiece } from "../object-parts/turnedPiece";
-import { forwarded } from "../../box/part-templates/mechanism/forwarded";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;

@@ -14,6 +14,7 @@ import { AutoMovieArchetypeBandRoll } from "../../../primitives/physics/AutoMovi
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
+import { AutoMovieArchetypeUnits } from "../../../primitives/physics/AutoMovieArchetypeUnits";
 import { BICYCLE_BUILD } from "./BICYCLE_BUILD";
 import { BICYCLE_COLORS } from "./BICYCLE_COLORS";
 import { BICYCLE_REFERENCE } from "./BICYCLE_REFERENCE";
@@ -284,6 +285,116 @@ export function declareBicyclePart(params: IBicyclePartInput = {}): IAutoMoviePa
   addWheel("front", "steering", frontAxle, frontHub);
   addWheel("rear", "body", rearAxle, rearHub);
 
+  const chainline: E = neg(s("chainLine"));
+  const chainRing = (teeth: number): E =>
+    AutoMovieArchetypeMeasure.ratio(
+      prod(teeth, form.chain.pitch),
+      prod(360, AutoMovieArchetypeUnits.DEGREE),
+    );
+  const chainUnits = {
+    chainStep: "m" as const, sprocketRadius: "m" as const, chainRun: "m" as const,
+    chainLean: "degrees" as const, stayRun: "m" as const, chainClimb: "degrees" as const,
+  };
+  const chainLaws = {
+    chainRun: { type: "offset" as const, distance: "stayLength" as const, perpendicular: "chainStep" as const, sense: "positive" as const },
+    chainLean: { type: "inclination" as const, rise: "chainStep" as const, run: "chainRun" as const },
+    stayRun: AutoMovieArchetypeMeasure.product<"rearRun">([-1, { dimension: "rearRun" }]),
+    chainClimb: { type: "inclination" as const, rise: "bracketDrop" as const, run: "stayRun" as const },
+  };
+  let chainBindings: Record<string, E> = {};
+  const firstGear = gears[0];
+  if (firstGear !== undefined) {
+    const ring = chainRing(firstGear.chainring);
+    const sprocket = chainRing(firstGear.sprocket);
+    chainBindings = {
+      chainStep: diff(ring, sprocket),
+      sprocketRadius: sprocket,
+    };
+    const plate = form.chain.plate;
+    addLeaf("crank", "chainring", {
+      type: "tube",
+      stations: [
+        { y: 0, outer: ring, inner: prod(form.chain.ring, ring) },
+        { y: plate, outer: ring, inner: prod(form.chain.ring, ring) },
+      ],
+    }, metalM, AutoMovieArchetypeLocalFrame.facing(
+      [sum(bracket[0], chainline, neg(half(plate))), bracket[1], bracket[2]],
+      [1, 0, 0], [0, 0, 1],
+    ));
+    addLeaf("rearSpin", "sprocket", {
+      type: "tube",
+      stations: [{ y: 0, outer: sprocket, inner: 0 }, { y: plate, outer: sprocket, inner: 0 }],
+    }, metalM, AutoMovieArchetypeLocalFrame.facing(
+      [sum(rearAxle[0], chainline, neg(half(plate))), rearAxle[1], rearAxle[2]],
+      [1, 0, 0], [0, 0, 1],
+    ));
+    const linkLeaf = AutoMovieArchetypePart.leaf({
+      element: {
+        shape: {
+          type: "box",
+          width: form.chain.width,
+          height: form.chain.pitch,
+          depth: prod(2, form.chain.link),
+        },
+        material: "steel",
+        color: colors.chain,
+        weight: { type: "allocated" as const },
+      },
+      ports: { base: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
+    });
+    const chainPart = AutoMovieArchetypePart.assemble({
+      base: "anchor",
+      uses: {
+        anchor: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
+          base: AutoMovieArchetypeLocalFrame.port(idFrame(), "base"),
+        })),
+        link: AutoMovieArchetypePart.use(linkLeaf, {
+          course: {
+            shape: {
+              type: "path",
+              closed: true,
+              link: form.chain.pitch,
+              pieces: [
+                { radius: sprocket, turn: diff(90, { dimension: "chainLean" }) },
+                { length: { dimension: "chainRun" } },
+                { radius: ring, turn: sum(180, prod(2, { dimension: "chainLean" })) },
+                { length: { dimension: "chainRun" } },
+                { radius: sprocket, turn: diff(90, { dimension: "chainLean" }) },
+              ],
+            },
+            spacing: { most: form.chain.pitch },
+            travels: {
+              by: "chainDrive",
+              step: AutoMovieArchetypeMeasure.ratio(360, firstGear.chainring),
+              closed: true,
+            },
+          },
+        }),
+      },
+      joins: {},
+      ports: { base: AutoMovieArchetypePart.ref("anchor", "base") },
+      controls: { chainDrive: { channel: "chainDrive" } },
+      rig: {
+        channels: [AutoMovieArchetypeCoupling.channel({
+          id: "chainDrive",
+          unit: "deg",
+          range: null,
+          rest: 0,
+        })],
+      },
+    });
+    const chainStart: Pt = [chainline, rearAxle[1], rearAxle[2]];
+    frames.body!.chainMount = AutoMovieArchetypeLocalFrame.port(
+      AutoMovieArchetypeLocalFrame.facing(chainStart, [1, 0, 0], [0, 0, 1]),
+      "support",
+    );
+    uses.chain = AutoMovieArchetypePart.use(chainPart);
+    joins.chain = AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("body", "chainMount"),
+      AutoMovieArchetypePart.ref("chain", "base"),
+    );
+  }
+
   // Steering & crank joints.
   frames.body!.steeringPivot = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.turns(steerer, [{ axis: "x", degrees: diff(headAngle, 90) }]), "support");
   frames.body!.crankPivot = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.facing(bracket, [1, 0, 0], [0, 0, 1]), "support");
@@ -294,10 +405,22 @@ export function declareBicyclePart(params: IBicyclePartInput = {}): IAutoMoviePa
 
   for (const m of Object.keys(frames)) uses[m] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(frames[m]!, frameSites[m]));
 
+  const freewheels = gears.map((gear, place) => AutoMovieArchetypeCoupling.freewheel({
+    id: `freewheel${place}`,
+    leader: "crank",
+    follower: "rearSpin",
+    ratio: AutoMovieArchetypeMeasure.ratio(gear.chainring, gear.sprocket),
+    ahead: "greater",
+    ...(gears.length < 2
+      ? {}
+      : { while: [{ by: "gear", from: place, to: place }] }),
+  }));
   const couplings = [
     AutoMovieArchetypeCoupling.follow({ id: "leftSpindleFollows", leader: "crank", follower: "leftSpindle" }, -1),
     AutoMovieArchetypeCoupling.follow({ id: "rightSpindleFollows", leader: "crank", follower: "rightSpindle" }, -1),
+    ...freewheels,
   ];
+  if (gears.length >= 2) controls.gear = { channel: "gear" };
   const inner = AutoMovieArchetypePart.assemble({
     base: "body",
     uses,
@@ -308,6 +431,16 @@ export function declareBicyclePart(params: IBicyclePartInput = {}): IAutoMoviePa
     bands,
     rig: {
       couplings,
+      ...(gears.length < 2
+        ? {}
+        : {
+            channels: [AutoMovieArchetypeCoupling.channel({
+              id: "gear",
+              unit: "1",
+              range: { least: 0, most: gears.length - 1 },
+              rest: 0,
+            })],
+          }),
       symmetries: [
         AutoMovieArchetypeLocalFrame.mirrorSides({
           id: "leftRight",
@@ -320,24 +453,38 @@ export function declareBicyclePart(params: IBicyclePartInput = {}): IAutoMoviePa
     totalKg: mass,
   });
 
-  const draw = AutoMovieArchetypeDraw.draw<"columnRise" | "columnAngle" | "columnLength" | "columnRun" | "stayLength" | "bracketDrop" | "rearRun">({
-    family: "bicycleAxles",
-    units: {
-      columnRise: "m", columnAngle: "degrees", columnLength: "m", columnRun: "m",
-      stayLength: "m", bracketDrop: "m", rearRun: "m",
-    },
-    laws: {
-      columnLength: { type: "incline", projection: "columnRise", angle: "columnAngle", axis: "across" },
-      columnRun: { type: "run", rise: "columnRise", angle: "columnAngle" },
-      rearRun: { type: "offset", distance: "stayLength", perpendicular: "bracketDrop", sense: "negative" },
-    },
-    unseeded: "midpoint",
-  });
+  const baseUnits = {
+    columnRise: "m" as const, columnAngle: "degrees" as const, columnLength: "m" as const,
+    columnRun: "m" as const, stayLength: "m" as const, bracketDrop: "m" as const, rearRun: "m" as const,
+  };
+  const baseLaws = {
+    columnLength: { type: "incline" as const, projection: "columnRise" as const, angle: "columnAngle" as const, axis: "across" as const },
+    columnRun: { type: "run" as const, rise: "columnRise" as const, angle: "columnAngle" as const },
+    rearRun: { type: "offset" as const, distance: "stayLength" as const, perpendicular: "bracketDrop" as const, sense: "negative" as const },
+  };
+  type BicycleDraw =
+    | "columnRise" | "columnAngle" | "columnLength" | "columnRun"
+    | "stayLength" | "bracketDrop" | "rearRun";
+  type ChainDraw = "chainStep" | "sprocketRadius" | "chainRun" | "chainLean" | "stayRun" | "chainClimb";
+  const draw = firstGear === undefined
+    ? AutoMovieArchetypeDraw.draw<BicycleDraw>({
+        family: "bicycleAxles",
+        units: baseUnits,
+        laws: baseLaws,
+        unseeded: "midpoint",
+      })
+    : AutoMovieArchetypeDraw.draw<BicycleDraw | ChainDraw>({
+        family: "bicycleAxles",
+        units: { ...baseUnits, ...chainUnits },
+        laws: { ...baseLaws, ...chainLaws },
+        unseeded: "midpoint",
+      });
   const bindings: Record<string, E> = {
     columnRise: diff(sum(steerer[1], offsetX), radius),
     columnAngle: headAngle,
     stayLength: chainstay,
     bracketDrop: diff(bottomBracket, radius),
+    ...chainBindings,
   };
   const portKeys = Object.keys(inner.ports ?? {});
   const siteKeys = Object.keys(inner.sites ?? {});

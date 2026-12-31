@@ -351,7 +351,10 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
       ? [
           AutoMovieArchetypeDraw.constraint<Dimension>({
             terms: { width: 0.5, door: -0.5 },
-            minimum: Math.abs(aside),
+            minimum: AutoMovieArchetypeMeasure.greatest([
+              aside,
+              AutoMovieArchetypeMeasure.product([-1, aside]),
+            ]),
             open: "minimum",
             reason: "A front return stands on each side of the door.",
           }),

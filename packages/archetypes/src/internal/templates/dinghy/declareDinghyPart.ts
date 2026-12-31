@@ -156,8 +156,8 @@ export function declareDinghyPart(params: IDinghyPartInput = {}): IAutoMoviePart
 
   // Hull geometry (two shell halves, keel strips, transom, stem, daggerboard case, extruded cockpit floor).
   const under = (share: number): E => {
-    const below = Math.min(0, share);
-    const above = share - below;
+    const below = share < 0 ? share : 0;
+    const above = share < 0 ? 0 : share;
     return diff(neg(prod(below, draft)), prod(above, rim));
   };
   const room = sum(half(boardThickness), slide);

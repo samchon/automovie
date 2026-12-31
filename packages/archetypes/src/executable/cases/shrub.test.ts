@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeShrub } from "../../templates/nature/AutoMovieArchetypeShrub";
 import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 import { asPartCase } from "./internal/asPartCase";
@@ -25,5 +27,12 @@ describe("a shrub", (): void => {
               .map(({ path, reason }) => `${path}: ${reason}`)
               .join("; "),
       );
+      const { reader } = prepareArchetype(AutoMovieArchetypeShrub.part({ ...params }), {
+        tables: ["extent"], sites: [],
+      });
+      for (const axis of ["x", "y", "z"] as const) {
+        const extent = archetypeExtent(reader, axis).size;
+        assert.ok(Number.isFinite(extent) && extent > 0, `${name}: ${axis} extent ${extent}`);
+      }
     });
 });

@@ -345,7 +345,7 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
   const pubPorts: Record<string, IAutoMoviePartAssembly.IRef> = { base: AutoMovieArchetypePart.ref("body", "base") };
   const pubSites: Record<string, IAutoMoviePartAssembly.IRef> = {};
   const pairs: (readonly [string, string])[] = [];
-  const relations: Array<NonNullable<IAutoMoviePartAssembly["relations"]>[number]> = [
+  const relations: NonNullable<IAutoMoviePartAssembly["relations"]>[number][] = [
     { type: "apart", things: ["rudder-blade", "rudder-stock"], from: ["hull-bottom", "hull-topsides"] },
     { type: "apart", things: ["rail-starboard"], from: ["rail-port-aft", "rail-port-fore"] },
   ];
@@ -426,7 +426,8 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
     const gateNum = typeof params.gate === "number" ? params.gate : (HULL_REF.gate ?? 1.4);
     const spacingNum = typeof params.postSpacing === "number" ? params.postSpacing : (HULL_REF.postSpacing ?? 1.5);
     const addSpan = (prefix: string, sign: 1 | -1, fromZ: number, toZ: number) => {
-      const steps = Math.max(1, Math.ceil((toZ - fromZ) / spacingNum));
+      let steps = 1;
+      while (steps * spacingNum < toZ - fromZ) steps += 1;
       for (let k = 0; k <= steps; k++) {
         addPost(`${prefix}-${k}`, sign, edge(beam), fromZ + (toZ - fromZ) * (k / steps));
       }
@@ -475,7 +476,10 @@ export function declareScenicShipPart(params: IScenicShipPartInput = { kind: "sq
       const step = ratio(diff(prod(topShare, m.height), sailFoot), m.yards);
       const mz = sum(m.at, mastRadius, yardRadius);
       for (let yi = 0; yi < m.yards; yi++) {
-        const share = Math.pow(1 - taperShare, yi);
+        const share = AutoMovieArchetypeMeasure.power(
+          AutoMovieArchetypeMeasure.difference(1, taperShare),
+          yi,
+        );
         const wide = prod(share, yardLength);
         const yardY = sum(freeboard, sailFoot, prod(yi + 1, step));
         const headY = diff(yardY, yardRadius);
