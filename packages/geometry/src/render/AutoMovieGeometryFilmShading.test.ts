@@ -293,8 +293,8 @@ test("a cube of linear density gives irradiance pi(1 + 2z/3) and the half slice 
   assert.ok(Math.abs(api.autoMovieIrradianceOf(constant, { x: 0, y: 0, z: 1 })[0]! - Math.PI) <= 1e-2);
   // Own refusal reasons for invalid grids and probe sizes.
   const origin = { x: 0, y: 0, z: 0 };
-  assert.throws(() => api.autoMovieIrradianceGrid({ min: origin, max: origin, spacing: 0 }), /spacing must be positive/);
-  assert.throws(() => api.autoMovieIrradianceGrid({ min: { x: 1, y: 0, z: 0 }, max: origin, spacing: 1 }), /min <= max/);
+  assert.throws(() => api.autoMovieIrradianceGrid({ min: origin, max: origin, spacing: 0, layer: 1, revision: "v1" }), /spacing must be positive/);
+  assert.throws(() => api.autoMovieIrradianceGrid({ min: { x: 1, y: 0, z: 0 }, max: origin, spacing: 1, layer: 1, revision: "v1" }), /min <= max/);
   for (const size of [0, -1, 1.5, Number.NaN]) {
     assert.throws(() => api.projectAutoMovieIrradianceProbe({ size, faces: uniformCube(1, 1, 1, 1) }), /positive safe integer/);
   }

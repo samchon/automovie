@@ -1,10 +1,23 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import type { IAutoMovieMesh, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieFormCheck,
+  IAutoMovieFormCheckPairFinding,
+  IAutoMovieMesh,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 import { measureModelContacts } from "../model-contacts/measureModelContacts";
 import { pairs } from "./pairs";
 import { placeForm } from "./placeForm";
+
+const pairFindings = (findings: readonly IAutoMovieFormCheck.IFinding[]): IAutoMovieFormCheckPairFinding[] =>
+  findings.map((finding) => {
+    assert.equal(finding.field, "pairs");
+    if (finding.field !== "pairs") throw new Error("expected a pair finding");
+    return finding;
+  });
 
 const part = (id: string, x: number): IAutoMovieModelPart => ({
   id,
@@ -51,10 +64,10 @@ describe("pairs", (): void => {
   test("reports only the pairs whose relation or gap departs from the expectation", (): void => {
     const placed = placeForm(TWO);
     assert.deepEqual(pairs(placed, [{ part: "left", other: "right", relation: "apart", gap: { min: 2.9, max: 3.1 } }], 0.01), []);
-    const findings = pairs(placed, [
+    const findings = pairFindings(pairs(placed, [
       { part: "right", other: "left", relation: "touching" },
       { part: "left", other: "right", relation: "apart", gap: { min: 0, max: 1 } },
-    ], 0.01);
+    ], 0.01));
     assert.equal(findings.length, 2);
     assert.deepEqual(findings.map((finding) => [finding.field, finding.subject]), [["pairs", "form"], ["pairs", "form"]]);
     // The measured record includes the analytic box gap and both orientations project onto it.
@@ -82,7 +95,7 @@ describe("pairs", (): void => {
     assert.deepEqual(pairs(placed, [], contact), []);
     const ids: string[] = NESTED.parts.map((part) => part.id);
     const dense = ids.flatMap((part, i) => ids.slice(i + 1).map((other) => ({ part, other, relation: "touching" as const })));
-    const denseFindings = pairs(placed, dense, contact);
+    const denseFindings = pairFindings(pairs(placed, dense, contact));
     // Every pair whose relation is not touching is a finding; every measured record matches the exhaustive entry.
     for (const finding of denseFindings) {
       const expected = at(finding.expected.part, finding.expected.other);
@@ -104,7 +117,7 @@ describe("pairs", (): void => {
       { part: "outer", other: "inner", relation: "apart" as const },
       { part: "side", other: "far", relation: "touching" as const },
     ];
-    const repeatedFindings = pairs(placed, repeated, contact);
+    const repeatedFindings = pairFindings(pairs(placed, repeated, contact));
     assert.equal(repeatedFindings.length, repeated.length);
     assert.equal(repeatedFindings[0]!.measured, repeatedFindings[1]!.measured);
     assert.equal(repeatedFindings[0]!.measured.relation, "contained");

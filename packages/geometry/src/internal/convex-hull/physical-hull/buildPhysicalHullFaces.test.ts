@@ -4,26 +4,7 @@ import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/
 
 import { cosBinary64 } from "../../binary64/binary64Operations/cosBinary64";
 import { sinBinary64 } from "../../binary64/binary64Operations/sinBinary64";
-import { weldDistance } from "../../mesh-topology/weldDistance";
 import { buildPhysicalHullFaces } from "./buildPhysicalHullFaces";
-import { buildPhysicalHullMesh } from "./buildPhysicalHullMesh";
-import { physicalHullPlanes } from "./physicalHullPlanes";
-
-function exactDiameter(points: readonly IAutoMovieVector3[]): number {
-  let maxSq: number = 0;
-  for (let i: number = 0; i < points.length; ++i) {
-    const a: IAutoMovieVector3 = points[i]!;
-    for (let j: number = i + 1; j < points.length; ++j) {
-      const b: IAutoMovieVector3 = points[j]!;
-      const dx: number = b.x - a.x;
-      const dy: number = b.y - a.y;
-      const dz: number = b.z - a.z;
-      const sq: number = dx * dx + dy * dy + dz * dz;
-      if (sq > maxSq) maxSq = sq;
-    }
-  }
-  return Math.sqrt(maxSq);
-}
 
 function canonicalPlanes(
   faces: readonly { readonly normal: IAutoMovieVector3; readonly offset: number }[],

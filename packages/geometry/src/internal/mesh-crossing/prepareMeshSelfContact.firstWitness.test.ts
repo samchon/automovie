@@ -20,10 +20,10 @@ function pairs(): IAutoMovieMesh {
 describe("prepareMeshSelfContact first witness through local edits and refits", (): void => {
   test("keeps the exact first crossing and ordered list through edits, refit and fresh rebuild", (): void => {
     const mesh: IAutoMovieMesh = pairs();
-    const rest: number[] = mesh.positions.slice();
+    const rest: number[] = Array.from(mesh.positions);
     const measure = prepareMeshSelfContact(mesh);
-    const fresh = (pose: readonly number[]): ReturnType<typeof measure> =>
-      prepareMeshSelfContact({ ...mesh, positions: pose.slice() });
+    const fresh: typeof measure = (pose: readonly number[]) =>
+      prepareMeshSelfContact({ ...mesh, positions: Array.from(pose) });
     const check = (pose: readonly number[], label: string): void => {
       const census = measure(pose);
       const rebuilt = fresh(pose)(pose);

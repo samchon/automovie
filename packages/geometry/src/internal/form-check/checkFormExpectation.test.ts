@@ -45,6 +45,8 @@ describe("checkFormExpectation", (): void => {
     const check = checkFormExpectation(TWO, { pairs: [{ part: "left", other: "right", relation: "touching" }], contact: 0.01, matches: ["box", "hull"] });
     assert.deepEqual(check.findings.map((finding) => finding.field), ["pairs"]);
     const finding = check.findings[0]!;
+    assert.equal(finding.field, "pairs");
+    if (finding.field !== "pairs") return;
     assert.deepEqual([finding.subject, finding.expected, finding.measured.part, finding.measured.other, finding.measured.relation], [
       "form", { part: "left", other: "right", relation: "touching" }, "left", "right", "apart",
     ]);

@@ -167,7 +167,9 @@ describe("AutoMovieGeometryPicture", (): void => {
     assert.throws(() => AutoMovieGeometryPicture.encodeAutoMoviePng({ width: 0, height: 1, channels: 1, pixels: new Uint8Array(0) }), /png width must be a positive integer/);
     assert.throws(() => AutoMovieGeometryPicture.encodeAutoMoviePng({ width: 1.5, height: 1, channels: 1, pixels: new Uint8Array(2) }), /png width must be a positive integer/);
     assert.throws(() => AutoMovieGeometryPicture.encodeAutoMoviePng({ width: 1, height: -1, channels: 1, pixels: new Uint8Array(0) }), /png height must be a positive integer/);
-    assert.throws(() => AutoMovieGeometryPicture.encodeAutoMoviePng({ width: 1, height: 1, channels: 5, pixels: new Uint8Array(5) }), /png channels must be 1 to 4/);
+    assert.throws(() => (AutoMovieGeometryPicture.encodeAutoMoviePng as unknown as (props: unknown) => string)({
+      width: 1, height: 1, channels: 5, pixels: new Uint8Array(5),
+    }), /png channels must be 1 to 4/);
     assert.throws(() => AutoMovieGeometryPicture.encodeAutoMoviePng({ width: 2, height: 2, channels: 3, pixels: new Uint8Array(4) }), /png pixels must hold 12 bytes/);
   });
 });
