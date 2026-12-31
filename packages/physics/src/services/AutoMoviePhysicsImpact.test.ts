@@ -698,6 +698,41 @@ describe("Speeds after an impact", (): void => {
     }
   });
 
+  test("frictionless compliant impacts keep momentum, restitution, duration and energy loss at two scales", () => {
+    const [m1, m2, e, compliance] = [1, 3, 0.5, 1e-4];
+    const effective = (m1 * m2) / (m1 + m2);
+    for (const scale of [1, 1e-3]) {
+      const v = 2 * scale;
+      const bodies: Body[] = [
+        { ...ball(m1, AutoMovieGeometryVector3.create(v, 0, 0)), body: 0 },
+        { ...ball(m2, AutoMovieGeometryVector3.create(-v, 0, 0), AutoMovieGeometryVector3.create(0.2, 0, 0)), body: 1 },
+      ];
+      const response: AutoMoviePhysicsImpact.IResponse = { friction: 0, restitution: e, stated: true, compliance };
+      const result = ask({
+        bodies,
+        touches: [touch(side(0), side(1), AutoMovieGeometryVector3.create(0.1, 0, 0), response, AutoMovieGeometryVector3.create(1, 0, 0))],
+      });
+      assert.ok(result.success, result.success ? "" : result.errors[0]?.reason);
+      const impact = result.value;
+      const closing = 2 * v;
+      const impulse = effective * (1 + e) * closing;
+      const touched = impact.touches[0]!;
+      near(touched.impulse.x, impulse, 1e-9 * scale);
+      near(touched.impulse.y, 0, 1e-12 * scale);
+      near(touched.impulse.z, 0, 1e-12 * scale);
+      near(touched.speed, closing, 1e-9 * scale);
+      near(touched.mass, effective, 1e-12);
+      near(touched.lasts ?? NaN, Math.PI * Math.sqrt(effective * compliance), 1e-9);
+      const v0 = v - impulse / m1;
+      const v1 = -v + impulse / m2;
+      near(impact.bodies[0]!.linear.x, v0, 1e-9 * scale);
+      near(impact.bodies[1]!.linear.x, v1, 1e-9 * scale);
+      near(v0 - v1, -e * closing, 1e-9 * scale);
+      near(m1 * v0 + m2 * v1, m1 * v + m2 * -v, 1e-9 * scale);
+      near(impact.lost, 0.5 * effective * (1 - e * e) * closing * closing, 1e-8 * scale * scale);
+    }
+  });
+
   test("reports undecided when opposing non-answering walls close on a body, and rescales respond compliance by units", (): void => {
     // Two non-answering walls closing on a rigid ball from opposite sides cannot both separate,
     // exhausting the round budget and reporting an undecided finding.
@@ -714,6 +749,48 @@ describe("Speeds after an impact", (): void => {
     });
     assert.equal(result.success, false);
     assert.ok(result.errors.some(({ kind }) => kind === "undecided"));
+
+    // Two scales of the opposing walls: the approach-share branch stays invariant, retains
+    // impulses and differs from the single-wall solution.
+    const shares: number[] = [];
+    for (const scale of [1, 1e-3]) {
+      const trapped = ask({
+        bodies: [
+          ball(1, AutoMovieGeometryVector3.create(0, 0), AutoMovieGeometryVector3.create(0, 0), 0.1),
+          { ...ball(1, AutoMovieGeometryVector3.create(0, 1 * scale), AutoMovieGeometryVector3.create(0, -0.2), 0.1), body: 1, root: "keeps" },
+          { ...ball(1, AutoMovieGeometryVector3.create(0, -1 * scale), AutoMovieGeometryVector3.create(0, 0.2), 0.1), body: 2, root: "keeps" },
+        ],
+        touches: [
+          touch(side(1, 0, false), side(0, 0, true), AutoMovieGeometryVector3.create(0, -0.1), answer(0, 0, false), AutoMovieGeometryVector3.create(0, 1)),
+          touch(side(2, 0, false), side(0, 0, true), AutoMovieGeometryVector3.create(0, 0.1), answer(0, 0, false), AutoMovieGeometryVector3.create(0, -1)),
+        ],
+      });
+      assert.equal(trapped.success, false);
+      const finding = trapped.errors.find(({ kind }) => kind === "undecided");
+      assert.ok(finding && finding.reason.includes("still approach"), finding?.reason);
+      assert.ok(!finding.reason.includes("Contact pushes converged"));
+      const share = Number(finding.value);
+      assert.ok(share > 1 / 1000, `approach share ${share} must exceed ENDED`);
+      shares.push(share);
+      assert.ok(trapped.value !== null);
+      assert.equal(trapped.value.touches.length, 2);
+      assert.ok(trapped.value.touches.every(({ impulse }) =>
+        Number.isFinite(impulse.x) && Number.isFinite(impulse.y) && Number.isFinite(impulse.z)));
+      assert.ok(trapped.value.touches.some(({ impulse }) => Math.abs(impulse.y) > 0));
+      assert.ok(Number.isFinite(trapped.value.bodies[0]!.linear.y));
+      // Single wall answers: the ball is carried at the wall speed, with no failure.
+      const single = resolve({
+        bodies: [
+          ball(1, AutoMovieGeometryVector3.create(0, 0), AutoMovieGeometryVector3.create(0, 0), 0.1),
+          { ...ball(1, AutoMovieGeometryVector3.create(0, 1 * scale), AutoMovieGeometryVector3.create(0, -0.2), 0.1), body: 1, root: "keeps" },
+        ],
+        touches: [
+          touch(side(1, 0, false), side(0, 0, true), AutoMovieGeometryVector3.create(0, -0.1), answer(0, 0, false), AutoMovieGeometryVector3.create(0, 1)),
+        ],
+      });
+      near(single.bodies[0]!.linear.y, scale, 1e-9 * scale);
+    }
+    assert.equal(shares.length, 2);
 
     // AutoMoviePhysicsImpact.respond rescales compliance by sL / sF while keeping friction and restitution invariant.
     const sL: number = 2.5;

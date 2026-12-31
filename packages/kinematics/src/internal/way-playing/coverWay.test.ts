@@ -65,20 +65,21 @@ function coverCurve(distance: number, time: number): IAutoMovieStagingResult<ICo
 }
 
 test("a curving speed is halved until its covered length is proven within a fine distance tolerance", () => {
-  const distance = 1e-9;
-  const result = coverCurve(distance, 1e-6);
-  const covered: ICoveredWay = acceptStaged(result);
-  assert.equal(result.warnings, undefined);
-
-  const last = covered[covered.length - 1]!;
-  const total = last.metres + ((last.speeds[0] + last.speeds[1]) / 2) * (last.end - last.start);
   const exact = Math.sqrt(17) + AutoMovieGeometryMath.log(4 + Math.sqrt(17)) / 4;
-  assert.ok(Math.abs(total - exact) <= distance, `covered ${total}, exact ${exact}`);
-  // The clock bounds the halving: no step is shorter than half the time tolerance.
-  assert.ok(covered.every((step) => step.end - step.start > 5e-7));
-  assert.equal(covered[0]!.start, 0);
-  assert.equal(last.end, 2);
-  covered.slice(1).forEach((step, index) => assert.equal(step.start, covered[index]!.end));
+  for (const distance of [1e-9, 1e-4]) {
+    const result = coverCurve(distance, 1e-6);
+    const covered: ICoveredWay = acceptStaged(result);
+    assert.equal(result.warnings, undefined);
+
+    const last = covered[covered.length - 1]!;
+    const total = last.metres + ((last.speeds[0] + last.speeds[1]) / 2) * (last.end - last.start);
+    assert.ok(Math.abs(total - exact) <= distance, `distance ${distance}: covered ${total}, exact ${exact}`);
+    // The clock bounds the halving: no step is shorter than half the time tolerance.
+    assert.ok(covered.every((step) => step.end - step.start > 5e-7));
+    assert.equal(covered[0]!.start, 0);
+    assert.equal(last.end, 2);
+    covered.slice(1).forEach((step, index) => assert.equal(step.start, covered[index]!.end));
+  }
 });
 
 test("a way that the time tolerance keeps from its distance comes with its steps and a warning", () => {

@@ -145,6 +145,31 @@ test("an opening heading is read on while it halves and left undecided where it 
   }
 });
 
+test("two scales of a stalled heading retain the residual and bound opening reads", () => {
+  for (const way of [0.25, 0.5]) {
+    for (const limit of [AutoMovieGeometryMath.radians(0.1), AutoMovieGeometryMath.radians(0.05)]) {
+      let entries = 0;
+      const answer = walkRolling({
+        rig, begin, cuts: [0, 1], slow: 0, ready: true,
+        turnBudget: { angle: limit, distance: 0.001 },
+        look: (second, _side, state) => {
+          if (second > 0) return "missing surface";
+          ++entries;
+          return {
+            root: TRIAL_ORIGIN, stated: TRIAL_ORIGIN, reach: 0.25, values: Float64Array.of(0),
+            headings: [{ coordinate: 0, trail: 0, speed: 1, angle: state[7]!, way, change: Float64Array.of(0) }],
+            move: () => new Float64Array(8),
+          };
+        },
+      });
+      assert.ok(typeof answer !== "string" && "undecided" in answer);
+      assert.equal(answer.residual, way);
+      assert.equal(answer.limit, limit);
+      assert.ok(entries <= 5, `entries=${entries}`);
+    }
+  }
+});
+
 test("a range that holds the steering coordinate is a miss and the walk goes on", () => {
   const drawn = drawWheel({ kind: "cylinder", radius: 0.25 });
   assert.ok(drawn.joints);

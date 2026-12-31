@@ -126,6 +126,27 @@ describe("A free body", (): void => {
       }
     });
 
+    test("counts analytic free movement at two length scales", () => {
+      for (const scale of [1, 1e-3]) {
+        const props = {
+          ...request,
+          gravity: vector(0, -10 * scale),
+          start: closed(vector(0, 1 * scale), vector(2 * scale)),
+          interval: { start: 0, end: 2 },
+        };
+        const { work, counts, scratch } = observe();
+        const flown = AutoMoviePhysicsFlight.fly(props, work);
+        assert.deepEqual(flown, AutoMoviePhysicsFlight.fly(props));
+        assert.deepEqual(counts, { operations: 1, attempts: 2, renewals: 0 });
+        assert.deepEqual(scratch, { live: 0, peak: 0, reserved: 0 });
+        const end = read(flown.value!, 2);
+        near(end.place.x, 4 * scale, 1e-9 * scale);
+        near(end.place.y, (1 - 20) * scale, 1e-8 * scale);
+        near(end.speed.x, 2 * scale, 1e-12);
+        near(end.speed.y, -20 * scale, 1e-12);
+      }
+    });
+
     test("an eccentric root without spin needs one aim for a moving target", () => {
       const at = line("place", [4, 0, 0], [1, 0, 0]);
       at.coefficients[2] = 1;
@@ -687,6 +708,54 @@ describe("A free body", (): void => {
     // It is 1 cm deep where its energy is spent, and is carried along from there.
     near(read(inside, 1).place.x, 2, 5e-4);
     near(read(inside, 1).speed.z, 0.5, 1e-6);
+  });
+
+  test("analytic flight uses minimal pieces while spin, twist and changed force split explicitly", (): void => {
+    // No spin and constant gravity: one quadratic centre is one cubic.
+    const straight = fly({ body: ball(0.1, 1, 0.4), gravity: vector(0, -10, 0), interval: { start: 0, end: 1 }, start: closed(vector(0, 1), vector(1)) });
+    assert.equal(straight.pieces.place.times.length, 2);
+    assert.equal(straight.pieces.attitude.times.length, 2);
+    // One and two whole turns split at WIDEST = 2π/3 (turning is stated in degrees/s).
+    for (const turns of [1, 2]) {
+      const omega = 360 * turns;
+      const spun = fly({
+        body: ball(0.1, 1, 0.4), gravity: zero, interval: { start: 0, end: 1 },
+        start: closed(vector(0, 1), zero, vector(0, 0, omega)),
+      });
+      const pieces = spun.pieces.place.times.length - 1;
+      assert.ok(pieces >= Math.ceil((2 * Math.PI * turns) / ((2 * Math.PI) / 3)), `turns=${turns}, pieces=${pieces}`);
+    }
+  });
+
+  test("a ballistic ceiling approach meets at the smaller root, with clear sides and a miss above the apex", (): void => {
+    const radius = 0.1;
+    const ceiling = floor({
+      solid: block(vector(60, 0.5, 60), vector(0, 2.5, 0)),
+      response: { friction: 0, restitution: 0.5, stated: true, compliance: null },
+    });
+    const flight = fly({
+      body: ball(radius, 1, 0.4), gravity: vector(0, -10, 0), interval: { start: 0, end: 1 },
+      start: closed(vector(0, 1), vector(0, 5)), solids: [ceiling],
+    });
+    const smaller = (5 - Math.sqrt(7)) / 10;
+    const larger = (5 + Math.sqrt(7)) / 10;
+    assert.equal(flight.touches.length, 1);
+    near(flight.touches[0]!.second, smaller, tolerance.time);
+    assert.ok(larger > smaller && larger < 1);
+    const before = read(flight, smaller - 1e-3);
+    const after = read(flight, smaller + 1e-3);
+    assert.ok(2 - radius - before.place.y > 0, "clear before the first root");
+    assert.ok(2 - radius - after.place.y > -1e-3, "not inside after the bounce");
+    near(before.speed.y, 5 - 10 * smaller, 0.02);
+    assert.ok(after.speed.y < -1, `outgoing speed ${after.speed.y}`);
+    near(after.speed.y, -0.5 * (5 - 10 * smaller) - 0.01, 0.02);
+    // Above the apex the same launch never reaches the ceiling.
+    const miss = fly({
+      body: ball(radius, 1, 0.4), gravity: vector(0, -10, 0), interval: { start: 0, end: 1 },
+      start: closed(vector(0, 1), vector(0, 3)), solids: [ceiling],
+    });
+    assert.equal(miss.touches.length, 0);
+    assert.equal(miss.stopped, null);
   });
 
   test("a ball meets a side at the root of its way, an edge behind it, and another ball at their radii", (): void => {

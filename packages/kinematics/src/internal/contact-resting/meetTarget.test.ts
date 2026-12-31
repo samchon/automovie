@@ -72,6 +72,37 @@ describe("A contact at a second that nobody states", (): void => {
     assert.deepEqual(ask([statements[0]!, keyed], (answer) => answer), constant);
   });
 
+  test("a moving keyed hold and a constant keyed miss keep their own branches and findings", () => {
+    const statements = chases(3);
+    const goal = statements[1]!;
+    assert.ok(goal.type === "goal" && goal.aim.type === "frame");
+    const moving = {
+      type: "held" as const,
+      value: { keys: [
+        { at: atMoment("begin"), value: 0 }, { at: atMoment("end"), value: 1 },
+      ] },
+    };
+    const movingAnswer = ask([statements[0]!, { ...goal, aim: { ...goal.aim, hold: { ...goal.aim.hold, x: moving } } }], (answer) => answer);
+    assert.ok(movingAnswer.success && movingAnswer.value !== null);
+    assert.ok(movingAnswer.value.bound.least > 0 && Number.isFinite(movingAnswer.value.bound.least));
+
+    const slow = chases(0.1);
+    const slowGoal = slow[1]!;
+    assert.ok(slowGoal.type === "goal" && slowGoal.aim.type === "frame");
+    const constant = {
+      type: "held" as const,
+      value: { keys: [
+        { at: atMoment("begin"), value: 0 }, { at: atMoment("end"), value: 0 },
+      ] },
+    };
+    const keyedMiss = ask([slow[0]!, { ...slowGoal, aim: { ...slowGoal.aim, hold: { ...slowGoal.aim.hold, x: constant } } }], (answer) => answer);
+    assert.equal(keyedMiss.success, false);
+    assert.ok(keyedMiss.errors.some(({ kind }) => kind === "undecided"));
+    assert.ok(keyedMiss.value !== null);
+    const numericMiss = ask(chases(0.1), (answer) => answer);
+    assert.ok(numericMiss.errors.some(({ kind }) => kind === "missed"));
+  });
+
   test("it comes when the way in the wanted time is as long as the way to where the target is then", (): void => {
     ask(chases(3), (answer, cartAt) => {
       assert.ok(answer.success && answer.value !== null);

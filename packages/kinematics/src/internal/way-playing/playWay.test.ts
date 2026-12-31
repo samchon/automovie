@@ -54,12 +54,78 @@ const passCorner = (coefficients: readonly number[], corner: number) => {
   return { passes: [...(played.passes ?? [])], told };
 };
 
+/** Passes of a multi-piece progress clock at the given corners. */
+const passProgress = (
+  times: readonly number[],
+  coefficients: readonly number[],
+  corners: readonly number[],
+) => {
+  const told: Parameters<Parameters<typeof playWay>[0]["passes"]["tell"]>[0][] = [];
+  const unused = (): never => assert.fail("a timed way asks for no other calculation");
+  const progress = {
+    kind: "scalar", width: 1, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients),
+  };
+  const played = acceptStaged(playWay({
+    passes: {
+      layWay: unused, timeWay: unused,
+      playWay: () => ({ success: true, value: { place: progress, attitude: null, roll: null } }) as never,
+      tell: (finding) => void told.push(finding),
+    },
+    staging: {
+      staging: { ...TRIAL_SETTING, id: "corner" },
+      statements: [{ address: { path: ["way"], passes: [] }, from: 0, to: 1, cuts: [], moments: new Int32Array(0) }],
+      durations: [],
+    } as never,
+    way: {
+      statement: 0, path: { pace: { type: "keyed" }, course: { type: "rate" } }, frame: { type: "fixed", body: -1, link: 0 },
+      laid: { place: progress, attitude: null, corners: Float64Array.from(corners), length: 1 }, marks: [],
+      shortest: { progress, scales: true, least: 1, most: 1 },
+    } as never,
+    seconds: Float64Array.of(times[0]!, times.at(-1)!),
+  }));
+  return { passes: [...(played.passes ?? [])], told };
+};
+
 test("a corner that the steps certify has its second, and nothing is told", () => {
   // The progress t^3 passes an eighth at a half.
   const { passes, told } = passCorner([0, 0, 0, 1], 0.125);
   assert.equal(passes.length, 1);
   near(passes[0]!, 0.5, 1e-8, "the second of the pass");
   assert.deepEqual(told, []);
+});
+
+test("multi-piece progress reversing across a flat span passes corners in order once", () => {
+  // 0 -> 0.5 on [0, 0.5], flat 0.5 on [0.5, 0.75], 0.5 -> 0 on [0.75, 1].
+  const { passes, told } = passProgress(
+    [0, 0.5, 0.75, 1],
+    [0, 1, 0, 0, 0.5, 0, 0, 0, 0.5, -2, 0, 0],
+    [0, 0.25, 0.5, 0.75, 1],
+  );
+  assert.deepEqual([...passes].map((second) => Number(second.toPrecision(12))), [0.25, 0.5, 0.75, 0.875]);
+  assert.deepEqual(told, []);
+});
+
+test("an unresolved 24-step bracket warns in both directions without a false pass", () => {
+  const slope = 1e-12;
+  const cases = [
+    { coefficients: [0.234375 - slope / 4, 0.1875 + slope, -0.75, 1], root: 0.25 },
+    { coefficients: [0.265625 + slope / 4, -0.1875 - slope, 0.75, -1], root: 0.25 },
+  ];
+  for (const { coefficients, root } of cases) {
+    const { passes, told } = passCorner(coefficients, root);
+    assert.deepEqual(passes, []);
+    assert.equal(told.length, 1);
+    const warning = told[0]!;
+    assert.deepEqual([warning.kind, warning.severity], ["undecided", "warning"]);
+    assert.ok((warning.value as number) > 0);
+    const match = /between ([\d.eE+-]+) s and ([\d.eE+-]+) s/u.exec(warning.reason);
+    assert.ok(match, warning.reason);
+    const from = Number(match[1]);
+    const to = Number(match[2]);
+    assert.ok(from < to);
+    assert.ok(from <= root + 1e-9 && root <= to + 1e-9, `${from}..${to} must enclose ${root}`);
+    assert.ok(Math.abs((to - from) - (warning.value as number)) <= 1e-8);
+  }
 });
 
 test("a corner that no step brings within its width is left without a second and told", () => {

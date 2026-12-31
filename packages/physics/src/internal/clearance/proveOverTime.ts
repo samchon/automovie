@@ -497,15 +497,19 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     if (finding.done) return true;
     if (stopAtFirst(index, first)) return true;
     const travel: number = travels.of(index);
+    const unprovenWorst: AutoMoviePhysicsClearanceProof.ISpan["worst"] = until === "first"
+      ? open.first.breach ?? open.last.breach
+      : deeperBreach(open.first.breach, open.last.breach);
     if (travel < 0) {
       finding.unbound = true;
-      finding.done = true;
+      leave(finding, span, { ...open, worst: unprovenWorst });
       return true;
     }
     if (travel === Infinity) {
-      finding.unbound ||= fine;
-      finding.done = finding.unbound;
-      return fine;
+      if (!fine) return false;
+      finding.unbound = true;
+      leave(finding, span, { ...open, worst: unprovenWorst });
+      return true;
     }
     // A distance can overflow, and an infinite one bounds nothing between the ends.
     if (

@@ -159,6 +159,76 @@ describe("AutoMoviePhysicsClearanceProof.proveOpeningPieces (#8813)", (): void =
     assert.ok(cappedPlaces <= 2, `custom most=2 cap allowed ${cappedPlaces} places`);
   });
 
+  test("preserves unresolved opening intervals for unavailable motion and derivative bounds", (): void => {
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: ["a", "b"].map((id) => ({ parent: -1, line: null, solids: [sphere(id, 0.1)] })),
+    });
+    assert.equal(prepared.success, true);
+    const ask = AutoMoviePhysicsClearanceProof.prepare()(prepared.value);
+    const run = (props: {
+      readonly gap: number;
+      readonly y: number;
+      readonly slide: number;
+      readonly turn?: number;
+      readonly bend?: boolean;
+      readonly most?: () => number;
+    }) => AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+      ask,
+      pairs: [{ a: 0, b: 1 }],
+      domain: { from: 0, to: 1 },
+      gap: props.gap,
+      slacks: [0.001],
+      resolution: 0.25,
+      ...(props.most === undefined ? {} : { most: props.most }),
+      place: (_at, out) => {
+        out.fill(0);
+        out[6] = 1;
+        out[7] = 0; out[8] = 0; out[9] = 0; out[10] = 0; out[11] = 0; out[12] = 0; out[13] = 1;
+        out[7] = 0; out[8] = props.y; out[9] = 0; out[13] = 1;
+      },
+      vary: (_from, _to, out) => {
+        out.fill(0);
+        out[0] = props.slide;
+        if (props.turn !== undefined) out[1] = props.turn;
+      },
+      ...(props.bend === true ? { bend: (_from, _to, out) => { out.fill(0); } } : {}),
+    });
+    // Unavailable rotation bound: the whole domain is unsupported.
+    const unbounded = run({ gap: 0.01, y: 0.3, slide: 0, turn: Infinity });
+    assert.deepEqual(unbounded.undecided, [{ start: 0, end: 1, pair: 0, reason: "unsupported" }]);
+    assert.deepEqual(unbounded.blocked, []);
+    // Travel-only clearance with no bend remains clear.
+    const clear = run({ gap: 0.01, y: 0.3, slide: 0.1 });
+    assert.deepEqual(clear.blocked, []);
+    assert.deepEqual(clear.undecided, []);
+    assert.ok(clear.minimumLowerBound >= 0.01);
+    // Missing bend at a zero-width interval leaves a finite unresolved refinement, not budget.
+    const instant = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        { parent: -1, line: null, solids: [sphere("a", 0.1)] },
+        { parent: -1, line: null, solids: [sphere("b", 0.1)] },
+      ],
+    });
+    assert.equal(instant.success, true);
+    const instantAsk = AutoMoviePhysicsClearanceProof.prepare()(instant.value);
+    const unresolved = AutoMoviePhysicsClearanceProof.proveOpeningPieces({
+      ask: instantAsk, pairs: [{ a: 0, b: 1 }], domain: { from: 1, to: 1 + Number.EPSILON }, gap: 0.01,
+      slacks: [0.001], resolution: 0.25,
+      place: (_at, out) => { out.fill(0); out[6] = 1; out[8] = 0.3; out[13] = 1; },
+      vary: (_from, _to, out) => { out.fill(0); out[0] = 1; },
+    });
+    assert.ok(unresolved.undecided.length > 0, JSON.stringify(unresolved));
+    assert.ok(unresolved.undecided.every(({ reason }) => reason === "unresolved"), JSON.stringify(unresolved));
+    assert.deepEqual(unresolved.blocked, []);
+    // A spent pose budget reports budget, not ordinary unresolved refinement.
+    const spent = run({ gap: 0.01, y: 0.3, slide: 1, most: () => 2 });
+    assert.deepEqual(spent.undecided, [{ start: 0, end: 1, pair: 0, reason: "budget" }]);
+    // A witnessed breach with missing bend still retains its blocked witness.
+    const breach = run({ gap: 0.01, y: 0.15, slide: 0.1, most: () => 512 });
+    assert.ok(breach.blocked.length > 0);
+    assert.ok(breach.blocked.every(({ worst }) => worst.gapUpperBound < 0.01));
+  });
+
   test("rejects fractional pose budgets before starting an interval proof", () => {
     const bodies = AutoMoviePhysicsClearancePreparing.prepare({
       links: ["a", "b"].map((id) => ({ parent: -1, line: null, solids: [sphere(id, 1 / 8)] })),

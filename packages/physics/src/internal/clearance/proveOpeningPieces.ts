@@ -166,7 +166,43 @@ export function proveOpeningPieces(
           continue;
         }
         if (type === "untested") {
-          undecided.push({ start, end, pair: pair.index, reason: "unsupported" });
+          if (spans.length === 0) {
+            undecided.push({ start, end, pair: pair.index, reason: "unsupported" });
+            continue;
+          }
+          for (let s: number = 0; s < spans.length; ++s) {
+            const { from: begin, to: finish, worst, least } = spans[s]!;
+            const spanStart: number = begin[0]!;
+            const spanEnd: number = finish[0]!;
+            if (least === -Infinity) {
+              let through = spanEnd;
+              let previous = -Infinity;
+              for (;;) {
+                const leaf = spans[s]!;
+                for (const sample of [leaf.missed.from, leaf.worst, leaf.missed.to]) {
+                  if (sample === null || !belowGap(sample)) continue;
+                  const at = sample.at[0]!;
+                  if (at === previous) continue;
+                  blocked.push({
+                    start: at, end: at, pair: pair.index, worst: sample, gapUpperBound: sample.gapUpperBound,
+                  });
+                  previous = at;
+                }
+                const next = spans[s + 1];
+                if (next?.least !== -Infinity || next.from[0] !== through) break;
+                through = next.to[0]!;
+                ++s;
+              }
+              undecided.push({ start: spanStart, end: through, pair: pair.index, reason: "unsupported" });
+              continue;
+            }
+            if (worst !== null && belowGap(worst))
+              blocked.push({
+                start: spanStart, end: spanEnd, pair: pair.index, worst, gapUpperBound: worst.gapUpperBound,
+              });
+            else
+              undecided.push({ start: spanStart, end: spanEnd, pair: pair.index, reason: "unsupported" });
+          }
           continue;
         }
         const fallbackReason: AutoMoviePhysicsClearanceProof.OpeningUndecidedReason =

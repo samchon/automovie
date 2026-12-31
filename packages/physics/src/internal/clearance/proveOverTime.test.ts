@@ -1864,3 +1864,111 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
   }
   assert.equal(boxF64Counts[0], boxF64Counts[1], "proveOverBox most=0 Float64Array count must be O(1) in N");
 });
+
+test("curved clearance agrees with an independent circular arc at two scales and both gap sides", () => {
+  const rotationZ = (angle: number) => ({ x: 0, y: 0, z: AutoMovieGeometryMath.sin(angle / 2), w: AutoMovieGeometryMath.cos(angle / 2) });
+  const sphereSolid = (y: number, radius: number): IAutoMovieRigSolid => ({
+    kind: "sphere", id: "ball", material: "stone", radius,
+    transform: { position: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  });
+  const rotatingPair = (props: {
+    readonly scale: number;
+    readonly radius: number;
+    readonly distance: number;
+    readonly ballRadius: number;
+    readonly fromAngle: number;
+    readonly sweep: number;
+    readonly until?: "whole" | "first";
+    readonly domain?: readonly { readonly from: number; readonly to: number }[];
+    readonly withBend?: boolean;
+  }) => {
+    const { scale, radius, distance, ballRadius, fromAngle, sweep } = props;
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        { parent: -1, line: null, solids: [] },
+        { parent: -1, line: null, solids: [sphereSolid(distance * scale, ballRadius * scale)] },
+        { parent: 0, line: null, solids: [sphereSolid(radius * scale, ballRadius * scale)] },
+      ],
+    });
+    assert.ok(prepared.success);
+    let poses = 0;
+    const result = AutoMoviePhysicsClearanceProof.prove({
+      bodies: prepared.value,
+      pairs: [{ type: "apart", a: 1, b: 2, gap: 0 }],
+      domain: props.domain ?? [{ from: 0, to: 1 }],
+      slack: 0.001 * scale,
+      resolution: Float64Array.from({ length: props.domain?.length ?? 1 }, () => 0.001),
+      until: props.until ?? "whole",
+      most: 400,
+      place: (time, out) => {
+        ++poses;
+        const angle = fromAngle + sweep * time[0]!;
+        out.fill(0);
+        out[5] = AutoMovieGeometryMath.sin(angle / 2);
+        out[6] = AutoMovieGeometryMath.cos(angle / 2);
+        out[13] = 1;
+        out.copyWithin(14, 0, 7);
+      },
+      vary: (from, to, out) => {
+        out.fill(0);
+        out[1] = Math.abs(sweep) * (to[0]! - from[0]!);
+      },
+      ...(props.withBend === false ? {} : {
+        bend: (_from: number, _to: number, out: Float64Array) => {
+          out.fill(0);
+          out[2] = Math.abs(sweep);
+        },
+      }),
+    });
+    assert.ok(result.success);
+    return { answer: result.value[0]!, poses };
+  };
+  // #9230 chord control: arc radius 65 mm, sweep 80°, radii sum 53 mm.
+  const radius = 0.065, ball = 0.0265, sweep = (80 * Math.PI) / 180;
+  const chordGap = radius * Math.cos(sweep / 2) - 2 * ball;
+  const arcGap = radius - 2 * ball;
+  assert.ok(arcGap > 0 && chordGap < 0, `arc=${arcGap}, chord=${chordGap}`);
+  const chord = rotatingPair({
+    scale: 1, radius, distance: 0, ballRadius: ball,
+    fromAngle: -sweep / 2, sweep,
+  });
+  assert.equal(chord.answer.type, "clear");
+  assert.ok(Number.isFinite(chord.answer.least) && chord.answer.least >= 0 && chord.answer.least <= arcGap);
+  assert.deepEqual(chord.answer.spans, []);
+  assert.ok(chord.poses <= 8, `poses=${chord.poses}`);
+
+  for (const scale of [1, 1e-3]) {
+    // R = 1, D = 2, radii sum 1.02: the aligned minimum at angle 0 is a breach of 0.02,
+    // while the endpoints (-0.8, 0.4) and midpoint (-0.2) are clear.
+    const R = 1, D = 2, r = 0.51;
+    const nearest = Math.abs(D - R) - 2 * r;
+    const critical = Math.acos((R * R + D * D - (2 * r) * (2 * r)) / (2 * R * D));
+    const firstSecond = (0.8 - critical) / 1.2;
+    const breach = rotatingPair({
+      scale, radius: R, distance: D, ballRadius: r, fromAngle: -0.8, sweep: 1.2,
+    });
+    assert.equal(breach.answer.type, "below");
+    const worst = breach.answer.spans.flatMap(({ worst }) => worst === null ? [] : [worst]);
+    assert.ok(worst.length > 0);
+    assert.ok(worst.some(({ distance }) => Math.abs(distance - nearest * scale) <= 0.002 * scale), JSON.stringify(worst.map(({ distance }) => distance)));
+    assert.ok(worst.some(({ at }) => Math.abs(at[0]! - 2 / 3) <= 0.01), JSON.stringify(worst.map(({ at }) => at[0])));
+    const first = rotatingPair({
+      scale, radius: R, distance: D, ballRadius: r, fromAngle: -0.8, sweep: 1.2, until: "first",
+    });
+    assert.equal(first.answer.type, "below");
+    assert.ok(first.answer.spans.some(({ from, to }) =>
+      from[0]! <= firstSecond + 0.01 && to[0]! >= firstSecond - 0.01));
+    // Both sides of a cut at the aligned instant still find the breach.
+    const cut = rotatingPair({
+      scale, radius: R, distance: D, ballRadius: r, fromAngle: -0.8, sweep: 1.2,
+      domain: [{ from: 0, to: 2 / 3 }, { from: 2 / 3, to: 1 }], withBend: false,
+    });
+    assert.equal(cut.answer.type, "below");
+    assert.ok(cut.answer.spans.some(({ to, from }) => from[0]! <= 2 / 3 && to[0]! >= 2 / 3));
+    // The clear side of the same geometry stays clear.
+    const clear = rotatingPair({
+      scale, radius: R, distance: D, ballRadius: r, fromAngle: 0.5, sweep: 0.5,
+    });
+    assert.equal(clear.answer.type, "clear");
+  }
+});

@@ -118,3 +118,29 @@ test("a span in which nothing moves is proven without a reading", () => {
   assert.equal(covered(refined), 0);
   assert.equal(reads.length, 0);
 });
+
+test("two scales of velocity t^2 verify residual, work and time-floor exhaustion", () => {
+  const velocity = (second: number): number => second * second;
+  const exact = 1 / 3;
+  for (const count of [8, 16]) {
+    const distance = 1 / (4 * count * count);
+    const fine = refine({ velocity, jerk: () => 2, distance, time: 1e-6 });
+    assert.equal(fine.refined.open, null);
+    assert.equal(fine.refined.steps.length, count);
+    assert.ok(fine.reads.length <= count + 1, `reads=${fine.reads.length}`);
+    const coveredFine = covered(fine.refined);
+    const error = Math.abs(coveredFine - exact);
+    assert.ok(error > 0 && error <= distance, `error=${error}, distance=${distance}`);
+    // Time floor forcing exhaustion keeps the first interval, integral, error bound and work.
+    const floor = refine({ velocity, jerk: () => 2, distance: 1 / (8 * count * count), time: 1 / count });
+    assert.equal(floor.refined.open?.start, 0);
+    assert.equal(floor.refined.open?.end, 1 / count);
+    assert.equal(floor.refined.open?.cause, "resolution");
+    assert.ok(Math.abs(floor.refined.open!.miss - 1 / (6 * count * count)) <= 1e-15);
+    assert.equal(floor.refined.steps.length, count);
+    assert.equal(floor.reads.length, count + 1);
+    const coveredFloor = covered(floor.refined);
+    assert.ok(Math.abs(coveredFloor - exact) <= floor.refined.open!.miss + 1e-15);
+    assert.ok(Math.abs(floor.refined.open!.miss - Math.abs(coveredFloor - exact)) <= 1e-15);
+  }
+});

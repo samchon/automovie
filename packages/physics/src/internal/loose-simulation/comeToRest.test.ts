@@ -131,6 +131,50 @@ describe("comeToRest and settleLoose rest-horizon regression guard A", (): void 
     return { one, span, state };
   }
 
+  test("two scales of rest residual and operation debits never confuse exhaustion with rest", (): void => {
+    const STAYS: number = 1 / 8;
+    const speedOf = (state: { speeds: Float64Array; rigids: Float64Array }): number => {
+      let fastest = 0;
+      for (let i = 0; i < state.speeds.length; i += 3)
+        fastest = Math.max(fastest, Math.hypot(state.speeds[i]!, state.speeds[i + 1]!, state.speeds[i + 2]!));
+      for (let i = 7; i < state.rigids.length; i += 14)
+        fastest = Math.max(fastest, Math.hypot(state.rigids[i]!, state.rigids[i + 1]!, state.rigids[i + 2]!));
+      return fastest;
+    };
+    for (const way of [0.001, 0.0005]) {
+      for (const longest of [0.5, 2]) {
+        const { one, span, state } = makePinnedTriangleCase();
+        let writes = 0;
+        const budget = new Proxy({ left: 1e9 }, {
+          set(target, key, value) {
+            if (key === "left") ++writes;
+            return Reflect.set(target, key, value);
+          },
+        });
+        const rest = comeToRest(one, span, state, 0, { shuts: 0, longest, way, lasts: STAYS }, budget);
+        assert.equal(rest.moves, null);
+        assert.equal(rest.since, 0);
+        assert.equal(rest.frames.length, 8);
+        assert.ok(rest.frames.every(({ start, end }) => Math.abs(end - start - 1 / 60) <= 1e-12));
+        let drift = 0;
+        for (let i = 0; i < state.places.length; ++i)
+          drift = Math.max(drift, Math.abs(rest.state.places[i]! - state.places[i]!));
+        assert.ok(drift <= way, `drift=${drift}, way=${way}`);
+        assert.ok(writes >= 1 && budget.left < 1e9, `writes=${writes}, left=${budget.left}`);
+      }
+    }
+    // A rejected/zero budget returns the last completed projection and the independent speed,
+    // never `moves === null` (false rest), even when a debit makes the budget negative.
+    const { one, span, state } = makePinnedTriangleCase();
+    const budget = { left: 0 };
+    const exhausted = comeToRest(one, span, state, 0, { shuts: 0, longest: 0.5, way: 0.001, lasts: STAYS }, budget);
+    assert.notEqual(exhausted.moves, null);
+    assert.equal(exhausted.moves, speedOf(exhausted.state));
+    assert.ok(exhausted.frames.length === 0);
+    assert.deepEqual(exhausted.state.places, state.places);
+    assert.ok(budget.left <= 0, `budget left ${budget.left}`);
+  });
+
   test("regression guard A: still mesh triangle confirms rest at 8 frames (STAYS=1/8 s), 7 is insufficient, and longer horizons add no frames", (): void => {
     const { one, span, state } = makePinnedTriangleCase();
     const STAYS: number = 1 / 8;

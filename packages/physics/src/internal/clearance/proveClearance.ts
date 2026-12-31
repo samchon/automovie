@@ -390,7 +390,13 @@ export function proveClearance(
     if (fault !== null)
       return { pair: number, type: "untested", least: -Infinity, spans: [], reason: fault };
     if (unbound)
-      return { pair: number, type: "untested", least: -Infinity, spans: [], reason: "No bound of the motion of these two links exists." };
+      return {
+        pair: number,
+        type: "untested",
+        least: -Infinity,
+        spans: domain.length === 1 ? joinUnproven(spans, true) : [],
+        reason: "No bound of the motion of these two links exists.",
+      };
     if (!admitted)
       return { pair: number, type: "undecided", least: -Infinity, spans: [], reason: "No pose of the domain is admitted." };
     const type: "clear" | "below" | "undecided" = spans.length === 0

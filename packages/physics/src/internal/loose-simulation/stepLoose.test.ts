@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigSolid,
   IAutoMovieStagedCurve,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -115,6 +116,48 @@ describe("stepLoose assembly-count and hold-jump regression guard C", (): void =
       getCount: () => arrangeCalls,
     };
   }
+
+  test("two scales of a Newton step count work, agree with closed form and refuse a spent budget", (): void => {
+    for (const scale of [1, 1e-3]) {
+      const report = createFindingReport(`stepLoose-scale-${scale}`);
+      const one = prepareLoose(report, {
+        bodies: [{ body: 0, rig: makeBoxRig(), loose: [], shape: [{ second: 0, centre: zero, inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0), inner: zero }], pieces: null }],
+        led: [], holds: [], contacts: [], changes: [], laws: [],
+        gravity: { x: 0, y: -10 * scale, z: 0 },
+        tolerance: { distance: 1e-4 * scale, angle: 0.1, time: 0.001 },
+        interval: { start: 0, end: 1 / 60 },
+        start: [], most: 1e9,
+      });
+      const state = createState(one, layStart(one, 0), 0, one.rest);
+      const dt = 1 / 600;
+      const span = prepareSpan(one, 0, dt, state);
+      const counts: Record<string, number> = {};
+      const observer: IAutoMovieWorkObserver = {
+        debit(resource, count = 1) { counts[resource] = (counts[resource] ?? 0) + count; },
+        reserve() { return () => {}; },
+      };
+      const observed = { ...one, work: observer };
+      const budget = { left: 1e9 };
+      const step = stepLoose(observed, span, state, 0, dt, false, budget);
+      assert.ok(step !== null);
+      assert.ok((counts["operations"] ?? 0) >= 1);
+      assert.ok((counts["traversed"] ?? 0) > 0);
+      assert.ok(Number.isFinite(step.left) && step.left <= 1e-4 * scale + 1e-15, `left=${step.left}`);
+      // Backward Euler gives the exact speed g dt and a position within the O(dt^2) one-step error.
+      const y = step.state.rigids[1]!;
+      const vy = step.state.rigids[8]!;
+      assert.ok(Math.abs(vy - -10 * scale * dt) <= 1e-9 * scale, `vy=${vy}`);
+      assert.ok(Math.abs(y - -0.5 * 10 * scale * dt * dt) <= 1e-4 * scale, `y=${y}`);
+      assert.ok(budget.left > 0);
+      // A spent budget returns null and leaves the prior state untouched.
+      const spent = { left: 0 };
+      const before = step.state.rigids.slice();
+      const refused = stepLoose(observed, span, step.state, dt, 2 * dt, false, spent);
+      assert.equal(refused, null);
+      assert.ok(spent.left <= 0);
+      assert.deepEqual(step.state.rigids, before);
+    }
+  });
 
   test("bilateral equality rows take one assembly per direct step without BDF-1 resets even when reaction reverses", (): void => {
     const dt: number = 1 / 480;
