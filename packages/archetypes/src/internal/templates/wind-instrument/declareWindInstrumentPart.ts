@@ -114,9 +114,9 @@ function declareFlute(params: AutoMovieArchetypeWindInstrument.IPartParams<"flut
     key !== "kind" && value !== undefined);
   const kg: number | undefined = params.kg ?? (overridden ? undefined : 0.4);
   const w = (d: number) => (kg === undefined ? { type: "density" as const, kgPerM3: d } : { type: "allocated" as const, density: d });
-  const sumM = (first: Measure, ...rest: Measure[]): Measure => AutoMovieArchetypeMeasure.sum([first, ...rest]);
+  const sumM = (first: Measure, second: Measure, ...rest: Measure[]): Measure => AutoMovieArchetypeMeasure.sum([first, second, ...rest]);
   const subM = (a: Measure, c: Measure): Measure => AutoMovieArchetypeMeasure.difference(a, c);
-  const mulM = (first: Measure, ...rest: Measure[]): Measure => AutoMovieArchetypeMeasure.product([first, ...rest]);
+  const mulM = (first: Measure, second: Measure, ...rest: Measure[]): Measure => AutoMovieArchetypeMeasure.product([first, second, ...rest]);
   const divM = (a: Measure, c: Measure): Measure => AutoMovieArchetypeMeasure.ratio(a, c);
   const sqrtM = (v: Measure): Measure => AutoMovieArchetypeMeasure.sqrt(v);
   const sinM = (v: Measure): Measure => AutoMovieArchetypeMeasure.sin(v);
@@ -311,9 +311,9 @@ function declareSaxophone(params: AutoMovieArchetypeWindInstrument.IPartParams<"
     key !== "kind" && value !== undefined);
   const kg: number | undefined = params.kg ?? (overridden ? undefined : 2.5);
   const w = (d: number) => (kg === undefined ? { type: "density" as const, kgPerM3: d } : { type: "allocated" as const, density: d });
-  const sumM = (first: Measure, ...rest: Measure[]): Measure => AutoMovieArchetypeMeasure.sum([first, ...rest]);
+  const sumM = (first: Measure, second: Measure, ...rest: Measure[]): Measure => AutoMovieArchetypeMeasure.sum([first, second, ...rest]);
   const subM = (a: Measure, c: Measure): Measure => AutoMovieArchetypeMeasure.difference(a, c);
-  const mulM = (first: Measure, ...rest: Measure[]): Measure => AutoMovieArchetypeMeasure.product([first, ...rest]);
+  const mulM = (first: Measure, second: Measure, ...rest: Measure[]): Measure => AutoMovieArchetypeMeasure.product([first, second, ...rest]);
   const divM = (a: Measure, c: Measure): Measure => AutoMovieArchetypeMeasure.ratio(a, c);
   const sqrtM = (v: Measure): Measure => AutoMovieArchetypeMeasure.sqrt(v);
   const sinM = (v: Measure): Measure => AutoMovieArchetypeMeasure.sin(v);
