@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type { IAutoMovieSurfaceGraphicLayerText } from "@automovie/interface";
 
 import { createSystemText } from "./createSystemText";
@@ -32,10 +32,15 @@ describe("createSystemText", (): void => {
     }
   });
 
-  test("names the text that a host without a canvas leaves out", { skip: typeof OffscreenCanvas !== "undefined" }, (): void => {
-    const result: ReturnType<typeof createSystemText> = createSystemText(2, 1, layer, "$input.layer");
-    assert.ok(!result.success);
-    assert.equal(result.value, null);
-    assert.match(result.errors[0]!.reason, /no canvas to draw it on/u);
+  test("names the text that a host without a canvas leaves out", (): void => {
+    vi.stubGlobal("OffscreenCanvas", undefined);
+    try {
+      const result: ReturnType<typeof createSystemText> = createSystemText(2, 1, layer, "$input.layer");
+      assert.ok(!result.success);
+      assert.equal(result.value, null);
+      assert.match(result.errors[0]!.reason, /no canvas to draw it on/u);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

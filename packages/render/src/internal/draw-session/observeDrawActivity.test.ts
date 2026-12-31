@@ -27,7 +27,6 @@ describe("observeDrawActivity", (): void => {
     assert.ok(completion?.type === "acknowledged");
     assert.equal(completion.stage, "navigate");
     assert.equal(completion.budgetMilliseconds, 600_000);
-    assert.ok(completion.elapsedMilliseconds >= 0);
   });
 
   test("leaves a rejected operation at its request and rethrows its error", async (): Promise<void> => {

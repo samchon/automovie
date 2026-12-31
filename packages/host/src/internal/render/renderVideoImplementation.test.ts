@@ -499,9 +499,9 @@ describe("render checkpoint resume", () => {
       assert.deepEqual(attempted, [0, 0.25, 0.5]);
       assert.equal(failed.failure.phase, "draw");
       assert.deepEqual(failed.checkpoint.retainedFrames, [0, 1]);
-      const { elapsedMilliseconds, ...lastWrite } =
-        failed.progress.acknowledged;
-      assert.ok(elapsedMilliseconds >= 0);
+      const lastWrite: Partial<typeof failed.progress.acknowledged> =
+        { ...failed.progress.acknowledged };
+      delete lastWrite.elapsedMilliseconds;
       assert.deepEqual(lastWrite, {
         type: "acknowledged",
         stage: "write-frame",

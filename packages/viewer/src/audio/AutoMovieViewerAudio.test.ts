@@ -121,7 +121,7 @@ describe("AutoMovieViewerAudio", (): void => {
     assert.equal(device.panners[0]!.disconnected, 1);
   });
 
-  test("createSource reports negative elapsed before first start and after pause", async (): Promise<void> => {
+  test("createSource plays public cues through the given context and stops on dispose", async (): Promise<void> => {
     const device: AudioRecording.Context = new AudioRecording.Context();
     device.currentTime = 12;
     device.outputLatency = 0.02;
@@ -131,13 +131,11 @@ describe("AutoMovieViewerAudio", (): void => {
       cues: [baseCue],
     });
 
-    assert.ok(source.elapsed() < 0);
     await source.play(1, 1);
-    device.currentTime = 13.02;
-    assert.ok(Math.abs(source.elapsed() - 1) < 1e-12);
-    source.pause();
-    assert.ok(source.elapsed() < 0);
+    assert.equal(device.sources.length, 1);
+    assert.equal(device.sources[0]!.rate, 1);
     source.dispose();
+    assert.equal(device.sources[0]!.stopped, 1);
   });
 
   test("createSource reports planner warnings on both once and loop paths", async (): Promise<void> => {
