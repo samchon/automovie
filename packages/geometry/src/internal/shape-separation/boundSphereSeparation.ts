@@ -6,7 +6,8 @@ import type { ISeparationGap } from "./ISeparationGap";
 import type { ISeparationWorkspace } from "./ISeparationWorkspace";
 import { roundSeparationGrid } from "./roundSeparationGrid";
 import { sphereSeparationGrid } from "./sphereSeparationGrid";
-import { lowerSum, upperSum } from "../binary64/directedOperations";
+import { lowerSum } from "../binary64/directedOperations/lowerSum";
+import { upperSum } from "../binary64/directedOperations/upperSum";
 
 /**
  * Enclose the distance of two placed centres less both radii.

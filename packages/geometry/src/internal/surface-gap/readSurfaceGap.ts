@@ -1,7 +1,8 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
-import { fastTwoSumResidual, roundSeparationCoordinate } from "../binary64/directedOperations";
+import { fastTwoSumResidual } from "../binary64/directedOperations/fastTwoSumResidual";
+import { roundSeparationCoordinate } from "../binary64/directedOperations/roundSeparationCoordinate";
 import { multiply } from "../rotation/quaternion/multiply";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 import { projectSphereCore } from "../shape-separation/projectSphereCore";

@@ -1,1 +1,1 @@
-export { upperSum } from "../binary64/directedOperations";
+export { upperSum } from "../binary64/directedOperations/upperSum";

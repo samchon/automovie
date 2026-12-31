@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { fastTwoSumResidual } from "../binary64/directedOperations";
+import { fastTwoSumResidual } from "../binary64/directedOperations/fastTwoSumResidual";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationDisc } from "./ISeparationDisc";

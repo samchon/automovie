@@ -3,20 +3,18 @@
  *
  * @module
  */
-export {
-  fastTwoSumResidual,
-  intervalProductLower,
-  intervalProductUpper,
-  lowerDiv,
-  lowerProduct,
-  lowerSum,
-  roundSeparationCoordinate,
-  signedProductLower,
-  signedProductUpper,
-  upperDiv,
-  upperProduct,
-  upperSum,
-} from "../internal/binary64/directedOperations";
+export { fastTwoSumResidual } from "../internal/binary64/directedOperations/fastTwoSumResidual";
+export { intervalProductLower } from "../internal/binary64/directedOperations/intervalProductLower";
+export { intervalProductUpper } from "../internal/binary64/directedOperations/intervalProductUpper";
+export { lowerDiv } from "../internal/binary64/directedOperations/lowerDiv";
+export { lowerProduct } from "../internal/binary64/directedOperations/lowerProduct";
+export { lowerSum } from "../internal/binary64/directedOperations/lowerSum";
+export { roundSeparationCoordinate } from "../internal/binary64/directedOperations/roundSeparationCoordinate";
+export { signedProductLower } from "../internal/binary64/directedOperations/signedProductLower";
+export { signedProductUpper } from "../internal/binary64/directedOperations/signedProductUpper";
+export { upperDiv } from "../internal/binary64/directedOperations/upperDiv";
+export { upperProduct } from "../internal/binary64/directedOperations/upperProduct";
+export { upperSum } from "../internal/binary64/directedOperations/upperSum";
 export { powBinary64 } from "../internal/binary64/binary64Operations/powBinary64";
 export { roundDyadicQuotient } from "../internal/binary64/binary64Operations/roundDyadicQuotient";
 export { writeSineCosine } from "../internal/binary64/binary64Operations/writeSineCosine";
