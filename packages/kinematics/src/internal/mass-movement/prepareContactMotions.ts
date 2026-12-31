@@ -3,7 +3,8 @@ import type { AutoMovieCompilerSide } from "@automovie/interface";
 import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IContactMotion } from "./IContactMotion";
 import type { IMovingContact } from "./IMovingContact";
-import { type ISurfaceShapes, prepareSurfaceShapes } from "./listSurfaceShapes";
+import type { ISurfaceShapes } from "./ISurfaceShapes";
+import { prepareSurfaceShapes } from "./prepareSurfaceShapes";
 import { prepareContactInputs } from "./prepareContactInputs";
 import { prepareContactTransport } from "./prepareContactTransport";
 

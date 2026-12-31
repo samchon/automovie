@@ -11,7 +11,7 @@ import { isUnborne } from "../span-correcting/isUnborne";
 import type { IMassAsked } from "./IMassAsked";
 import { askLed } from "./askLed";
 import { findOpenRoots } from "./findOpenRoots";
-import { prepareRootSettlement } from "./isRootSettled";
+import { prepareRootSettlement } from "./prepareRootSettlement";
 
 /**
  * Find the bodies of one step that their contacts do not bear.

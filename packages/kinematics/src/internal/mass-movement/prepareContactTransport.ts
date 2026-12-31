@@ -9,7 +9,7 @@ import { findPieces } from "../pose-joining/findPieces";
 import { prepareWeights } from "../tree-sweep/prepareWeights";
 import type { IContactMotion } from "./IContactMotion";
 import type { IMovementSource } from "./IMovementSource";
-import { prepareCarriers } from "./listCarriers";
+import { prepareCarriers } from "./prepareCarriers";
 import { placeRelationSide } from "./placeRelationSide";
 import { preparePhasePlacing } from "./preparePhasePlacing";
 

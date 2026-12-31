@@ -14,7 +14,7 @@ import type { ITouch } from "../contact-resting/ITouch";
 import { holdOf } from "../contact-resting/holdOf";
 import { isTouchPair } from "../contact-resting/isTouchPair";
 import { meetingsOf } from "../contact-resting/meetingsOf";
-import type { prepareMeetingReader } from "../contact-resting/prepareMeetings";
+import type { prepareMeetingReader } from "../contact-resting/prepareMeetingReader";
 import { findingsOf } from "../finding-placing/findingsOf";
 import { rigidFrame } from "../frame-moving/rigidFrame";
 import type { ITimed } from "../leg-solving/ITimed";

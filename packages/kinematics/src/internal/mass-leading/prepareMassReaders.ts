@@ -59,7 +59,10 @@ export function prepareMassReaders(
           if (inertia) masses.push(sweep.inertia!);
         },
       );
-      if (!swept.success) return one.pose = swept;
+      if (!swept.success) {
+        one.pose = swept;
+        return swept;
+      }
       if (action) one.moved = { pose: one.pose.value, mass: joinActions(actions) };
       if (inertia) one.turned = { pose: one.pose.value, masses };
       return one.pose;

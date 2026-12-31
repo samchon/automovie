@@ -13,7 +13,8 @@ import type { ITouchPlane } from "./ITouchPlane";
 import { cutConvex } from "./cutConvex";
 import { cutShape } from "./cutShape";
 import { findTouchPlane } from "./findTouchPlane";
-import { type ISurfaceShapes, listSurfaceShapes } from "./listSurfaceShapes";
+import type { ISurfaceShapes } from "./ISurfaceShapes";
+import { listSurfaceShapes } from "./listSurfaceShapes";
 import { shareShapes } from "./shareShapes";
 import { turnUpTo } from "./turnUpTo";
 

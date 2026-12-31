@@ -79,7 +79,10 @@ export function prepareHeldProof(
   let bounds: ReturnType<typeof boundFrames> | undefined;
   let knots: readonly number[] = [];
   let indexed: ReturnType<typeof movementIndex> | undefined;
-  const indexMovement = () => indexed ??= movementIndex(props);
+  const indexMovement = () => {
+    indexed ??= movementIndex(props);
+    return indexed;
+  };
   let stood: boolean | undefined;
   let ways: readonly ReturnType<typeof movingFrame>[] | undefined;
   const readPair = (second: number) => {

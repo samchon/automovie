@@ -64,7 +64,13 @@ export function rootAxes(
 ): IRootAxes {
   const { staging, pieces } = ground;
   let index: ReturnType<typeof movementIndex> | undefined;
-  const indexed = { ...ground, indexMovement: () => index ??= movementIndex(ground) };
+  const indexed = {
+    ...ground,
+    indexMovement: () => {
+      index ??= movementIndex(ground);
+      return index;
+    },
+  };
   const { start } = staging.bodies[body]!;
   const ridden: IMovingPlace | null =
     way === null

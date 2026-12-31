@@ -2,7 +2,7 @@ import type { IAutoMovieResolvedPieces, IAutoMovieRigidTransform } from "@automo
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { ISitePlace } from "./ISitePlace";
-import type { ISurfaceShapes } from "./listSurfaceShapes";
+import type { ISurfaceShapes } from "./ISurfaceShapes";
 
 /** A moving intersection can change shape, even while both outlines stay rigid. */
 export interface IMovingContact extends AutoMovieKinematicsMassMovement.IContact {

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
-import { meetingStatementsOf } from "../contact-resting/activeMeetings";
+import { meetingStatementsOf } from "../contact-resting/meetingStatementsOf";
 import { partOfFrame } from "../frame-owners/partOfFrame";
 import type { ITimed } from "../leg-solving/ITimed";
 import { prepareNamed } from "../rig-asking/prepareNamed";

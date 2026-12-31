@@ -235,12 +235,14 @@ function skippedPiece(
     place: null,
     attitude: null,
     get coordinates() {
-      return coordinates ??= new Array<null>(entry.rig.coordinates.length).fill(null);
+      coordinates ??= new Array<null>(entry.rig.coordinates.length).fill(null);
+      return coordinates;
     },
     get still() {
-      return still ??= entry.start
+      still ??= entry.start
         ? entry.start.values.slice()
         : Float64Array.from(entry.rig.coordinates, ({ rest }) => rest);
+      return still;
     },
   };
 }

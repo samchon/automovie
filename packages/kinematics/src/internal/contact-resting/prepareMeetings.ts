@@ -1,4 +1,4 @@
-import { activeMeetings, meetingStatementsOf } from "./activeMeetings";
+import { activeMeetings } from "./activeMeetings";
 import type { meetingsOf } from "./meetingsOf";
 
 /** Read the ordered meeting laws of successive links at a fixed second. */
@@ -24,21 +24,4 @@ export function prepareMeetings(
     }
   }
   return ({ body, link }) => byBody.get(body)?.get(link) ?? [];
-}
-
-/** Share link expansion only for the same schedule, instant and selection of laws. */
-export function prepareMeetingReader(
-  timed: Parameters<typeof meetingsOf>[0],
-): (second: number, asked?: number | null) => ReturnType<typeof prepareMeetings> {
-  let statements: Int32Array | undefined;
-  const readers = new Map<string, ReturnType<typeof prepareMeetings>>();
-  return (second, asked = null) => {
-    const key = `${Object.is(second, -0) ? "-0" : second}/${asked}`;
-    const prior = readers.get(key);
-    if (prior) return prior;
-    if (asked === null) statements ??= meetingStatementsOf(timed.staging);
-    const read = prepareMeetings(timed, second, asked, statements);
-    readers.set(key, read);
-    return read;
-  };
 }

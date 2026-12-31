@@ -2,7 +2,7 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IRootSection } from "../root-carrying/IRootSection";
 import { findOpenRoots } from "./findOpenRoots";
-import { prepareRootSettlement } from "./isRootSettled";
+import { prepareRootSettlement } from "./prepareRootSettlement";
 
 /**
  * The times in which the root of a body moves as its mass does, in order of time.

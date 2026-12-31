@@ -118,7 +118,10 @@ export function prepareMassInputs(
 
   return {
     framePieces: findPieces.reader(pieces),
-    byBody: () => groups ??= groupPieces(pieces),
+    byBody: () => {
+      groups ??= groupPieces(pieces);
+      return groups;
+    },
     anchor,
     frameGoalsOf,
     mayStatementsOf,

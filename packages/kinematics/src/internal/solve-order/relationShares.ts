@@ -115,7 +115,7 @@ export function relationShares(
       if (extra !== undefined)
         for (let i: number = 0; i < extra.length; ++i) alike.push(extra[i]!);
     }
-    let span: ILeadSpan = spanOfHold(staging.statements[own[0]!]!);
+    const span: ILeadSpan = spanOfHold(staging.statements[own[0]!]!);
     if (alike.length <= 1) return span;
     alike.sort((a, b) => a.begin - b.begin);
     // Sweep merged connected intervals in O(K) instead of fixed-point O(K^2).

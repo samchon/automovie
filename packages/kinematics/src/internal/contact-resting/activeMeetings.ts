@@ -1,25 +1,9 @@
-import type {
-  AutoMovieResolvedNumbers,
-  IAutoMovieMotionInterval,
-  IAutoMovieResolvedStaging,
-  IAutoMovieStagingMeetingLaw,
-} from "@automovie/interface";
-
+import type { AutoMovieResolvedNumbers, IAutoMovieMotionInterval, IAutoMovieStagingMeetingLaw } from "@automovie/interface";
 import type { ITimed } from "../leg-solving/ITimed";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import { reachedSpans } from "../span-correcting/reachedSpans";
 import { meetsAtCut } from "../staged-motion/meetsAtCut";
-import { compareMeetings } from "./compareMeetings";
-
-/** The numbers of all meetings, the one that counts over all others first. */
-export function meetingStatementsOf(staging: IAutoMovieResolvedStaging): Int32Array {
-  const list: compareMeetings.IStated[] = [];
-  for (let number = 0; number < staging.statements.length; ++number) {
-    const statement = staging.statements[number]?.statement;
-    if (statement?.type === "meeting") list.push({ statement: number, rank: statement.rank, law: statement.law });
-  }
-  return Int32Array.from(list.sort((a, b) => compareMeetings(b, a)), ({ statement }) => statement);
-}
+import { meetingStatementsOf } from "./meetingStatementsOf";
 
 /** Expand each active law once, in order of precedence. */
 export function* activeMeetings(

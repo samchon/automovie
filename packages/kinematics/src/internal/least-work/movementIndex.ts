@@ -25,7 +25,8 @@ function group(pieces: readonly IAutoMovieResolvedPieces[]) {
     ordered,
     /** A piece can look its holder up on demand, so only a question about holders reads them. */
     get holders(): ReadonlyMap<number, ReadonlySet<number>> {
-      return holders ??= holdersOf(byBody);
+      holders ??= holdersOf(byBody);
+      return holders;
     },
   };
 }

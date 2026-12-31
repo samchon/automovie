@@ -13,14 +13,14 @@ import type { IMassGroup } from "../mass-leading/IMassGroup";
 import { askLed } from "../mass-leading/askLed";
 import { findMassGroups } from "../mass-leading/findMassGroups";
 import { findOpenRoots } from "../mass-leading/findOpenRoots";
-import { prepareRootSettlement } from "../mass-leading/isRootSettled";
+import { prepareRootSettlement } from "../mass-leading/prepareRootSettlement";
 import { moveMasses } from "../mass-leading/moveMasses";
 import { placeMasses } from "../mass-leading/placeMasses";
 import { prepareCentreRank } from "../mass-leading/prepareCentreRank";
 import { prepareMassRecords } from "../mass-leading/prepareMassRecords";
 import { supportAtRest } from "../mass-leading/supportAtRest";
 import { supportFlights } from "../mass-leading/supportFlights";
-import { activeSupports } from "../mass-leading/supportsAt";
+import { activeSupports } from "../mass-leading/activeSupports";
 import { measureOutside } from "../outside-influence/measureOutside";
 import { findPieces } from "../pose-joining/findPieces";
 

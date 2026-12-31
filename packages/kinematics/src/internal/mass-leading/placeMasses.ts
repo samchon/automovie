@@ -10,7 +10,8 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { prepareCentreRank } from "./prepareCentreRank";
 import { readMass } from "./readMass";
-import { activeSupports, type supportsAt } from "./supportsAt";
+import { activeSupports } from "./activeSupports";
+import { type supportsAt } from "./supportsAt";
 
 /**
  * Tell a solve at one second where each common mass has to be.

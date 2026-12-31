@@ -96,7 +96,7 @@ A stuck pair with a breaking force parts at the first second at which `AutoMovie
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
-[prepareMeetingReader](../../src/internal/contact-resting/prepareMeetings.ts) shares an expansion of the active laws by body and link within a touch search or an impact collection. A single requested declaration and all declarations have different entries, as do distinct signed seconds. Later declarations remain first. If both sides name one link, its first side wins. Editing the schedule or the holders starts a fresh collection.
+[prepareMeetingReader](../../src/internal/contact-resting/prepareMeetingReader.ts) shares an expansion of the active laws by body and link within a touch search or an impact collection. A single requested declaration and all declarations have different entries, as do distinct signed seconds. Later declarations remain first. If both sides name one link, its first side wins. Editing the schedule or the holders starts a fresh collection.
 
 The indexes and the gap reader live for one call, and each pair is prepared once in it. A touch that still stands is handed on as the same object with its rounds. So the next round finds it by its links and adds only new ones.
 

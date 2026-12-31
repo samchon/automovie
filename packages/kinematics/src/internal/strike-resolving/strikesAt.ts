@@ -1,5 +1,5 @@
 import type { ITouch } from "../contact-resting/ITouch";
-import { prepareMeetingReader } from "../contact-resting/prepareMeetings";
+import { prepareMeetingReader } from "../contact-resting/prepareMeetingReader";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { IStrike } from "./IStrike";
 import { strikesOf } from "./strikesOf";

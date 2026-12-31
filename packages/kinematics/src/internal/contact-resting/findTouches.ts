@@ -50,7 +50,7 @@ import { findFirstTouch } from "./findFirstTouch";
 import { isTouchPair } from "./isTouchPair";
 import { partTouches } from "./partTouches";
 import { prepareGapReader } from "./prepareGapReader";
-import { prepareMeetingReader } from "./prepareMeetings";
+import { prepareMeetingReader } from "./prepareMeetingReader";
 import { prepareTouchMoments } from "./prepareTouchMoments";
 import { prepareTouchPairs } from "./prepareTouchPairs";
 import { relativeTurns } from "./relativeTurns";
