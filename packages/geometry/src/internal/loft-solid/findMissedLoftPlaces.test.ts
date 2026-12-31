@@ -6,7 +6,9 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftMesh } from "./ILoftMesh";
 import { findMissedLoftPlaces } from "./findMissedLoftPlaces";
+import { prepareLoftReach } from "./prepareLoftReach";
 import { prepareLoftSolid } from "./prepareLoftSolid";
+import { prepareNearestSurfacePoint } from "../mesh-nearest/prepareNearestSurfacePoint";
 
 const { cos, sin } = AutoMovieGeometryMath;
 
@@ -94,4 +96,54 @@ test("walls that a union buries are not asked for, and the wall of a cut is", ()
   assert.ok(Math.abs(off(12, at!)) <= DETAIL && off(0, at!) < DETAIL, `${at}`);
   const whole = facesOf([[stock, (place) => off(12, place) < 0], [tool, (place) => off(0, place) > 0]]);
   assert.deepEqual(findMissedLoftPlaces(cut, whole, false, TOLERANCE), NONE);
+});
+
+test("reuses a prepared reach and nearest index with the same answer as a fresh search", () => {
+  const tree: ILoftComposition.IPart = ball(0);
+  const mesh = facesOf([[tree, ([x]) => x > 8]]);
+  const fresh = findMissedLoftPlaces(tree, mesh, false, TOLERANCE);
+  const loftReach = prepareLoftReach(tree, TOLERANCE);
+  let reaches = 0;
+  const countedReach: ReturnType<typeof prepareLoftReach> = {
+    ...loftReach,
+    reach: (near, place, out) => {
+      ++reaches;
+      return loftReach.reach(near, place, out);
+    },
+  };
+  const nearest = prepareNearestSurfacePoint(mesh.positions, mesh.indices);
+  let nearCalls = 0;
+  const countedNearest: ReturnType<typeof prepareNearestSurfacePoint> = (point, query) => {
+    ++nearCalls;
+    return nearest(point, query);
+  };
+  const shared = findMissedLoftPlaces(tree, mesh, false, TOLERANCE, {
+    loftReach: countedReach,
+    nearest: countedNearest,
+  });
+  assert.deepEqual(shared, fresh);
+  assert.ok(fresh.count > 0);
+  assert.ok(reaches > 0 && nearCalls > 0);
+  // Control: a fresh search copies the mesh into its own nearest index, while the shared
+  // search reads none of it, since its prepared index already holds the copy.
+  let meshReads = 0;
+  const watched = <T extends Float64Array | Uint32Array>(values: T): T =>
+    new Proxy(values, {
+      get(target, prop) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++meshReads;
+        const value: unknown = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+  const controlMesh = { positions: watched(mesh.positions), indices: watched(mesh.indices) };
+  assert.deepEqual(findMissedLoftPlaces(tree, controlMesh, false, TOLERANCE), fresh);
+  const controlReads = meshReads;
+  meshReads = 0;
+  const sharedOnWatched = findMissedLoftPlaces(tree, {
+    positions: watched(mesh.positions),
+    indices: watched(mesh.indices),
+  }, false, TOLERANCE, { loftReach: countedReach, nearest: countedNearest });
+  assert.deepEqual(sharedOnWatched, fresh);
+  assert.ok(controlReads > 0, `fresh search reads the mesh ${controlReads} times`);
+  assert.equal(meshReads, 0, `shared search reads the mesh ${meshReads} times`);
 });

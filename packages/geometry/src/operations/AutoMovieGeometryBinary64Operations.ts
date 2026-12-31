@@ -3,6 +3,20 @@
  *
  * @module
  */
+export {
+  fastTwoSumResidual,
+  intervalProductLower,
+  intervalProductUpper,
+  lowerDiv,
+  lowerProduct,
+  lowerSum,
+  roundSeparationCoordinate,
+  signedProductLower,
+  signedProductUpper,
+  upperDiv,
+  upperProduct,
+  upperSum,
+} from "../internal/binary64/directedOperations";
 export { powBinary64 } from "../internal/binary64/binary64Operations/powBinary64";
 export { roundDyadicQuotient } from "../internal/binary64/binary64Operations/roundDyadicQuotient";
 export { writeSineCosine } from "../internal/binary64/binary64Operations/writeSineCosine";

@@ -26,6 +26,14 @@ import * as rigidTransform from "../../internal/rigid-transforms/rigidTransform"
  * `InvertAndCompose`, and {@link prepareParent} is `X_WC * X_PC.inverse()` in its frame notation.
  */
 export namespace AutoMovieGeometryRigidTransform {
+  /** The identity frame: no shift and the unit quaternion. */
+  export function identity(): IAutoMovieRigidTransform {
+    return {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+  }
+
   /**
    * Rotate a direction out of a packed frame (1) or into it (-1).
    * At the given offset, three position coordinates in metres precede the unit quaternion

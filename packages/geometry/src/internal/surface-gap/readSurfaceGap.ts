@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { decomposeFiniteBinary64 } from "../binary64/binary64Operations/decomposeFiniteBinary64";
-import { roundDyadicQuotient } from "../binary64/binary64Operations/roundDyadicQuotient";
+import { fastTwoSumResidual, roundSeparationCoordinate } from "../binary64/directedOperations";
 import { multiply } from "../rotation/quaternion/multiply";
 import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 import { projectSphereCore } from "../shape-separation/projectSphereCore";
@@ -167,7 +167,7 @@ export function readSurfaceGap(
         const step = shift * component(staged.normal, k);
         const start = carried[at + k]!;
         placed[at + k] = start + step;
-        error[k] = point[k]! + residual(start, step, placed[at + k]!);
+        error[k] = point[k]! + fastTwoSumResidual(start, step, placed[at + k]!);
       }
       if (findNearestSurfaces(a, b, 0, work) < 0 || holdsSurface(a, b, work)) return undefined;
     } finally {
@@ -225,19 +225,19 @@ export function readSurfaceGap(
       const { grid, scale } = sphereSeparationGrid(placed, at, placed, at, offset, 0, offset, 0, 0, 0);
       for (let k = 0; k < 3; ++k) {
         const value = grid[3 + k]!;
-        placed[at + k] = round(value, scale);
+        placed[at + k] = roundSeparationCoordinate(value, scale);
         const { significand, exponent } = decomposeFiniteBinary64(placed[at + k]!);
         const unit = Math.min(scale, exponent);
-        error[k] = round((value << BigInt(scale - unit)) - (significand << BigInt(exponent - unit)), unit);
+        error[k] = roundSeparationCoordinate((value << BigInt(scale - unit)) - (significand << BigInt(exponent - unit)), unit);
       }
     } else {
       placed[at] = link.position.x + (shift?.x ?? 0);
       placed[at + 1] = link.position.y + (shift?.y ?? 0);
       placed[at + 2] = link.position.z + (shift?.z ?? 0);
       if (shift) {
-        error[0] = residual(link.position.x, shift.x, placed[at]!);
-        error[1] = residual(link.position.y, shift.y, placed[at + 1]!);
-        error[2] = residual(link.position.z, shift.z, placed[at + 2]!);
+        error[0] = fastTwoSumResidual(link.position.x, shift.x, placed[at]!);
+        error[1] = fastTwoSumResidual(link.position.y, shift.y, placed[at + 1]!);
+        error[2] = fastTwoSumResidual(link.position.z, shift.z, placed[at + 2]!);
       } else error.fill(0);
     }
     placed[at + 3] = rotation.x;
@@ -247,19 +247,6 @@ export function readSurfaceGap(
   }
 }
 
-function round(value: bigint, exponent: number): number {
-  const magnitude = roundDyadicQuotient(
-    { significand: value < 0n ? -value : value, exponent },
-    { significand: 1n, exponent: 0 },
-  );
-  return value < 0n ? -magnitude : magnitude;
-}
-
 function common(a: number, b: number): number {
   return (a < 0) === (b < 0) && Math.abs(a) <= 2 * Math.abs(b) && Math.abs(b) <= 2 * Math.abs(a) ? a : 0;
-}
-
-/** FastTwoSum leaves the part of the mesh translation lost in the link sum. */
-function residual(a: number, b: number, sum: number): number {
-  return Math.abs(a) >= Math.abs(b) ? (a - sum) + b : (b - sum) + a;
 }

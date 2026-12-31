@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { fastTwoSumResidual } from "../binary64/directedOperations";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { ISeparationCore } from "./ISeparationCore";
 import type { ISeparationDisc } from "./ISeparationDisc";
@@ -68,9 +69,9 @@ export function assembleSeparationCore(
   const shifted: boolean = meanX !== 0 || meanY !== 0 || meanZ !== 0;
   const drift: number = shifted
     ? hypotBinary64(
-        residual(position.x, meanX, centre[0]!),
-        residual(position.y, meanY, centre[1]!),
-        residual(position.z, meanZ, centre[2]!),
+        fastTwoSumResidual(position.x, meanX, centre[0]!),
+        fastTwoSumResidual(position.y, meanY, centre[1]!),
+        fastTwoSumResidual(position.z, meanZ, centre[2]!),
       )
     : 0;
   let around: number = 0;
@@ -237,10 +238,6 @@ export function assembleSeparationCore(
   const translation = core.origin ?? core.centre;
   for (let i = 0; i < 6; ++i) axis[i]! += translation[i % 3]!;
   return { ...core, axis, local };
-}
-
-function residual(a: number, b: number, sum: number): number {
-  return Math.abs(a) >= Math.abs(b) ? (a - sum) + b : (b - sum) + a;
 }
 
 /**

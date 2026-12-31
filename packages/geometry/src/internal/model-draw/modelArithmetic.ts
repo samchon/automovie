@@ -94,34 +94,37 @@ export function modelArithmetic(
     }
     let a: IModelMeasure;
     let b: IModelMeasure;
+    const leftNode: Operand = node.left;
+    const rightNode: Operand = node.right;
+    const operator = node.operator;
     if (stack) {
       stack.push("left");
       try {
-        a = evalNode(node.left);
+        a = evalNode(leftNode);
       } finally {
         stack.pop();
       }
       stack.push("right");
       try {
-        b = evalNode(node.right);
+        b = evalNode(rightNode);
       } finally {
         stack.pop();
       }
     } else {
-      a = evalNode(node.left);
-      b = evalNode(node.right);
+      a = evalNode(leftNode);
+      b = evalNode(rightNode);
     }
     let unit: string | undefined;
-    let value: number;
+    let value: number = 0;
     let error: number = 0;
     const ea: number = operandError(a);
     const eb: number = operandError(b);
-    if (node.operator === ">" || node.operator === "+" || node.operator === "-" ||
-        node.operator === "min" || node.operator === "max") {
-      if (a.unit === "") b = ratio(node.right, b);
-      else if (b.unit === "") a = ratio(node.left, a);
+    if (operator === ">" || operator === "+" || operator === "-" ||
+        operator === "min" || operator === "max") {
+      if (a.unit === "") b = ratio(rightNode, b);
+      else if (b.unit === "") a = ratio(leftNode, a);
     }
-    switch (node.operator) {
+    switch (operator) {
       case ">":
         if (a.unit !== undefined && b.unit !== undefined && a.unit !== b.unit)
           throw new RangeError(`Cannot compare dimensions in ${a.unit} and ${b.unit}`);
@@ -133,11 +136,11 @@ export function modelArithmetic(
         if (a.unit !== undefined && b.unit !== undefined && a.unit !== b.unit)
           throw new RangeError(`Cannot add dimensions in ${a.unit} and ${b.unit}`);
         unit = a.unit ?? b.unit;
-        if (node.operator === "min" || node.operator === "max") {
-          value = node.operator === "min" ? Math.min(a.value, b.value) : Math.max(a.value, b.value);
+        if (operator === "min" || operator === "max") {
+          value = operator === "min" ? Math.min(a.value, b.value) : Math.max(a.value, b.value);
           error = Math.max(a.error ?? 0, b.error ?? 0);
         } else {
-          value = node.operator === "+" ? a.value + b.value : a.value - b.value;
+          value = operator === "+" ? a.value + b.value : a.value - b.value;
           error = (ea + eb + HALF_EPS * Math.abs(value)) * OUTWARD;
         }
         break;
@@ -159,7 +162,7 @@ export function modelArithmetic(
         break;
       }
       case "^": {
-        b = ratio(node.right, b);
+        b = ratio(rightNode, b);
         if (b.unit)
           throw new RangeError(`An exponent is a plain number, not ${b.unit}`);
         let base: number = a.value;

@@ -590,13 +590,16 @@ export function drawModel(
         own.minimum <= own.maximum &&
         own.unit === unit
       ) {
+        const minimum: number = own.minimum;
+        const maximum: number = own.maximum;
         range = {
           ...resolved,
           band: {
             unit,
             source: own.source,
-            minimum: own.minimum,
-            maximum: own.maximum,
+            minimum,
+            maximum,
+            ...(own.whole && { whole: true }),
           },
         };
       }
@@ -607,7 +610,7 @@ export function drawModel(
         !counts(own)
       )
         throw new RangeError("Invalid range, count or unit");
-      range = resolved;
+      range ??= resolved;
       for (const narrow of narrows.get(name) ?? []) {
         const checked: IModelRange = rangeOf(narrow);
         if (checked.band.unit !== unit)

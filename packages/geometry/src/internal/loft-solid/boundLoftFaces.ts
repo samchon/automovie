@@ -36,7 +36,8 @@ export function boundLoftFaces(
   symmetric: boolean,
   tolerance: number,
 ): ILoftFaceBound {
-  const { reach } = prepareLoftReach(tree, tolerance);
+  const loftReach = prepareLoftReach(tree, tolerance);
+  const { reach } = loftReach;
   let farthest: ILoftFaceBound["farthest"] = { distance: 0, at: null };
 
   /** Length within which the surface passes a place of a face, or infinity where none is proved. */
@@ -97,7 +98,7 @@ export function boundLoftFaces(
     within: tolerance,
     open: { count, at },
     farthest,
-    missed: findMissedLoftPlaces(tree, { indices, positions }, symmetric, tolerance),
+    missed: findMissedLoftPlaces(tree, { indices, positions }, symmetric, tolerance, { loftReach }),
   };
 }
 

@@ -131,7 +131,16 @@ export function realizePartAppearance(
     const drawings = new Map<number, ReturnType<typeof drawPartForm>>();
     // A finish can follow the generating outline as well as the measured box.
     // Share only successful drawings, so failures retain their occurrence paths.
-    const finishes = new Map<number, IAutoMovieMesh>();
+    const finishes = new Map<number | string, IAutoMovieMesh>();
+    const finishForms = new Map<object, number>();
+    const finishFormId = (form: object): number => {
+      let id: number | undefined = finishForms.get(form);
+      if (id === undefined) {
+        id = finishForms.size;
+        finishForms.set(form, id);
+      }
+      return id;
+    };
     // Occurrences alike in drawing, reflection and scale share one placed mesh.
     const placements: Map<IAutoMovieMesh, Map<string, IAutoMovieMesh>> = new Map();
     function place(
@@ -372,7 +381,9 @@ export function realizePartAppearance(
                 x: x * measured.middle.x, y: y * measured.middle.y, z: z * measured.middle.z,
               },
             };
-            const key: number = identify([drawingForm, cell]);
+            // A finish declaration may carry accessor fields; key its form by identity so
+            // only the drawing itself reads its bodies.
+            const key: string = `${finishFormId(drawingForm)}:${identify(cell)}`;
             let mesh = finishes.get(key);
             if (!mesh) {
               // The local attempt already owns the occurrence's drawing path.

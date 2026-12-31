@@ -191,7 +191,7 @@ export function bindPartSpaceQuantities(
   ): number | undefined {
     const raw = child.scale;
     if (raw === undefined) return parentScale;
-    if (typeof raw !== "number" || raw <= 0 || raw === Infinity) {
+    if (typeof raw !== "number" || !(raw > 0) || raw === Infinity) {
       errors.push(
         familyFinding(
           "model.space",
@@ -207,7 +207,7 @@ export function bindPartSpaceQuantities(
     }
     const next: number = parentScale * raw;
     // Nested scales can underflow to zero or overflow.
-    if (next <= 0 || next === Infinity) {
+    if (!(next > 0) || next === Infinity) {
       errors.push(
         familyFinding(
           "model.space",
@@ -1271,6 +1271,70 @@ function spaceTreeHasQuantities(
   return evalNode(space);
 }
 
+/** Whether a draw's dimensions depend on the stream seed rather than only on authored values. */
+function drawDependsOnSeed(draw: unknown): boolean {
+  if (draw === null || typeof draw !== "object") return false;
+  const record = draw as {
+    readonly seed?: unknown;
+    readonly bands?: Readonly<Record<string, unknown>> | undefined;
+    readonly choices?: Readonly<Record<string, unknown>> | undefined;
+  };
+  if (record.seed !== undefined) return false;
+  if (record.bands !== undefined && Object.values(record.bands).some(bandDependsOnSeed))
+    return true;
+  if (record.choices === undefined) return false;
+  for (const choice of Object.values(record.choices)) {
+    if (choice === null || typeof choice !== "object") continue;
+    const axis = choice as {
+      readonly value?: unknown;
+      readonly options?: Readonly<Record<string, unknown>> | undefined;
+    };
+    if (axis.value === undefined) return true;
+    for (const option of Object.values(axis.options ?? {})) {
+      if (option === null || typeof option !== "object") continue;
+      const candidate = option as {
+        readonly bands?: Readonly<Record<string, unknown>> | undefined;
+        readonly choices?: Readonly<Record<string, unknown>> | undefined;
+      };
+      if (candidate.bands !== undefined && Object.values(candidate.bands).some(bandDependsOnSeed))
+        return true;
+      if (candidate.choices !== undefined && drawDependsOnSeed({ choices: candidate.choices }))
+        return true;
+    }
+  }
+  return false;
+}
+
+/** Whether a band, figure or value entry has a width that a seed draws from. */
+function bandDependsOnSeed(entry: unknown): boolean {
+  if (entry === null || typeof entry !== "object") return false;
+  const record = entry as {
+    readonly rows?: Readonly<Record<string, Readonly<Record<string, number>> | undefined>> | undefined;
+    readonly dimension?: string | undefined;
+    readonly least?: number | undefined;
+    readonly most?: number | undefined;
+    readonly minimum?: unknown;
+    readonly maximum?: unknown;
+  };
+  if (record.rows !== undefined && record.dimension !== undefined) {
+    let minimum: number = Infinity;
+    let maximum: number = -Infinity;
+    for (const row of Object.values(record.rows)) {
+      const value = row?.[record.dimension];
+      if (typeof value !== "number") continue;
+      minimum = Math.min(minimum, value);
+      maximum = Math.max(maximum, value);
+    }
+    return (record.least ?? minimum) !== (record.most ?? maximum);
+  }
+  if ("minimum" in record) {
+    if (typeof record.minimum === "number" && typeof record.maximum === "number")
+      return record.minimum !== record.maximum;
+    return true;
+  }
+  return false;
+}
+
 function spaceTreeHasRandomDraw(
   space: IAutoMoviePartSpace,
   active: ReadonlySet<IAutoMoviePartSpace>,
@@ -1284,7 +1348,7 @@ function spaceTreeHasRandomDraw(
     const known = memo.get(node);
     if (known !== undefined) return known;
     if (visiting.has(node)) return false;
-    if (node.draw !== undefined) {
+    if (drawDependsOnSeed(node.draw)) {
       memo.set(node, true);
       return true;
     }

@@ -15,7 +15,40 @@ import { fillLine } from "./fillLine";
 import { sharedCourseLinks } from "./sharedCourseLinks";
 import { wholeAboveSteps } from "./wholeAboveSteps";
 
-/** Prepare copy numbers and spacing without visiting any part. Resolve the course's frame on first use. */
+/**
+ * Prepare copy numbers and spacing without visiting any part. Resolve the course's frame on first use.
+ *
+ * Procedure for the shared-ends and independent-copies courses: for `sharedEnds`
+ * place the first rear pin half a link before the start at rest, advance only
+ * this pin along the path by one link length per signed numeric step or one
+ * metre per unit in distance mode, choose from each rear pin the first point
+ * ahead one link length away in a straight line, reuse it as the next rear pin,
+ * and centre each frame between its pins with `+Z` toward the front pin. Require
+ * an open path with turns enabled, open travel, explicit count, a positive link
+ * length strictly below the path length even for one copy, and omitted spacing
+ * or numeric spacing equal to the link length; subtract `(count - 1) * link`
+ * from the path length even when travel is omitted and reject negative results.
+ * Sample links at common travel values through left and right bends, retain only
+ * the ends of each initial uniform-translation interval, check adjacent pins
+ * coincide within tolerance, add midpoint translation error to tip rotation
+ * displacement, estimate the subdivision count as the square root of largest
+ * combined error over tolerance for a steady turn, reuse the midpoint and check
+ * every resulting interval against the original tolerance. For independent
+ * copies advance one pitch along an oval or path per signed numeric step or one
+ * place on other courses; derive pitch from lap and count for a naturally closed
+ * oval/path when spacing is equalized and keep a fixed pitch when it leaves a
+ * shorter seam gap; for numeric travel check period = lap / pitch times step
+ * magnitude for both signs, move the last copy across a short gap in the
+ * corresponding fraction of a step and past the first position for the rest;
+ * close an open path by returning from the last copy and exclude the unused
+ * tail, or from the last listed place for explicit places, using one numeric
+ * step or the chord length in distance mode. In distance mode measure arc length
+ * on oval/path and chord elsewhere, rejecting zero-length chords including a
+ * straight return; check numeric travel on a circle with coincident origins and
+ * distinct orientations; weld duplicate samples at the lap seam of a rigid link
+ * path before measuring copy distances, require strictly increasing distances
+ * and a matching final and starting frame.
+ */
 export function modelCourse(spec: IAutoMovieModelRepeat): {
   count: number;
   readonly copyLengths?: readonly number[];

@@ -5,6 +5,7 @@ export * as AutoMovieGeometryBinary64Operations from "./AutoMovieGeometryBinary6
 export * as AutoMovieGeometryBuiltSpaceObservationOperations from "./AutoMovieGeometryBuiltSpaceObservationOperations";
 export * as AutoMovieGeometryConicOperations from "./AutoMovieGeometryConicOperations";
 export * as AutoMovieGeometryConvexHullOperations from "./AutoMovieGeometryConvexHullOperations";
+export * as AutoMovieGeometryColorOperations from "./AutoMovieGeometryColorOperations";
 export * as AutoMovieGeometryCordCourseOperations from "./AutoMovieGeometryCordCourseOperations";
 export * as AutoMovieGeometryCounterRandomOperations from "./AutoMovieGeometryCounterRandomOperations";
 export * as AutoMovieGeometryCubicPieceOperations from "./AutoMovieGeometryCubicPieceOperations";

@@ -69,6 +69,7 @@ export function tautString(
     let previous: IAutoMovieVector3[] = [...points];
     const ahead: IAutoMovieVector3[] = [...points];
     const trial: IAutoMovieVector3[] = [...points];
+    let corrected: boolean = false;
     for (let round: number = 0; round < rounds && drift > still; ++round) {
       for (let i: number = 0; i < total; ++i) {
         const p: IAutoMovieVector3 = points[i]!;
@@ -110,7 +111,6 @@ export function tautString(
       drift = moved / (1 - share);
     }
     let depth: number = Infinity;
-    let corrected: boolean = false;
     for (let round: number = 0; round < rounds && depth > still; ++round) {
       corrected = false;
       depth = 0;
