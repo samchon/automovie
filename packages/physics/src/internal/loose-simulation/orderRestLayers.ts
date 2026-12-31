@@ -43,8 +43,10 @@ export function orderRestLayers(
     placed += active.length;
     const next: number[] = [];
     for (const lower of active)
-      for (const upper of above[lower]!)
-        if (--open[upper]! === 0) next.push(upper);
+      for (const upper of above[lower]!) {
+        --open[upper]!;
+        if (open[upper] === 0) next.push(upper);
+      }
     active = next;
   }
   return placed === count ? layers : null;
