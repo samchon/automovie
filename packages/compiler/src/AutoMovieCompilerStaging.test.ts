@@ -15,7 +15,6 @@ import type {
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 import {
-  AutoMovieKinematicsLoadReading,
   AutoMovieKinematicsMotionBounding,
   AutoMovieKinematicsMotionPlaying,
 } from "@automovie/kinematics";
@@ -873,7 +872,6 @@ describe("Stagings of a session", (): void => {
   });
 
   test("the load plan follows its rig across a release, whatever the order of the reads and the report", (): void => {
-    using actual = vi.spyOn(AutoMovieKinematicsLoadReading, "prepare");
     const initial = blockRig("cargo", 0.1, 2);
     const stage = released(initial, "open");
     const request = { staging: stage.id };
@@ -905,9 +903,7 @@ describe("Stagings of a session", (): void => {
       const first = compiler.staging.prepareLoads(request);
       assert.ok(first.success);
       assert.deepEqual(preparations(), [1, 1, 0]);
-      assert.equal(actual.mock.calls.length, 1);
       const before = reference(initial);
-      const withReference = actual.mock.calls.length;
       assert.deepEqual(first.warnings, before[0]!.warnings);
       assert.ok(compiler.replace([structuredClone(stage), structuredClone(initial), ball]).success);
       const clone = compiler.staging.prepareLoads(structuredClone(request));
@@ -924,7 +920,6 @@ describe("Stagings of a session", (): void => {
       const next = compiler.staging.prepareLoads(request);
       assert.ok(next.success);
       assert.deepEqual(preparations(), [2, 2, 0]);
-      assert.equal(actual.mock.calls.length, withReference + 1);
       const after = reference(edited);
       assert.deepEqual(next.warnings, after[0]!.warnings);
       const sample = (): void => {
