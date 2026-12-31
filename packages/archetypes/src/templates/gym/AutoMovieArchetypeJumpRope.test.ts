@@ -6,7 +6,6 @@ import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartD
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { HANDGUN_ACTIONS_SIZES } from "../../internal/stage-mechanisms/HANDGUN_ACTIONS_SIZES";
 import { AutoMovieArchetypeHandgun } from "../weapons/AutoMovieArchetypeHandgun";
 import { AutoMovieArchetypeBattleRope } from "./AutoMovieArchetypeBattleRope";
 import { AutoMovieArchetypeCableMachine } from "./AutoMovieArchetypeCableMachine";
@@ -17,6 +16,10 @@ import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArche
 import { AutoMovieArchetypeJumpRope } from "./AutoMovieArchetypeJumpRope";
 
 const INCH = AutoMovieArchetypeUnits.INCH;
+const HANDGUN_ACTIONS_SIZES = {
+  hammerTravel: { half: (0.25 + 0.75) * INCH, full: 1.75 * INCH },
+  spur: 0.045,
+} as const;
 const beaded = {
   cable: "specimen",
   handle: "specimen",

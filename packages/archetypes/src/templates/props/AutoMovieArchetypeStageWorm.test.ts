@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { FIELD_IMPLEMENTS_WORM } from "../../internal/hand-tool-geometry/FIELD_IMPLEMENTS_WORM";
+import { FIELD_IMPLEMENTS_WORM } from "../../internal/templates/props-equipment/hand-tool-geometry/FIELD_IMPLEMENTS_WORM";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";

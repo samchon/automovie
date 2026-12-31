@@ -940,7 +940,7 @@ async function checkCatalog(member: string): Promise<void> {
         : answer.replaceAll(rules, reference);
       write("predicate/" + folder + "/Example.md", "# " + source + "#Example.part\n\n" + response);
       const entries = [source + "#Example#part"];
-      if (member === "archetypes" && folder === block) {
+      if (!places && folder === block) {
         write(extra, "export namespace Block { export function part(): void {} }\n" +
           "export interface Maker { part(): void; }\n");
         write("src/primitives/Block.test.ts", "export function helper(): void {}");
@@ -1003,7 +1003,7 @@ async function checkCatalog(member: string): Promise<void> {
       await assert.rejects(check(barrel, original), /Wrong predicate mirror/u);
       await assert.rejects(check(barrel, alias), /Noncanonical owner/u);
     }
-    if (member !== "archetypes") return;
+    if (places) return;
     for (const [body, code] of [
       [first, "graph-checklist-missing"],
       [first.replace("#ports", "") + second, "graph-checklist-aggregate"],

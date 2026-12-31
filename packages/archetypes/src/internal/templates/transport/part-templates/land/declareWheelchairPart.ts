@@ -45,7 +45,7 @@ import { least } from "../mechanism/least";
 import { middled } from "../mechanism/middled";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
-import { passedOn } from "../mechanism/passedOn";
+import { forwarded } from "../mechanism/forwarded";
 import { plus } from "../mechanism/plus";
 import { product } from "../mechanism/product";
 import { rollingWheel } from "../mechanism/rollingWheel";
@@ -199,52 +199,57 @@ export function declareWheelchairPart(params: AutoMovieArchetypeWheelchair.IPart
   const size = Object.fromEntries(
     (Object.keys(drawUnits) as Drawn[]).map((name) => [name, { dimension: name }]),
   ) as Record<Drawn, PartMeasure>;
-  // Note: uses.drawn is retained because IAutoMoviePartAssembly has no assembly-level `bindings` field.
-  return passedOn(
-    wheelchair(
-      size,
-      {
-        rims,
-        locks: wheelLocks,
-        swingAway: swingAwayFootplates,
-        mounted: removableArmrests,
-        wheelSpokes,
-        rimStays,
-      },
-      paint,
-      drawings,
-    ),
+  const part = wheelchair(
+    size,
     {
-      draw: AutoMovieArchetypeDraw.draw<Drawn>({
-        family: "wheelchair",
-        ...(model === undefined ? {} : {
-          choices: {
-            model: {
-              value: model,
-              options: Object.fromEntries([...keys, "specimen"].map((key) => [key, {}])),
-            },
-          },
-        }),
-        units: drawUnits,
-        laws: {
-          seatPitch: difference<Drawn>(90, { dimension: "seatTilt" }),
-          seatDrop: { type: "run", rise: "seatDepth", angle: "seatPitch" },
-          seatRear: difference<Drawn>({ dimension: "seatHeight" }, { dimension: "seatDrop" }),
-          casterDrop: { type: "run", rise: "casterSetback", angle: "seatPitch" },
-          braceRise: { type: "run", rise: "hangerTube", angle: "seatPitch" },
-          backPitch: difference<Drawn>(90, { dimension: "backAngle" }),
-          caneRise: difference<Drawn>(
-            difference<Drawn>({ dimension: "height" }, scaled<Drawn>(0.5, { dimension: "gripDiameter" })),
-            { dimension: "seatRear" },
-          ),
-          caneSetback: { type: "run", rise: "caneRise", angle: "backPitch" },
-        },
-        constraints: constraintsOf(rims, wheelLocks),
-        unseeded: "midpoint",
-      }),
-      bindings,
+      rims,
+      locks: wheelLocks,
+      swingAway: swingAwayFootplates,
+      mounted: removableArmrests,
+      wheelSpokes,
+      rimStays,
     },
+    paint,
+    drawings,
   );
+  // Note: uses.drawn is retained because IAutoMoviePartAssembly has no assembly-level `bindings` field.
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: {
+      drawn: AutoMovieArchetypePart.use(part, {
+        draw: AutoMovieArchetypeDraw.draw<Drawn>({
+          family: "wheelchair",
+          ...(model === undefined ? {} : {
+            choices: {
+              model: {
+                value: model,
+                options: Object.fromEntries([...keys, "specimen"].map((key) => [key, {}])),
+              },
+            },
+          }),
+          units: drawUnits,
+          laws: {
+            seatPitch: difference<Drawn>(90, { dimension: "seatTilt" }),
+            seatDrop: { type: "run", rise: "seatDepth", angle: "seatPitch" },
+            seatRear: difference<Drawn>({ dimension: "seatHeight" }, { dimension: "seatDrop" }),
+            casterDrop: { type: "run", rise: "casterSetback", angle: "seatPitch" },
+            braceRise: { type: "run", rise: "hangerTube", angle: "seatPitch" },
+            backPitch: difference<Drawn>(90, { dimension: "backAngle" }),
+            caneRise: difference<Drawn>(
+              difference<Drawn>({ dimension: "height" }, scaled<Drawn>(0.5, { dimension: "gripDiameter" })),
+              { dimension: "seatRear" },
+            ),
+            caneSetback: { type: "run", rise: "caneRise", angle: "backPitch" },
+          },
+          constraints: constraintsOf(rims, wheelLocks),
+          unseeded: "midpoint",
+        }),
+        bindings,
+      }),
+    },
+    joins: {},
+    ...forwarded("drawn", part),
+  });
 }
 
 function wheelchair(

@@ -159,6 +159,95 @@ test("template internal helpers never runtime-import their own public template m
   assert.deepEqual(cycles, []);
 });
 
+test("legacy model, part-template and load-model tiers are removed from the package source", () => {
+  const internalRoot = path.join(SRC_ROOT, "internal");
+  const entries = fs.readdirSync(internalRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+  assert.deepEqual(entries, ["primitives", "templates", "test"]);
+  for (const removed of [
+    "models",
+    "internal/models",
+    "internal/part-templates",
+    "internal/load-models",
+  ]) assert.equal(fs.existsSync(path.join(SRC_ROOT, removed)), false, removed);
+  const banned = /\b(AutoMovieArchetypeFamilies|AutoMovieArchetypeDetail|AutoMovieArchetypePaint|declareMechanismPart|declareDrawnPart|passedOn)\b/u;
+  const violations: string[] = [];
+  for (const file of collectSourceFiles(SRC_ROOT)) {
+    const rel = path.relative(SRC_ROOT, file).replaceAll("\\", "/");
+    if (rel.startsWith("internal/test/") || rel.endsWith(".test.ts")) continue;
+    const source = readText(file);
+    if (banned.test(source)) violations.push(`${rel}: banned legacy symbol`);
+    if (/from\s+["'][^"']*(?:internal\/models|internal\/part-templates|internal\/load-models|internal\/(?!templates|primitives|test)[a-z])/u.test(source)) {
+      violations.push(`${rel}: imports legacy internal tree`);
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
+test("shipped source imports only @automovie/interface and relative modules", () => {
+  const violations: string[] = [];
+  for (const file of collectSourceFiles(SRC_ROOT)) {
+    const rel = path.relative(SRC_ROOT, file).replaceAll("\\", "/");
+    if (rel.startsWith("executable/") || rel.startsWith("internal/test/") || rel.endsWith(".test.ts")) continue;
+    for (const match of readText(file).matchAll(/(?:from|import\s*\()\s*["']([^"']+)["']/gu)) {
+      const specifier = match[1]!;
+      if (!specifier.startsWith(".") && specifier !== "@automovie/interface") {
+        violations.push(`${rel}: ${specifier}`);
+      }
+    }
+  }
+  assert.deepEqual(violations, []);
+});
+
+test("public and internal helper layers are runtime-acyclic", () => {
+  const roots = [
+    path.join(SRC_ROOT, "primitives"),
+    path.join(SRC_ROOT, "templates"),
+    path.join(SRC_ROOT, "internal/primitives"),
+    path.join(SRC_ROOT, "internal/templates"),
+  ];
+  const files = roots.flatMap((root) => collectSourceFiles(root))
+    .filter((file) => path.basename(file) !== "index.ts");
+  const fileSet = new Set(files);
+  const graph = new Map<string, string[]>();
+  const runtimeSpecifiers = (file: string): string[] => {
+    const found: string[] = [];
+    for (const line of readText(file).split(/\r?\n/u)) {
+      if (/^(?:import|export)\s+type\b/u.test(line)) continue;
+      for (const match of line.matchAll(/\bfrom\s+["']([^"']+)["']/gu)) found.push(match[1]!);
+      for (const match of line.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/gu)) found.push(match[1]!);
+    }
+    return found;
+  };
+  for (const file of files) {
+    const edges: string[] = [];
+    for (const specifier of runtimeSpecifiers(file)) {
+      if (!specifier.startsWith(".")) continue;
+      const base = path.resolve(path.dirname(file), specifier);
+      const target = [base, `${base}.ts`, path.join(base, "index.ts")]
+        .find((candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
+      if (target && fileSet.has(target)) edges.push(target);
+    }
+    graph.set(file, edges);
+  }
+  const state = new Map<string, number>();
+  const cycles: string[] = [];
+  const visit = (file: string, trail: string[]): void => {
+    if (state.get(file) === 1) {
+      cycles.push([...trail, file].map((one) => path.relative(SRC_ROOT, one).replaceAll("\\", "/")).join(" -> "));
+      return;
+    }
+    if (state.get(file) === 2) return;
+    state.set(file, 1);
+    for (const next of graph.get(file) ?? []) visit(next, [...trail, file]);
+    state.set(file, 2);
+  };
+  for (const file of files) if (!state.get(file)) visit(file, []);
+  assert.deepEqual(cycles, []);
+});
+
 test("evidence configuration and package manifest enforce the two-layer contract without legacy subpaths", () => {
   const configText = readText(path.join(PACKAGE_ROOT, "evidence.config.ts"));
   for (const required of [

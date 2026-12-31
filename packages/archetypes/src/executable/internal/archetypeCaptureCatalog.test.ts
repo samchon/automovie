@@ -2,14 +2,10 @@ import type { IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/inter
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { listLoftStrays } from "../../internal/test/archetypes/listLoftStrays";
-import { separateModelDrawings } from "../../internal/test/archetypes/separateModelDrawings";
 import { archetypeFamilyCompiler } from "../cases/internal/archetypeFamilyCompiler";
-import { listArchetypeFamilies } from "../cases/internal/listArchetypeFamilies";
 import { listArchetypeCases } from "../cases/listArchetypeCases";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
 import { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
-import { archetypeCaptureDetails } from "./archetypeCaptureDetails";
 import type { IArchetypeCaptureFault } from "./capture-subjects/IArchetypeCaptureFault";
 import { prepareCaptureLines } from "./capture-subjects/prepareCaptureLines";
 import { fittingCaptureDetails } from "./fittingCaptureDetails";
@@ -100,26 +96,6 @@ test("pairs the unbanded fittings with their own public high declarations", () =
   }
 });
 
-test("offers a detailed capture of every family that draws a profile, and of no family that draws none", () => {
-  const unpaired: string[] = [];
-  for (const [name, family] of Object.entries(listArchetypeFamilies())) {
-    const subject: string = name.replace("/", "-");
-    assert.ok(catalog[subject], name);
-    const drawn = separateModelDrawings(family.create({ detail: "high" }, 1)).drawings.length > 0;
-    if (drawn !== (catalog[`${subject}-detail-high`] !== undefined)) unpaired.push(name);
-  }
-  assert.deepEqual(unpaired, []);
-});
-
-test.each(Object.entries(archetypeCaptureDetails(listArchetypeFamilies())))(
-  "%s draws every loft within the sections that it states",
-  (_name, { create }): void => {
-    const high = create({ detail: "high" });
-    const strays = listLoftStrays(high);
-    assert.deepEqual(strays, []);
-  },
-);
-
 // The suite of each family compares its two surfaces; the catalogue only has to pose both alike.
 test("draws both surfaces of a specimen under their own names in the one pose", () => {
   const name = "AutoMovieArchetypeWheelFastener-middle";
@@ -158,11 +134,11 @@ test("draws both surfaces of a specimen under their own names in the one pose", 
   }
 });
 
-test("a case is drawn in the state it poses, and a family at rest", (): void => {
+test("a case is drawn in the state it poses", (): void => {
   for (const [name, posed] of [
     ["seat-office-swivel", true],
     ["seat-office-rest", false],
-    ["AutoMovieArchetypeDoor-lever", false],
+    ["door-hardware-knob", false],
   ] as const) {
     const { members, faults } = catalog[name]!(archetypeFamilyCompiler.model);
     assert.deepEqual(errorsOf(faults), [], name);

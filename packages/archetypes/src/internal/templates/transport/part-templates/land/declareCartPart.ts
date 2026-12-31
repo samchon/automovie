@@ -26,7 +26,7 @@ import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { MATERIAL_FINISH } from "../mechanism/MATERIAL_FINISH";
 import { defaultPartDrawing } from "../mechanism/defaultPartDrawing";
-import { passedOn } from "../mechanism/passedOn";
+import { forwarded } from "../mechanism/forwarded";
 import { sized } from "../mechanism/sized";
 import { spokeCount } from "../mechanism/spokeCount";
 import { CART_PART_UNITS } from "./CART_PART_UNITS";
@@ -265,16 +265,23 @@ export function declareCartPart(
   const counted = params.spokes === undefined ? assembled : statedCounts(assembled, "body", { spokes: spokeCount(params.spokes) });
 
   // Note: uses.drawn is retained because IAutoMoviePartAssembly has no assembly-level `bindings` field.
-  return passedOn(counted, {
-    draw: AutoMovieArchetypeDraw.draw({
-      family: "cart",
-      units: CART_PART_UNITS,
-      ...(choices === undefined ? {} : { choices }),
-      limits: allLimits,
-      laws,
-      constraints: outfits.flatMap(({ constraints = [] }) => constraints),
-      unseeded: "midpoint",
-    }),
-    bindings,
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: {
+      drawn: AutoMovieArchetypePart.use(counted, {
+        draw: AutoMovieArchetypeDraw.draw({
+          family: "cart",
+          units: CART_PART_UNITS,
+          ...(choices === undefined ? {} : { choices }),
+          limits: allLimits,
+          laws,
+          constraints: outfits.flatMap(({ constraints = [] }) => constraints),
+          unseeded: "midpoint",
+        }),
+        bindings,
+      }),
+    },
+    joins: {},
+    ...forwarded("drawn", counted),
   });
 }

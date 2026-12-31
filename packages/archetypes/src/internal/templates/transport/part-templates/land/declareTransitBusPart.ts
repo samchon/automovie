@@ -45,7 +45,7 @@ import { middling } from "../mechanism/middling";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
 import { passageContact } from "../mechanism/passageContact";
-import { passedOn } from "../mechanism/passedOn";
+import { forwarded } from "../mechanism/forwarded";
 import { plus } from "../mechanism/plus";
 import { seatContact } from "../mechanism/seatContact";
 import { tilted } from "../mechanism/tilted";
@@ -70,31 +70,36 @@ export function declareTransitBusPart(
   const cab: AutoMovieArchetypeTransitBus.ICab = { ...TRANSIT_BUS_CAB, ...params.cab };
   const paint = { ...TRANSIT_BUS_COLORS, ...params.colors };
   const { aisleWidth, standingFittings, fareReader, drawings } = params;
+  const part = busPart(build, cab, paint, { dimension: "aisleWidth" }, standingFittings, fareReader === true, drawings);
   // Note: uses.drawn is retained because IAutoMoviePartAssembly has no assembly-level `bindings` field.
-  return passedOn(
-    busPart(build, cab, paint, { dimension: "aisleWidth" }, standingFittings, fareReader === true, drawings),
-    {
-      draw: AutoMovieArchetypeDraw.draw({
-        family: "transitBus",
-        units: { aisleWidth: "m", insideWidth: "m" },
-        limits: {
-          aisleWidth: {
-            unit: "m",
-            minimum: 0,
-            maximum: "insideWidth",
-            open: "both",
-            required: true,
-            source: "Clear aisle between the opposing passenger seats.",
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: {
+      drawn: AutoMovieArchetypePart.use(part, {
+        draw: AutoMovieArchetypeDraw.draw({
+          family: "transitBus",
+          units: { aisleWidth: "m", insideWidth: "m" },
+          limits: {
+            aisleWidth: {
+              unit: "m",
+              minimum: 0,
+              maximum: "insideWidth",
+              open: "both",
+              required: true,
+              source: "Clear aisle between the opposing passenger seats.",
+            },
           },
+          unseeded: "midpoint",
+        }),
+        bindings: {
+          insideWidth: minus(build.width, times(2, build.wall)),
+          aisleWidth: aisleWidth ?? middling(TRANSIT_BUS_AISLE_BAND),
         },
-        unseeded: "midpoint",
       }),
-      bindings: {
-        insideWidth: minus(build.width, times(2, build.wall)),
-        aisleWidth: aisleWidth ?? middling(TRANSIT_BUS_AISLE_BAND),
-      },
     },
-  );
+    joins: {},
+    ...forwarded("drawn", part),
+  });
 }
 
 function busPart(
