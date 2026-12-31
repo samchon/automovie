@@ -108,14 +108,15 @@ export function locatePhotoCamera(
   )
     for (const [i, { pixel: [x, y], uncertaintyPx }] of list.entries()) {
       // The projection does not end at the edge of the picture.
-      if (
-        x < -0.5 ||
-        x >= view.width - 0.5 ||
-        y < -0.5 ||
-        y >= view.height - 0.5
-      )
+      const inside: boolean = x >= -0.5 &&
+        x < view.width - 0.5 &&
+        y >= -0.5 &&
+        y < view.height - 0.5;
+      if (!inside)
         tell(`$input.${name}[${i}].pixel`, "Use a pixel inside this corrected view.");
-      if (uncertaintyPx !== undefined && uncertaintyPx <= 0)
+      const positiveUncertainty: boolean = uncertaintyPx === undefined ||
+        (uncertaintyPx > 0 && uncertaintyPx < Infinity);
+      if (!positiveUncertainty)
         tell(`$input.${name}[${i}].uncertaintyPx`, "Use a positive standard deviation or omit it.");
     }
 
@@ -125,7 +126,7 @@ export function locatePhotoCamera(
     : null;
   const stated: number[] = anchors.flatMap(
     ({ uncertaintyPx }: AutoMovieRecoveryPhotoCalibration.IAnchor): number[] =>
-      uncertaintyPx !== undefined && uncertaintyPx > 0 ? [uncertaintyPx] : [],
+      uncertaintyPx !== undefined && uncertaintyPx > 0 && uncertaintyPx < Infinity ? [uncertaintyPx] : [],
   );
   // An anchor of unknown uncertainty counts no more than the least certain one.
   const usual: number = common !== null && common > 0
@@ -148,7 +149,7 @@ export function locatePhotoCamera(
     ({ uncertaintyPx }: AutoMovieRecoveryPhotoCalibration.IAnchor): number =>
       !weighed
         ? 1
-        : 1 / (uncertaintyPx !== undefined && uncertaintyPx > 0 ? uncertaintyPx : usual),
+        : 1 / (uncertaintyPx !== undefined && uncertaintyPx > 0 && uncertaintyPx < Infinity ? uncertaintyPx : usual),
   );
   const variance: number | null = weighed
     ? 1
@@ -168,17 +169,24 @@ export function locatePhotoCamera(
       Math.max(...site.map((value: number, k: number): number => Math.abs(value - centre[k]!)))),
   );
   // Detects overflow of this code's own arithmetic.
-  if (unit === Infinity)
+  const representableSpan: boolean = unit > 0 && unit < Infinity;
+  if (!representableSpan) {
+    if (unit === 0) return refuse("$input.anchors", "The anchor sites coincide.");
     return refuse("$input.anchors", "Unrepresentable distance between the anchor sites.");
-  if (unit === 0) return refuse("$input.anchors", "The anchor sites coincide.");
+  }
   function normalize({ site }: AutoMovieRecoveryPhotoCalibration.IAnchor): AutoMovieVector3Tuple {
     return site.map(
       (value: number, k: number): number => (value - centre[k]!) / unit,
     ) as AutoMovieVector3Tuple;
   }
   const points: AutoMovieVector3Tuple[] = anchors.map(normalize);
-  const checks: AutoMovieVector3Tuple[] = validation.map(normalize);
-  if (checks.length > 0 && measureSpread([...points, ...checks]) < minimumRatio)
+  const checks: { readonly index: number; readonly point: AutoMovieVector3Tuple; readonly anchor: AutoMovieRecoveryPhotoCalibration.IAnchor }[] =
+    validation.flatMap((anchor, index) => {
+      const [x, y] = anchor.pixel;
+      const inside: boolean = x >= -0.5 && x < view.width - 0.5 && y >= -0.5 && y < view.height - 0.5;
+      return inside ? [{ index, point: normalize(anchor), anchor }] : [];
+    });
+  if (checks.length > 0 && measureSpread([...points, ...checks.map(({ point }) => point)]) < minimumRatio)
     tell("$input.validation", "Use an independent site away from the anchor line.");
 
   const scale: ReturnType<typeof measureRecoveryPhotoScale> =
@@ -246,8 +254,8 @@ export function locatePhotoCamera(
         fit,
         designRatio,
         checksPx: checks.map(
-          (point: AutoMovieVector3Tuple, i: number): number =>
-            miss(fit.pose, point, validation[i]!),
+          ({ point, anchor }: { readonly point: AutoMovieVector3Tuple; readonly anchor: AutoMovieRecoveryPhotoCalibration.IAnchor }): number =>
+            miss(fit.pose, point, anchor),
         ),
       });
     }
@@ -279,7 +287,9 @@ export function locatePhotoCamera(
       matrix: chart!.matrix,
       distortion: null,
     }).pixel;
-    return AutoMovieGeometryMath.hypot(x - pixel[0], y - pixel[1]);
+    const error: number = AutoMovieGeometryMath.hypot(x - pixel[0], y - pixel[1]);
+    // Detects overflow or invalid arithmetic in validation reprojection.
+    return error >= 0 && error < Infinity ? error : Infinity;
   }
 
   const ranked: ICandidate[] = found.sort(
@@ -306,7 +316,7 @@ export function locatePhotoCamera(
     );
   }
   if (best.checksPx.some((error: number): boolean => error > tolerancePx))
-    tell(`$input.validation[${best.checksPx.indexOf(Math.max(...best.checksPx))}]`,
+    tell(`$input.validation[${checks[best.checksPx.indexOf(Math.max(...best.checksPx))]!.index}]`,
       "The orientation and translation miss the independent site.");
   const poses: IAutoMovieRecoveryMapPose[] = chosen.map((
     { fit }: ICandidate,
@@ -325,7 +335,10 @@ export function locatePhotoCamera(
     translation.some((value: number): boolean => Math.abs(value) === Infinity)))
     return refuse("$input.anchors", "Unrepresentable camera translation.");
   const [pose, ...others] = poses as [IAutoMovieRecoveryMapPose, ...IAutoMovieRecoveryMapPose[]];
-  const missed: number = Math.max(...best.checksPx);
+  const missed: number | null = best.checksPx.length === 0
+    ? null
+    : Math.max(...best.checksPx);
+  const representableMiss: boolean = missed !== null && missed >= 0 && missed < Infinity;
   const value: AutoMovieRecoveryPhotoCalibration.ISeed = {
     pose,
     alternatives: others,
@@ -346,7 +359,7 @@ export function locatePhotoCamera(
       heldOutErrorPx: best.fit.heldOutErrorsPx[i]!,
     })),
     // A site behind the camera has no pixel to miss.
-    validationErrorPx: Math.abs(missed) === Infinity ? null : missed,
+    validationErrorPx: representableMiss ? missed : null,
   };
   return errors.length === 0
     ? { success: true, value }

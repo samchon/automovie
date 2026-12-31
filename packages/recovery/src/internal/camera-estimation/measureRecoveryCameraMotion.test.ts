@@ -34,3 +34,34 @@ test("compares ordered support without serializing it and keeps the final tail",
   }
   assert.deepEqual(counts, [0, 0]);
 });
+
+test("detects an equal-size support replacement without serializing the indices", (): void => {
+  const { seedBudget, seedPolicy } = createRecoveryMapInput();
+  const size = 8;
+  const first = Array.from({ length: size + 1 }, () => recoveryStereoChart.firstPixel);
+  const second = Array.from({ length: size + 1 }, () => recoveryStereoChart.secondPixel);
+  const support = Array.from({ length: size }, (_, i) => i);
+  const all = Array.from({ length: size + 1 }, (_, i) => i);
+  let serialized = 0;
+  const proxied = (chosen: readonly number[]): readonly number[] => new Proxy(chosen, {
+    get(target, key, receiver) {
+      if (key === "join") serialized += target.length;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const measure = (chosen: readonly number[]): ReturnType<typeof measureRecoveryCameraMotion> => measureRecoveryCameraMotion(
+    recoveryStereoChart.fundamental, chosen, first, second,
+    [recoveryStereoChart.first, recoveryStereoChart.second], seedPolicy, seedBudget,
+  );
+  const unchanged = measure(proxied(all));
+  assert.ok(unchanged.pose && unchanged.supportKept);
+  second[3] = [-5, 105];
+  const replaced = measure(proxied(support));
+  assert.ok(replaced.pose);
+  assert.equal(replaced.supportKept, false);
+  assert.ok(replaced.reasons.includes("final-essential-support-changed"));
+  const swapped = measure(proxied([0, 1, 2, 4, 5, 6, 7, size]));
+  assert.ok(swapped.pose);
+  assert.equal(swapped.supportKept, true);
+  assert.equal(serialized, 0);
+});

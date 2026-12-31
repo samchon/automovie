@@ -54,6 +54,39 @@ describe("normalizeRecoveryLandmarkWeights", (): void => {
       assert.ok(Math.abs(result.value.normalized[i]! - expected) <= 1e-12));
   });
 
+  test("rejects unusable active coordinates and unrepresentable active scores with findings", (): void => {
+    const badPoint = normalizeRecoveryLandmarkWeights({
+      points2d: new Float64Array([0, 0, Number.NaN, 0, 2, 0]),
+      weights: new Float64Array([1, 1, 1]), relativeError: 0.01, power: 1,
+    });
+    assert.ok(!badPoint.success);
+    assert.equal(badPoint.errors[0]?.path, "$input.points2d");
+    assert.equal(badPoint.errors[0]?.value.termination, "singular");
+    assert.deepEqual([...badPoint.value.normalized], [0, 0, 0]);
+    const infinitePoint = normalizeRecoveryLandmarkWeights({
+      points2d: new Float64Array([0, 0, Infinity, 0, 2, 0]),
+      weights: new Float64Array([1, 1, 1]), relativeError: 0.01, power: 1,
+    });
+    assert.ok(!infinitePoint.success);
+    assert.equal(infinitePoint.errors[0]?.path, "$input.points2d");
+    assert.deepEqual([...infinitePoint.value.normalized], [0, 0, 0]);
+    const badScore = normalizeRecoveryLandmarkWeights({
+      points2d: new Float64Array([0, 0, 2, 0, 4, 0]),
+      weights: new Float64Array([1, Infinity, 2]), relativeError: 0.01, power: 1,
+    });
+    assert.ok(!badScore.success);
+    assert.equal(badScore.errors[0]?.path, "$input.weights[1]");
+    assert.deepEqual([...badScore.value.normalized], [0, 0, 0]);
+    // Omitted nonpositive scores never read or widen the active coordinate box.
+    const omitted = normalizeRecoveryLandmarkWeights({
+      points2d: new Float64Array([0, 0, Number.NaN, Number.NaN, 4, 0]),
+      weights: new Float64Array([1, 0, 2]), relativeError: 0.01, power: 1,
+    });
+    assert.ok(omitted.success);
+    assert.equal(omitted.value.validCount, 2);
+    assert.equal(omitted.value.diagSq, 16);
+  });
+
   test("stays undecided without landmarks, without a size or without an error", (): void => {
     const empty = normalizeRecoveryLandmarkWeights({
       points2d: new Float64Array([0, 0, 10, 10]), weights: new Float64Array(2), relativeError: 0.01, power: 1,

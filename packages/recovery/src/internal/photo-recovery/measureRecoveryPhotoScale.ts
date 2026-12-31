@@ -27,7 +27,7 @@ export function measureRecoveryPhotoScale(
   function tell(path: string, reason: string): void {
     errors.push(recoveryFinding(path, "refused", reason));
   }
-  const stated: number | null = siteUnitM !== null && siteUnitM > 0
+  const stated: number | null = siteUnitM !== null && siteUnitM > 0 && siteUnitM < Infinity
     ? siteUnitM
     : null;
   if (siteUnitM !== null && stated === null)
@@ -47,17 +47,19 @@ export function measureRecoveryPhotoScale(
     );
     spans.push(span);
     // Detects overflow of this code's own arithmetic.
-    if (span <= 0 || span === Infinity) {
+    const representableSpan: boolean = span > 0 && span < Infinity;
+    if (!representableSpan) {
       tell(
         `$input.distances[${i}].between`,
         "Use two distinct sites with finite separation.",
       );
       continue;
     }
-    if (
-      !source.trim() || revision?.trim() === "" || distanceM <= 0 ||
-      (uncertaintyM !== null && (uncertaintyM < 0 || uncertaintyM >= distanceM))
-    ) {
+    const usableMeasurement: boolean = source.trim().length > 0 &&
+      (revision === undefined || revision.trim().length > 0) &&
+      distanceM > 0 && distanceM < Infinity &&
+      (uncertaintyM === null || (uncertaintyM >= 0 && uncertaintyM < distanceM));
+    if (!usableMeasurement) {
       tell(
         `$input.distances[${i}]`,
         "Check the source, revision, distance and error bound of the measurement.",
@@ -108,7 +110,11 @@ export function measureRecoveryPhotoScale(
               0,
             ),
           ));
-  const value: AutoMovieRecoveryPhotoCalibration.IScale | null = metresPerUnit === null
+  const representableScale: boolean = metresPerUnit === null ||
+    (metresPerUnit > 0 && metresPerUnit < Infinity);
+  if (!representableScale)
+    tell("$input.distances", "The measured lengths give an unrepresentable scale.");
+  const value: AutoMovieRecoveryPhotoCalibration.IScale | null = metresPerUnit === null || !representableScale
     ? null
     : {
         metresPerUnit,

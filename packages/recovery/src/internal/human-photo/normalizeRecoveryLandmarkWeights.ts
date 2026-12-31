@@ -66,7 +66,8 @@ export function normalizeRecoveryLandmarkWeights(
       ],
     };
   }
-  if (relativeError <= 0 || power < 0 || points2d.length !== 2 * count)
+  const validOptions: boolean = relativeError > 0 && power >= 0 && points2d.length === 2 * count;
+  if (!validOptions)
     return undecided(
       "$input",
       { termination: "invalidInput" },
@@ -80,12 +81,13 @@ export function normalizeRecoveryLandmarkWeights(
     minY: number = Infinity,
     maxY: number = -Infinity;
   for (let i: number = 0; i < count; ++i) {
-    if (weights[i]! <= 0) continue;
-    valid.push(i);
-    minX = Math.min(minX, points2d[2 * i]!);
-    maxX = Math.max(maxX, points2d[2 * i]!);
-    minY = Math.min(minY, points2d[2 * i + 1]!);
-    maxY = Math.max(maxY, points2d[2 * i + 1]!);
+    if (weights[i]! > 0) {
+      valid.push(i);
+      minX = Math.min(minX, points2d[2 * i]!);
+      maxX = Math.max(maxX, points2d[2 * i]!);
+      minY = Math.min(minY, points2d[2 * i + 1]!);
+      maxY = Math.max(maxY, points2d[2 * i + 1]!);
+    }
   }
   validCount = valid.length;
   if (validCount === 0)
@@ -104,7 +106,8 @@ export function normalizeRecoveryLandmarkWeights(
     Math.max(Math.abs(minX), Math.abs(maxX), Math.abs(minY), Math.abs(maxY));
   const rounding: number = step * step;
   // Detects overflow of the squared diagonal.
-  if (diagSq <= rounding || diagSq === Infinity)
+  const representableDiagonal: boolean = diagSq > rounding && diagSq < Infinity;
+  if (!representableDiagonal)
     return undecided(
       "$input.points2d",
       { termination: "singular", residual: diagSq, bound: rounding, unit: "px^2" },
@@ -128,12 +131,13 @@ export function normalizeRecoveryLandmarkWeights(
     const weight: number = AutoMovieGeometryMath.exp(
       logScale + power * (AutoMovieGeometryMath.log(weights[i]!) - logMedian),
     );
-    if (weight === Infinity)
+    const representableWeight: boolean = weight > 0 && weight < Infinity;
+    if (!representableWeight)
       return undecided(
         `$input.weights[${i}]`,
         { termination: "nonfinite", unit: "px^-2" },
         "Weights within the range of numbers.",
-        "The weight of a landmark is larger than any number.",
+        "The weight of a landmark is outside the representable range.",
         "Check the relative error, the power and the size of the landmarks.",
       );
     normalized[i] = weight;

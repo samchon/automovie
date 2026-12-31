@@ -41,6 +41,28 @@ test("keeps the same observed sites at unequal depths and never treats confidenc
   assert.ok(!AutoMovieRecoveryHumanPhoto.project({ ...view, pose: { ...view.pose, rotation: [1, 0, 0, 0, 1, 0, 0, 0, -1] } }, candidate).success);
 });
 
+test("preserves detector confidence without changing unweighted projection errors or IoU", () => {
+  const candidate: AutoMovieRecoveryHumanPhoto.IProjectionCandidate = { visible: new Map([["a", [0, 0, 0]], ["b", [1, 1, 2]]]) };
+  const mask = new Uint8Array(80).fill(0);
+  mask[0] = 1;
+  const scores = [null, 0, 0.25, 1].map((confidence: number | null): AutoMovieRecoveryHumanPhoto.IProjection => {
+    const visible = new Map<string, AutoMovieRecoveryHumanPhoto.IVisibleSite>([
+      ["a", { pixel: [5, 4], confidence }],
+      ["b", { pixel: [6, 3], confidence }],
+    ]);
+    const result = requireRecoveryValue(AutoMovieRecoveryHumanPhoto.project({ ...view, visible, mask }, { visible: candidate.visible, mask }));
+    assert.equal(result.sites.get("a")?.confidence, confidence);
+    assert.equal(result.sites.get("b")?.confidence, confidence);
+    return result;
+  });
+  for (const score of scores) {
+    assert.equal(score.sites.get("a")?.errorPx, scores[0]!.sites.get("a")?.errorPx);
+    assert.equal(score.sites.get("b")?.errorPx, scores[0]!.sites.get("b")?.errorPx);
+    assert.equal(score.rmsPx, scores[0]!.rmsPx);
+    assert.equal(score.iou, scores[0]!.iou);
+  }
+});
+
 test("only an observed occlusion can exclude a pixel and empty support supplies no score", () => {
   const visible = new Map<string, never>();
   const mask = new Uint8Array(80).fill(255);

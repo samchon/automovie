@@ -142,6 +142,61 @@ describe("locatePhotoCamera with a known orientation", (): void => {
     assert.match(reason(standing({ anchors: [head] })), /at least 2/u);
   });
 
+  test("names invalid pixels, uncertainties, sites and distances without returning NaN", (): void => {
+    function assertNoNaN(seed: AutoMovieRecoveryPhotoCalibration.ISeed): void {
+      for (const value of [...seed.pose.translation, ...seed.pose.rotation])
+        assert.ok(Number.isFinite(value), `non-finite pose value ${value}`);
+      for (const anchor of seed.anchors)
+        assert.ok(Number.isFinite(anchor.errorPx));
+      if (seed.validationErrorPx !== null) assert.ok(Number.isFinite(seed.validationErrorPx));
+      if (seed.scale !== null) assert.ok(Number.isFinite(seed.scale.metresPerUnit));
+    }
+    const validationPixel = located(standing({
+      validation: [{ site: [0.4, 0.8, 0], pixel: [Number.NaN, 300] }],
+    }), /validation\[0\]\.pixel/u);
+    assertNoNaN(validationPixel);
+    assert.equal(validationPixel.validationErrorPx, null);
+    const validationUncertainty = located(standing({
+      validation: [{ site: [0.4, 0.8, 0], pixel: [600, 300], uncertaintyPx: Number.NaN }],
+    }), /validation\[0\]\.uncertaintyPx/u);
+    assertNoNaN(validationUncertainty);
+    const anchorUncertainty = located(standing({
+      anchors: [{ ...head, uncertaintyPx: Infinity }, foot], validation: [],
+    }), /anchors\[0\]\.uncertaintyPx/u);
+    assertNoNaN(anchorUncertainty);
+    for (const badPixel of [[Number.NaN, 100], [Infinity, 100]] as const) {
+      const result = AutoMovieRecoveryPhotoCalibration.locate(standing({
+        anchors: [{ ...head, pixel: badPixel }, foot], validation: [],
+      }));
+      assert.equal(result.success, false);
+      assert.ok(result.errors.some(({ path }) => path === "$input.anchors[0].pixel"));
+      if (result.value !== null) assertNoNaN(result.value);
+    }
+    for (const badSite of [[Number.NaN, 1.6, 0], [Infinity, 1.6, 0]] as const) {
+      const result = AutoMovieRecoveryPhotoCalibration.locate(standing({
+        anchors: [{ ...head, site: badSite }, foot], validation: [],
+      }));
+      assert.equal(result.success, false);
+      assert.equal(result.value, null);
+      assert.match(`${result.errors[0]!.path} ${result.errors[0]!.reason}`, /Unrepresentable/u);
+    }
+    const door: AutoMovieRecoveryPhotoCalibration.IDistance = {
+      source: "door frame", between: [[0, 0, 0], [0, 1.6, 0]], distanceM: 2, uncertaintyM: 0.01,
+    };
+    for (const [bad, path] of [
+      [{ ...door, distanceM: Number.NaN }, "$input.distances[0]"],
+      [{ ...door, distanceM: Infinity }, "$input.distances[0]"],
+      [{ ...door, between: [[0, 0, 0], [Number.NaN, 1.6, 0]] }, "$input.distances[0].between"],
+    ] as const) {
+      const seed = located(standing({ distances: [bad] }), new RegExp(path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "u"));
+      assert.equal(seed.scale, null);
+      assertNoNaN(seed);
+    }
+    const badUnit = located(standing({ siteUnitM: Infinity }), /\$input\.siteUnitM/u);
+    assert.equal(badUnit.scale, null);
+    assertNoNaN(badUnit);
+  });
+
   test("places the camera with an assumed limit where the stated one has no meaning", (): void => {
     const sound: AutoMovieRecoveryPhotoCalibration.ISeed = requireRecoveryValue(AutoMovieRecoveryPhotoCalibration.locate(standing()));
     for (const [patch, path] of [

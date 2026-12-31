@@ -61,6 +61,48 @@ test("an asked sampling confidence ends the trials and keeps the consensus", () 
   assert.ok(reads < unstopped / 2, `${reads} of ${unstopped} site reads`);
 });
 
+test("keeps ordered accepted corners and exact rejected indices for any bad corner", () => {
+  const sites: AutoMovieVector2Tuple[] = [[5, 0], [4, 3], [3, 4], [0, 5], [-3, 4], [-4, 3], [-5, 0], [0, -5]];
+  for (const badAt of [2, 7]) {
+    const corners: IRecoveryPhotoCorner[] = sites.map((site, at) => ({
+      site,
+      pixel: [640 + 100 * site[0] + (at === badAt ? 50 : 0), 640 + 100 * site[1]],
+    }));
+    const fit = fitRecoveryPhotoBoard(corners, 0, policy, budget);
+    assert.deepEqual(fit.rejected, [badAt]);
+    assert.deepEqual(fit.corners.map(({ site }) => site), sites.filter((_, at) => at !== badAt));
+  }
+});
+
+test("accepts inclusive sampling confidence endpoints with one wrong corner", () => {
+  const sites: AutoMovieVector2Tuple[] = [[5, 0], [4, 3], [3, 4], [0, 5], [-3, 4], [-4, 3], [-5, 0], [0, -5]];
+  function run(confidence?: number): { fit: ReturnType<typeof fitRecoveryPhotoBoard>; reads: number } {
+    let reads = 0;
+    const corners = viewCorners(sites, () => ++reads);
+    const fit = fitRecoveryPhotoBoard(
+      corners, 0,
+      confidence === undefined ? policy : { ...policy, samplingConfidence: confidence },
+      budget,
+    );
+    return { fit, reads };
+  }
+  const all = run();
+  const zero = run(0);
+  const middle = run(0.75);
+  const certain = run(1);
+  assert.deepEqual(all.fit.rejected, [7]);
+  assert.deepEqual(certain.fit.rejected, [7]);
+  assert.equal(all.fit.corners.length, 7);
+  assert.equal(certain.fit.corners.length, 7);
+  for (const { fit } of [zero, middle]) {
+    assert.ok(fit.corners.length >= 4);
+    assert.equal(fit.corners.length + fit.rejected.length, 8);
+  }
+  assert.ok(zero.reads < all.reads, `${zero.reads} must stop before ${all.reads}`);
+  assert.ok(middle.reads <= all.reads);
+  assert.equal(certain.reads, all.reads, "confidence one cannot stop by confidence");
+});
+
 test("a sample that fixes no homography does not count toward the confidence", () => {
   // Two rows of four. A sample fixes a homography only with two corners of each
   // row. With the wrong corner 7 it then holds 6: the whole first row, 7 and the

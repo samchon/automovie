@@ -21,10 +21,9 @@ export function preparePhotoObservation(
   const visible = new Map<string, AutoMovieRecoveryHumanPhoto.IVisibleSite>();
   for (const [id, { pixel, confidence }] of input.visible) {
     const path: string = `$input.visible[${JSON.stringify(id)}]`;
-    if (
-      !id.trim() ||
-      (confidence !== null && (confidence < 0 || confidence > 1))
-    ) {
+    const accepted: boolean = id.trim().length > 0 &&
+      (confidence === null || (confidence >= 0 && confidence <= 1));
+    if (!accepted) {
       errors.push(
         recoveryFinding(
           path,

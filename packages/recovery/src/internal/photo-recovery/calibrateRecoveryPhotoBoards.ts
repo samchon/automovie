@@ -41,6 +41,13 @@ const LOSS: IRecoverySettingRule = {
   assumed: 1,
 };
 
+/** Board consensus confidence includes both endpoints, unlike the open map and seed interval. */
+const CONFIDENCE: IRecoverySettingRule = {
+  least: 0,
+  most: 1,
+  assumed: 0.99,
+};
+
 /**
  * Fit one shared lens from a compact, independently split board sequence.
  *
@@ -129,7 +136,7 @@ export function calibrateRecoveryPhotoBoards(
       "seed",
     ],
     errors,
-    { lossPx: LOSS },
+    { lossPx: LOSS, samplingConfidence: CONFIDENCE },
   );
   const model: IRecoveryPhotoLensModel = resolveRecoveryPhotoLensModel(
     policy.model,

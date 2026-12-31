@@ -344,6 +344,84 @@ describe("calibrateRecoveryPhotoBoards", (): void => {
     assert.match(empty.errors[0]!.reason, /unused corners/u);
   });
 
+  test("validates observation confidence at inclusive endpoints and rejects each bad site", (): void => {
+    const input: AutoMovieRecoveryPhotoCalibration.IInput = {
+      mode: "board-native", width: 1280, height: 960, boards: sequence(null), budget,
+      policy, tolerancePx: 1e-5, maxIterations: 32,
+    };
+    const prepared: AutoMovieRecoveryPhotoCalibration.IPrepared = requireRecoveryValue(
+      AutoMovieRecoveryPhotoCalibration.prepare(input),
+    );
+    const pixel: AutoMovieVector2Tuple = requireRecoveryValue(prepared.correct(input, [645, 473]));
+    const bad: readonly [string, number][] = [
+      ["nan", Number.NaN], ["positive", Infinity], ["negative", -Infinity], ["low", -0.1], ["high", 1.1],
+    ];
+    const visible = new Map<string, AutoMovieRecoveryHumanPhoto.IVisibleSite>([
+      ...bad.map(([id, confidence]): [string, AutoMovieRecoveryHumanPhoto.IVisibleSite] => [id, { pixel, confidence }]),
+      ["null", { pixel, confidence: null }],
+      ["zero", { pixel, confidence: 0 }],
+      ["one", { pixel, confidence: 1 }],
+      ["half", { pixel, confidence: 0.5 }],
+    ]);
+    const observed = AutoMovieRecoveryPhotoCalibration.observe(prepared, {
+      capture: input, visible,
+      pose: { rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1], translation: [0, 0, 2] },
+    });
+    assert.equal(observed.success, false);
+    assert.ok(observed.value !== null);
+    assert.deepEqual(observed.errors.map(({ path }) => path), bad.map(([id]) => `$input.visible[${JSON.stringify(id)}]`));
+    assert.deepEqual([...observed.value.visible.keys()], ["null", "zero", "one", "half"]);
+    assert.equal(observed.value.visible.get("null")?.confidence, null);
+    assert.equal(observed.value.visible.get("zero")?.confidence, 0);
+    assert.equal(observed.value.visible.get("one")?.confidence, 1);
+    assert.equal(observed.value.visible.get("half")?.confidence, 0.5);
+  });
+
+  test("keeps inclusive board confidence endpoints and names out-of-range scores", (): void => {
+    const base: AutoMovieRecoveryPhotoCalibration.IInput = {
+      mode: "board-native", width: 1280, height: 960, boards: sequence(null), budget,
+      policy, tolerancePx: 1e-5, maxIterations: 32,
+    };
+    for (const confidence of [0, 0.75, 1]) {
+      const prepared = AutoMovieRecoveryPhotoCalibration.prepare({
+        ...base, policy: { ...policy, samplingConfidence: confidence },
+      });
+      assert.ok(prepared.success, `confidence ${confidence}`);
+    }
+    for (const confidence of [-0.1, 1.1, Number.NaN]) {
+      const prepared = AutoMovieRecoveryPhotoCalibration.prepare({
+        ...base, policy: { ...policy, samplingConfidence: confidence },
+      });
+      assert.equal(prepared.success, false);
+      assert.ok(prepared.value !== null);
+      assert.deepEqual(
+        prepared.errors.filter(({ path }) => path === "$input.policy.samplingConfidence").length,
+        1,
+      );
+    }
+  });
+
+  test("keeps the lens and training metrics fixed when only held-out corners change", (): void => {
+    const settings: IRecoveryPhotoCalibrationPolicy = { ...policy, model: "brown", tolerancePx: 1 };
+    const views: IRecoveryPhotoBoard[] = sequence(lens.distortion);
+    const base: IRecoveryPhotoCalibration = requireRecoveryValue(calibrate(views, settings));
+    const moved: IRecoveryPhotoBoard[] = views.map((board, index) => index !== 4 ? board : {
+      ...board,
+      heldOut: board.heldOut!.map((corner, at) => at !== 0 ? corner : {
+        site: corner.site,
+        pixel: [corner.pixel[0] + 0.5, corner.pixel[1]],
+      }),
+    });
+    const changed: IRecoveryPhotoCalibration = requireRecoveryValue(calibrate(moved, settings));
+    assert.deepEqual(changed.lens, base.lens);
+    assert.equal(changed.anchorErrorPx, base.anchorErrorPx);
+    assert.equal(changed.designRatio, base.designRatio);
+    assert.deepEqual(changed.parameters.map(({ determined }) => determined), base.parameters.map(({ determined }) => determined));
+    assert.deepEqual(changed.parameters.map(({ deviation }) => deviation), base.parameters.map(({ deviation }) => deviation));
+    assert.ok(nclose(changed.heldOutErrorPx!, 0.5, 1e-3));
+    assert.ok(base.heldOutErrorPx! < 1e-5);
+  });
+
   test("does not require a resident pixel allocation to calibrate measured sites", (): void => {
     const views: IRecoveryPhotoBoard[] = sequence(null);
     const result: ReturnType<typeof calibrate> = calibrateRecoveryPhotoBoards(
