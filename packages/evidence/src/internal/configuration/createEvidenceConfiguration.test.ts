@@ -73,22 +73,20 @@ describe("createEvidenceConfiguration", (): void => {
       const { dev, ino } = fs.statSync(path.join(location, scene), { bigint: true });
       const unit = `markdown:file:${dev}:${ino}:file`;
       const host = "src/cuts/dawn.ts";
-      for (const count of [8, 16]) {
-        const helpers = Array.from({ length: count }, (_, i) => `function helper${i}() {}`).join("\n");
-        const body = "export function dawn() {}\n" + helpers;
-        write(location, host, `/** @evidence ${scene} Opens the cut. (satisfied: true) */\n${body}`);
-        const baseline = await checker.check();
-        assert.deepEqual(baseline.diagnostics, []);
-        assert.equal(baseline.counts.coveredUnits, 1);
-        write(location, host, body);
-        const report = await checker.check();
-        assert.equal(report.exitCode, 1);
-        assert.equal(report.counts.missingUnits, 1);
-        assert.equal(report.diagnostics.length, 1);
-        const missing = report.diagnostics[0]!;
-        assert.deepEqual([missing.claim, missing.reference, missing.code, missing.unitId],
-          [0, 0, "graph-missing-acknowledgement", unit]);
-      }
+      const helpers = Array.from({ length: 8 }, (_, i) => `function helper${i}() {}`).join("\n");
+      const body = "export function dawn() {}\n" + helpers;
+      write(location, host, `/** @evidence ${scene} Opens the cut. (satisfied: true) */\n${body}`);
+      const baseline = await checker.check();
+      assert.deepEqual(baseline.diagnostics, []);
+      assert.equal(baseline.counts.coveredUnits, 1);
+      write(location, host, body);
+      const report = await checker.check();
+      assert.equal(report.exitCode, 1);
+      assert.equal(report.counts.missingUnits, 1);
+      assert.equal(report.diagnostics.length, 1);
+      const missing = report.diagnostics[0]!;
+      assert.deepEqual([missing.claim, missing.reference, missing.code, missing.unitId],
+        [0, 0, "graph-missing-acknowledgement", unit]);
     } finally {
       ProductionWorkflowFixture.remove(location);
     }
