@@ -1,6 +1,7 @@
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerRegistry,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentDeclaration,
@@ -28,6 +29,16 @@ function products(compiler: Pick<IAutoMovieCompilerFamilies, "environment">, lay
   assert.ok(world.success, JSON.stringify(world.success || world.errors));
   assert.ok(anchors.success, JSON.stringify(anchors.success || anchors.errors));
   return { world, anchors };
+}
+
+function findingsOf(result: {
+  readonly success: boolean;
+  readonly warnings?: readonly unknown[];
+}): { readonly errors: readonly unknown[]; readonly warnings: readonly unknown[] } {
+  return {
+    errors: result.success ? [] : (result as { readonly errors: readonly unknown[] }).errors,
+    warnings: result.warnings ?? [],
+  };
 }
 
 test.each(["b/c", "__proto__"])("checks each copy in the scaled template or the replacement selected by its literal key %s", (key) => {
@@ -617,8 +628,7 @@ test.each(["relation", "outline", "model"] as const)(
       assert.equal(stored.value.type, "rebuilt");
       assert.equal(stored.success, expected.success);
       assert.deepEqual(stored.value.value, expected.value);
-      assert.deepEqual(stored.errors, expected.errors);
-      assert.deepEqual(stored.warnings, expected.warnings);
+      assert.deepEqual(findingsOf(stored), findingsOf(expected));
       assert.ok(firstRuns.length > 0);
       const runs: string[] = [];
       using restored = new AutoMovieCompiler({
@@ -634,8 +644,7 @@ test.each(["relation", "outline", "model"] as const)(
       assert.equal(kept.value.type, "restored");
       assert.equal(kept.success, expected.success);
       assert.deepEqual(kept.value.value, expected.value);
-      assert.deepEqual(kept.errors, expected.errors);
-      assert.deepEqual(kept.warnings, expected.warnings);
+      assert.deepEqual(findingsOf(kept), findingsOf(expected));
       assert.ok(storage.calls.includes("read"));
       const opaque = new Set(["environment.place", "environment.solids", "environment.elements"]);
       assert.ok(runs.length > 0 && runs.every((name) => opaque.has(name)), JSON.stringify(runs));
@@ -898,7 +907,7 @@ test.each([8, 16])("assembles and draws a space of %i weighted models without we
     assert.ok(nclose(placement.bounds.max.y, 0.5, 1e-12));
     assert.ok(nclose(placement.bounds.min.z, -0.5, 1e-12));
     assert.ok(nclose(placement.bounds.max.z, 0.5, 1e-12));
-    const drawn = display.value[index]!;
+    const drawn: IAutoMovieCompilerEnvironment.IDraw = display.value[index]!;
     assert.equal(drawn.placement, placement.id);
     assert.equal(drawn.model.id, ids[index]!);
     assert.equal(drawn.model.name, ids[index]!);

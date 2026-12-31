@@ -1105,8 +1105,10 @@ test("nested mass rows retain link coordinates and finish nested link properties
   const armLink = Object.keys(parent.linkFrames).find((link) => link !== rootLink);
   assert.ok(armLink !== undefined);
   assert.deepEqual([...parent.linkChildren[rootLink]!], [armLink]);
-  assert.equal(parent.deferredMass.length, 6);
-  for (const item of parent.deferredMass) assert.ok(Object.hasOwn(parent.linkFrames, item.link), item.link);
+  const deferredMass = parent.deferredMass;
+  assert.ok(deferredMass !== undefined);
+  assert.equal(deferredMass.length, 6);
+  for (const item of deferredMass) assert.ok(Object.hasOwn(parent.linkFrames, item.link), item.link);
   const row = (mass: number): IAutoMovieGeometryPartCompiled.IMassItem => {
     const found = parent.deferredMass!.filter((item) => item.mass === mass);
     assert.equal(found.length, 1, String(mass));

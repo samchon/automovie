@@ -62,7 +62,6 @@ test.each([0, 1])("non-display part preparation releases intermediates under sto
     const dryAnswer = dry.result.value!.pose({});
     assert.ok(dryAnswer.success);
     assert.deepEqual(dryAnswer, freshPose(false));
-    assert.deepEqual(dryAnswer.errors, freshPose(false).errors);
     assert.ok(dry.peak.records > 0);
     assert.ok(dry.peak.bytes > 0);
     assert.ok(dry.afterRequest.records <= dry.peak.records);

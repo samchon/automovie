@@ -14,6 +14,16 @@ import { createStorage } from "../test/createStorage";
 import { cubeModel } from "../test/saloonRooms";
 import { stillFilm } from "../test/stillFilm";
 
+function findingsOf(result: {
+  readonly success: boolean;
+  readonly warnings?: readonly unknown[];
+}): { readonly errors: readonly unknown[]; readonly warnings: readonly unknown[] } {
+  return {
+    errors: result.success ? [] : (result as { readonly errors: readonly unknown[] }).errors,
+    warnings: result.warnings ?? [],
+  };
+}
+
 test("a production change replaces the generation and aborts its jobs while an edit aborts only its own", () => {
   let productionDigest = "one";
   const db = createDatabase({
@@ -49,9 +59,9 @@ test("a production change replaces the generation and aborts its jobs while an e
 });
 
 test("fresh, edited and undone sessions agree across seeds, names and failed reads", () => {
-  const port = (x: number, y: number, z: number) => ({
+  const port = (x: number, y: number, z: number): IAutoMoviePartLeaf.IPort => ({
     frame: { xyz: [x, y, z], xyzw: [0, 0, 0, 1] },
-    accepts: "both" as const,
+    accepts: "both",
   });
   const leaf = (
     width: number,
@@ -176,6 +186,7 @@ test("fresh, edited and undone sessions agree across seeds, names and failed rea
   const expectedFailed = freshFailed.model.product(ref, { type: "properties" });
   assert.deepEqual(failed, expectedFailed);
   assert.ok(!failed.success);
+  assert.ok(!expectedFailed.success);
   assert.deepEqual(
     failed.errors.map(({ kind, segments }) => [kind, segments]),
     expectedFailed.errors.map(({ kind, segments }) => [kind, segments]),
@@ -300,7 +311,7 @@ test("restored sessions prove storage hits, rebuild on dependency change and rec
   const environment = (): IAutoMovieEnvironmentDeclaration => ({
     type: "environment", id: "yard", entries: [{
       type: "place", id: "crate", place: { offset: { x: 5, y: 0, z: 0 } },
-      content: { type: "object", model: { type: "reference", target: "part-model", id: "part" } },
+      content: { type: "object", model: { part: { type: "reference", target: "part-model", id: "part" } } },
     }],
   });
   const runEnvironment = async (width: number, key: string) => {
@@ -328,8 +339,7 @@ test("restored sessions prove storage hits, rebuild on dependency change and rec
   const freshOne = fresh(1);
   assert.equal(first.kept.success, freshOne.success);
   assert.deepEqual(first.kept.value!.value, freshOne.value);
-  assert.deepEqual(first.kept.errors, freshOne.errors);
-  assert.deepEqual(first.kept.warnings, freshOne.warnings);
+  assert.deepEqual(findingsOf(first.kept), findingsOf(freshOne));
   const callsBefore = storage.calls.length;
   const restored = await runEnvironment(1, "one");
   assert.equal(restored.kept.value!.type, "restored");
@@ -340,15 +350,13 @@ test("restored sessions prove storage hits, rebuild on dependency change and rec
   assert.ok(restored.runs.length < first.runs.length);
   assert.equal(restored.kept.success, freshOne.success);
   assert.deepEqual(restored.kept.value!.value, freshOne.value);
-  assert.deepEqual(restored.kept.errors, freshOne.errors);
-  assert.deepEqual(restored.kept.warnings, freshOne.warnings);
+  assert.deepEqual(findingsOf(restored.kept), findingsOf(freshOne));
   const changed = await runEnvironment(2, "one");
   assert.equal(changed.kept.value!.type, "rebuilt");
   assert.ok(changed.runs.length > 0);
   const freshTwo = fresh(2);
   assert.deepEqual(changed.kept.value!.value, freshTwo.value);
-  assert.deepEqual(changed.kept.errors, freshTwo.errors);
-  assert.deepEqual(changed.kept.warnings, freshTwo.warnings);
+  assert.deepEqual(findingsOf(changed.kept), findingsOf(freshTwo));
 
   const corruptedStorage = createStorage();
   using corruptSource = new AutoMovieCompiler({ identity });
@@ -406,6 +414,6 @@ test("restored sessions prove storage hits, rebuild on dependency change and rec
   const restoredPrepared = restoredReader.value.value;
   assert.ok(restoredPrepared !== null);
   assert.deepEqual(restoredPrepared.pose({}), firstPose);
-  assert.deepEqual(restoredPrepared.pose({}).errors, firstPose.errors);
+  assert.deepEqual(findingsOf(restoredPrepared.pose({})), findingsOf(firstPose));
   restoredPrepared.close();
 });

@@ -54,20 +54,21 @@ test("inputKind caches classification per object and admitRoot reports unsupport
   const firstKnown = new WeakMap<object, ReturnType<typeof inputKind>>();
   const record = { type: "fruit", id: "one" };
   assert.deepEqual(admitRoot(record, [], errors, brands, firstKnown), { type: "fruit", id: "one" });
-  assert.deepEqual(errors, []);
+  assert.equal(errors.length, 0);
   const afterFirst = { ...counts };
   assert.deepEqual(admitRoot(record, [], errors, brands, firstKnown), { type: "fruit", id: "one" });
   assert.deepEqual(counts, afterFirst);
   assert.equal(admitRoot(new Map() as never, ["bad"], errors, brands, firstKnown), undefined);
   assert.equal(errors.length, 1);
+  const firstError = errors[0] as IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>;
   assert.deepEqual({
-    kind: errors[0]!.kind,
-    segments: errors[0]!.segments,
-    path: errors[0]!.path,
-    value: errors[0]!.value,
-    expected: errors[0]!.expected,
-    reason: errors[0]!.reason,
-    fix: errors[0]!.fix,
+    kind: firstError.kind,
+    segments: firstError.segments,
+    path: firstError.path,
+    value: firstError.value,
+    expected: firstError.expected,
+    reason: firstError.reason,
+    fix: firstError.fix,
   }, {
     kind: "unsupported",
     segments: ["bad"],

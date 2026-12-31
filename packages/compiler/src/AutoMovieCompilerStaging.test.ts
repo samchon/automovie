@@ -1254,8 +1254,13 @@ describe("Stagings of a session", (): void => {
         assert.ok(freshRead.success);
         const liveRead = prepare(compiler.film).stagingLoads("a", 1, "left");
         assert.deepEqual(liveRead, freshRead);
-        assert.deepEqual(liveRead.errors, freshRead.errors);
-        assert.deepEqual(liveRead.warnings, freshRead.warnings);
+        const findingsOf = (result: typeof liveRead): {
+          readonly errors: readonly unknown[];
+          readonly warnings: readonly unknown[];
+        } => result.success
+          ? { errors: [], warnings: result.warnings ?? [] }
+          : { errors: result.errors, warnings: result.warnings ?? [] };
+        assert.deepEqual(findingsOf(liveRead), findingsOf(freshRead));
         assert.deepEqual(pin.staging.loads({ staging: stage.id, second: 1, side: "left" }), pinRead);
         assert.deepEqual(pinned.stagingLoads("b", 1, "left"), before.active);
         stale(pinned, "a");

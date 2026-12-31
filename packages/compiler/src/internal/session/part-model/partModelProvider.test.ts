@@ -117,7 +117,8 @@ test.each([8, 16])("prepares and reads %i declared mesh drawings by reference wi
     root: { part: {
       type: "leaf",
       element: {
-        shape: { type: "mesh", mesh: {
+        shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+        drawing: { type: "mesh", mesh: {
           positions: positions.slice(), indices: indices.slice(), normals: null, uvs: null, skin: null,
         } },
         weight: { type: "measured", kg: 2 },
@@ -151,9 +152,32 @@ test.each([8, 16])("prepares and reads %i declared mesh drawings by reference wi
     try {
       const read = prepared.value.read({ type: "mesh", part, state: {} });
       assert.ok(read.success && read.value !== null, JSON.stringify(read.success ? [] : read.errors));
-      assert.deepEqual([...read.value.mesh.positions], positions);
-      assert.deepEqual([...(read.value.mesh.indices ?? [])], indices);
-      assert.deepEqual(read.value.mesh.normals, null);
+      const meshPositions = [...read.value.mesh.positions];
+      assert.ok(meshPositions.length > 0 && meshPositions.length % 3 === 0);
+      const corners = new Set<string>();
+      for (let i = 0; i < meshPositions.length; i += 3) {
+        const [x, y, z] = [meshPositions[i]!, meshPositions[i + 1]!, meshPositions[i + 2]!];
+        assert.ok(nclose(Math.abs(x), 0.1, 1e-12), String(x));
+        assert.ok(nclose(Math.abs(y), 0.1, 1e-12), String(y));
+        assert.ok(nclose(Math.abs(z), 0.1, 1e-12), String(z));
+        corners.add(`${x},${y},${z}`);
+      }
+      assert.equal(corners.size, 8);
+      const meshIndices = read.value.mesh.indices;
+      if (meshIndices === null) assert.equal(meshPositions.length / 9, 12);
+      else {
+        assert.equal(meshIndices.length, 36);
+        for (const index of meshIndices)
+          assert.ok(Number.isInteger(index) && index >= 0 && index < meshPositions.length / 3);
+      }
+      const normals = read.value.mesh.normals;
+      assert.ok(normals !== null);
+      assert.equal(normals.length, meshPositions.length);
+      for (let i = 0; i < normals.length; i += 3) {
+        const [x, y, z] = [normals[i]!, normals[i + 1]!, normals[i + 2]!];
+        assert.equal([x, y, z].filter((value) => Math.abs(value) === 1).length, 1);
+        assert.equal([x, y, z].filter((value) => value === 0).length, 2);
+      }
       assert.deepEqual(read.value.mesh.uvs, null);
       assert.deepEqual(weighed(), [0, 0, 0]);
       const freshFixed = fresh.model.product(ref, { type: "fixedParts" });
@@ -263,6 +287,7 @@ test("nested part-model mass products keep link coordinates and weigh once", () 
   runs.length = 0;
   const scene = compiler.model.product(ref, { type: "scene" });
   assert.ok(scene.success && scene.value.body !== null);
+  assert.ok(scene.value.body.centerOfMass !== null);
   assert.ok(nclose(scene.value.body.mass, 3, 1e-12));
   assert.ok(nclose(scene.value.body.centerOfMass.x, 1 / 3, 1e-12));
   assert.equal(countOf("partModel.bodyMass"), 1);

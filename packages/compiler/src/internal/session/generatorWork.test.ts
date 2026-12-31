@@ -1,4 +1,4 @@
-import type { IAutoMovieDeclaration } from "@automovie/interface";
+import type { IAutoMovieHumanInput } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -8,6 +8,7 @@ import { box } from "../test/box";
 import { countInstalls } from "../test/countInstalls";
 import { DECLARATION_KINDS } from "../test/DECLARATION_KINDS";
 import { createSession } from "./createSession";
+import type { IRegisteredKind } from "./IRegisteredKind";
 import { productionServices } from "./productionServices";
 import { sessionKinds } from "./sessionKinds";
 
@@ -155,7 +156,7 @@ test("repeated generator sources are snapshotted per occurrence and duplicate na
     assert.ok(session.database.submit("", [box()]).success);
     const { kinds } = session.database.snapshot("")!;
     assert.ok(kinds.has("orchard"));
-    assert.throws(() => kinds.get("orchard")!.bind?.(undefined as never),
+    assert.throws(() => (kinds.get("orchard") as IRegisteredKind | undefined)?.bind?.(undefined as never),
       /Two model providers name "orchard"\./u);
   } finally {
     session.database.close();
@@ -238,18 +239,19 @@ test("sessionKinds enumerates private products once and preserves order, extensi
 test("an invalid generator declaration reports its location and keeps the generator uninstalled", () => {
   const observed = observedGenerator("pub", { orchard: ["restExtent"] }, { rows: { orchard: {} } });
   using compiler = new AutoMovieCompiler({ generators: [observed.generator] });
-  const invalid = { type: "orchard", id: "plums", crops: Symbol("bad") } as unknown as IAutoMovieDeclaration;
+  const invalid = { type: "orchard", id: "plums", crops: Symbol("bad") } as unknown as IAutoMovieHumanInput;
   const result = compiler.add(invalid);
   assert.ok(!result.success);
   assert.deepEqual(result.errors.map(({ kind, segments, path }) => [kind, segments, path]), [
     ["unsupported", ["add", 0, "crops"], "$.add[0].crops"],
   ]);
   using fresh = new AutoMovieCompiler({ generators: [observedGenerator("pub", { orchard: ["restExtent"] }, { rows: { orchard: {} } }).generator] });
-  assert.deepEqual(result, fresh.add({ type: "orchard", id: "plums", crops: Symbol("bad") } as unknown as IAutoMovieDeclaration));
+  assert.deepEqual(result, fresh.add({ type: "orchard", id: "plums", crops: Symbol("bad") } as unknown as IAutoMovieHumanInput));
   assert.equal(observed.calls.install, 0);
-  assert.ok(compiler.add({ type: "orchard", id: "plums" } as unknown as IAutoMovieDeclaration).success);
+  const orchard = { type: "orchard", id: "plums" } as unknown as IAutoMovieHumanInput;
+  assert.ok(compiler.add(orchard).success);
   assert.equal(observed.calls.install, 0);
-  const product = compiler.model.product({ type: "orchard", id: "plums" } as unknown as IAutoMovieDeclaration, { type: "restExtent" });
+  const product = compiler.model.product(orchard, { type: "restExtent" });
   assert.ok(product.success);
   assert.equal(observed.calls.install, 1);
 });
@@ -270,7 +272,7 @@ test("public compiler snapshots generators once and stateless operations leave t
   assert.ok(extent.success);
   assert.deepEqual(observed.reads, SNAPSHOT_READS);
   assert.equal(observed.calls.install, 0);
-  const orchard = { type: "orchard", id: "plums" } as unknown as IAutoMovieDeclaration;
+  const orchard = { type: "orchard", id: "plums" } as unknown as IAutoMovieHumanInput;
   assert.ok(compiler.add(orchard).success);
   const product = compiler.model.product(orchard, { type: "restExtent" });
   assert.ok(product.success);
