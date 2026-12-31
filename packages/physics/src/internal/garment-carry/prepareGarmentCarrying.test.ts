@@ -1595,7 +1595,7 @@ describe("garment carrying", () => {
             return typeof value === "function" ? value.bind(target) : value;
           },
         });
-        const places = bound.value(watched as Float64Array, []);
+        const places = bound.value(watched, []);
         return { reads, places };
       };
       const same = count(identity);

@@ -593,12 +593,16 @@ describe("solveSheetRest", (): void => {
     const cloth: IAutoMovieRigLooseSheet = grid(points / 2 - 1, 1, [cell, cell], 0.001, 0.2, (i, j) => [i * cell, j * cell, 0.1]);
     const solids: IGarmentObstacle[] = Array.from({ length: count }, (_, k) => {
       const base = bar(0.02, 8, 0.05, 0.001);
-      return { ...base, positions: base.positions.map((value, index) => index % 3 === 0 ? value + 0.05 * k : value) };
+      return {
+        ...base,
+        positions: Array.from(base.positions, (value: number, index: number): number =>
+          index % 3 === 0 ? value + 0.05 * k : value),
+      };
     });
     const props = requestGarment(cloth, 0.001, raiseObstacles(solids, 0.001), [], [], NONE, 0.5);
     // The first solid moves along x, so a changed pose can be compared with a fresh preparation.
     const first = props.led[1]!;
-    const moving = {
+    const moving: typeof props = {
       ...props,
       led: [
         props.led[0]!,
