@@ -27,7 +27,7 @@ function textOf(name: ts.Node | undefined): string | null {
 function isFunctionType(node: ts.Node | undefined): boolean {
   if (node === undefined) return false;
   if (node.kind === K.FunctionType) return true;
-  if (node.kind === K.ParenthesizedType || node.kind === K.OptionalType || node.kind === K.NonNullableType)
+  if (node.kind === K.ParenthesizedType || node.kind === K.OptionalType)
     return isFunctionType((node as { type?: ts.Node }).type);
   if (node.kind === K.UnionType || node.kind === K.IntersectionType)
     return ((node as { types?: readonly ts.Node[] }).types ?? []).some(isFunctionType);

@@ -47,7 +47,7 @@ function referenceHeadings(home: string, config: IEvidenceConfig): Map<string, s
     const references = Array.isArray(claim.reference) ? claim.reference : [claim.reference];
     const identities: string[] = [];
     for (const reference of references)
-      for (const file of reference.files ?? []) {
+      for (const file of (reference as { files?: readonly string[] }).files ?? []) {
         const full = path.resolve(home, file);
         if (!fs.existsSync(full) || !file.endsWith(".md")) continue;
         for (const line of fs.readFileSync(full, "utf8").split(/\r?\n/u)) {
