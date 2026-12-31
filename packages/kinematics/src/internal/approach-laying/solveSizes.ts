@@ -1,3 +1,5 @@
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
 /**
  * Solve a small system by elimination with the greatest pivot of each column.
  *
@@ -6,6 +8,7 @@
  * @param band Number of diagonals on either side of the main one, absent for a full matrix.
  *   Store column c at c modulo (3 * band + 1) within each row. A pivot can move up by
  *   at most one band, so the upper part needs twice the original band.
+ * @param work Charged the greatest number of products of each column and each unknown before they are formed.
  * @returns The unknowns with one number for each right side, or the number of the unknown
  *   that the equations leave open.
  *
@@ -16,8 +19,10 @@ export function solveSizes(
   rows: number[][],
   right: Float64Array[],
   band?: number,
+  work?: IAutoMovieWorkObserver,
 ): readonly Float64Array[] | number {
   const count: number = rows.length;
+  const sides: number = right[0]?.length ?? 0;
   const lower: number = band ?? count;
   const upper: number = 2 * lower;
   const width: number = band === undefined ? count : 3 * band + 1;
@@ -25,6 +30,7 @@ export function solveSizes(
     const slot: number = column % width;
     const end: number = Math.min(count, column + lower + 1);
     const stop: number = Math.min(count, column + upper + 1);
+    work?.debit("operations", (end - column) * (stop - column + sides));
     let pivot: number = column;
     for (let row: number = column + 1; row < end; ++row)
       if (Math.abs(rows[row]![slot]!) > Math.abs(rows[pivot]![slot]!))
@@ -51,6 +57,7 @@ export function solveSizes(
   for (let row: number = count - 1; row >= 0; --row) {
     const targetRow: Float64Array = right[row]!;
     const stop: number = Math.min(count, row + upper + 1);
+    work?.debit("operations", (stop - row) * sides);
     for (let c: number = row + 1; c < stop; ++c) {
       const entry: number = rows[row]![c % width]!;
       if (entry !== 0) {

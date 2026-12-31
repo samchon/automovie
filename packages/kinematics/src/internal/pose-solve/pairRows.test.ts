@@ -19,6 +19,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import type { IPoseProblem } from "./IPoseProblem";
 import type { IPoseState } from "./IPoseState";
@@ -773,6 +774,72 @@ describe("pairRows bounded-statement ordering and soundness", (): void => {
     assert.deepEqual(measuredKept, [0], "a distant kept pair at 25 m must never be measured");
     assert.equal(rowsKept.length, 1);
     assert.equal(rowsKept[0]!.row.pair, 0);
+  });
+
+  test.each([
+    ["both", undefined, [true, true]],
+    ["the first", "a", [true, false]],
+    ["the second", "b", [false, true]],
+    ["neither", "none", null],
+  ] as const)("a solid meeting that changes %s side gives slopes only in the unknowns of that side", (_, moves, moving): void => {
+    // Two boxes on slides along x overlap by 0.05 m, so each slide alone could part them.
+    const slider = (id: string, x: number): IAutoMovieRig => ({
+      ...createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] }),
+      links: [
+        { id: "base", mass: null, solids: [] },
+        {
+          id: "arm", mass: null, solids: [{
+            kind: "box", id: "end", material: "surface", halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+            transform: { position: { x, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          }],
+        },
+      ],
+      joints: [{
+        id: "rail", parent: "base", child: "arm", frame: TRIAL_ORIGIN,
+        motion: { type: "axes", axes: [{ id: "s", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: -0.5, most: 0.5 }, rest: 0 }] },
+      }],
+    });
+    const timed = timeStaging({
+      ...TRIAL_SETTING,
+      id: "one-side",
+      end: atMoment("end"),
+      bodies: [
+        placeBody("a", slider("a", 0), { place: TRIAL_ORIGIN }, true),
+        placeBody("b", slider("b", 0.15), { place: TRIAL_ORIGIN }, true),
+      ],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 1),
+        {
+          type: "meeting", id: "touch", during: spanOf(atMoment("begin")), a: { bodies: ["a"] }, b: { bodies: ["b"] },
+          law: { type: "solid", ...(moves && { moves }) },
+        },
+      ],
+    });
+    const prepared = AutoMovieKinematicsClearanceMeasuring.prepare({ rigs: timed.staging.bodies.map(({ rig }) => rig) }).value;
+    const near = { bodies: [0, 1].map((body) => ({ body, root: TRIAL_ORIGIN, values: Float64Array.of(0), velocity: null, rates: null })) };
+    const problem = stateProblem({
+      staging: timed.staging,
+      part: {
+        statements: new Int32Array(0),
+        unknowns: [0, 1].map((body) => ({ body, root: false, coordinates: Int32Array.of(0) })),
+        after: new Int32Array(0),
+      },
+      second: 0, side: "right", seconds: timed.schedule.seconds, near,
+      costs: Float64Array.of(1, 1), habits: new Int32Array(0), guess: null,
+      kept: [], ways: [], rolled: [], tied: [], tracks: [], moved: [],
+      solids: {
+        bodies: prepared.bodies, first: prepared.first, slack: 0.0025,
+        pairs: [{ pair: { type: "apart", a: prepared.first[0]! + 1, b: prepared.first[1]! + 1, gap: 0 }, statement: 2, rank: 1000 }],
+      },
+      bases: null, masses: [], reach: null, rates: null, rounds: 1,
+    });
+    const rows = pairRows(problem, sweepScene(problem.ground, near, problem.props.part.unknowns), []);
+    if (moving === null) return assert.deepEqual(rows, []);
+    assert.equal(rows.length, 1);
+    const { row } = rows[0]!;
+    assert.ok(Math.abs(row.value + 0.05) < 1e-9, String(row.value));
+    assert.deepEqual(Array.from(row.change, (slope) => slope !== 0), moving);
   });
 
   test("clamps kept solid slack against active bounded most on the same link pair, skips non-bounded goals, and preserves uncapped kept slack", (): void => {

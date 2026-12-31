@@ -11,6 +11,7 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieTolerance,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsCordMechanics } from "@automovie/physics";
 
@@ -261,11 +262,15 @@ export namespace AutoMovieKinematicsPathLaying {
    *
    * The cost grows with the points and the pieces, and over a ground with the length of the
    * way over that of the body.
+   *
+   * @param work Optional observer of this way alone, charged before each spline, reading and rest of a
+   *   deck. It is not kept and changes no answer. One that throws leaves no answer.
    */
   export function lay(
     props: IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieStagingResult<ILaid, ILaid | null> {
-    return layWay(props);
+    return layWay(props, work);
   }
 
   /** Inputs for continuous link crossing admissibility (#8813). */

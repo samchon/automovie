@@ -435,6 +435,35 @@ test.each([
   } else assert.deepEqual(fixed.unjoined, [split]);
 });
 
+test.each([
+  // Level ends keep the joint at 60 degrees. Ends that turn down and back up take it to -15 degrees half way.
+  { rate: 0, met: true },
+  { rate: 300, met: false },
+])("a former worst second that nothing names gets a pose only where the way misses it (met $met)", ({ rate, met }) => {
+  const split = 0.5;
+  const { timed, below, frames, span, knots, prior, sample } = contactSplit(
+    [0, 60, -rate], split, [1, 60, rate], "stalled", 17, {
+      x: { type: "held", value: 0 }, y: { type: "open" }, z: { type: "bounded", least: 0.5 },
+      turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" },
+    },
+  );
+  let searched = 0;
+  const measured: ITimed = { ...timed, passes: { ...timed.passes, solvePose: (unit, props) => {
+    if (props.rounds !== 0) ++searched;
+    return timed.passes.solvePose(unit, props);
+  } } };
+  const fixed = acceptStaged(solveSpan(measured, below, {
+    ...prior, span: { ...span, worst: 0, seconds: Float64Array.of(0, split, 1) },
+    between: [], knots: [knots[0]!, knots[2]!], halved: [], under: [], findings: [], spared: [split],
+  }, []));
+  assert.deepEqual(fixed.omitted, met ? [split] : undefined);
+  assert.deepEqual(fixed.knots.map(({ second }) => second), met ? [0, 1] : [0, split, 1]);
+  assert.equal(searched > 0, !met);
+  const pose = sample(fixed)(split, "right");
+  const tip = acceptStaged(placeFramesIn({ ...timed, pose, frames, relations: [] }))[0]!.at.position;
+  assert.ok(tip.z >= 0.5 - TRIAL_SETTING.tolerance.distance, String(tip.z));
+});
+
 test("a continuing hold cannot carry a root offset into a declared base", (): void => {
   const arm: IAutoMovieRig = drawChain("arm", [{ length: 1 }]);
   const block: IAutoMovieRig = createBlockRig({ id: "block", mass: 1, half: { x: 0.1, y: 0.1, z: 0.1 }, sites: [] });

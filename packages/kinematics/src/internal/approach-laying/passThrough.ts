@@ -1,4 +1,5 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { ICurveTerm } from "./ICurveTerm";
 import { solveSizes } from "./solveSizes";
@@ -19,6 +20,7 @@ const WIDTH: number = 3 * BAND + 1;
  * @param values One list of components for each second.
  * @param bends The bends of the movement to which it is added. Where one does not lie between an end
  *   and the second next to it, the middle of both takes its place.
+ * @param work Charged each knot in each component before the equations are formed, and the solution of them.
  * @returns One term per component, or none if a bend has no room or the equations leave a rate open.
  */
 export function passThrough(
@@ -27,6 +29,7 @@ export function passThrough(
   to: number,
   bends: readonly [number, number],
   values: readonly Float64Array[],
+  work?: IAutoMovieWorkObserver,
 ): readonly ICurveTerm[] {
   const [first, last]: readonly [number, number] = [
     seconds[0]!,
@@ -50,6 +53,7 @@ export function passThrough(
     return [];
   const inner: number = times.length - 2;
   const width: number = values[0]!.length;
+  work?.debit("operations", times.length * width);
   const spanOf = (piece: number): number => times[piece + 1]! - times[piece]!;
   // The first unknown is the mean rate of the first piece and the last one that of the last piece, turned
   // over, so that all unknowns are rates. Those between them are the rates at the inner knots.
@@ -93,7 +97,7 @@ export function passThrough(
       }
     }
   }
-  const solved = solveSizes(rows, right, BAND);
+  const solved = solveSizes(rows, right, BAND, work);
   if (typeof solved === "number") return [];
 
   return Array.from({ length: width }, (_, c): ICurveTerm => {

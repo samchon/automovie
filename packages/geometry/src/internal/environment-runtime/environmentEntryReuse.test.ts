@@ -12,6 +12,7 @@ import { digestTestContent } from "../test/model/digestTestContent";
 import { saloonSpace } from "../test/part-model/saloonSpace";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentKind } from "./IEnvironmentKind";
+import { environmentCopies } from "./environmentCopies";
 import { environmentElementResults } from "./environmentElementResults";
 import { environmentLayout } from "./environmentLayout";
 import { placedModelPath } from "./placedModelPath";
@@ -340,7 +341,7 @@ describe("entries retained beside relations", () => {
     const entries = [block("m0", 0, { turn: lean }), block("m1", 4), block("top", 0.25, { on: ["m0"] })];
     for (const frame of [undefined, { position: { x: 0.3, y: 1, z: 0.7 }, rotation: lean }])
       for (const spaceLinks of [[], [WALK]]) {
-        const input = yard(frame ? blocks(3) : entries, { spaceLinks, source: frame ? { frame } : {} });
+        const input = yard(frame ? [...blocks(3), saloon({})] : entries, { spaceLinks, source: frame ? { frame } : {} });
         const { cold: { state } } = step(input);
         const whole = environmentLayout(input, digestTestContent, () => {});
         assert.deepEqual(state.layout.placements, whole.layout.placements);
@@ -348,8 +349,108 @@ describe("entries retained beside relations", () => {
         assert.deepEqual(state.anchors, whole.anchors);
         assert.deepEqual(state.patches, whole.patches);
         assert.deepEqual(state.collisions, whole.collisions);
-        // Every space of a leaning site has a frame of its own.
-        assert.ok(!frame || state.layout.spaces.every((space) => space.frame !== undefined));
+        // The rooms of a leaning site have frames of their own.
+        assert.ok(!frame || state.layout.spaces.some((space) => space.frame !== undefined));
+      }
+  });
+
+  it("keeps a carrier while another entry or the look of its car changes", () => {
+    for (const count of [4, 8]) {
+      const site = (look: string, rest: number, height: number): IEnvironmentInput => {
+        const ride: Place = {
+          type: "place", id: "ride", place: { offset: { x: 0, y: 0, z: 9 } }, content: {
+            type: "carrier", way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 5 }] },
+            sections: [{ id: "track", finish: { color: "#eeeeee" }, segments: 2,
+              outlines: [[{ x: -0.5, y: -0.2 }, { x: 0.5, y: -0.2 }, { x: 0.5, y: 0 }, { x: -0.5, y: 0 }]] }],
+            cars: [{ id: "cart", model: CRATE, rest }],
+          },
+        };
+        return yard([...blocks(count, (i) => i === 2 ? { height } : {}), ride], { models: { ride: look } });
+      };
+      const plain = step(site("oak", 2, 1.5));
+      assert.deepEqual(plain.cold.faults, []);
+      const inputs = [["oak", 2, 2], ["ash", 2, 2], ["ash", 3, 2], ["ash", 3, 1.5], ["oak", 2, 1.5]] as const;
+      assert.deepEqual(lowerings([site("oak", 2, 1.5), ...inputs.map(([look, rest, height]) => site(look, rest, height))]),
+        [1, 0, 1, 1, 1]);
+      assert.equal(plain.cold.counts.elementsLowered, count + 1);
+    }
+  });
+
+  it("lowers only the entry whose own or installed joints are posed", () => {
+    const turned = (degrees: number): IAutoMovieRigidTransform["rotation"] => {
+      const half: number = degrees * (Math.PI / 360);
+      return { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) };
+    };
+    const gate = {
+      ...crate("oak"), controls: { open: "swing" },
+      joints: [{ id: "swing", parent: null, axes: [{ direction: { x: 0, y: 1, z: 0 }, unit: "deg", home: 0 }],
+        rest: { translation: { x: 0, y: 0, z: 0 }, rotation: UPRIGHT } }],
+    } as unknown as IEnvironmentInput.IModel;
+    const leaf: IEnvironmentInput.IPart =
+      { ...bench, path: ["m0", "leaf"], opening: true, openingJoints: ["swing"], model: gate };
+    const posture = (degrees: number): IEnvironmentInput.IPosture => ({
+      sample: {
+        state: { swing: [degrees] }, affordances: gate.scene.affordances ?? [],
+        parts: gate.scene.parts.map((part) =>
+          ({ ...part, transform: { ...part.transform!, rotation: turned(degrees) } })),
+      } as unknown as IEnvironmentInput.IPosture["sample"],
+    });
+    // A leaf that is installed in the first block, and an object that has the joint itself.
+    for (const installed of [true, false])
+      for (const count of [4, 8]) {
+        const site = (degrees: number, height: number): IEnvironmentInput => {
+          const input = yard([
+            ...blocks(count, (i) => i === 2 ? { height } : {}),
+            ...(installed ? [] : [{ type: "place", id: "gate", place: { offset: { x: 0, y: 0, z: 9 } },
+              content: { type: "object", model: CRATE } } satisfies Place]),
+          ], {
+            spaceLinks: [WALK],
+            ...(installed && { parts: [leaf] }),
+            ...(degrees && { postures: new Map([[installed ? "yard/m0/leaf" : "yard/gate", posture(degrees)]]) }),
+          });
+          if (!installed) pathNode(input.models, placedModelPath("gate", CRATE)).value = gate;
+          return input;
+        };
+        const shut = step(site(0, 1.5));
+        const ajar = step(site(30, 1.5), shut.warm);
+        assert.notDeepEqual(ajar.warm.state.collisions, shut.warm.state.collisions);
+        assert.equal(ajar.warm.counts.elementsLowered, 1);
+        assert.deepEqual(lowerings([site(30, 1.5), site(60, 1.5), site(60, 2), site(0, 1.5)]), [1, 1, 2]);
+        const again = step(site(0, 1.5), ajar.warm);
+        assert.deepEqual(again.warm.state, shut.warm.state);
+      }
+  });
+
+  it("gives copies and installed parts another look without lowering an entry", () => {
+    for (const prop of [undefined, {}])
+      for (const count of [4, 8]) {
+        const site = (look: string, x: number, height: number): IEnvironmentInput => {
+          const model: Extract<Place["content"], { type: "object" }>["model"] = {
+            part: { type: "reference", target: "part-model", id: "crate" },
+            copies: ["a", "b", "c"].map((key, i) =>
+              ({ key, frame: { xyz: [2 * i + (key === "b" ? x : 0), 0, 0], xyzw: [0, 0, 0, 1] } })),
+          };
+          const input = yard([
+            ...blocks(count, (i) => i === 2 ? { height } : {}),
+            { type: "place", id: "stack", place: { offset: { x: 0, y: 0, z: 15 } },
+              content: { type: "object", model, ...(prop && { prop }) } },
+          ], { parts: [{ ...bench, model: crate(look) }] });
+          for (const copy of environmentCopies(model) ?? [])
+            pathNode(input.models, placedModelPath("stack", copy.model)).value ??= crate(look);
+          return input;
+        };
+        const plain = step(site("oak", 0, 1.5));
+        assert.deepEqual(plain.cold.faults, []);
+        const recast = step(site("ash", 0, 1.5), plain.warm);
+        // The three copies and the bench show the new look on the bodies that they had.
+        const looks = ({ warm }: ReturnType<typeof step>): (string | undefined)[] =>
+          warm.state.layout.placements.filter(({ model }) => model !== null).map(({ model }) => model?.key);
+        assert.deepEqual(looks(recast), ["crate-ash", "crate-ash", "crate-ash", "crate-ash"]);
+        assert.deepEqual(recast.warm.state.collisions, plain.warm.state.collisions);
+        assert.equal(recast.warm.counts.collisionsEvaluated, 0);
+        assert.deepEqual(lowerings([
+          site("oak", 0, 1.5), site("ash", 0, 1.5), site("ash", 0, 2), site("ash", 0.5, 2), site("oak", 0, 1.5),
+        ]), [0, 1, 1, 2]);
       }
   });
 

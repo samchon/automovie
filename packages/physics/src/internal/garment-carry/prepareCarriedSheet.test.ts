@@ -1,9 +1,78 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { createFindingReport } from "../findings/createFindingReport";
+import { requestGarment } from "../garment-wear/requestGarment";
+import { writeGarmentSheet } from "../garment-wear/writeGarmentSheet";
+import { prepareLoose } from "../loose-simulation/prepareLoose";
+import { prepareSheetLayout } from "../loose-simulation/prepareSheetLayout";
+import { prepareSheetRelaxing } from "../loose-simulation/prepareSheetRelaxing";
 import { fabric, flat, patch } from "../test/garmentPatch";
 import { prepareCarriedSheet } from "./prepareCarriedSheet";
 import { prepareGarmentFaceLimit } from "./prepareGarmentFaceLimit";
+
+/**
+ * A panel held at its four corners has one rest shape whatever steps lead there. The carried path and the sheet that
+ * the loose simulation prepares from the dressed declaration have to reach the same one.
+ */
+test("the same panel comes to rest alike where it is carried and where it is simulated freely", (): void => {
+  const topology = patch.topology!;
+  const { indices } = topology;
+  const held = [0, 1, 2, 3];
+  // The panel stands upright, so that its grain lies in its own plane.
+  const rest = Float64Array.from(flat.flatMap(({ x, y }) => [x, y, 0]));
+  const cloth = writeGarmentSheet(patch, topology, fabric, rest, patch.name, topology.particles, []);
+  // One corner is drawn out along both axes and the middle is left to find its place.
+  const pose = rest.slice();
+  pose[6] = 1.06 * rest[6]!;
+  pose[7] = 1.02 * rest[7]!;
+
+  function comeToRest(places: Float64Array, step: () => void): void {
+    let moved = Infinity;
+    for (let call = 0; call < 2000 && moved > 1e-10; ++call) {
+      const before = places.slice();
+      step();
+      moved = places.reduce((most, value, k) => Math.max(most, Math.abs(value - before[k]!)), 0);
+    }
+    assert.ok(moved <= 1e-10, String(moved));
+  }
+
+  const sides = Uint32Array.from(indices.flatMap((p, k) => [p, indices[k - k % 3 + (k + 1) % 3]!]));
+  const sheet = prepareCarriedSheet({
+    fabric, indices, flat: indices.map((p) => flat[p]!), thread: cloth.thread, held, ties: [],
+  }, rest, sides);
+  assert.deepEqual(sheet.errors, []);
+  const carried = pose.slice();
+  const move = sheet.begin(pose.slice(), Array.from({ length: indices.length / 3 }, () => null));
+  comeToRest(carried, () => void move(carried, []));
+
+  const one = prepareLoose(
+    createFindingReport("comparison"),
+    requestGarment(cloth, fabric.thickness, [], [], [], { x: 0, y: 0, z: 0 }, fabric.friction, 0.5),
+  );
+  const prepared = one.meshes!.sheets[0]!;
+  const masses = one.masses.slice();
+  for (const point of held) masses[point] = 0;
+  const nodes = Int32Array.from({ length: flat.length }, (_, p) => p);
+  const solve = prepareSheetRelaxing(
+    prepareSheetLayout(prepared.sheet, prepared.fabrics, nodes, flat.length),
+    masses,
+    [0, 0, 0],
+  );
+  const levels = new Float64Array(4 * flat.length);
+  const speeds = new Float64Array(3 * flat.length);
+  const free = pose.slice();
+  comeToRest(free, () => {
+    solve.look(free, free);
+    solve.pace(speeds, 0.02);
+    if (solve.descend(free, { levels, gaps: [] }).accepted) solve.press(free);
+  });
+
+  // The middle follows the drawn corner, so that the comparison reads the stiffness of the cloth.
+  assert.ok(Math.hypot(carried[12]! - pose[12]!, carried[13]! - pose[13]!) > 1e-4);
+  for (const [k, value] of carried.entries())
+    assert.ok(Math.abs(value - free[k]!) < 1e-6, `${k}: ${value} carried, ${free[k]} free`);
+});
 
 test("unchanged and changed poses share neighbours but start with independent forces and factors", (): void => {
   const { indices } = patch.topology!;

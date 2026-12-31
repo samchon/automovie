@@ -1,4 +1,4 @@
-import type { AutoMovieCompilerSide } from "@automovie/interface";
+import type { AutoMovieCompilerSide, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { ICurveTerm } from "./ICurveTerm";
 import { readTerm } from "./readTerm";
@@ -11,19 +11,26 @@ import { sumTerms } from "./sumTerms";
  *
  * The caller may append corrections between readings. An earlier question leaves
  * the forward traversal alone, including a left limit after a right limit.
+ *
+ * @param work Charged the terms before they are ordered, and before each reading the ones that it adds.
  */
 export function prepareTermSum(
   terms: readonly ICurveTerm[],
   width: number,
+  work?: IAutoMovieWorkObserver,
 ): (second: number, side: AutoMovieCompilerSide) => ReturnType<typeof sumTerms> {
   if (terms.length < 2) {
     let many: ReturnType<typeof prepareTermSum> | undefined;
     return (second, side) => {
-      if (terms.length < 2) return sumTerms(terms, width, second, side);
-      many ??= prepareTermSum(terms, width);
+      if (terms.length < 2) {
+        work?.debit("operations", terms.length);
+        return sumTerms(terms, width, second, side);
+      }
+      many ??= prepareTermSum(terms, width, work);
       return many(second, side);
     };
   }
+  work?.debit("operations", terms.length);
   const starts = terms.map((term, index) => ({
     index,
     second: term.coefficients[0] === 0 ? term.times[0]! : -Infinity,
@@ -37,8 +44,10 @@ export function prepareTermSum(
   let last = -Infinity;
   let right = false;
   return (second, side) => {
-    if (second < last || (second === last && right && side === "left"))
+    if (second < last || (second === last && right && side === "left")) {
+      work?.debit("operations", terms.length);
       return sumTerms(terms, width, second, side);
+    }
     last = second;
     right = side === "right";
     while (next < starts.length && starts[next]!.second <= second) {
@@ -49,6 +58,7 @@ export function prepareTermSum(
     }
     // Bows and passages added since the preceding question follow the original sum.
     while (count < terms.length) running.push(count++);
+    work?.debit("operations", running.length);
     let retired = 0;
     while (running[retired] === first) {
       const term = terms[first]!;
