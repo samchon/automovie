@@ -37,12 +37,15 @@ const missing = [null, undefined].map((absent): Supply => <T>(_: T): T => absent
 interface ISubject {
   readonly entries?: readonly IAutoMovieEnvironmentEntry[];
   readonly space?: IAutoMoviePartSpace;
+  readonly seed?: number;
 }
 
-function inspect(owner: AutoMovieCompiler, { entries = [], space }: ISubject) {
+function inspect(owner: AutoMovieCompiler, { entries = [], space, seed }: ISubject) {
   const api = owner.environment;
   const result = api.compile({
-    type: "environment", id: "yard", entries, ...(space === undefined ? {} : { space }),
+    type: "environment", id: "yard", entries,
+    ...(space === undefined ? {} : { space }),
+    ...(seed === undefined ? {} : { seed }),
   });
   const errors = result.success ? [] : result.errors;
   assert.ok(result.value, JSON.stringify(errors));
@@ -309,7 +312,7 @@ test("Feature.tree reports a missing model and plants the other species in its s
     const tree = (id: string, model: { readonly part: typeof box }) =>
       AutoMovieEnvironmentFeature.tree({ id, trunk: 0.2, model });
     const plant = plainBox([0.2, 2, 0.2], { mount: "base" });
-    return { entries: [neighbor, { type: "place", id: "parcel", content: AutoMovieEnvironmentFeature.terrain({
+    return { seed: 1, entries: [neighbor, { type: "place", id: "parcel", content: AutoMovieEnvironmentFeature.terrain({
       ...parcel, plantings: [{
         ...parcel.plantings![0]!, species: [tree("stem", supply({ part: plant })), tree("sapling", { part: plant })],
       }],
