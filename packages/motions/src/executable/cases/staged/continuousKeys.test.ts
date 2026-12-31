@@ -208,6 +208,8 @@ test("the neck rolls twice with flexion a quarter cycle from abduction, without 
   const neck = keyedMotion(selfCases(), "self-neck-roll", "rolls", "way/plays");
   const flexion = neck.axis("neck", "flexion");
   const abduction = neck.axis("neck", "abduction");
+  assert.notEqual(flexion, abduction, "flexion and abduction name different coordinates");
+  assert.ok(flexion >= 0 && abduction >= 0, "both neck axes exist");
   for (let step = 1; step < 24; ++step) {
     const second = 0.4 + step / 10;
     const rates = neck.rates(second);
@@ -228,5 +230,37 @@ test("the neck rolls twice with flexion a quarter cycle from abduction, without 
     const [turns, passes] = quarter % 2 === 0 ? [flexion, abduction] : [abduction, flexion];
     assertNear(rates[turns]!, 0, `turning point at ${second}`, 0.001);
     assert.ok(Math.abs(rates[passes]!) > 0, `both arrest at ${second}`);
+  }
+  // Through-speed at the seven interior turns: the passing axis alternates flexion and
+  // abduction, with signs negative, positive, positive, negative, negative, positive,
+  // positive. Each played one-sided rate is compared with a four-point one-sided
+  // derivative of the played positions, exact for a cubic on either side of the key.
+  // With h = 0.01 s and positions within 15 degrees, the roundoff of the formula is
+  // below 1e-9 deg/s, so 1e-6 deg/s leaves ample room without accepting a stop.
+  const signs = [-1, 1, 1, -1, -1, 1, 1] as const;
+  const h = 0.01;
+  const epsilon = 1e-4;
+  const derivative = 1e-6;
+  const forward = (f0: number, f1: number, f2: number, f3: number): number =>
+    (-11 * f0 + 18 * f1 - 9 * f2 + 2 * f3) / (6 * h);
+  const backward = (f0: number, fm1: number, fm2: number, fm3: number): number =>
+    (11 * f0 - 18 * fm1 + 9 * fm2 - 2 * fm3) / (6 * h);
+  for (let quarter = 1; quarter <= 7; ++quarter) {
+    const second = 0.4 + quarter * 0.3;
+    const passing = quarter % 2 === 1 ? flexion : abduction;
+    const axis = quarter % 2 === 1 ? "flexion" : "abduction";
+    const sign = signs[quarter - 1]!;
+    const value = (at: number): number => neck.value("neck", at, axis);
+    const f0 = value(second);
+    const right = forward(f0, value(second + h), value(second + 2 * h), value(second + 3 * h));
+    const left = backward(f0, value(second - h), value(second - 2 * h), value(second - 3 * h));
+    const rateRight = neck.rates(second + epsilon)[passing]!;
+    const rateLeft = neck.rates(second - epsilon)[passing]!;
+    assert.ok(sign * right > derivative, `right through-speed ${right} at ${second}`);
+    assert.ok(sign * left > derivative, `left through-speed ${left} at ${second}`);
+    assertNear(rateRight, right, `right ${axis} rate at ${second}`, Math.max(derivative, Math.abs(right) * 1e-6));
+    assertNear(rateLeft, left, `left ${axis} rate at ${second}`, Math.max(derivative, Math.abs(left) * 1e-6));
+    assert.ok(sign * rateRight > derivative, `stopped or reversed right ${axis} at ${second}`);
+    assert.ok(sign * rateLeft > derivative, `stopped or reversed left ${axis} at ${second}`);
   }
 });

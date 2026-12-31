@@ -61,6 +61,31 @@ test("a one-foot jump shifts mass over the bearing feet and bends the airborne l
   assert.ok(air.some(({ aim }) => aim.type === "measure" && aim.measure.type === "coordinate" && aim.measure.coordinate.of === "leftUpperLeg"));
   assert.ok(air.some(({ aim }) => aim.type === "measure" && aim.measure.type === "coordinate" && aim.measure.coordinate.of === "leftLowerLeg"));
   assert.equal(air.some(({ aim }) => aim.type === "frame" && aim.frame.type === "body" && aim.frame.frame === "leftSole"), false);
+  // Both airborne bends name the free leg's joints and their flexion values; changing one
+  // named joint leaves the other one alone.
+  const bendsAt = (input: AutoMovieMotionJump.IJump): readonly (readonly [string, string | undefined, unknown, unknown])[] => {
+    const group = AutoMovieMotionJump.jump(input);
+    const groupWay = group.statements.find((statement) => statement.type === "group" && statement.id === "way");
+    assert.ok(groupWay?.type === "group");
+    return groupWay.statements.flatMap((statement) => {
+      if (statement.type !== "goal" || statement.when.type !== "moment" || statement.when.at.type !== "instant" ||
+          statement.when.at.id !== "@Passage/air" || statement.aim.type !== "measure" || statement.aim.measure.type !== "coordinate") return [];
+      const { of, axis } = statement.aim.measure.coordinate;
+      return [[of, axis, statement.aim.within.least, statement.aim.within.most] as const];
+    });
+  };
+  assert.deepEqual(bendsAt(ONE), [
+    ["leftUpperLeg", "flexion", 90, 90],
+    ["leftLowerLeg", "flexion", 90, 90],
+  ]);
+  assert.deepEqual(bendsAt({ ...ONE, step: { ...ONE.step, airBends: { hip: 90, knee: 60 } } }), [
+    ["leftUpperLeg", "flexion", 90, 90],
+    ["leftLowerLeg", "flexion", 60, 60],
+  ]);
+  assert.deepEqual(bendsAt({ ...ONE, step: { ...ONE.step, airBends: { hip: 60, knee: 90 } } }), [
+    ["leftUpperLeg", "flexion", 60, 60],
+    ["leftLowerLeg", "flexion", 90, 90],
+  ]);
 });
 
 test("a two-foot jump omits step moments and airborne free-leg bends, and applies non-zero turns at land", (): void => {

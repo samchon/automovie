@@ -30,6 +30,7 @@ interface IScope {
   readonly times: Map<IAutoMovieStagingInstant, number>;
   readonly repeated: Map<string, { readonly moment: IAutoMovieStagingInstant; readonly member: IMember }>;
   readonly now: IPass | undefined;
+  readonly visiting: Set<IAutoMovieStagingInstant>;
 }
 
 interface IMember {
@@ -38,7 +39,7 @@ interface IMember {
   readonly passes: Map<number, IScope>;
 }
 
-function scopeOf({ label, statements }: IAutoMovieStagingGroup, now?: IPass): IScope {
+function scopeOf({ label, statements }: IAutoMovieStagingGroup, now?: IPass, visiting?: Set<IAutoMovieStagingInstant>): IScope {
   const repeated: IScope["repeated"] = new Map();
   const names = new Map<string, IAutoMovieStagingStatement>();
   for (const statement of statements) {
@@ -50,13 +51,13 @@ function scopeOf({ label, statements }: IAutoMovieStagingGroup, now?: IPass): IS
         if (moment.type === "instant") repeated.set(moment.id, { moment, member });
     }
   }
-  return { label, now, names, repeated, times: new Map(), children: new Map() };
+  return { label, now, names, repeated, times: new Map(), children: new Map(), visiting: visiting ?? new Set() };
 }
 
 function child(parent: IScope, group: IAutoMovieStagingGroup): IScope {
   const found = parent.children.get(group);
   if (found) return found;
-  const scope = scopeOf(group, parent.now);
+  const scope = scopeOf(group, parent.now, parent.visiting);
   parent.children.set(group, scope);
   return scope;
 }
@@ -66,7 +67,10 @@ function locate(reference: IAutoMovieInstantReference, scopes: readonly IScope[]
     case "between": {
       const { from, to, share, of = 1 } = reference;
       const begin = locate(from, scopes);
-      return begin + ((locate(to, scopes) - begin) * numberOf(share)) / numberOf(of);
+      const end = locate(to, scopes);
+      // A cycle without a finite lower bound resolves to the least fixed point below.
+      if (!Number.isFinite(begin) || !Number.isFinite(end)) return Math.min(begin, end);
+      return begin + ((end - begin) * numberOf(share)) / numberOf(of);
     }
     case "edge": {
       const offset = numberOf(reference.offset ?? 0);
@@ -95,14 +99,24 @@ function locate(reference: IAutoMovieInstantReference, scopes: readonly IScope[]
 }
 
 function earliest(moment: IAutoMovieStagingInstant, around: readonly IScope[]): number {
-  const { times } = around[0]!;
+  const { times, visiting } = around[0]!;
   const saved = times.get(moment);
   if (saved !== undefined) return saved;
-  const { id, bounds = [] } = moment;
-  assert.ok(bounds.length > 0, `${id} has no bound`);
-  const second = Math.max(...bounds.map(({ after, least = 0, prefers = least }) => locate(after, around) + numberOf(prefers)));
-  times.set(moment, second);
-  return second;
+  // A bound graph may name a passing pose between a beat and the next beat whose
+  // duration counts from the first (such as a step back with a midpoint). The
+  // least solution of the monotone max/between equations starts the in-progress
+  // moment at minus infinity, so the cycle ends at the finite bounds it has.
+  if (visiting.has(moment)) return -Infinity;
+  visiting.add(moment);
+  try {
+    const { id, bounds = [] } = moment;
+    assert.ok(bounds.length > 0, `${id} has no bound`);
+    const second = Math.max(...bounds.map(({ after, least = 0, prefers = least }) => locate(after, around) + numberOf(prefers)));
+    times.set(moment, second);
+    return second;
+  } finally {
+    visiting.delete(moment);
+  }
 }
 
 interface IPass {
@@ -129,7 +143,7 @@ function passed(id: string, pass: number, scopes: readonly IScope[]): number {
       inner = scopeOf({
         type: "group", id: cycle.id, statements: source.statements,
         ...(cycle.label === undefined ? {} : { label: cycle.label }),
-      }, { cycle, begin, end: begin + period });
+      }, { cycle, begin, end: begin + period }, around[0]!.visiting);
       passes.set(pass, inner);
     }
     return earliest(moment, [inner, ...around]);

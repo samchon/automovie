@@ -12,6 +12,7 @@ import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertEventOrder } from "../../internal/test/staging/assertEventOrder";
 import { assertMissed } from "../../internal/test/staging/assertMissed";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { assertOnlyMissed } from "../../internal/test/staging/assertOnlyMissed";
 import { assertPositionWish } from "../../internal/test/staging/assertPositionWish";
 import { assertRelationWindow } from "../../internal/test/staging/assertRelationWindow";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
@@ -436,6 +437,38 @@ describe("An end that comes to targets", (): void => {
     assertNear(answer.outcome.remains.value, angle - 2, "angle beyond the allowed cone", 0.5);
   });
 
+  test("a look meets its cone on both sides of the axis and reports the same intended miss when sideways is unreachable", () => {
+    for (const sign of [1, -1] as const) {
+      const target: IAutoMovieVector3 = { x: sign * 0.8, y: 0.6, z: 0.4 };
+      const reached = playActs({
+        seconds: 1.2, bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN })],
+        statements: [AutoMovieMotionReach.look({
+          id: "looks", from: STAGE_START, frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: worldAt(target),
+          within: 2, arrives: 0.6, lasts: 0.4, by: [{ body: "arm", of: "turn" }, { body: "arm", of: "lift" }, { body: "arm", of: "bend" }],
+        })],
+      });
+      assert.ok(gazeMiss(reached, "arm", "tip", target, 0.8, "y") <= 2.5, `${sign} side within its cone`);
+      assert.ok(sign * reached.value("arm", "turn", 0.8) > 0, `${sign} side turns toward the target`);
+      const sideways: IAutoMovieVector3 = { x: sign * 2, y: 0.6, z: 0 };
+      const missed = drawActs({
+        seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN })],
+        statements: [AutoMovieMotionReach.look({
+          id: "sideways", from: STAGE_START, frame: tip, axis: { x: 0, y: 1, z: 0 }, toward: worldAt(sideways),
+          within: 2, arrives: 0.6, lasts: 0.4, by: [{ body: "arm", of: "lift" }, { body: "arm", of: "bend" }],
+        })],
+      });
+      assertMissed(missed, "deg", "sideways/way/points");
+      assertOnlyMissed(missed, "deg", "sideways/way/points");
+      assertNear(missed.played.value("arm", "turn", 0.8), 0, "turn excluded", 0.05);
+      assert.ok(gazeMiss(missed.played, "arm", "tip", sideways, 0.8, "y") > 60);
+      const answer = missed.played.report.statements.find(({ statement }) => statement.path.join("/") === "sideways/way/points")
+        ?.answers.find(({ outcome }) => outcome.type === "nearest" || outcome.type === "impossible");
+      assert.ok(answer && answer.worst !== null && (answer.outcome.type === "nearest" || answer.outcome.type === "impossible"));
+      const angle = gazeMiss(missed.played, "arm", "tip", sideways, answer.worst, "y");
+      assertNear(answer.outcome.remains.value, angle - 2, "angle beyond the allowed cone", 0.5);
+    }
+  });
+
   test("an impossible initial margin names its own clearance when neither side is preferred", () => {
     const boxes = ["a", "b"].map((id, i) => placeBox({
       id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { ...ORIGIN, x: i * 0.3 }, velocity: { ...ORIGIN, z: 0.1 },
@@ -683,6 +716,7 @@ describe("An end that comes to targets", (): void => {
     });
     // The margin is kept, so the target is what is given up.
     assert.deepEqual(listMissed(impossible.played), ["inWall/way/arrives"]);
+    assertOnlyMissed(impossible, "m", "inWall/way/arrives");
   });
 });
 

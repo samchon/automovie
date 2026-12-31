@@ -267,6 +267,61 @@ describe("What acts on a body from outside", (): void => {
     assert.ok(Math.abs(wavesPlayed.frame("buoy", null, 0.6).position.y - 1) > 0.005 || Math.abs(wavesPlayed.frame("buoy", null, 0.6).position.z) > 0.005, "Gerstner wave moved floating buoy");
   });
 
+  test("a 4 kg cube rests at half depth in still water and rises with the Gerstner swell at a quarter period", () => {
+    const half = { x: 0.1, y: 0.1, z: 0.1 };
+    const mass = 4;
+    const density = 1000;
+    const level = 1;
+    const amplitude = 0.15;
+    const length = 4;
+    // Deep-water dispersion: omega = sqrt(g k), k = 2 pi / length; quarter period T / 4.
+    const omega = Math.sqrt(9.81 * (2 * Math.PI) / length);
+    const quarter = Math.PI / (2 * omega);
+    // Equilibrium: the displaced volume equals mass / density (0.004 cubic metres).
+    const displaced = (mass / density);
+    const volume = 8 * half.x * half.y * half.z;
+    const equilibriumDepth = (displaced / volume) * 2 * half.y;
+    assertNear(equilibriumDepth, half.y, "half the cube is under water at equilibrium", 1e-12);
+    const buoy = () => placeBox({ id: "buoy", half, mass, at: { x: 0, y: level, z: 0 } });
+    const still = playActs({
+      seconds: 0.8,
+      bodies: [buoy()],
+      statements: [AutoMovieMotionForce.immerse({
+        id: "still", from: STAGE_START, lasts: null,
+        fluid: {
+          on: { bodies: ["buoy"] }, surface: worldAt({ x: 0, y: level, z: 0 }), bounded: true,
+          density, viscosity: 0.001, flow: ORIGIN,
+        },
+      })],
+    });
+    // A wave whose crest reaches the origin at the quarter period: phase 90 degrees at t = 0.
+    const moving = playActs({
+      seconds: 0.8,
+      bodies: [buoy()],
+      statements: [AutoMovieMotionForce.immerse({
+        id: "sea", from: STAGE_START, lasts: null,
+        fluid: {
+          on: { bodies: ["buoy"] }, surface: worldAt({ x: 0, y: level, z: 0 }), bounded: true,
+          waves: { type: "gerstner", level: 1, waves: [{ amplitude, length, direction: { x: 0, y: 0, z: 1 }, steepness: 0.3, phase: 90 }] },
+          density, viscosity: 0.001, flow: ORIGIN,
+        },
+      })],
+    });
+    const stillAt = still.frame("buoy", null, quarter).position;
+    const movingAt = moving.frame("buoy", null, quarter).position;
+    assertNear(stillAt.x, 0, "still buoy keeps x", 0.001);
+    assertNear(stillAt.y, level, "still buoy keeps its half-depth equilibrium", 0.001);
+    assertNear(stillAt.z, 0, "still buoy keeps z", 0.001);
+    // At the quarter period the surface at the origin is at its crest level + amplitude, so
+    // buoyancy lifts the cube. Buoyancy is at most twice the weight of the fully submerged cube,
+    // so the net acceleration is at most g upward and g downward; from rest the rise is bounded
+    // by g T^2 / 8 (T = 4 quarter), and the swell must move it measurably from still water.
+    assert.ok(movingAt.y > level + 0.005, `the swell lifts the buoy: ${movingAt.y}`);
+    assert.ok(movingAt.y <= level + 0.5 * 9.81 * quarter * quarter,
+      `the buoy rise stays within the g T^2 / 8 bound: ${movingAt.y}`);
+    assert.ok(distanceOf(movingAt, stillAt) > 0.005, `moving water differs from still water: ${distanceOf(movingAt, stillAt)}`);
+  });
+
   test("draw observes central pull, time-varying size, non-world axes, and finite lasts", (): void => {
     const centre = { x: 0, y: 5, z: 2 };
     const played = playActs({

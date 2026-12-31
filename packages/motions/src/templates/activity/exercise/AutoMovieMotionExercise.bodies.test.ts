@@ -9,6 +9,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
+import { assertEventOrder } from "../../../internal/test/staging/assertEventOrder";
 import { assertJoined } from "../../../internal/test/staging/assertJoined";
 import { assertMirrored } from "../../../internal/test/staging/assertMirrored";
 import { assertNear } from "../../../internal/test/staging/assertNear";
@@ -17,6 +18,7 @@ import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeModel } from "../../../internal/test/staging/placeModel";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { playActs } from "../../../internal/test/staging/playActs";
+import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { velocityAt } from "../../../internal/test/staging/velocityAt";
 import { FOOT_PARTS } from "../../../internal/whole-body/FOOT_PARTS";
@@ -56,6 +58,22 @@ describe("Exercises of a person", (): void => {
     assertNear(played.second("set/back1"), 3.5, "back1");
     assertNear(played.second("set/effort2"), 4.8, "effort2");
     assertNear(played.second("set/back2"), 6.2, "back2");
+    // The played event order of the two-repetition curl follows the independently authored
+    // times, with no extra direct instant events.
+    const authored = secondsOf(AutoMovieMotionExercise.exercise(act));
+    const names = [
+      "begin", "still", "ready",
+      "effort1", "held1", "back1", "rest1",
+      "effort2", "held2", "back2", "rest2",
+      "stood", "end",
+    ];
+    const ordered = [...names.slice(1)].sort((a, b) => authored(a) - authored(b) || (a < b ? -1 : a > b ? 1 : 0));
+    const order = ["set/begin", ...ordered.map((name) => `set/${name}`)];
+    assertEventOrder(played, order);
+    for (const name of order) assertNear(played.second(name), name === "set/begin" ? 0 : authored(name.slice(4)), `${name} at its authored second`, 0.001);
+    assert.deepEqual(played.motion.events
+      .filter(({ kind, statement }) => kind === "instant" && statement.path[0] === "set" && statement.path.length === 2)
+      .map(({ statement }) => statement.path.join("/")), order, "no extra direct action instant events");
     // From the way into the set to its passes, from one pass to the next, and out of the last one.
     assertActJoins(played, "a", [null, "rightPalm"], ["set/ready", "set/effort1", "set/back1", "set/effort2", "set/back2"]);
     // Calling the set off leaves the planned moments, including the return at 7.3 s.

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { onPart } from "../../../internal/statement/onPart";
+import { after } from "../../../internal/statement/after";
+import { at } from "../../../internal/statement/at";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertActJoins } from "../../../internal/test/staging/assertActJoins";
@@ -10,6 +12,7 @@ import { assertJoined } from "../../../internal/test/staging/assertJoined";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { assertSupportRate } from "../../../internal/test/staging/assertSupportRate";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { placeStrider } from "../../../internal/test/staging/placeStrider";
 import { playActs } from "../../../internal/test/staging/playActs";
@@ -113,7 +116,9 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
       share: 0.8, chestAngle: 5, side: "right", notices: 0.2, rises: 0.3, holds: 0.2, recovers: 0.4,
     });
     const preferred = secondsOf(act);
-    const played = playActs({ bodies: [body], statements: [act] }, reactionDetails);
+    const drawn = drawActs({ bodies: [body], statements: [act] });
+    assert.deepEqual(drawn.errors, []);
+    const played = drawn.played;
     const given = played.second("flinches/given");
     const leaves = played.second("flinches/leaves");
     const end = played.second("flinches/end");
@@ -131,11 +136,18 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
       assertNear(delay.outcome.remains.value, given - 0.5, "reported rise extension", 0.001);
     }
     const extension = delay?.outcome.type === "nearest" ? delay.outcome.remains.value : 0;
+    // The declared travel of the full-strength flinch needs more than the preferred
+    // 0.3 s rise after the 0.2 s notice: the extension is real and reported.
+    assert.ok(given > 0.5 + 0.001, `the full-strength flinch extends the preferred rise: ${given}`);
+    assert.equal(delays.length, 1, "the extension is reported on the rise preference");
+    assert.ok(drawn.warnings.some(({ kind }) => kind === "missed"), JSON.stringify(drawn.warnings));
     for (const [name, second] of [["given", 0.5], ["leaves", 0.7], ["end", 1.1]] as const) {
       assertNear(preferred(name), second, name, 0.001);
       assertNear(played.second(`flinches/${name}`), second + extension, name, 0.001);
     }
-    assert.ok(played.frame("a", null, 0.5).position.z < played.frame("a", null, 0).position.z - 0.01, "hips give back along way");
+    assert.ok(played.frame("a", null, leaves).position.z < played.frame("a", null, 0).position.z - 0.01, JSON.stringify({
+      given, extension, hips: [0, 0.5, given, leaves, end].map((t) => played.frame("a", null, t).position),
+    }));
     const recovery = played.report.statements.find(({ statement }) => statement.path.join("/") === "flinches/way/goes/way/rootAt3");
     assert.ok(recovery && recovery.answers.length > 0);
     assertNear(played.frame("a", null, end).position.z, played.frame("a", null, 0).position.z, () => JSON.stringify({
@@ -148,6 +160,42 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
       assertNear(played.value("a", name, end), 0, `${name} at rest`, 8 * Number.EPSILON);
     }
     assertJoined(played, "a", [null, "chest"], ["flinches/given", "flinches/leaves", "flinches/end"]);
+
+    // A feasible control with the same preferences meets the 0.3 s rise: no extension is reported.
+    const feasible = AutoMovieMotionReaction.give({
+      id: "flinches", from: STAGE_START, body: "a", how: "flinch", way: { x: 0, z: -0.1 },
+      share: 0.2, chestAngle: 5, side: "right", notices: 0.2, rises: 0.3, holds: 0.2, recovers: 0.4,
+    });
+    const feasibleDrawn = drawActs({ bodies: [body], statements: [feasible] });
+    assert.deepEqual(feasibleDrawn.errors, []);
+    const feasiblePlayed = feasibleDrawn.played;
+    const feasibleRise = feasiblePlayed.report.statements.find(({ statement }) => statement.path.join("/") === "flinches/way/goes/given");
+    assert.ok(feasibleRise && feasibleRise.answers.every(({ part, outcome }) => part !== "prefers" || outcome.type === "met"));
+    assert.equal(feasibleRise.answers.filter(({ part }) => part === "prefers").length, 0, "no rise preference is reported");
+    for (const [name, second] of [["given", 0.5], ["leaves", 0.7], ["end", 1.1]] as const)
+      assertNear(feasiblePlayed.second(`flinches/${name}`), second, `feasible ${name}`, 0.001);
+    assert.ok(feasiblePlayed.frame("a", null, 0.5).position.z < feasiblePlayed.frame("a", null, 0).position.z, "feasible hips give back");
+
+    // A sibling hard instant at 0.5 s bounds the same rise: the time stays 0.5 s and the
+    // unmet physical limit is reported instead of silently retiming the preference.
+    const hard = AutoMovieMotionReaction.give({
+      id: "flinches", from: STAGE_START, body: "a", how: "flinch", way: { x: 0, z: -1 },
+      share: 0.8, chestAngle: 5, side: "right", notices: 0.2, rises: at("hard"), holds: 0.2, recovers: 0.4,
+    });
+    const hardDrawn = drawActs({ bodies: [body], statements: [after("hard", STAGE_START, 0.5), hard] });
+    assertNear(hardDrawn.played.second("flinches/given"), 0.5, "hard endpoint holds at 0.5 s", 0.001);
+    const hardRise = hardDrawn.played.report.statements.find(({ statement }) => statement.path.join("/") === "flinches/way/goes/given");
+    assert.ok(hardRise && hardRise.answers.filter(({ part }) => part === "prefers").length === 0, "no rise preference on a hard endpoint");
+    const hardFindings = [...hardDrawn.errors, ...hardDrawn.warnings];
+    const hardMissed = hardFindings.filter(({ kind }) => kind === "missed");
+    assert.ok(hardMissed.length > 0, JSON.stringify(hardFindings.map(({ kind, reason }) => [kind, reason])));
+    assert.ok(hardMissed.every(({ reason }) => reason.includes("flinches/way/goes/")),
+      JSON.stringify(hardMissed.map(({ reason }) => reason)));
+    assert.ok(hardMissed.some(({ reason }) => reason.includes("flinches/way/goes/still")),
+      JSON.stringify(hardMissed.map(({ reason }) => reason)));
+    // The hard endpoint keeps the rise at 0.5 s by squeezing the preceding 0.2 s notice.
+    assert.ok(hardDrawn.played.second("flinches/way/goes/still") < 0.2 - 0.001,
+      `the still notice gives way: ${hardDrawn.played.second("flinches/way/goes/still")}`);
   });
 
   test("a cut in a lean releases the four foot contacts and keeps the three recovery cues", () => {
