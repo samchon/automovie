@@ -146,13 +146,17 @@ export function prepareApplyShape(
     let rewritten: boolean = false;
     let settled: boolean = false;
     try {
-      if (shape.rig !== undefined && !samePlainValue(shape.rig, currentRig)) {
-        if (sameRigIgnoringDrawn(shape.rig, currentRig)) {
-          const next: IAutoMovieSkinRig = structuredClone(shape.rig);
+      const givenRig: IAutoMovieSkinRig | undefined = shape.rig;
+      if (givenRig !== undefined && !samePlainValue(givenRig, currentRig)) {
+        if (
+          currentRig !== undefined &&
+          sameRigIgnoringDrawn(givenRig, currentRig)
+        ) {
+          const next: IAutoMovieSkinRig = structuredClone(givenRig);
           currentRig = next;
           rig!.replaceRig(next);
         } else {
-          restBonesUpdated = rewriteRig(rig!, shape.rig);
+          restBonesUpdated = rewriteRig(rig!, givenRig);
           if (restBonesUpdated > 0) skeletonsRebound = rig!.skeletons.length;
           poseWriterRebound = true;
           rewritten = true;

@@ -56,7 +56,6 @@ function runTriangles(
 /** Strips on both sides of a thin central gap, one run per strip. */
 function gapBlockers(
   runCount: number,
-  gap: number = 0.02,
   edge: number = 0.18,
 ): number[] {
   const positions: number[] = [];
@@ -154,9 +153,9 @@ function completeWitnesses(
       if (direction.lengthSq() === 0) continue;
       const raycaster = new THREE.Raycaster(origin.clone(), direction.clone());
       raycaster.layers.mask = camera.layers.mask;
-      const closest = (meshes: readonly THREE.Mesh[]): THREE.Intersection | undefined => {
+      const closest = (meshes: THREE.Mesh[]): THREE.Intersection | undefined => {
         const hits = raycaster
-          .intersectObjects(meshes as THREE.Object3D[], false)
+          .intersectObjects(meshes, false)
           .filter((hit) => cameraScene.frustum.containsPoint(hit.point));
         let best: THREE.Intersection | undefined;
         for (const hit of hits)
@@ -235,7 +234,7 @@ describe("sampleCameraOcclusion complete traversal parity", (): void => {
       compare(scene, camera, target);
     }
     // Grazing edges exactly on the outer sample rays, with a thin central gap.
-    const grazing = blockerMesh(gapBlockers(4, 0.02, 0.18), material, { z: 0 });
+    const grazing = blockerMesh(gapBlockers(4, 0.18), material, { z: 0 });
     const { scene, camera, target } = fixture(grazing);
     compare(scene, camera, target);
     // Different projection and distance.
