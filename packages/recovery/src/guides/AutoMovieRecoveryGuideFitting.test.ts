@@ -117,6 +117,155 @@ test("guide discovery measures an intervening notch and preserves changing extre
   }
 });
 
+test("held-out cuts are scored independently without changing the fit or its counters", () => {
+  const plain = (h: number): AutoMovieRecoveryGuideFitting.ISection => cut(h, [[-4, -2], [4, -2], [4, 2], [-4, 2]]);
+  const notch = (h: number): AutoMovieRecoveryGuideFitting.ISection => cut(h, [[-3, 0], [-4, 2], [4, 2], [4, -2], [-4, -2]]);
+  const sections = [notch(0), plain(1), notch(2)];
+  const base = AutoMovieRecoveryGuideFitting.discover({ sections, toleranceMm: 0.1 });
+  const reserved = AutoMovieRecoveryGuideFitting.discover({ sections, toleranceMm: 0.1, heldOut: [notch(1.5)] });
+  assert.ok(base.success && reserved.value);
+  assert.equal(reserved.value.model.rays.length, base.value.model.rays.length);
+  assert.deepEqual(reserved.value.model, base.value.model);
+  assert.equal(reserved.value.templateMm, base.value.templateMm);
+  assert.equal(reserved.value.errorMm, base.value.errorMm);
+  assert.equal(reserved.value.boundaryChecks, base.value.boundaryChecks);
+  assert.equal(reserved.value.profileChecks, base.value.profileChecks);
+  assert.equal(reserved.value.heldOutErrorsMm.length, 1);
+  assert.equal(reserved.value.heldOutErrorsMm[0]!.stationMm, 1.5);
+  assert.ok(reserved.value.heldOutErrorMm !== null);
+
+  let reads = 0;
+  function counted(section: AutoMovieRecoveryGuideFitting.ISection): AutoMovieRecoveryGuideFitting.ISection {
+    const points = new Proxy(section.pointsMm, {
+      get(target, key, receiver): unknown {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    return { ...section, pointsMm: points };
+  }
+  const without = AutoMovieRecoveryGuideFitting.discover({
+    sections: sections.map(counted), toleranceMm: 0.1,
+  });
+  const withoutReads = reads;
+  reads = 0;
+  const withReserved = AutoMovieRecoveryGuideFitting.discover({
+    sections: sections.map(counted), toleranceMm: 0.1, heldOut: [notch(1.5)],
+  });
+  const reservedReads = reads;
+  reads = 0;
+  AutoMovieRecoveryGuideFitting.discover({ sections: sections.map(counted), toleranceMm: 0.1 });
+  AutoMovieRecoveryGuideFitting.discover({ sections: sections.map(counted), toleranceMm: 0.1 });
+  assert.ok(without.success);
+  assert.equal(withReserved.type, "partial");
+  assert.deepEqual(withReserved.value!.model, without.value!.model);
+  assert.equal(reservedReads, withoutReads);
+  assert.ok(reads > reservedReads, `${reads} control reads must exceed ${reservedReads}`);
+});
+
+test("fitting error and held-out reconstruction error stay separate", () => {
+  const sections = [diamond(0, 8), diamond(1, 8), diamond(2, 8)];
+  const heldOut = diamond(0.5, 8.5);
+  const result = AutoMovieRecoveryGuideFitting.discover({ sections, toleranceMm: 0.01, heldOut: [heldOut] });
+  assert.equal(result.success, false);
+  assert.equal(result.type, "partial");
+  assert.ok(result.value);
+  assert.ok(result.value.errorMm <= 0.01);
+  assert.ok(Math.abs(result.value.heldOutErrorMm! - 0.5) <= 1e-12);
+  assert.deepEqual(result.errors.map(({ path }) => path), ["$input.heldOut[0]"]);
+  const read = AutoMovieRecoveryGuideFitting.section(result.value.model, 0.5);
+  assert.ok(read.success);
+  assert.equal(read.value.pointsMm.length, 4);
+  for (const [x, y] of heldOut.pointsMm) {
+    const radius = Math.hypot(x, y);
+    const angle = Math.atan2(y, x);
+    let best = Infinity;
+    for (const [u, w] of read.value.pointsMm) {
+      const candidate = Math.hypot(u, w);
+      if (Math.abs(Math.atan2(w, u) - angle) <= 1e-12) best = Math.abs(radius - candidate);
+    }
+    assert.ok(Math.abs(best - 0.5) <= 1e-12, `reconstruction differs by ${best}`);
+  }
+});
+
+test("held-out tolerance is inclusive at the boundary and refuses only above it", () => {
+  for (const [delta, success] of [[0.25 - 2 ** -20, true], [0.25, true], [0.25 + 2 ** -20, false]] as const) {
+    const result = AutoMovieRecoveryGuideFitting.discover({
+      sections: [diamond(0, 8), diamond(2, 8)],
+      toleranceMm: 0.25,
+      heldOut: [diamond(1, 8 + delta)],
+    });
+    assert.equal(result.success, success);
+    assert.ok(result.value);
+    assert.ok(Math.abs(result.value.heldOutErrorMm! - delta) <= 1e-12);
+    assert.deepEqual((result.errors ?? []).map(({ path }) => path), success ? [] : ["$input.heldOut[0]"]);
+  }
+  const absent = AutoMovieRecoveryGuideFitting.discover({ sections: [diamond(0, 8), diamond(1, 8)], toleranceMm: 0.25 });
+  assert.ok(absent.success);
+  assert.equal(absent.value.heldOutErrorMm, null);
+  assert.deepEqual(absent.value.heldOutErrorsMm, []);
+  assert.equal(absent.warnings, undefined);
+});
+
+test("held-out admission reports ordered faults without running a fit", () => {
+  const sections = [diamond(0, 8), diamond(2, 8)];
+  const nonstar = cut(0.4, [[1, 1], [2, 1], [2, 2], [1, 2]]);
+  const invalid = AutoMovieRecoveryGuideFitting.discover({
+    sections,
+    toleranceMm: 0.25,
+    heldOut: [
+      { ...diamond(0.5, 8), closed: false },
+      nonstar,
+      diamond(3, 8),
+    ],
+  });
+  assert.equal(invalid.type, "refused");
+  assert.equal(invalid.value, null);
+  assert.deepEqual(invalid.errors.map(({ path }) => path), [
+    "$input.heldOut[0].closed",
+    "$input.heldOut[1].stationMm",
+    "$input.heldOut[1].pointsMm",
+    "$input.heldOut[2].stationMm",
+  ]);
+  const trainingStation = AutoMovieRecoveryGuideFitting.discover({
+    sections, toleranceMm: 0.25, heldOut: [diamond(2, 8)],
+  });
+  assert.equal(trainingStation.type, "refused");
+  assert.equal(trainingStation.value, null);
+  assert.deepEqual(trainingStation.errors.map(({ path }) => path), ["$input.heldOut[0].stationMm"]);
+});
+
+test("edited models revalidate without refitting and keep reduced training knots reserved", () => {
+  const sections = [diamond(0, 8), diamond(1, 9), diamond(2, 10)];
+  const fit = AutoMovieRecoveryGuideFitting.discover({ sections, toleranceMm: 0.01 });
+  assert.ok(fit.success);
+  const heldOut = diamond(0.5, 9);
+  const original = AutoMovieRecoveryGuideFitting.validate(fit.value, [heldOut], 1);
+  assert.ok(original.success && original.value);
+  assert.ok(Math.abs(original.value.errorMm! - 0.5) <= 1e-12);
+  const ray = guides(fit.value.model)[0]!;
+  const saved = ray.profile!.map(([h, r]) => [h, r] as const);
+  ray.profile = [[0, 10], [2, 12]];
+  const edited = AutoMovieRecoveryGuideFitting.validate(fit.value, [heldOut], 1);
+  assert.equal(edited.success, false);
+  assert.equal(edited.type, "partial");
+  assert.ok(edited.value);
+  assert.ok(Math.abs(edited.value.errorMm! - 1.5) <= 1e-12);
+  ray.profile = saved.map(([h, r]) => [h, r] as const);
+  const restored = AutoMovieRecoveryGuideFitting.validate(fit.value, [heldOut], 1);
+  assert.ok(restored.success && restored.value);
+  assert.ok(Math.abs(restored.value.errorMm! - 0.5) <= 1e-12);
+
+  const many = Array.from({ length: 8 }, (_, i) => diamond(i, 8 + i));
+  const reduced = AutoMovieRecoveryGuideFitting.discover({ sections: many, toleranceMm: 0.05 });
+  assert.ok(reduced.success);
+  assert.ok(reduced.value.model.rays.some((r) => r.profile !== undefined && r.profile.length === 2));
+  const leaked = AutoMovieRecoveryGuideFitting.validate(reduced.value, [diamond(2, 10)], 0.05);
+  assert.equal(leaked.type, "refused");
+  assert.equal(leaked.value, null);
+  assert.deepEqual(leaked.errors.map(({ path }) => path), ["$input.heldOut[0].stationMm"]);
+});
+
 test("guide discovery keeps the inclusive tolerance and reports unresolved cuts without interpolation", () => {
   for (const [delta, count] of [[0.125, 0], [0.25, 0], [0.5, 1]] as const) {
     const r = AutoMovieRecoveryGuideFitting.discover({ sections: [diamond(0, 8 + delta), diamond(1, 8)], toleranceMm: 0.25 });

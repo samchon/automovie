@@ -10,8 +10,10 @@ import type { IGuideSite } from "./IGuideSite";
 import type { IRadialPoint } from "./IRadialPoint";
 import { heightProfile } from "./heightProfile";
 import { measureGuideArc } from "./measureGuideArc";
+import { measureGuideCuts } from "./measureGuideCuts";
 import { polarRow } from "./polarRow";
 import { radiusAt } from "./radiusAt";
+import { validateGuideHeldOut } from "./validateGuideHeldOut";
 
 /**
  * Split only an offending angular sector, retaining its unaffected neighbors.
@@ -24,7 +26,7 @@ import { radiusAt } from "./radiusAt";
  */
 export function discoverGuides(input: AutoMovieRecoveryGuideFitting.IRequest): IAutoMovieRecoveryResult<AutoMovieRecoveryGuideFitting.IFit> {
   const operator: string = "radial-guides/1";
-  const { sections, toleranceMm, maxGuides } = input;
+  const { sections, toleranceMm, maxGuides, heldOut } = input;
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   if (toleranceMm <= 0)
     errors.push(recoveryAdmissionFinding("$input.toleranceMm", toleranceMm, "Positive millimetres.",
@@ -50,6 +52,12 @@ export function discoverGuides(input: AutoMovieRecoveryGuideFitting.IRequest): I
         "The boundary does not define a single positive radius in each direction.",
         "Isolate a continuous band with a common interior axis."));
     else rows.push(row);
+  }
+  let heldOutRows: IGuideRow[] = [];
+  if ((heldOut?.length ?? 0) > 0 && sections.length >= 2) {
+    const admitted = validateGuideHeldOut(heldOut!, sections.map((section) => section.stationMm), "$input.heldOut");
+    errors.push(...admitted.errors);
+    heldOutRows = admitted.rows;
   }
   if (errors.length) return interruptedRecovery(operator, { success: false, value: null, errors });
 
@@ -132,12 +140,34 @@ export function discoverGuides(input: AutoMovieRecoveryGuideFitting.IRequest): I
     templateMm: reference.stationMm,
     errorMm: worst.miss,
     ...work,
+    trainingStationsMm: sections.map((section) => section.stationMm),
+    heldOutErrorsMm: [],
+    heldOutErrorMm: null,
   };
-  if (worst.miss <= toleranceMm) return completeRecovery(operator, "complete", value, []);
+  const held = heldOutRows.length > 0
+    ? measureGuideCuts(value.model, heldOutRows, toleranceMm, "$input.heldOut")
+    : null;
+  if (held !== null) {
+    value.heldOutErrorsMm = held.errorsMm;
+    value.heldOutErrorMm = held.errorMm;
+    if (held.modelErrors.length)
+      return interruptedRecovery(operator, { success: false, value, errors: held.modelErrors });
+  }
+  const validationFindings = held?.findings ?? [];
+  if (worst.miss <= toleranceMm) {
+    return completeRecovery(operator, validationFindings.length ? "partial" : "complete", value, [], validationFindings);
+  }
   const { errors: undecided } = undecidedRecoveryFinding("$input.sections",
     { termination: count === maxGuides ? "exhausted" : "stalled", residual: worst.miss, bound: toleranceMm, unit: "mm" },
     "Each observed polygon meets the requested tolerance.",
     `Tried ${count} guides and retained ${retained} with ${worst.miss} mm paired discrepancy.`,
     "Check the available profiles and the section axis.");
-  return { success: false, operator, type: "undecided", value, errors: undecided, undecided };
+  return {
+    success: false,
+    operator,
+    type: "undecided",
+    value,
+    errors: [...undecided, ...validationFindings],
+    undecided,
+  };
 }
