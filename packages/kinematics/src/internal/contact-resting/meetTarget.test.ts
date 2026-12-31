@@ -96,10 +96,11 @@ describe("A contact at a second that nobody states", (): void => {
       ] },
     };
     const keyedMiss = ask([slow[0]!, { ...slowGoal, aim: { ...slowGoal.aim, hold: { ...slowGoal.aim.hold, x: constant } } }], (answer) => answer);
-    assert.equal(keyedMiss.success, false);
+    assert.ok(!keyedMiss.success);
     assert.ok(keyedMiss.errors.some(({ kind }) => kind === "undecided"));
     assert.ok(keyedMiss.value !== null);
     const numericMiss = ask(chases(0.1), (answer) => answer);
+    assert.ok(!numericMiss.success);
     assert.ok(numericMiss.errors.some(({ kind }) => kind === "missed"));
   });
 

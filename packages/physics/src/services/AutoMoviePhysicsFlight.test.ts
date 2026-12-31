@@ -713,8 +713,11 @@ describe("A free body", (): void => {
   test("analytic flight uses minimal pieces while spin, twist and changed force split explicitly", (): void => {
     // No spin and constant gravity: one quadratic centre is one cubic.
     const straight = fly({ body: ball(0.1, 1, 0.4), gravity: vector(0, -10, 0), interval: { start: 0, end: 1 }, start: closed(vector(0, 1), vector(1)) });
-    assert.equal(straight.pieces.place.times.length, 2);
-    assert.equal(straight.pieces.attitude.times.length, 2);
+    const straightPlace = straight.pieces.place;
+    const straightAttitude = straight.pieces.attitude;
+    assert.ok(straightPlace && straightAttitude);
+    assert.equal(straightPlace.times.length, 2);
+    assert.equal(straightAttitude.times.length, 2);
     // One and two whole turns split at WIDEST = 2π/3 (turning is stated in degrees/s).
     for (const turns of [1, 2]) {
       const omega = 360 * turns;
@@ -722,7 +725,9 @@ describe("A free body", (): void => {
         body: ball(0.1, 1, 0.4), gravity: zero, interval: { start: 0, end: 1 },
         start: closed(vector(0, 1), zero, vector(0, 0, omega)),
       });
-      const pieces = spun.pieces.place.times.length - 1;
+      const spunPlace = spun.pieces.place;
+      assert.ok(spunPlace);
+      const pieces = spunPlace.times.length - 1;
       assert.ok(pieces >= Math.ceil((2 * Math.PI * turns) / ((2 * Math.PI) / 3)), `turns=${turns}, pieces=${pieces}`);
     }
   });

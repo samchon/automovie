@@ -1866,7 +1866,6 @@ test("enforces outward sphere boundary rounding and low-work most=1, box most=0,
 });
 
 test("curved clearance agrees with an independent circular arc at two scales and both gap sides", () => {
-  const rotationZ = (angle: number) => ({ x: 0, y: 0, z: AutoMovieGeometryMath.sin(angle / 2), w: AutoMovieGeometryMath.cos(angle / 2) });
   const sphereSolid = (y: number, radius: number): IAutoMovieRigSolid => ({
     kind: "sphere", id: "ball", material: "stone", radius,
     transform: { position: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
