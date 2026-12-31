@@ -16,7 +16,7 @@ For a model facing `+Z`, use `+X` for its own left. Name the axis before the sid
 
 Point `+X` along the bearing surface or span. Choose `+Y` by role.
 
-The role table (surface and `+Y` by role) lives in the JSDoc of `IAutoMoviePartSurface` in `packages/interface/src/part-model/IAutoMoviePartSurface.ts`.
+The role table (surface and `+Y` by role) lives in the JSDoc of `IAutoMoviePartSurface` in `@automovie/interface`.
 
 Center the origin on the bearing surface except for seats and bars. Give an edge its own site.
 

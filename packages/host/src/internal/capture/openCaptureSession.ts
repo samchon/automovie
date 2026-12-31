@@ -29,7 +29,7 @@ export async function openCaptureSession(
   );
   const observe: IAutoMovieHostCaptureSessionInput["observe"] =
     props.observe ?? host.observe;
-  const now: () => number = props.now ?? performance.now;
+  const now: () => number = props.now ?? (() => performance.now());
 
   // The page's latest report, so that a failure tells how far the page came.
   let reported: { text: string; at: number } = {

@@ -3,13 +3,13 @@ import { test } from "vitest";
 
 import { HUMAN_CAPTURE_ADULT_AGE } from "../../../executable/capture/HUMAN_CAPTURE_ADULT_AGE";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
-import { subjects as abdominalSubjects } from "./abdominalSubjects";
-import { subjects } from "./castHeads";
+import * as abdominalSubjectsModule from "./abdominalSubjects";
+import * as castHeadsModule from "./castHeads";
 
 test("the head comparison covers every cast member while adult-only surveys omit minors", (): void => {
-  const heads = subjects();
+  const heads = castHeadsModule.subjects();
   assert.deepEqual(Object.keys(heads), Object.keys(HUMAN_CAST).map((name) => `${name}@head`));
-  const surveys = abdominalSubjects();
+  const surveys = abdominalSubjectsModule.subjects();
   let minors: number = 0;
   let adults: number = 0;
   for (const [name, { parameters: { body: { ageYears } } }] of Object.entries(HUMAN_CAST)) {
