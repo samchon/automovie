@@ -161,7 +161,6 @@ export function createMotionCompiler(props: {
   /** Store the verified executable bundle under its identity and option address. */
   async function storeBundle(
     identity: string,
-    compilerDigest: string,
     bundleBytes: Uint8Array,
     expected: string | null,
   ): Promise<void> {
@@ -199,11 +198,11 @@ export function createMotionCompiler(props: {
             const expected: string | null = stored?.generation ?? null;
             known = await bundle(identity);
             if (known.compilerDigest === compilerDigest)
-              await storeBundle(identity, compilerDigest, bytes!, expected);
+              await storeBundle(identity, bytes!, expected);
           }
         } else {
-          const { identity, compilerDigest }: IKnownCompiler = known!;
-          await storeBundle(identity, compilerDigest, bytes, null);
+          const { identity }: IKnownCompiler = known!;
+          await storeBundle(identity, bytes, null);
         }
         const { compilerDigest }: IKnownCompiler = known!;
         if (loaded?.compilerDigest !== compilerDigest) {

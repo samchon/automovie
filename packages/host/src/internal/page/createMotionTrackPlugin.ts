@@ -73,8 +73,14 @@ export function createMotionTrackPlugin(
   let revision: number = 0;
   let pending: Promise<undefined> = Promise.resolve(undefined);
   function esbuildOf(): typeof Esbuild {
-    if (esbuildModule === undefined)
-      esbuildModule = loadProductionDependency(root, "esbuild");
+    if (esbuildModule === undefined) {
+      const loaded: typeof Esbuild = loadProductionDependency<typeof Esbuild>(
+        root,
+        "esbuild",
+      );
+      esbuildModule = loaded;
+      return loaded;
+    }
     return esbuildModule;
   }
   return {

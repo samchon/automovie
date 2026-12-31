@@ -1334,9 +1334,12 @@ describe("openRenderCheckpoint", () => {
           ...args: Parameters<typeof readFile>
         ) => {
           const result = readFile(...args);
-          return result.then((bytes: Buffer) => {
-            if (/^flow-\d+\.bin$/u.test(path.basename(String(args[0]))))
-              observed.push(bytes);
+          return result.then((bytes) => {
+            if (
+              typeof bytes !== "string" &&
+              /^flow-\d+\.bin$/u.test(path.basename(String(args[0])))
+            )
+              observed.push(bytes as Buffer);
             return bytes;
           });
         }) as typeof fsPromises.readFile);
@@ -1383,9 +1386,12 @@ describe("openRenderCheckpoint", () => {
           ...args: Parameters<typeof readFile>
         ) => {
           const result = readFile(...args);
-          return result.then((bytes: Buffer) => {
-            if (/^flow-\d+\.bin$/u.test(path.basename(String(args[0]))))
-              legacyObserved.push(bytes);
+          return result.then((bytes) => {
+            if (
+              typeof bytes !== "string" &&
+              /^flow-\d+\.bin$/u.test(path.basename(String(args[0])))
+            )
+              legacyObserved.push(bytes as Buffer);
             return bytes;
           });
         }) as typeof fsPromises.readFile);
@@ -1432,8 +1438,12 @@ describe("openRenderCheckpoint", () => {
           ...args: Parameters<typeof readFile>
         ) => {
           const result = readFile(...args);
-          return result.then((bytes: Buffer) => {
-            if (path.basename(String(args[0])) === "flow-0.bin") copies.push(bytes);
+          return result.then((bytes) => {
+            if (
+              typeof bytes !== "string" &&
+              path.basename(String(args[0])) === "flow-0.bin"
+            )
+              copies.push(bytes as Buffer);
             return bytes;
           });
         }) as typeof fsPromises.readFile);
