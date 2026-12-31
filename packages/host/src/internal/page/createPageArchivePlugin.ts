@@ -231,9 +231,16 @@ export function createPageArchivePlugin(
     const forget = (): void => {
       if (installations.get(entry) === pending) installations.delete(entry);
     };
-    void pending.then((result) => {
+    void (async (): Promise<void> => {
+      let result: Awaited<typeof pending>;
+      try {
+        result = await pending;
+      } catch {
+        forget();
+        return;
+      }
       if (!result.success) forget();
-    }, forget);
+    })();
     return pending;
   }
   /** Bundle an entry as its sources stand now, or anew for a replacement. */
