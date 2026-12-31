@@ -96,6 +96,7 @@ test("shared reference copies keep definition work bounded and occurrences linea
 
     const ref = { target: "part-model", id: "rack" } as const;
     const properties = requireArchetypeFixture(compiler.model.product(ref, { type: "properties" }));
+    assert.ok(properties !== null);
     const extent = requireArchetypeFixture(compiler.model.product(ref, { type: "restExtent" }));
     const massBefore = properties.mass;
     assert.ok(massBefore > 0);

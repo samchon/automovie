@@ -65,6 +65,7 @@ export function readPartProducts(
     take(compiler.parts.replace([...dependencies, root]));
   }
   const source = model ?? ({ type: "reference", target: "part-model", id: ID } as const);
+  const partSource = { target: "part-model", id: ID } as const;
 
   const solids = take(compiler.model.product(source, { type: "solids" }));
   const joints = take(compiler.model.product(source, { type: "joints" }));
@@ -72,8 +73,10 @@ export function readPartProducts(
   const extent = take(compiler.model.product(source, { type: "restExtent" }));
   const statedRig = take(compiler.model.product(source, { type: "statedRig" }));
   const { couplings, symmetries, relations, ...rig } = statedRig ?? {};
-  const fits = take(compiler.model.product(source, { type: "fits" }));
-  const boundRelations = take(compiler.model.product(source, { type: "relations" }));
+  const fits = model === null ? take(compiler.model.product(partSource, { type: "fits" })) : null;
+  const boundRelations = model === null
+    ? take(compiler.model.product(partSource, { type: "relations" }))
+    : null;
   const contacts = take(compiler.model.product(source, { type: "contacts" }));
   const scene = take(compiler.model.product(source, { type: "scene" }));
   const materials = new Map(scene?.materials.map((material) => [material.id, material]));
