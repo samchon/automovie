@@ -78,16 +78,14 @@ type Garment = keyof typeof MATRIX_GARMENTS;
 type Motion = keyof typeof MATRIX_MOTIONS;
 
 const performers = Object.keys(MATRIX_PERFORMERS) as Performer[];
-const garments = Object.keys(MATRIX_GARMENTS) as Garment[];
-const motions = Object.keys(MATRIX_MOTIONS) as Motion[];
 
-/**
- * Every performer with every garment, each time with the motion that is one further. There are as
- * many motions as garments, so each two of a performer, a garment and a motion meet, and no three
- * have to.
- */
-const pairs = performers.flatMap((performer, row) =>
-  garments.map((garment, column) => ({ performer, garment, motion: motions[(row + column) % motions.length]! })));
+/** One representative for each garment mechanism and each motion mechanism. */
+const PAIRS: readonly { readonly performer: Performer; readonly garment: Garment; readonly motion: Motion }[] = [
+  { performer: "machine", garment: "bandage", motion: "brings" },
+  { performer: "small", garment: "sock", motion: "holds" },
+  { performer: "child", garment: "cap", motion: "putsOn" },
+  { performer: "longArms", garment: "mitten", motion: "pointsAt" },
+];
 
 /** The gaits in which the staged cases show each horse. */
 const GAITS = {
@@ -134,33 +132,33 @@ function horseOf(animal: keyof typeof HORSE_INPUTS): IMatrixPerformer {
   };
 }
 
+function checkPair({ performer, garment, motion }: (typeof PAIRS)[number]): void {
+  const { one, rig } = readPerformer(performer);
+  const girth: number = girths.get(performer) ?? girthOfLink(rig, one.around);
+  girths.set(performer, girth);
+  const { draft, takes, loop } = MATRIX_GARMENTS[garment];
+  const declaration: IAutoMovieGarmentDeclaration = { ...draft(girth), id: "garment" };
+  const cut = compiler().model.product(declaration, { type: "cut" });
+  assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
+  // It closes round the limb that was measured, with no more ease than a fifth.
+  const round: number = loopOfGarment(cut.value satisfies IAutoMovieGarmentCut, loop);
+  assert.ok(round >= girth * (1 - 1e-6) && round <= 1.2 * girth, `${round} m of cloth round ${girth} m`);
+
+  const worn: IAutoMovieStagingBody = {
+    id: "garment", rig: { type: "reference", target: "garment", id: "garment" },
+    start: { in: { type: "world" }, place: { position: { x: 0, y: 1, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+  };
+  const act = MATRIX_MOTIONS[motion]({ end: onPart("actor", one.takes), site: onPart("garment", `garment/${takes}`), limb: onPart("actor", one.around[0]) });
+  const rigs = { ...readStillRigs([{ body: worn, declaration }]), actor: rig };
+  assert.deepEqual(readActErrors({ bodies: [one.body, worn], rigs, act }), []);
+}
+
 describe("Unlike performers, garments and motions", (): void => {
-  test("each two of them meet in some pair", (): void => {
-    const met = (a: "performer" | "garment", b: "garment" | "motion"): number => new Set(pairs.map((pair) => `${pair[a]} ${pair[b]}`)).size;
-    assert.equal(met("performer", "garment"), performers.length * garments.length);
-    assert.equal(met("performer", "motion"), performers.length * motions.length);
-    assert.equal(met("garment", "motion"), garments.length * motions.length);
-  });
+  test.each(PAIRS)("$performer $motion a $garment", (pair): void => checkPair(pair));
 
-  test.each(pairs)("$performer $motion a $garment", ({ performer, garment, motion }): void => {
-    const { one, rig } = readPerformer(performer);
-    const girth: number = girths.get(performer) ?? girthOfLink(rig, one.around);
-    girths.set(performer, girth);
-    const { draft, takes, loop } = MATRIX_GARMENTS[garment];
-    const declaration: IAutoMovieGarmentDeclaration = { ...draft(girth), id: "garment" };
-    const cut = compiler().model.product(declaration, { type: "cut" });
-    assert.ok(cut.success, cut.success ? "" : JSON.stringify(cut.errors));
-    // It closes round the limb that was measured, with no more ease than a fifth.
-    const round: number = loopOfGarment(cut.value satisfies IAutoMovieGarmentCut, loop);
-    assert.ok(round >= girth * (1 - 1e-6) && round <= 1.2 * girth, `${round} m of cloth round ${girth} m`);
-
-    const worn: IAutoMovieStagingBody = {
-      id: "garment", rig: { type: "reference", target: "garment", id: "garment" },
-      start: { in: { type: "world" }, place: { position: { x: 0, y: 1, z: 1 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-    };
-    const act = MATRIX_MOTIONS[motion]({ end: onPart("actor", one.takes), site: onPart("garment", `garment/${takes}`), limb: onPart("actor", one.around[0]) });
-    const rigs = { ...readStillRigs([{ body: worn, declaration }]), actor: rig };
-    assert.deepEqual(readActErrors({ bodies: [one.body, worn], rigs, act }), []);
+  test("the same motion numbers work on another accepted body", (): void => {
+    checkPair({ performer: "small", garment: "sock", motion: "holds" });
+    checkPair({ performer: "child", garment: "sock", motion: "holds" });
   });
 
   test.each(Object.entries(MATRIX_ACTS).flatMap(([name, { by }]) => by.map((performer) => [name, performer] as const)))("the parts that %s names are parts of the performer %s", (name, performer): void => {

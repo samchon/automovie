@@ -389,6 +389,20 @@ describe("AutoMovieEnvironmentLayout.building faults", (): void => {
   test("leans a mildly tilted building with its place", (): void => {
     const result = compose([{ id: "house", place: { turn: tilt(5) }, type: "place", content: house }]);
     assert.ok(result.success, result.success ? "" : JSON.stringify(result.errors));
+    const upright = stand();
+    const leaning = result.value;
+    assert.ok(upright.placements.length > 0);
+    assert.deepEqual(leaning.placements.map(({ path }) => path), upright.placements.map(({ path }) => path));
+    const turn = tilt(5);
+    for (const [index, { frame, path }] of leaning.placements.entries()) {
+      const base = upright.placements[index]!.frame;
+      const rotation = AutoMovieGeometryQuaternion.multiply(turn, base.rotation);
+      const position = AutoMovieGeometryQuaternion.rotateVector(turn, base.position);
+      for (const axis of ["x", "y", "z", "w"] as const)
+        assert.ok(nclose(frame.rotation[axis], rotation[axis], 1e-9), `${path.join("/")} rotation ${axis}`);
+      for (const axis of ["x", "y", "z"] as const)
+        assert.ok(nclose(frame.position[axis], position[axis], 1e-9), `${path.join("/")} position ${axis}`);
+    }
   });
 
   for (const [name, entry] of [

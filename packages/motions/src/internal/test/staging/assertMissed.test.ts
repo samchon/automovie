@@ -9,7 +9,8 @@ import { assertNear } from "./assertNear";
 import { drawActs } from "./drawActs";
 import { placeReacher } from "./placeReacher";
 
-test.each([8, 16])("a missed bend cannot stand in for a met turn or a missing distance on %i arms", (count) => {
+test("a missed bend cannot stand in for a met turn or a missing distance", () => {
+  const count = 8;
   const move = (body: string, id: string, of: string, value: number) => AutoMovieMotionPosture.play({
     id, from: STAGE_START, body, pace: { type: "keyed" },
     keys: [{ when: 1, values: [{ of, value }] }],

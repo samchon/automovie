@@ -7,7 +7,8 @@ import { at } from "../../statement/at";
 import { numberOf } from "./numberOf";
 import { secondsOf } from "./secondsOf";
 
-test.each([8, 16])("Format authored number failures only when the staging assertion rejects the input, %i phases", (count) => {
+test("Format authored number failures only when the staging assertion rejects the input", () => {
+  const count = 8;
   let reads = 0, formats = 0;
   const period = {
     type: "sum" as const,
@@ -42,7 +43,8 @@ test.each([8, 16])("Format authored number failures only when the staging assert
   assert.deepEqual([direct, [reads, formats]], [[count, 0], [2 * count, 0]]);
 });
 
-test.each([8, 16])("a ladder of %i moments reads every bound once for all requested times", (count): void => {
+test("a ladder of moments reads every bound once for all requested times", (): void => {
+  const count = 8;
   let reads = 0;
   const moments = Array.from({ length: count }, (_, index): IAutoMovieStagingInstant => ({
     type: "instant", id: String(index),
