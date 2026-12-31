@@ -108,7 +108,7 @@ export namespace AutoMovieArchetypeWindInstrument {
     readonly bore?: number;
     readonly ring?: Readonly<Partial<{ width: number; length: number; head: number; foot: number; crown: number }>>;
     readonly lip?: Readonly<Partial<{ at: number; width: number; height: number; hole: number; depth: number }>>;
-    readonly keys?: Readonly<Partial<typeof BUILD.flute.keys>>;
+    readonly keys?: Readonly<Partial<Record<keyof typeof BUILD.flute.keys, number>>>;
     readonly thumb?: Readonly<Partial<{ at: number; width: number; rod: readonly [number, number] }>>;
     readonly pad?: Readonly<Partial<{ thickness: number; depth: number; rim: number }>>;
     readonly rods?: Readonly<Partial<{ left: readonly [number, number]; right: readonly [number, number] }>>;
@@ -122,7 +122,7 @@ export namespace AutoMovieArchetypeWindInstrument {
     readonly neck?: Readonly<Partial<{ bend: number; collar: Readonly<Partial<{ width: number; length: number; over: number }>> }>>;
     readonly mouthpiece?: Readonly<Partial<{ length: number; shoulder: number; width: number; tip: number }>>;
     readonly strap?: Readonly<Partial<{ at: number; radius: number; wire: number }>>;
-    readonly keys?: Readonly<Partial<typeof BUILD.saxophone.keys>>;
+    readonly keys?: Readonly<Partial<Record<keyof typeof BUILD.saxophone.keys, number>>>;
   }
   /** Trumpet build overrides. */
   export interface ITrumpetBuild {
@@ -132,14 +132,14 @@ export namespace AutoMovieArchetypeWindInstrument {
     readonly draw?: number;
     readonly rear?: number;
     readonly bell?: readonly Readonly<{ along: number; open: number }>[];
-    readonly mouthpiece?: Readonly<Partial<typeof BUILD.trumpet.mouthpiece>>;
-    readonly hook?: Readonly<Partial<typeof BUILD.trumpet.hook>>;
+    readonly mouthpiece?: Readonly<Partial<Record<keyof typeof BUILD.trumpet.mouthpiece, number>>>;
+    readonly hook?: Readonly<Partial<Record<keyof typeof BUILD.trumpet.hook, number>>>;
     readonly valve?: Readonly<Partial<{
       bore: number;
-      cap: Readonly<Partial<typeof BUILD.trumpet.valve.cap>>;
+      cap: Readonly<Partial<Record<keyof typeof BUILD.trumpet.valve.cap, number>>>;
       piston: number;
       stem: number;
-      button: Readonly<Partial<typeof BUILD.trumpet.valve.button>>;
+      button: Readonly<Partial<Record<keyof typeof BUILD.trumpet.valve.button, number>>>;
     }>>;
   }
   /** Per-kind build parameter overrides. */
