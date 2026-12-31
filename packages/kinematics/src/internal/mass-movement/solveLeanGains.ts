@@ -1,4 +1,7 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
+
+import { withPoseScratch } from "../pose-solve/withPoseScratch";
 
 /**
  * Compute the linear gain matrix of moving pressure nodes on wished mass targets.
@@ -14,6 +17,13 @@ export function solveLeanGains(
 export function solveLeanGains(props: solveLeanGains.IProps): readonly number[][];
 export function solveLeanGains(
   props: solveLeanGains.IProps & { readonly sparse?: true },
+): readonly ReadonlyMap<number, number>[] | readonly number[][] {
+  return withPoseScratch(props.work, (allocate) => solveWindows(props, allocate));
+}
+
+function solveWindows(
+  props: solveLeanGains.IProps & { readonly sparse?: true },
+  allocate: (size: number) => Float64Array,
 ): readonly ReadonlyMap<number, number>[] | readonly number[][] {
   const {
     intervals,
@@ -43,39 +53,39 @@ export function solveLeanGains(
   }
   if (!nodeCount || !wishCount || !pieceCount) return result();
 
-  const seconds = new Float64Array(pieceCount);
-  const speed = new Float64Array(pieceCount);
-  const kept = new Float64Array(pieceCount);
+  const seconds = allocate(pieceCount);
+  const speed = allocate(pieceCount);
+  const kept = allocate(pieceCount);
   const hasLoad = new Uint8Array(pieceCount);
   const isShort = new Uint8Array(pieceCount);
   const hasLift = new Uint8Array(pieceCount);
-  const ch0 = new Float64Array(pieceCount);
-  const ch1 = new Float64Array(pieceCount);
-  const ch2 = new Float64Array(pieceCount);
+  const ch0 = allocate(pieceCount);
+  const ch1 = allocate(pieceCount);
+  const ch2 = allocate(pieceCount);
 
   // Keep the order of operations of solveMassLean, including the division after
   // carryBack and the final addition of the start in readShort. Even a change
   // in the last bit can choose another pressure correction on the next pass.
   // Full-piece and half-piece short-flow coefficients.
-  const sRise = new Float64Array(pieceCount);
-  const sSpan = new Float64Array(pieceCount);
-  const sGain = new Float64Array(pieceCount);
-  const sP0 = new Float64Array(pieceCount);
-  const sP1 = new Float64Array(pieceCount);
-  const sP2 = new Float64Array(pieceCount);
-  const sR0 = new Float64Array(pieceCount);
-  const sR1 = new Float64Array(pieceCount);
-  const sR2 = new Float64Array(pieceCount);
-  const hRise = new Float64Array(pieceCount);
-  const hSpan = new Float64Array(pieceCount);
-  const hP0 = new Float64Array(pieceCount);
-  const hP1 = new Float64Array(pieceCount);
-  const hP2 = new Float64Array(pieceCount);
+  const sRise = allocate(pieceCount);
+  const sSpan = allocate(pieceCount);
+  const sGain = allocate(pieceCount);
+  const sP0 = allocate(pieceCount);
+  const sP1 = allocate(pieceCount);
+  const sP2 = allocate(pieceCount);
+  const sR0 = allocate(pieceCount);
+  const sR1 = allocate(pieceCount);
+  const sR2 = allocate(pieceCount);
+  const hRise = allocate(pieceCount);
+  const hSpan = allocate(pieceCount);
+  const hP0 = allocate(pieceCount);
+  const hP1 = allocate(pieceCount);
+  const hP2 = allocate(pieceCount);
 
   // Long-piece exponential constants.
-  const fades = new Float64Array(pieceCount);
-  const halfDown = new Float64Array(pieceCount);
-  const invW2 = new Float64Array(pieceCount);
+  const fades = allocate(pieceCount);
+  const halfDown = allocate(pieceCount);
+  const invW2 = allocate(pieceCount);
   const preparedPiece = new Uint8Array(pieceCount);
 
   const ensurePiece = (i: number): void => {
@@ -130,15 +140,15 @@ export function solveLeanGains(
     (times[a] ?? since) - (times[b] ?? since),
   );
   const wishPiece = new Int32Array(wishCount);
-  const wishU = new Float64Array(wishCount);
+  const wishU = allocate(wishCount);
   const wishPrepared = new Uint8Array(wishCount);
-  const wRise = new Float64Array(wishCount);
-  const wSpan = new Float64Array(wishCount);
-  const wP0 = new Float64Array(wishCount);
-  const wP1 = new Float64Array(wishCount);
-  const wP2 = new Float64Array(wishCount);
-  const wDown = new Float64Array(wishCount);
-  const wUp = new Float64Array(wishCount);
+  const wRise = allocate(wishCount);
+  const wSpan = allocate(wishCount);
+  const wP0 = allocate(wishCount);
+  const wP1 = allocate(wishCount);
+  const wP2 = allocate(wishCount);
+  const wDown = allocate(wishCount);
+  const wUp = allocate(wishCount);
   for (let r = 0; r < wishCount; ++r) {
     const second: number | null = times[r]!;
     if (second === null) {
@@ -186,64 +196,64 @@ export function solveLeanGains(
   };
 
   // Scalar backward-sweep cache for the current [lower, upper) window.
-  const invA = new Float64Array(pieceCount);
-  const condB = new Float64Array(pieceCount);
-  const longA = new Float64Array(pieceCount);
-  const longB = new Float64Array(pieceCount);
-  const longNextA = new Float64Array(pieceCount);
-  const longBehindB = new Float64Array(pieceCount);
-  const longFadesDiff = new Float64Array(pieceCount);
-  const longInvDenom = new Float64Array(pieceCount);
+  const invA = allocate(pieceCount);
+  const condB = allocate(pieceCount);
+  const longA = allocate(pieceCount);
+  const longB = allocate(pieceCount);
+  const longNextA = allocate(pieceCount);
+  const longBehindB = allocate(pieceCount);
+  const longFadesDiff = allocate(pieceCount);
+  const longInvDenom = allocate(pieceCount);
   let cachedUpper = -1;
 
   // Reusable 3-column scratch buffers (zero allocations across batches and Picard rounds).
-  const baseL0x = new Float64Array(pieceCount);
-  const baseL0y = new Float64Array(pieceCount);
-  const baseL0z = new Float64Array(pieceCount);
-  const baseL1x = new Float64Array(pieceCount);
-  const baseL1y = new Float64Array(pieceCount);
-  const baseL1z = new Float64Array(pieceCount);
-  const l0x = new Float64Array(pieceCount);
-  const l0y = new Float64Array(pieceCount);
-  const l0z = new Float64Array(pieceCount);
-  const l1x = new Float64Array(pieceCount);
-  const l1y = new Float64Array(pieceCount);
-  const l1z = new Float64Array(pieceCount);
-  const l2x = new Float64Array(pieceCount);
-  const l2y = new Float64Array(pieceCount);
-  const l2z = new Float64Array(pieceCount);
-  const dxArr = new Float64Array(pieceCount);
-  const dyArr = new Float64Array(pieceCount);
-  const dzArr = new Float64Array(pieceCount);
-  const r0x = new Float64Array(pieceCount);
-  const r0y = new Float64Array(pieceCount);
-  const r0z = new Float64Array(pieceCount);
-  const fdx = new Float64Array(pieceCount);
-  const fdy = new Float64Array(pieceCount);
-  const fdz = new Float64Array(pieceCount);
-  const grx = new Float64Array(pieceCount);
-  const gry = new Float64Array(pieceCount);
-  const grz = new Float64Array(pieceCount);
+  const baseL0x = allocate(pieceCount);
+  const baseL0y = allocate(pieceCount);
+  const baseL0z = allocate(pieceCount);
+  const baseL1x = allocate(pieceCount);
+  const baseL1y = allocate(pieceCount);
+  const baseL1z = allocate(pieceCount);
+  const l0x = allocate(pieceCount);
+  const l0y = allocate(pieceCount);
+  const l0z = allocate(pieceCount);
+  const l1x = allocate(pieceCount);
+  const l1y = allocate(pieceCount);
+  const l1z = allocate(pieceCount);
+  const l2x = allocate(pieceCount);
+  const l2y = allocate(pieceCount);
+  const l2z = allocate(pieceCount);
+  const dxArr = allocate(pieceCount);
+  const dyArr = allocate(pieceCount);
+  const dzArr = allocate(pieceCount);
+  const r0x = allocate(pieceCount);
+  const r0y = allocate(pieceCount);
+  const r0z = allocate(pieceCount);
+  const fdx = allocate(pieceCount);
+  const fdy = allocate(pieceCount);
+  const fdz = allocate(pieceCount);
+  const grx = allocate(pieceCount);
+  const gry = allocate(pieceCount);
+  const grz = allocate(pieceCount);
 
-  let p0x = new Float64Array(pieceCount);
-  let p0y = new Float64Array(pieceCount);
-  let p0z = new Float64Array(pieceCount);
-  let pmx = new Float64Array(pieceCount);
-  let pmy = new Float64Array(pieceCount);
-  let pmz = new Float64Array(pieceCount);
-  let p1x = new Float64Array(pieceCount);
-  let p1y = new Float64Array(pieceCount);
-  let p1z = new Float64Array(pieceCount);
+  let p0x = allocate(pieceCount);
+  let p0y = allocate(pieceCount);
+  let p0z = allocate(pieceCount);
+  let pmx = allocate(pieceCount);
+  let pmy = allocate(pieceCount);
+  let pmz = allocate(pieceCount);
+  let p1x = allocate(pieceCount);
+  let p1y = allocate(pieceCount);
+  let p1z = allocate(pieceCount);
 
-  let prevP0x = new Float64Array(pieceCount);
-  let prevP0y = new Float64Array(pieceCount);
-  let prevP0z = new Float64Array(pieceCount);
-  let prevPmx = new Float64Array(pieceCount);
-  let prevPmy = new Float64Array(pieceCount);
-  let prevPmz = new Float64Array(pieceCount);
-  let prevP1x = new Float64Array(pieceCount);
-  let prevP1y = new Float64Array(pieceCount);
-  let prevP1z = new Float64Array(pieceCount);
+  let prevP0x = allocate(pieceCount);
+  let prevP0y = allocate(pieceCount);
+  let prevP0z = allocate(pieceCount);
+  let prevPmx = allocate(pieceCount);
+  let prevPmy = allocate(pieceCount);
+  let prevPmz = allocate(pieceCount);
+  let prevP1x = allocate(pieceCount);
+  let prevP1y = allocate(pieceCount);
+  let prevP1z = allocate(pieceCount);
 
   const close4: number = close / 4;
 
@@ -256,6 +266,7 @@ export function solveLeanGains(
     lastLoad: number,
     forwardEnd: number,
   ): void => {
+    props.work?.debit("operations", upper - lower);
     // Backward sweep for (dx, dy, dz).
     let dx = termX;
     let dy = termY;
@@ -744,6 +755,9 @@ export namespace solveLeanGains {
     readonly felt: number;
     readonly again: number;
     readonly faint: number;
+
+    /** Charged the pieces of each window before each solution over it. The numbers of the pieces are reserved while in use. */
+    readonly work?: IAutoMovieWorkObserver;
   }
 }
 

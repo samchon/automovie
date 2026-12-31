@@ -29,6 +29,106 @@ const diff = AutoMovieArchetypeMeasure.difference;
 const SHEET_DRAWING = AutoMovieArchetypeFinish.eased({ edge: 0.03 });
 const KEY_DRAWING = AutoMovieArchetypeFinish.eased({ edge: 0.08 });
 
+const CENTRE_LEAVES: readonly AutoMovieArchetypeElevator.ILeaf[] = [
+  { width: 0.5, to: "right" },
+  { width: 0.5, to: "left" },
+];
+
+/** Layout metadata for one elevator door leaf, in shares of the clear door width. */
+export interface IElevatorLeafSpec {
+  readonly id: AutoMovieArchetypeElevator.Leaf;
+  readonly from: number;
+  readonly width: number;
+  readonly travel: number;
+  readonly sign: 1 | -1;
+  readonly layer: number;
+}
+
+/** Order and layer door leaves from each jamb toward the opening, with overtaking leaves behind. */
+export function layoutElevatorLeaves(
+  leaves: readonly AutoMovieArchetypeElevator.ILeaf[] = CENTRE_LEAVES,
+): readonly IElevatorLeafSpec[] {
+  let edge = -0.5;
+  const spans = leaves.map(({ width, to }) => {
+    const from = edge;
+    edge += width;
+    return { from, width, to };
+  });
+  const layers = new Map<(typeof spans)[number], number>();
+  for (const to of ["left", "right"] as const) {
+    const side = spans.filter((span) => span.to === to);
+    if (to === "left") side.reverse();
+    for (const [layer, span] of side.entries()) layers.set(span, layer);
+  }
+  return spans.map((span): IElevatorLeafSpec => {
+    const { from, width, to } = span;
+    const layer = layers.get(span)!;
+    return {
+      id: (layer === 0 ? `${to}Door` : `${to}Door${layer + 1}`) as AutoMovieArchetypeElevator.Leaf,
+      from,
+      width,
+      travel: to === "left" ? 0.5 - from : from + width + 0.5,
+      sign: to === "left" ? 1 : -1,
+      layer,
+    };
+  });
+}
+
+/** Rename a front door leaf id to its matching rear door leaf id. */
+export function rearElevatorLeafId(
+  leaf: AutoMovieArchetypeElevator.Leaf,
+): AutoMovieArchetypeElevator.RearLeaf {
+  return `rear${leaf.charAt(0).toUpperCase()}${leaf.slice(1)}` as AutoMovieArchetypeElevator.RearLeaf;
+}
+
+/** Mirror a door leaf layout as seen from the opposite side of the doorway. */
+export function mirrorElevatorLeaves(
+  leaves: readonly AutoMovieArchetypeElevator.ILeaf[] | undefined,
+): readonly AutoMovieArchetypeElevator.ILeaf[] | undefined {
+  return leaves?.map(({ width, to }) => ({ width, to: to === "left" ? "right" as const : "left" as const })).reverse();
+}
+
+function addSlidingLeaves(
+  specs: readonly IElevatorLeafSpec[],
+  door: M,
+  doorHeight: M,
+  leafT: M,
+  leafGap: M,
+  aside: M,
+  faceZ: M,
+  into: 1 | -1,
+  out: 1 | -1,
+  color: string,
+  framePorts: Record<string, IAutoMoviePartPort>,
+  uses: Record<string, IAutoMoviePartUse>,
+  joins: Record<string, IAutoMoviePartFixed | ReturnType<typeof AutoMovieArchetypePart.slide>>,
+  controls: Record<string, { readonly joint: string }>,
+): void {
+  const stepZ: M = sum([leafT, leafGap]);
+  const zDir: 1 | -1 = out;
+  for (const spec of specs) {
+    const id: string = out === 1 ? spec.id : rearElevatorLeafId(spec.id);
+    const leafId = `${id}-leaf`;
+    const leafW: M = mul([spec.width, door]);
+    const leafX: M = sum([mul([spec.from + 0.5 * spec.width, door]), aside]);
+    const shiftZ: M = mul([into * (spec.layer === 0 ? 0.5 : 0.5), leafT]);
+    const leafZ: M = spec.layer === 0
+      ? sum([faceZ, shiftZ])
+      : sum([faceZ, mul([into * spec.layer, stepZ]), shiftZ]);
+    const travel: M = mul([spec.travel, door]);
+    framePorts[id] = { frame: place([leafX, mul([0.5, doorHeight]), leafZ], [spec.sign, 0, 0], [0, 0, zDir]), accepts: "support" };
+    uses[leafId] = AutoMovieArchetypePart.use(
+      AutoMovieArchetypePart.leaf({
+        element: { shape: { type: "box", width: leafW, height: doorHeight, depth: leafT }, material: "steel", color, weight: { type: "allocated", share: 1.5 } },
+        ports: { slide: { frame: place([0, 0, 0], [spec.sign, 0, 0], [0, 0, zDir]), accepts: "base" } },
+        drawing: SHEET_DRAWING,
+      }),
+    );
+    joins[id] = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("car", id), AutoMovieArchetypePart.ref(leafId, "slide"), [0, travel]);
+    controls[id] = { joint: id };
+  }
+}
+
 function place(at: P, out?: P, along?: P): IAutoMoviePartPort["frame"] {
   return out === undefined
     ? AutoMovieArchetypeLocalFrame.turns(at, [])
@@ -148,39 +248,41 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
     framePorts["rear-header"] = { frame: place([aside, headerY, rearZ]), accepts: "support" };
     uses["rear-header"] = AutoMovieArchetypePart.use(steelLeaf({ type: "box", width: door, height: headerH, depth: wall }, colors.walls, 1, SHEET_DRAWING));
     joins["rear-header"] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", "rear-header"), AutoMovieArchetypePart.ref("rear-header", "origin"));
-    for (const [id, sign] of [["rear-door-left", 1], ["rear-door-right", -1]] as const) {
-      const leafW: M = halfDoor;
-      const leafX: M = sum([mul([sign * 0.5, leafW]), aside]);
-      const leafZ: M = diff(behind, mul([0.5, leafT]));
-      framePorts[id] = { frame: place([leafX, mul([0.5, doorHeight]), leafZ], [sign, 0, 0], [0, 0, -1]), accepts: "support" };
-      uses[id] = AutoMovieArchetypePart.use(
-        AutoMovieArchetypePart.leaf({
-          element: { shape: { type: "box", width: leafW, height: doorHeight, depth: leafT }, material: "steel", color: colors.doors, weight: { type: "allocated", share: 1.5 } },
-          ports: { slide: { frame: place([0, 0, 0], [sign, 0, 0], [0, 0, -1]), accepts: "base" } },
-          drawing: SHEET_DRAWING,
-        }),
-      );
-      joins[id] = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("car", id), AutoMovieArchetypePart.ref(id, "slide"), [0, leafW]);
-      controls[id] = { joint: id };
-    }
+    addSlidingLeaves(
+      layoutElevatorLeaves(params.leaves),
+      door,
+      doorHeight,
+      leafT,
+      leafGap,
+      aside,
+      behind,
+      -1,
+      -1,
+      colors.doors,
+      framePorts,
+      uses,
+      joins,
+      controls,
+    );
   }
 
-  // Sliding center-opening door leaves
-  for (const [id, sign] of [["door-left", 1], ["door-right", -1]] as const) {
-    const leafW: M = halfDoor;
-    const leafX: M = sum([mul([sign * 0.5, leafW]), aside]);
-    const leafZ: M = mul([0.5, leafT]);
-    framePorts[id] = { frame: place([leafX, mul([0.5, doorHeight]), leafZ], [sign, 0, 0], [0, 0, 1]), accepts: "support" };
-    uses[id] = AutoMovieArchetypePart.use(
-      AutoMovieArchetypePart.leaf({
-        element: { shape: { type: "box", width: leafW, height: doorHeight, depth: leafT }, material: "steel", color: colors.doors, weight: { type: "allocated", share: 1.5 } },
-        ports: { slide: { frame: place([0, 0, 0], [sign, 0, 0], [0, 0, 1]), accepts: "base" } },
-        drawing: SHEET_DRAWING,
-      }),
-    );
-    joins[id] = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("car", id), AutoMovieArchetypePart.ref(id, "slide"), [0, leafW]);
-    controls[id] = { joint: id };
-  }
+  // Sliding front door leaves (layered behind the leading leaf when multiple open to one side)
+  addSlidingLeaves(
+    layoutElevatorLeaves(params.leaves),
+    door,
+    doorHeight,
+    leafT,
+    leafGap,
+    aside,
+    0,
+    1,
+    1,
+    colors.doors,
+    framePorts,
+    uses,
+    joins,
+    controls,
+  );
 
   // Landing call station & button
   const leftRetW: M = diff(mul([0.5, diff(width, door)]), aside);

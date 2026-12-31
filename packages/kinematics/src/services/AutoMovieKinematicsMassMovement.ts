@@ -7,6 +7,7 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import { moveCommonMasses } from "../internal/mass-movement/moveCommonMasses";
@@ -397,10 +398,14 @@ export namespace AutoMovieKinematicsMassMovement {
    *
    * It is computed once for groups that depend on each other. The cost grows with the phases, the
    * wishes and the corners of the contacts, whatever the bodies are.
+   *
+   * @param work Optional observer of this movement alone, charged before each course, support search and
+   *   record. It is not kept and changes no answer. One that throws leaves no answer.
    */
   export function move(
     props: IProps,
+    work?: IAutoMovieWorkObserver,
   ): IAutoMovieStagingResult<IAnswer, IAnswer> {
-    return moveCommonMasses(props);
+    return moveCommonMasses(props, work);
   }
 }

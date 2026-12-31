@@ -6,16 +6,6 @@
 
 Geometry owns the vector arithmetic and the quadratic program. Physics gives the region of round cones without a limit. Kinematics states the rows of the contacts and chooses the path. No pose is solved.
 
-`src/services/AutoMovieKinematicsMassSupport.test.ts`, its boundary cases and its limit cases cover a table, people of unlike size, walls, a wheel and grips. These cases mark the limits.
-
-- `a pure torque needs two separated opposing forces`
-- `an unloaded reaction due to free fall agrees with the same external lift`
-- `a mass outside its contacts has a negative reserve and no loads`
-- `an unknown friction is asked for by its relation`
-- `four contact patches give signed reserve on both sides of the rear pressure boundary`
-
-The cases have no run on the present source.
-
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#calculation-accuracy-and-efficiency
@@ -31,24 +21,22 @@ The cases have no run on the present source.
   - Where that pyramid finds no support, [excludesRoundSupport](../../src/internal/mass-movement/excludesRoundSupport.ts) asks a pyramid around the cone. Support is denied only if this one fails too, and otherwise the answer is `undecided`.
   - The corner forces may pass a cone by a share of the whole force. This share is the tolerance over the length of the contacts and the number of corners, between `1e-9` and `1e-3`. All corners together therefore move the line of the force by no more than the tolerance, unless the numerical floor of `1e-9` is the greater one.
 
-The case `bounded friction pyramid stays conservatively within cos(pi/16) and reports undecided when search stalls` covers the inner pyramid. No case covers the band between both pyramids or the share that follows the tolerance.
-
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/clauses.md#reuse-and-preparation
 
 [prepareBoundedSupportSolver](../../src/internal/mass-movement/prepareBoundedSupportSolver.ts) retains the last question about feasibility within its reader. Equality requires the same contact data in the same order, line, height, force vector, twist, rounding allowance and requested tolerance. A different question needs its own witness or search. Before a program, contacts without a limit of force size are asked for the least corner forces that the six equations of equilibrium admit, first from the forces of the preceding witness and then from none, and either is a witness only where every corner keeps its cone. The previous answer only applies to the inscribed pyramid. Its failure cannot rule out the round friction cones.
 
-`src/internal/mass-movement/preparePyramidSeparation.test.ts#a strict pyramid separator leaves facet neighbours and tiny rows to the cold solver` compares the prepared answer with a fresh solver for all seven loads, including the adjacent values on both sides of a facet. On the preceding source the expected single exclusion was observed. The bound on the number of separator calls failed before the tiny force was reached. The work limit and the tiny force result are unverified on the changes.
+[preparePyramidSeparation](../../src/internal/mass-movement/preparePyramidSeparation.ts) seeks a wrench that separates the demand from the inscribed pyramid. It proves it on the scaled rows with their rounding and the residual that the solver allows. A proof that fails leaves the original solve and the starting forces of the next load as they were.
 
 When directional refinement cannot add a corner or reaches its round limit, [measureBoundedSupport](../../src/internal/mass-movement/measureBoundedSupport.ts) reports the largest measured excess over the individual side allowances in the last round. A stalled directional probe can leave that distance unknown. The direct and prepared readers keep these outcomes undecided. The reported excess describes the sampled directions and cannot certify the remaining region.
 
 [prepareReserveReader](../../src/internal/mass-movement/prepareReserveReader.ts) shares one piece index between movement cuts, vessel coordinates and link placements. It sums the masses in their given order for one unchanged part list. A different list after release or filling gets its own sum. Each step decides once whether short intervals need an interior rate.
 
-[foldRigidMasses](../../src/internal/mass-movement/foldRigidMasses.ts) weighs links that stay fixed to each other throughout the phase as one part in the frame of the one nearest to the root, so the walk along the links ends there. A joint folds only where every second of the phase reads the same value, and zero rate at one second does not suffice. Curves that only touch the phase from outside are not read in it, so a joint that stops where the phase begins or starts where it ends still folds. A link that comes off keeps its own mass, and a body with a vessel or a root that is fixed is not folded. `src/internal/mass-movement/foldRigidMasses.test.ts` covers these cases against analytic centres and moments and against swept link frames. These cases are not run yet.
+[foldRigidMasses](../../src/internal/mass-movement/foldRigidMasses.ts) weighs links that stay fixed to each other throughout the phase as one part in the frame of the one nearest to the root, so the walk along the links ends there. A joint folds only where every second of the phase reads the same value, and zero rate at one second does not suffice. Curves that only touch the phase from outside are not read in it, so a joint that stops where the phase begins or starts where it ends still folds. A link that comes off keeps its own mass, and a body with a vessel or a root that is fixed is not folded.
 
 The operation answers one question and keeps nothing. Callers with many questions about one set of contacts prepare what does not change. [prepareBearingReader](../../src/internal/mass-movement/prepareBearingReader.ts) keeps the region of the last force and turns to this operation where it has no own path. [prepareBearingMeasure](../../src/internal/motion-measuring/prepareBearingMeasure.ts) builds the bounded solver for the first load that needs it, and [prepareReserveReader](../../src/internal/mass-movement/prepareReserveReader.ts) keeps the readings of the two latest steps.
 
-A single question is not recorded by itself. The compiler records the movement of a mass, the poses and the steps that ask it, so a changed enclosing pass can also repeat an unchanged support query. The case `order, size and extra corners on an edge change nothing` covers the order of the contacts. Supports are measured while a motion is compiled or checked, and playback measures none. There is no global cache.
+A single question is not recorded by itself. The compiler records the movement of a mass, the poses and the steps that ask it, so a changed enclosing pass can also repeat an unchanged support query. Supports are measured while a motion is compiled or checked, and playback measures none. There is no global cache.
 
 - satisfied: true

@@ -65,6 +65,8 @@ export function layMassCourse(
   ) => readonly IMassBurden[],
 ): IMassLaid {
   const { stretches, base } = course;
+  world.work?.debit("attempts");
+  world.work?.debit("operations", stretches.length + course.wants.length);
   const leads: readonly (readonly IMassLed[])[] = stretches.map((one) => (base
     ? []
     : readMassLeads(one, world.frame)));
@@ -105,6 +107,7 @@ export function layMassCourse(
         [...height.seconds, ...prior.seconds, ...eased.seconds, ...carried],
         0,
       );
+      world.work?.debit("operations", probes.length);
       let index = 0;
       return changedLift(probes, prior, eased, world, (second, last) => {
         while (index + 1 < stretches.length && (last
@@ -125,6 +128,7 @@ export function layMassCourse(
     };
     let remaining = changed(preview);
     for (let pass = 0; remaining !== undefined && pass < LIFT_REFINEMENTS; ++pass) {
+      world.work?.debit("attempts");
       const prior = eased;
       const combinedCount: number = level.seconds.length + height.seconds.length +
         leans.reduce((sum, lean) => sum + (lean?.seconds.length ?? 0), 0);
@@ -305,6 +309,7 @@ export function layMassCourse(
     leaned: readonly boolean[],
     verticalSeconds: readonly number[] = track.seconds,
   ): ReturnType<typeof easeLoads> {
+    world.work?.debit("operations", stretches.length + track.seconds.length);
     return easeLoads(
       course, world, leads, track, leaned,
       flies && carried.length ? [...verticalSeconds, ...carried] : verticalSeconds,

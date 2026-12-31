@@ -1,4 +1,4 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { IBoundedSupportSolver } from "./IBoundedSupportSolver";
 import type { ILevelFrame } from "./ILevelFrame";
@@ -32,6 +32,9 @@ export interface IMassWorld {
 
   /** Directional programs shared by the outlines in this movement. */
   readonly search?: IBoundedSupportSolver["search"];
+
+  /** Observer of the work of this movement alone, charged before each part of it. No answer depends on it. */
+  readonly work?: IAutoMovieWorkObserver;
 
   /** Turns the world so that y points against the weight. */
   readonly frame: ILevelFrame;

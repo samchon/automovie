@@ -237,7 +237,7 @@ export function registerPasses(
     return AutoMovieKinematicsStagingReading.read(props, debit && (() => debit("occurrences")), debit);
   });
   const findReads = keep("reads", AutoMovieKinematicsStatementReads.find);
-  const layWay = keep("way", AutoMovieKinematicsPathLaying.lay);
+  const layWay = keep("way", measured(AutoMovieKinematicsPathLaying.lay));
   const timeWay = keep("wayTiming", AutoMovieKinematicsPathTiming.time);
   const playWay = keep("wayPlayed", AutoMovieKinematicsPathPlaying.play);
   const solveTimes = keep("times", AutoMovieKinematicsMomentTimes.solve);
@@ -347,8 +347,9 @@ export function registerPasses(
       }
     };
   }
-  const layApproach = keep("approach", AutoMovieKinematicsApproachLaying.lay);
-  const moveMass = keep("mass", AutoMovieKinematicsMassMovement.move);
+  const layApproach = keep("approach", measured(AutoMovieKinematicsApproachLaying.lay));
+  const moveMass = keep("mass", measured(AutoMovieKinematicsMassMovement.move));
+  const measureClearances = measured(AutoMovieKinematicsClearanceMeasuring.measure);
   const fly = measured(AutoMoviePhysicsFlight.fly);
   const plainFlight = keep("flight", fly);
   let fitting: ReturnType<typeof registerFitting> | undefined;
@@ -543,7 +544,7 @@ export function registerPasses(
       },
       // Ephemeral per-round diff helpers run unrecorded to avoid record thrashing. Observers still see each run.
       measureClearances: (_unit, props) =>
-        context.service("stagingCompilation.clearances", AutoMovieKinematicsClearanceMeasuring.measure, props),
+        context.service("stagingCompilation.clearances", measureClearances, props),
       checkBase: checkFor(context, wrapStage),
       writeMotion: writeMotion(context),
       reportStaging: (unit, props) => {

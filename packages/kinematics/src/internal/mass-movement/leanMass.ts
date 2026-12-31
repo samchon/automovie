@@ -492,6 +492,7 @@ export function leanMass(
           // Keep every law boundary even if the clock or work budget cannot fit its interior.
           if (count < requested) unresolved ??= begin;
           if (count <= 1) return cuts;
+          world.work?.debit("operations", count - 1);
           remaining -= count - 1;
           let previous = begin;
           for (let part = 1; part <= count; ++part) {
@@ -613,6 +614,7 @@ export function leanMass(
         };
         let bend = 0;
         let piece = 0;
+        world.work?.debit("operations", samples.length);
         for (const { second, node, existing } of samples) {
           while (bend < vertical.length && vertical[bend]! < second) ++bend;
           const before = vertical[bend - 1] ?? sBegin;
@@ -932,7 +934,7 @@ export function leanMass(
   ) {
     const varies: boolean = lifts.some((one) => one !== null);
     let led: typeof pieces = pieces;
-    let written = solveMassLean(led, begun, ended);
+    let written = solveMassLean(led, begun, ended, world.work);
     let unsettled: number | undefined;
     for (let round: number = 0; varies && round < LIFT_REFINEMENTS; ++round) {
       const before: typeof written = written;
@@ -958,7 +960,7 @@ export function leanMass(
           ],
         };
       });
-      written = solveMassLean(led, begun, ended);
+      written = solveMassLean(led, begun, ended, world.work);
       unsettled = undefined;
       for (let index: number = 0; index < pieces.length; ++index) {
         if (!lifts[index] || !pieces[index]!.load) continue;
@@ -1338,7 +1340,10 @@ export function leanMass(
       felt: transfers ? Infinity : FELT,
       again: LIFT_REFINEMENTS,
       faint: transfers ? 0 : FAINT,
+      ...(world.work && { work: world.work }),
     });
+    // The shift reads the gain of each node on each wish.
+    world.work?.debit("operations", moving.length * (1 + wished.length));
     const whole: number = moving.reduce((sum, { time }) => sum + time, 0);
     const offset = (second: number | null): IAutoMovieVector3 => baseline === way
       ? NONE

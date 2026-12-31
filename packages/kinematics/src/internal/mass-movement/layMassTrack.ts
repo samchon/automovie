@@ -127,6 +127,8 @@ export function layMassTrack(
     near,
   );
   const count: number = seconds.length - 1;
+  world.work?.debit("attempts");
+  world.work?.debit("operations", seconds.length);
   // Every stretch boundary is present. Its outgoing side owns the
   // interval even when there is no representable interior second.
   const inside: readonly number[] = seconds.slice(0, -1).map(findStretch);
@@ -357,6 +359,7 @@ export function layMassTrack(
    */
   function listUnreached(): readonly number[] {
     if (!level || !looked.length) return [];
+    world.work?.debit("operations", looked.length);
     let next: number = 0;
     return inside.flatMap((stretch, key) => {
       while (next < looked.length && looked[next]! <= seconds[key]! + near)

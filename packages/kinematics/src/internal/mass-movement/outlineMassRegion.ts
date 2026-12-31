@@ -34,12 +34,13 @@ export function outlineMassRegion(
   turning: IAutoMovieVector3,
   burdens: readonly IMassBurden[],
   habit: boolean,
-  { frame, gravity, fall, tolerance, close, search }: IMassWorld,
+  { frame, gravity, fall, tolerance, close, search, work }: IMassWorld,
   round?: Parameters<typeof measureMassSupport>[3],
   pressure: ReturnType<typeof readPressure> = readPressure(stretch, second, side, centre, burdens, frame),
 ): ILevelRegion | null {
   const { mass } = stretch.source;
   const { own, force, moment, fixed, contacts } = pressure;
+  work?.debit("operations", contacts.reduce((sum, { corners }) => sum + corners.length, 1));
   const { value } = measureMassSupport(
     {
       mass,

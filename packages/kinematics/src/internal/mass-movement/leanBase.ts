@@ -261,6 +261,7 @@ export function leanBase(
               ),
             )
           : closing,
+        world.work,
       );
     }
 
@@ -345,6 +346,7 @@ export function leanBase(
         1,
         Math.ceil((over * Math.max(first.speed, bounds?.[cursor]?.speed ?? 0, last.speed)) / FINE),
       );
+      world.work?.debit("operations", count);
       const interior: readonly number[] = count === 1 ? [] : listSwingKnots(since, end, over / count, world);
       const pieces: IPiece[] = [];
       let from: number = since;

@@ -94,6 +94,7 @@ export function listSwingSamples(
       continue;
     }
     remaining -= count;
+    world.work?.debit("operations", count);
     let previous = from;
     for (let part = 1; part <= count; ++part) {
       const next = part === count ? to : from + span * (part / count);

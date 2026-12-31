@@ -38,8 +38,8 @@ export function writeMassRecords(
   bodies: Int32Array,
   stretches: readonly IMassStretch[],
   { seconds, read, landings, releases }: Pick<IMassLaid, "seconds" | "read" | "landings" | "releases">,
-  { frame: { enter, leave }, gravity, near, tolerance, unresolvedMoment }:
-    Pick<IMassWorld, "frame" | "gravity" | "near" | "tolerance" | "unresolvedMoment">,
+  { frame: { enter, leave }, gravity, near, tolerance, unresolvedMoment, work }:
+    Pick<IMassWorld, "frame" | "gravity" | "near" | "tolerance" | "unresolvedMoment" | "work">,
   burdens: (
     second: number,
     side: AutoMovieCompilerSide,
@@ -61,6 +61,7 @@ export function writeMassRecords(
     while (next < seconds.length && seconds[next]! <= begin) ++next;
     const firstKnot: number = next;
     while (next < seconds.length && seconds[next]! < end) ++next;
+    work?.debit("operations", next - firstKnot + 1);
     let times: Float64Array = new Float64Array(next - firstKnot + 2);
     times[0] = begin;
     for (let i: number = firstKnot; i < next; ++i)
@@ -267,6 +268,7 @@ export function writeMassRecords(
         const digit = Number.EPSILON * Math.max(Math.abs(from), Math.abs(to));
         const room = Math.max(1, Math.floor(length / Math.max(2 * near, 64 * digit)));
         const parts = Math.max(1, Math.min(65536, room, requested));
+        work?.debit("operations", parts);
         let widest = 0;
         for (let j = 1; j < parts; ++j) {
           const cut = from + length * (j / parts);

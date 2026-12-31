@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { IMassPoint } from "./IMassPoint";
 
@@ -18,13 +18,16 @@ import type { IMassPoint } from "./IMassPoint";
  *   Walking Control Based on Divergent Component of Motion. IEEE Transactions on Robotics 31(2).
  * @param begin Where the mass is at the begin.
  * @param end What `c + c' / w` has to be at the end.
+ * @param work Charged the pieces before both passes.
  * @returns For each piece where the mass is at some seconds since its begin.
  */
 export function solveMassLean(
   pieces: readonly IPiece[],
   begin: IAutoMovieVector3,
   end: IAutoMovieVector3,
+  work?: IAutoMovieWorkObserver,
 ): readonly ((seconds: number) => IMassPoint)[] {
+  work?.debit("operations", pieces.length);
   const last: IPiece = pieces[pieces.length - 1]!;
   // One transfer serves both boundary passes and the endpoints of the written curve.
   // Beyond wT = 1 use the bounded exponential form even when reading near the start.

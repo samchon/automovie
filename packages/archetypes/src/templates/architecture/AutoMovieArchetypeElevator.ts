@@ -18,15 +18,28 @@ export namespace AutoMovieArchetypeElevator {
   export type Measure = IAutoMovieModelDeclaration.IBind<number, string>;
   export type Dimension = keyof typeof ELEVATOR_UNITS;
   export type Colored = keyof typeof ELEVATOR_COLORS;
+  /** The slider of a front door leaf, counted from 2 behind the first leaf going to its side. */
+  export type Leaf = "leftDoor" | "rightDoor" | `leftDoor${number}` | `rightDoor${number}`;
+
+  /** The slider of a rear door leaf. */
+  export type RearLeaf = "rearLeftDoor" | "rearRightDoor" | `rearLeftDoor${number}` | `rearRightDoor${number}`;
+
+  /** One leaf of an elevator door. */
+  export interface ILeaf {
+    /** Share of the door's clear width that it covers; leaves of one door sum to 1. */
+    readonly width: number;
+
+    /** The side to which it slides: `left` is `+X`, `right` is `-X`. */
+    readonly to: "left" | "right";
+  }
+
   export type Affordance =
+    | Leaf
+    | RearLeaf
     | "entrance"
     | "rearEntrance"
     | "inside"
-    | "call"
-    | "door-left"
-    | "door-right"
-    | "rear-door-left"
-    | "rear-door-right";
+    | "call";
   export const BUILD = ELEVATOR_BUILD;
   export const COLORS: Readonly<Record<Colored, string>> = ELEVATOR_COLORS;
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = ELEVATOR_UNITS;
@@ -47,6 +60,7 @@ export namespace AutoMovieArchetypeElevator {
     readonly wall?: Measure;
     readonly leaf?: Measure;
     readonly aside?: Measure;
+    readonly leaves?: readonly ILeaf[];
     readonly rear?: boolean;
     readonly panel?: IPanel;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
@@ -56,7 +70,7 @@ export namespace AutoMovieArchetypeElevator {
   /** One way out of the car of a lift. */
   export interface ILiftEntrance {
     readonly site: "entrance" | "rearEntrance";
-    readonly joints: readonly string[];
+    readonly joints: readonly (Leaf | RearLeaf)[];
     readonly doors: IAutoMovieEnvironmentOpeningFillModel;
   }
 

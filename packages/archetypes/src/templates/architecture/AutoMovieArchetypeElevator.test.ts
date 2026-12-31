@@ -26,19 +26,31 @@ test("Elevator lift returns car, paired front and mirrored rear landing doors, a
   const lift = AutoMovieArchetypeElevator.lift();
   assert.equal(lift.car.type, "assembly");
   assert.equal(lift.entrances.front.site, "entrance");
-  assert.deepEqual(lift.entrances.front.joints, ["door-left", "door-right"]);
+  assert.deepEqual(lift.entrances.front.joints, ["rightDoor", "leftDoor"]);
   assert.equal(lift.entrances.front.doors.type, "model");
   assert.equal(lift.entrances.front.doors.aperture, "entrance");
-  assert.deepEqual(lift.entrances.front.doors.joints, ["door-left", "door-right"]);
+  assert.deepEqual(lift.entrances.front.doors.joints, ["rightDoor", "leftDoor"]);
   assert.ok("part" in lift.entrances.front.doors.model && lift.entrances.front.doors.model.part !== lift.car);
   assert.equal(lift.entrances.rear, undefined);
   assert.equal(lift.call.site, "call");
   assert.deepEqual(lift.call.y, { dimension: "callHeight" });
   const rear = AutoMovieArchetypeElevator.lift({ rear: true });
   assert.equal(rear.entrances.rear?.site, "rearEntrance");
-  assert.deepEqual(rear.entrances.rear?.joints, ["rear-door-left", "rear-door-right"]);
-  assert.deepEqual(rear.entrances.rear?.doors.joints, ["door-right", "door-left"]);
-  assert.ok(rear.car.controls?.["rear-door-left"] && rear.car.controls?.["rear-door-right"]);
+  assert.deepEqual(rear.entrances.rear?.joints, ["rearRightDoor", "rearLeftDoor"]);
+  assert.deepEqual(rear.entrances.rear?.doors.joints, ["leftDoor", "rightDoor"]);
+  assert.ok(rear.car.controls?.rearLeftDoor && rear.car.controls?.rearRightDoor);
+
+  const leftOpening = AutoMovieArchetypeElevator.lift({
+    rear: true,
+    leaves: [{ width: 0.5, to: "left" }, { width: 0.5, to: "left" }],
+  });
+  assert.deepEqual(leftOpening.entrances.front.joints, ["leftDoor2", "leftDoor"]);
+  assert.deepEqual(leftOpening.entrances.front.doors.joints, ["leftDoor2", "leftDoor"]);
+  assert.deepEqual(leftOpening.entrances.rear?.joints, ["rearLeftDoor2", "rearLeftDoor"]);
+  assert.deepEqual(leftOpening.entrances.rear?.doors.joints, ["rightDoor2", "rightDoor"]);
+  assert.ok(leftOpening.car.uses["leftDoor2-leaf"] && leftOpening.car.uses["leftDoor-leaf"]);
+  assert.ok(leftOpening.car.uses["rearLeftDoor2-leaf"] && leftOpening.car.uses["rearLeftDoor-leaf"]);
+
   const faulty = AutoMovieArchetypeElevator.lift({ width: -1 });
   assert.ok(JSON.stringify(faulty.car).includes("-1"), "invalid width is not repaired");
 });

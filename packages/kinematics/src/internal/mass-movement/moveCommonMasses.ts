@@ -4,6 +4,7 @@ import type {
   IAutoMovieResolvedMass,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
@@ -45,11 +46,16 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * Those with contacts are laid first, with the weight of what they carry, and then those that are
  * carried go with their bearers. The loads are written the other way round, from the carried ones
  * down, so that each bearer gets what the movement of its burden asks for.
+ *
+ * @param work Charged the phases, wishes and holds before they are read, and each course, support search and record
+ *   before it is made. It goes to every part in the world of its group.
  */
 export function moveCommonMasses(
   { gravity, groups, holds: stated, tolerance }: AutoMovieKinematicsMassMovement.IProps,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IAnswer, AutoMovieKinematicsMassMovement.IAnswer> {
   const findings: StagedFinding[] = [];
+  work?.debit("dependencies", groups.reduce((sum, { phases, wishes }) => sum + phases.length + wishes.length, stated.length));
   const moves: readonly boolean[] = groups.map(({ phases }, group) => {
     const light = phases.find(({ mass }) => mass <= 0);
     if (!light && phases.some(({ interval }) => interval.end > interval.start))
@@ -72,10 +78,20 @@ export function moveCommonMasses(
   let solver: ReturnType<typeof prepareBoundedSupportSolver> | undefined;
   const search: ReturnType<typeof prepareBoundedSupportSolver>["search"] = (...args) => {
     solver ??= prepareBoundedSupportSolver();
-    return solver.search(...args);
+    if (!work) return solver.search(...args);
+    // Its program has the rows and the unknowns of every corner.
+    const corners: number = args[0].contacts.reduce((sum, one) => sum + one.corners.length, 1);
+    work.debit("operations", corners);
+    const reach = solver.search(...args);
+    return (x, z) => {
+      work.debit("attempts");
+      work.debit("operations", corners);
+      return reach(x, z);
+    };
   };
   const shared = {
     search,
+    ...(work && { work }),
     frame: prepareLevelFrame(
       fall > 0 ? AutoMovieGeometryVector3.scale(gravity, -1 / fall) : { x: 0, y: 1, z: 0 },
     ),

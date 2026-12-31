@@ -24,7 +24,7 @@ import { listCurveKnots } from "./listCurveKnots";
 export function checkMassReach(
   centre: IAutoMovieStagedCurve,
   { middle, fixed, span }: AutoMovieKinematicsMassMovement.IReach,
-  { frame, tolerance, near }: Pick<IMassWorld, "frame" | "tolerance" | "near">,
+  { frame, tolerance, near, work }: Pick<IMassWorld, "frame" | "tolerance" | "near" | "work">,
 ): number | undefined {
   const limit = span + tolerance;
   const { times } = centre;
@@ -57,6 +57,7 @@ export function checkMassReach(
   return undefined;
 
   function visit(points: readonly AutoMovieVector3Tuple[], left: number, right: number): number | undefined {
+    work?.debit("operations");
     if (outside(points[0]!)) return left;
     if (outside(points[3]!)) return right;
     if (!outside(points[1]!) && !outside(points[2]!)) return undefined;
