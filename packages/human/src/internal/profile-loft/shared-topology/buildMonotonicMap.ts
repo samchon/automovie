@@ -1,4 +1,4 @@
-/** Build a strictly monotonic piecewise-linear mapping from grid indices through landmark anchors. */
+/** Interpolate between consecutive landmark anchors. Callers supply ordered grid indices and values. */
 export function buildMonotonicMap(
   length: number,
   anchors: readonly (readonly [gridIdx: number, sketchVal: number])[],
