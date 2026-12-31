@@ -359,15 +359,16 @@ export function registerPartModelQueries(
         errors: boundRes.success ? [] : boundRes.errors,
         warnings: boundRes.warnings ?? [],
       };
+      const assemble = () => AutoMovieGeometryModel.assemblePart({
+        id: input.id,
+        mass: "omit",
+        ...(input.reference && { reference: input.reference }),
+        root: record.root,
+        drawn: record.drawn,
+        ...readers,
+      });
       return joined(
-        AutoMovieGeometryModel.assemblePart({
-          id: input.id,
-          mass: "omit",
-          ...(input.reference && { reference: input.reference }),
-          root: record.root,
-          drawn: record.drawn,
-          ...readers,
-        }),
+        context.observe ? context.observe("partModel.assemblePart", assemble) : assemble(),
         [boundTold, told],
       );
     },
@@ -580,13 +581,16 @@ export function registerPartModelQueries(
     name: "partModel.assembleUseStructure",
     frozen: true,
     settled: true,
-    execute: (context, { input }) => AutoMovieGeometryModel.assemblePart({
-      id: "root",
-      mass: "omit",
-      root: input.root,
-      drawn: input.drawn,
-      formsOf: (input) => formsQuery(context, { input }),
-    }),
+    execute: (context, { input }) => {
+      const assemble = () => AutoMovieGeometryModel.assemblePart({
+        id: "root",
+        mass: "omit",
+        root: input.root,
+        drawn: input.drawn,
+        formsOf: (input) => formsQuery(context, { input }),
+      });
+      return context.observe ? context.observe("partModel.assemblePart", assemble) : assemble();
+    },
   }));
 
   // A copy or a registered reference can depend on its occurrence. Only a fully

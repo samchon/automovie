@@ -187,15 +187,19 @@ export function registerStaging(
     // An edit can change the fitted targets without changing the neutral rig.
     // Only the database can certify the old fit through its recorded reads.
     const fitted = input.staging.bodies.some((body) => body.fittings?.length);
-    const answer = AutoMovieKinematicsStagingPlaying.play({
+    const lent = before && compatible && !fitted && !previous?.fitted
+      ? mapPlayback(before, (plan) => ({ ...plan, passes: services }))
+      : null;
+    const runPlay = () => AutoMovieKinematicsStagingPlaying.play({
       ...input,
-      before: before && compatible && !fitted && !previous?.fitted
-        ? mapPlayback(before, (plan) => ({ ...plan, passes: services }))
-        : null,
+      before: lent,
       passes: services,
       rig: (reference, options) => props.rig(context, reference, options),
       inspect: props.inspect ? (seen) => props.inspect!(context, seen) : undefined,
     });
+    const answer = lent !== null && context.observe
+      ? context.observe("stagingCompilation.playLent", runPlay)
+      : runPlay();
     // Inline and declaration-backed plays both supply an exact report basis.
     // Give the basis an edition only after stripping the request's callbacks.
     const retain = (played: AutoMovieKinematicsStagingPlaying.IPlayed): Played => {
