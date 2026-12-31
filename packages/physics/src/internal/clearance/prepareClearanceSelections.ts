@@ -274,9 +274,11 @@ export function prepareClearanceSelections(
 
     function core(solid: IAutoMovieRigSolid): AutoMovieGeometrySeparationOperations.ISeparationCore | null {
       if (solid.kind === "mesh" || solid.kind === "terrain") return null;
-      return solid.kind === "cylinder"
-        ? encloseCylinder(solid, CYLINDER_SIDES, forms ??= new Map())
-        : AutoMovieGeometrySeparationOperations.prepareSeparationCore(solid);
+      if (solid.kind === "cylinder") {
+        forms ??= new Map();
+        return encloseCylinder(solid, CYLINDER_SIDES, forms);
+      }
+      return AutoMovieGeometrySeparationOperations.prepareSeparationCore(solid);
     }
   };
 }
