@@ -1,4 +1,9 @@
-import type { IAutoMovieDressing, IAutoMoviePartLeaf, IAutoMoviePartModel } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieDressing,
+  IAutoMoviePartLeaf,
+  IAutoMoviePartModel,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -7,6 +12,7 @@ import { createJobTrial } from "../../job/createJobTrial";
 import { TrialExhausted } from "../../job/TrialExhausted";
 import type { IAutoMovieCompilerJobRequest } from "../../../session";
 import { createDatabase } from "../../records/createDatabase";
+import type { IWorkspaceContext } from "../../records/IWorkspaceContext";
 import { RESERVE_COPY } from "../../records/RESERVE_COPY";
 import { query } from "../../test/query";
 import { read } from "../../test/read";
@@ -79,17 +85,23 @@ test("provider allocations are reserved before allocation and released after the
 
 test("provider work and reserveCopy refuse a bounded allocation before it happens", () => {
   const bytes = 1 << 20;
+  const reserveOne = (context: IAutoMovieCompilerQueryContext, label: "work" | "copy"): true => {
+    if (label === "work") {
+      const work = context.work?.();
+      if (!work) throw new Error("Expected a provider work observer.");
+      const release = work.reserve(bytes);
+      release();
+    } else {
+      const workspace = context as IWorkspaceContext;
+      workspace[RESERVE_COPY]!(bytes)(undefined);
+    }
+    return true;
+  };
   for (const [label, stage] of [["work", "a provider calculation"], ["copy", "reserving a copy"]] as const) {
     const bounded = createJobTrial({ live: bytes - 1 }, "bounded");
     const db = createDatabase({ trial: () => bounded });
     try {
-      const reserve = query(db, "reserve-" + label, (context) => {
-        if (label === "work") {
-          const release = context.work!().reserve(bytes);
-          release();
-        } else context[RESERVE_COPY]!(bytes)(undefined);
-        return true;
-      });
+      const reserve = query(db, "reserve-" + label, (context) => reserveOne(context, label));
       assert.throws(() => read(db, (context) => reserve(context, "")), (error: unknown) =>
         error instanceof TrialExhausted &&
         error.message === `The compiler trial stopped at live. Unresolved work includes ${stage}.`);
@@ -102,13 +114,7 @@ test("provider work and reserveCopy refuse a bounded allocation before it happen
     const exact = createJobTrial({ live: bytes }, "bounded");
     const fitDb = createDatabase({ trial: () => exact });
     try {
-      const reserve = query(fitDb, "reserve-exact-" + label, (context) => {
-        if (label === "work") {
-          const release = context.work!().reserve(bytes);
-          release();
-        } else context[RESERVE_COPY]!(bytes)(undefined);
-        return true;
-      });
+      const reserve = query(fitDb, "reserve-exact-" + label, (context) => reserveOne(context, label));
       assert.equal(read(fitDb, (context) => reserve(context, "")), true);
       assert.equal(exact.usage().exceeded, null);
       assert.deepEqual([exact.usage().live, exact.usage().reserved], [0, 0]);
@@ -118,13 +124,7 @@ test("provider work and reserveCopy refuse a bounded allocation before it happen
     const observed = createJobTrial({ live: bytes - 1 });
     const observeDb = createDatabase({ trial: () => observed });
     try {
-      const reserve = query(observeDb, "reserve-observe-" + label, (context) => {
-        if (label === "work") {
-          const release = context.work!().reserve(bytes);
-          release();
-        } else context[RESERVE_COPY]!(bytes)(undefined);
-        return true;
-      });
+      const reserve = query(observeDb, "reserve-observe-" + label, (context) => reserveOne(context, label));
       assert.equal(read(observeDb, (context) => reserve(context, "")), true);
       assert.equal(observed.usage().exceeded, "live");
       assert.equal(observed.usage().live, 0);

@@ -196,7 +196,7 @@ test("bounded failed writers keep reservations until settlement and preserve out
     const trial = AutoMovieCompiler.createJobTrial({}, "bounded");
     const pending = compiler.runJob(job(trial, {
       ...storage,
-      async store(request) {
+      async store() {
         entered.release();
         await release.wait;
         if (outcome === "throw") throw new Error("disk full");
