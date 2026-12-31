@@ -147,6 +147,25 @@ function write(file: string, kept: IKeptBundleRecord): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   writeRecord(`${file}.${kept.identity}.json`, kept);
   writeRecord(file, kept);
+  prune(file);
+}
+
+/** Keep a bounded number of verified earlier bundles so restored sources stay cheap. */
+function prune(file: string): void {
+  try {
+    const folder: string = path.dirname(file);
+    const prefix: string = `${path.basename(file)}.`;
+    const variants: string[] = fs
+      .readdirSync(folder)
+      .filter((name: string): boolean => name.startsWith(prefix) && name.endsWith(".json"))
+      .map((name: string): string => path.join(folder, name))
+      .sort((left: string, right: string): number =>
+        fs.statSync(right).mtimeMs - fs.statSync(left).mtimeMs,
+      );
+    for (const stale of variants.slice(16)) fs.rmSync(stale, { force: true });
+  } catch {
+    // A cache folder that cannot be pruned still holds the current record.
+  }
 }
 
 function writeRecord(file: string, kept: IKeptBundleRecord): void {
