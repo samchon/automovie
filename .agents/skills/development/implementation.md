@@ -23,10 +23,10 @@ Limit Node built-ins in shipped package code to CLI, Host and Evidence. Apply th
 
 Trust SDK callers' declared types without rechecking shapes. Decode external bytes, text and numbers by their grammar. Check only required domain conditions the types cannot express, once at the operation needing them, as soon as their inputs exist.
 
-- Never test for `NaN` or finiteness, even at an external boundary; never use `Number.isFinite`, `Number.isNaN` or negated order checks. Accept infinity as a limit value.
+- Never test for `NaN` or finiteness, even at an external boundary. Never use `Number.isFinite`, `Number.isNaN` or negated order checks such as `!(value < limit)`. Accept infinity as a limit value.
 - Derive each numerical bound.
 - Express acceptance as a positive condition that overflow cannot pass.
-- When local arithmetic or a numeric conversion can overflow, compare with `Infinity` or call `overflowsBinary64` before combining opposite infinities, and note the check in a one-line comment.
+- When local arithmetic or a numeric conversion can overflow, compare with `Infinity` or call `overflowsBinary64` before combining opposite infinities. Note the check in a one-line comment.
 - Write infinity to JSON only through the format's documented encoding.
 
 ## Legacy forms

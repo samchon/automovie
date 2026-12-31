@@ -1,6 +1,6 @@
 # Render
 
-Use `@automovie/render` to draw compiled scenes and guide passes. Keep the draw-only page, inspection, capture requests and records, and encoding instructions here.
+Use `@automovie/render` to draw compiled scenes and guide passes. Keep the draw-only page, inspection, capture requests and records, and guidance for encoding here.
 
 Plan GPU passes, manage GPU resources, apply irradiance probe shading, lay out morphs and surface detail, and draw semantic masks in Render.
 

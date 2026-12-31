@@ -1,6 +1,6 @@
 # Correct a shot
 
-Base framing, lighting, cuts and sound on declarations and compiled motion across every helper and branch. Never use joint names, recognize an action from a pose or branch on a body, body part, action or object kind.
+Base framing, lighting, cuts and sound on declarations and compiled motion across every helper and branch. Never use joint names or recognize an action from a pose. Never branch on a body, body part, action or object kind.
 
 Correct the general rule for visibility, framing, attention or timing. If a declaration is missing, name it in a finding. Never add a camera rule, light, cue or option for one action or scene.
 

@@ -13,7 +13,7 @@ Verify through public SDK requests without depending on motion or model librarie
 
 Count visits for key construction, dependency checks, comparison and copying even when no query executes. Compare reuse of the same object with a new equal value and a value that differs only at the last field.
 
-Verify that a frozen subtree shared across answers is charged once until the last record releases it and that bytes kept alive only by readers are counted separately.
+Verify that a frozen subtree shared across answers is charged once until the last record releases it. Count bytes kept alive only by readers separately.
 
 Mutate a mutable child (`Map`, `Set`, buffer or typed array) of a frozen input or published answer after publication. Verify that earlier readers keep their original values.
 

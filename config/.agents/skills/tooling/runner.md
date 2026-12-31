@@ -20,6 +20,6 @@ When `UNIT_LEDGER` names a directory, enforce limits outside the worker.
 
 ## Verification
 
-During test authoring, add a [fixture](../../../../.agents/skills/development/testing/unit.md#suites) test running an unchanged suite twice with the changed runner while editing only a workspace source it uses between runs, and verify that the second run reflects the edit.
+During test authoring, add a [fixture](../../../../.agents/skills/development/testing/unit.md#suites) test running an unchanged suite twice with the changed runner while editing only a workspace source it uses between runs. Verify that the second run reflects the edit.
 
 In [verification](../../../../.agents/skills/development/workflow.md#rounds), run one suite each under [local runs](../../../../.agents/skills/development/testing/running.md#local-runs) and full suites in CI for: an addon sharing its caller's library instance, file-scoped module replacement, and file lookup relative to a source's original directory.

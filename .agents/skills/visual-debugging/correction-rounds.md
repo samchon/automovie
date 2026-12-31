@@ -28,7 +28,7 @@ Collect all findings before correcting any. Report each defect, its cause and co
 
 In the next full round, repeat the measurements and recapture the complete plan under the original conditions. Set each request's `compare` key to its best earlier matched capture. Open each current still beside its match. Include the original failure and all previously preserved behavior.
 
-Treat the findings comparison outcome as covering errors only; read every finding and check warnings individually. Recheck unmatched intervals in the round missing coverage. If either round lacks diagnostics, report the findings comparison as unverified.
+Treat the findings comparison outcome as covering errors only. Read every finding and check warnings individually. Recheck unmatched intervals in the round missing coverage. If either round lacks diagnostics, report the findings comparison as unverified.
 
 If the outcome is `worse` or a still regresses, reopen diagnosis. Identify the responsible change and any interaction with other changes. Correct or revert only the proven cause in the next batch. Preserve independent improvements and other work.
 

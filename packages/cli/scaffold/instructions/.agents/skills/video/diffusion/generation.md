@@ -4,9 +4,13 @@ Stay within authorized budget, take limits, media rights and submission permissi
 
 ## First path
 
-During [verification](../../development/workflow.md#rounds), test each unproven cue on one representative [request](requests.md) with the planned inputs. Decode the result and verify cue, identity and action. [Listen](../../audio/listening.md) to native sound with picture.
+During [verification](../../development/workflow.md#rounds), test each unproven cue on one representative [request](requests.md) with the planned inputs.
 
-Apply the same [adoption checks](#inspection-and-choice) to trial takes. Hold requests that depend on a failed source, input or model. Continue independent work. Finish the full round before correcting failures by cause.
+Decode the result and verify cue, identity and action. [Listen](../../audio/listening.md) to native sound with picture.
+
+Apply the same [adoption checks](#inspection-and-choice) to trial takes. Hold requests that depend on a failed source, input or model. Continue independent work.
+
+Finish the full round before correcting failures by cause.
 
 ## Submission
 
@@ -20,7 +24,9 @@ For refused beats, choose a permitted alternative within delegated authority. Re
 
 On repeated failure, identify all requests sharing the faulty input or setting. Compare matched hint and take frames for contacts, outcomes, identity, placement, camera and motion (including crops, zooms and recentering).
 
-Before adoption, decode under [capture timing](../../visual-debugging/capture.md#times) and watch continuously. Obtain any missing listening or playback observations from the designated reviewer before accepting the take.
+Before adoption, decode under [capture timing](../../visual-debugging/capture.md#times) and watch continuously.
+
+Obtain any missing listening or playback observations from the designated reviewer before accepting the take.
 
 [Prove causes](../../visual-debugging/correction-rounds.md#proving-causes) of repeated flaws with the same seed or, if unseeded, repeated pairs within budget.
 

@@ -26,7 +26,7 @@ When a subject serves both roles, give each role its own declaration and type.
 
 Trace primitives, templates and helpers through aliases, callbacks and tables. Use builders only to name parts, choose variants, connect [public declarations](files.md#primitive-and-template-bodies) and declare symbolic relations between inputs. Leave evaluation to the compiler.
 
-Reject any local domain algorithm, including a single expression that determines geometry, placement, fit, mass, center of mass, support or clearance, as well as solved placements, overlap depths, verdicts, numerical tolerances, singularity offsets, heuristics, fallbacks and stores. Remove any workaround and declare the relation it tried to solve.
+Reject any local domain algorithm, including a single expression that determines geometry, placement, fit, mass, center of mass, support or clearance. Reject solved placements, overlap depths, verdicts, numerical tolerances, singularity offsets, heuristics, fallbacks and stores. Remove any workaround and declare the relation it tried to solve.
 
 Fix mesh and engine defects at their owner. Never distort an input to conceal a defect.
 
@@ -34,7 +34,7 @@ State each fact once. Place a piece by either a frame or a relation, never both.
 
 ## Faulty values
 
-Pass each input unchanged to the compiler for limit checks so it returns the buildable result with findings and nearest valid values, omitting only what an invalid or missing input makes impossible and identifying that input in the finding. Leave strict refusal to the caller at admission.
+Pass each input unchanged to the compiler for limit checks so it returns the buildable result with findings and nearest valid values. Omit only what an invalid or missing input makes impossible and identify that input in the finding. Leave strict refusal to the caller at admission.
 
 - Never throw for an authored value or conceal a fault by moving, replacing or dropping a piece.
 - Never round or raise an invalid group count; require the compiler to build no members of that group.
@@ -51,7 +51,7 @@ Prefer a clearer contract even when a public name or signature changes. Preserve
 
 Record the original inputs, seed and public calls for the [public comparison](../verification/comparison.md).
 
-Replace the original, migrate every production caller and update documentation in the same change without leaving aliases, parallel entries or adapters. Migrate test callers and fixtures in the test-writing step and require the comparison to pass during verification.
+Replace the original, migrate every production caller and update documentation in the same change without leaving aliases, parallel entries or adapters. Migrate test callers and fixtures in the test-writing step. Require the comparison to pass during verification.
 
 ## Missing capabilities
 
@@ -62,4 +62,4 @@ Request any missing public operation from its owner immediately, involving the c
 3. Keep the intended declaration without local solutions or provisional values, and continue independent work while the compiler builds the nearest form and reports what it misses.
 4. Once the API exists, migrate affected builders and production callers to the public declaration and remove any workaround. Migrate test callers and fixtures in the test-writing step.
 
-During verification, require the original compositions to meet their promises and a third template written afterward to compile from its declaration alone. Never treat a request, an unused API or a revised evidence statement as proof.
+During verification, require the original compositions to meet their promises. Require a third template written afterward to compile from its declaration alone. Never treat a request, an unused API or a revised evidence statement as proof.

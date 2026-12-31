@@ -12,7 +12,7 @@ Limit model edits to numerical face and body parameters. Exclude general 3D edit
 
 ## Playback faults
 
-For shared pictures, compare the inspector and capture at the same sample with the same inputs and [explicit collision coverage](../../../../render/docs/instrument.md#one-request-one-picture). Trace the first difference through the declaration, playback plan, clock, placement and drawing.
+For shared pictures, compare the inspector and capture at the same sample with the same inputs and [explicit collision coverage](../../../../render/.agents/skills/mission/inspection.md#one-request-one-picture). Trace the first difference through the declaration, playback plan, clock, placement and drawing.
 
 For sound, trace the playback plan through the transport clock and [Web Audio scheduling](../playback/audio.md). Listen in the inspector during authorized playback checks; never judge sound from silent captures.
 

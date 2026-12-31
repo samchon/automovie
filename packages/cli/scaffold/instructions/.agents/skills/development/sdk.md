@@ -35,8 +35,8 @@ Request a result only when an output, effect or check uses it. Read `success` be
 
 Apply the [human subject safeguards](../visual-debugging/capture.md#human-subjects) to every view, including partial results. Keep nonvisual findings and report omitted views as unverified.
 
-- On failed `parts.stage` or `parts.scene`, expect a null value and no live handle for a verdict. Draw only permitted views of its `motion` if present.
-- After `parts.prepare`, `parts.passage` or `parts.appearance` fails, draw permitted views of the partial value if present. Skip drawing for a null value.
+- After a failed `parts.stage` or `parts.scene`, draw only permitted views of its `motion` if present and take no verdict from the null value.
+- After `parts.prepare`, `parts.passage` or `parts.appearance` fails, draw permitted views of any partial value. Skip drawing when no value remains.
 
 Repair the findings before delivery. Never approve delivery from a failed result.
 

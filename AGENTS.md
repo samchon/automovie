@@ -4,24 +4,24 @@
 
 Work from evidence and fix by cause.
 
-- Decide unclear evidence by standard practice; ask the user about conflicting orders.
-- Follow the [workflow](.agents/skills/development/workflow.md); finish each [round](.agents/skills/development/workflow.md#rounds) before fixing causes.
-- Never weaken tests, tolerances, lint or quality gates, including CI; correct [thresholds](.agents/skills/development/testing/unit.md#expectations) only against independent tolerance.
+- Decide unclear evidence by standard practice. Ask the user about conflicting orders.
+- Follow the [workflow](.agents/skills/development/workflow.md). Finish each [round](.agents/skills/development/workflow.md#rounds) before fixing causes.
+- Never weaken tests, tolerances, lint or quality gates, including CI. Correct [thresholds](.agents/skills/development/testing/unit.md#expectations) only against independent tolerance.
 - Follow [local runs](.agents/skills/development/testing/running.md#local-runs) and [type checking](.agents/skills/development/testing/running.md#type-checking).
 - [Restore a broken viewer or capture](.agents/skills/visual-debugging/capture.md#restoring-the-instrument) first.
 - Return results with [findings](.agents/skills/development/convention.md#results-and-errors).
 
 Use the [least work](.agents/skills/optimization/work.md#method) meeting required results and accuracy.
 
-Keep deliverables and the checkout clean.
+Keep deliverables clean and write in English.
 
 - Write code, comments, docs, commits, issues and PRs in English.
-- Write no scratch, log or temp files; leave [test temp files](.agents/skills/development/testing/unit.md#suites) to the test process.
+- Write no scratch, log or temp files. Leave [test temp files](.agents/skills/development/testing/unit.md#suites) to the test process.
 
 Carry the work to completion under the [workflow](.agents/skills/development/workflow.md#no-waiting).
 
 - Update progress with the next tool call.
-- Add no approval steps or conditions; take destructive or outward actions only when authorized, without re-asking.
+- Add no approval steps or conditions. Take destructive or outward actions only when authorized, without re-asking.
 
 ## Attitude
 

@@ -14,7 +14,9 @@ List each [optimization](../../../../../.agents/skills/optimization/SKILL.md) se
 
 State whether you reviewed it and whether you applied it. Justify both decisions, including skipped review, rejection or inapplicability.
 
-Cite the production paths and symbols that establish each conclusion. Derive work counts and error bounds from the inputs, control flow and mathematical laws. Identify unresolved paths and explain why they remain open.
+Cite the production paths and symbols that establish each conclusion. Derive work counts and error bounds from the inputs, control flow and mathematical laws.
+
+Identify unresolved paths and explain why they remain open.
 
 - [ ] Demand: Show zero work for a skipped calculation and a positive count when required.
 - [ ] Direct calculation: Identify work avoided by declarations or closed forms.

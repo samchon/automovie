@@ -24,7 +24,7 @@ Measure peak host and device memory separately. Verify quality and observable re
 
 Prove each optimization with permanent unit tests of [accuracy](../development/testing/unit.md#expectations) and [work](../development/testing/unit.md#work-count-guards) on the same inputs; report gains without a work-count test as unproven.
 
-- Compare versions under [judging on HEAD](../development/testing/running.md#judging-on-head), never building from a tree others are changing.
+- Compare versions under judging on HEAD in `development/testing/running.md`, never building from a tree others are changing.
 - Compare all changes together against one baseline with the same inputs, workload, settings and checks. Separate each change's costs and savings by stage, including cold preparation, first read, repeated reads and edits.
 - Record allocations, peak live bytes and retained bytes separately. Include transient buffers and tables. Never infer peak usage from heap samples before and after a run.
 - Respect the consumer's time and memory limits. Report estimates separately from measured costs. If a change shifts cost downstream, repair that stage in the same change.

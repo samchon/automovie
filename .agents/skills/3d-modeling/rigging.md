@@ -16,7 +16,7 @@ Use the first suitable weight source.
 2. Weights derived from the correspondence between the generated surface and its skeleton
 3. A rigged body of the same kind, by corresponding vertices, then by nearest surface or weight inpainting for unmatched vertices
 4. Automatic weights for one closed surface
-5. A learned rigging model licensed for the use
+5. A learned rigging model whose license permits the commissioned use
 
 ## Attachments
 

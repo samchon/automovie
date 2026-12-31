@@ -4,7 +4,7 @@ Check the flat cut, seam alignment and initial placement before judging drape.
 
 Check each arc between draft levels as well as at them. Never infer arc fit from total girth.
 
-For a close fit, check how the finished mesh follows the rig.
+For a close fit, check the finished mesh on the posed skin in joint frames for gaps and penetration.
 
 ## Support and openings
 

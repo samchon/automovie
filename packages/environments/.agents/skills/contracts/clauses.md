@@ -4,9 +4,9 @@
 
 Adjudicate this boundary from actual source and all helpers.
 
-Trace each option through aliases, helpers, tables, callbacks, registrations, defaults and fallbacks to the public APIs and fields expressing caller intent, reporting any untraced branch.
+Trace each option through aliases, helpers, tables, callbacks, registrations, defaults and fallbacks to the public APIs and fields expressing caller intent. Report any untraced branch.
 
-Verify that primitives declare one reusable spatial feature, templates compose a place around a spatial relation, and both respect the [call boundaries](../place-design/files.md) at any depth. Both kinds may set public declaration fields directly.
+Verify that primitives declare one reusable spatial feature and templates compose a place around a spatial relation. Verify that both respect the [call boundaries](../place-design/files.md) at any depth. Both kinds may set public declaration fields directly.
 
 Show where the author states dimensions, local frames, choices and finishes. Reject local random draws and branches or defaults based on a name, room type, era, culture, product or film.
 

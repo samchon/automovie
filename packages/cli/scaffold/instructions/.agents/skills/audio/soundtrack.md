@@ -10,7 +10,9 @@ Choose one direct 3D route and verify output streams against the profile.
 - For a separately finished mix, set only `delivery.audio.path` and verify played lines and cues against the screenplay.
 - For an internal mix, supply `sound`, `eventSound` or both. `eventSound: true` mixes events as heard from each shot camera.
 
-For the internal mix, [classify each take](acquisition.md#take-adoption) before placing lines and cues. Bind each eligible line to its speaker, file and receipt. Allow each line its full duration from its start frame until the next line or film end.
+For the internal mix, [classify each take](acquisition.md#take-adoption) before placing lines and cues. Bind each eligible line to its speaker, file and receipt.
+
+Allow each line its full duration from its start frame until the next line or film end.
 
 Use `scoreDucking` under spoken lines and seeded `roomTone` where a scene lacks recorded ambience.
 
@@ -26,7 +28,8 @@ Set `place` on localized lines or cues, adding `cut: true` at camera changes. Om
 
 Declare each reverberant place in `sound.rooms`.
 
-- For building room echoes, derive `faces` with `AutoMovieFilmSoundRoom.faces` from `compiler.environment.roomFaces`. Map materials to matching `AutoMovieArchetypeSoundAbsorption.SURFACES` rows or `null` if unmeasured.
+- For building room echoes, derive `faces` with `AutoMovieFilmSoundRoom.faces` from `compiler.environment.roomFaces`.
+- Map materials to matching `AutoMovieArchetypeSoundAbsorption.SURFACES` rows or `null` if unmeasured.
 - Raise `reflections` above 1 only when later echoes must be distinct (cost multiplies by face count per bounce).
 - Scope rooms by `shots` or frames in multi-location films (events use the first matching room).
 - Set `sound.room` to `null` when an event recording already has room reverb, and assign `room` on lines or cues only for dry recordings.

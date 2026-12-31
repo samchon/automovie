@@ -12,7 +12,9 @@ Admit generated media as fixed bytes with their origin records. Never claim Auto
 
 Bound sizes before allocation or iteration and state what returns when a limit stops work. Read and allocate only the requested frames, tracks and streams.
 
-Index headers, tables, frame offsets and node maps once per call or caller-held reader. Reuse decoded data and avoid intermediate copies. Skip audio resampling when source and output rates match.
+Index headers, tables, frame offsets and node maps once per call or caller-held reader. Reuse decoded data and avoid intermediate copies.
+
+Skip audio resampling when source and output rates match.
 
 Leave borrowed bytes intact. Give the caller independent storage for owned results even when the formats match. Release temporary buffers before returning.
 

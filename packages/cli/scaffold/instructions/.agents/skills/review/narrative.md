@@ -2,7 +2,9 @@
 
 ## Reading as the recipient
 
-Read first in a [separate context](../multi-agent/assignments.md#independent-review) with only the task, recipient and unannotated body. Withhold opening-state comments, preceding layers, author explanations and prior verdicts until the reviewer records and finalizes the first reading.
+Read first in a [separate context](../multi-agent/assignments.md#independent-review) with only the task, recipient and unannotated body.
+
+Withhold opening-state comments, preceding layers, author explanations and prior verdicts until the reviewer records and finalizes the first reading.
 
 Add a specialist reader only for questions outside the reviewer's competence.
 
@@ -26,18 +28,24 @@ Then open the source layers, requirements and cited studies for comparison.
 
 On the long route, give the independent classifier only the layer, neighboring passages, requirements and preceding layers it depends on.
 
-Inventory the units in reading order. Compare what the layer must supply with what it actually supplies. Record a missing unit at its expected location. Check each unit and its dependencies in both directions.
+Inventory the units in reading order. Compare what the layer must supply with what it actually supplies.
+
+Record a missing unit at its expected location. Check each unit and its dependencies in both directions.
 
 | Layer and unit | Classify failures by |
 | --- | --- |
-| Settings domain, record and fact | Missing, duplicate or misplaced subjects, unsupported or contradictory facts, inconsistent states, absent constraints on depiction, or facts with no planned use. Match the outline against the records. |
-| Treatment event and decision | Missing causes, choices, costs or consequences, impossible changes of state, broken chronology, conflicts with settings, premature reveals, or setups and payoffs without counterparts. Trace each result into subsequent events and the ending. |
+| Settings domain, record and fact | Missing, duplicate or misplaced subjects, unsupported facts, inconsistent states, absent depiction constraints or unused facts. Match the outline to the records. |
+| Treatment event and decision | Missing causes, choices, costs or consequences, impossible state changes, broken chronology, conflicts with settings, premature reveals or unmatched setups and payoffs. Trace each result into later events and the ending. |
 | Script scene | Missing or invented events, story gaps, discontinuities in time, place, participants, state or knowledge, or changes to fixed wording. |
 | Screenplay sentence | Redundant explanation, unplayable action, unearned knowledge and breaks in voice, period or register. |
 
-Record revision and coverage. Tabulate each unit's locator and all failures or `-`. Keep every recurrence and include defects outside these examples. Lock findings before reading author responses.
+Record revision and coverage. Tabulate each unit's locator and all failures or `-`.
 
-After complete classification, have the author repair upheld findings together or object on factual grounds. As classifier, judge the effect on the recipient and recheck changed and dependent passages. Revise a ruling only if text, source layers, sources or requirements change.
+Keep every recurrence and include defects outside these examples. Lock findings before reading author responses.
+
+After complete classification, have the author repair upheld findings together or object on factual grounds.
+
+As classifier, judge the effect on the recipient and recheck changed and dependent passages. Revise a ruling only if text, source layers, sources or requirements change.
 
 Close classification only when no upheld failure remains. Keep the pass open for independent review.
 
@@ -55,4 +63,6 @@ Report wording only when it impairs comprehension, contradicts a source layer or
 - Refer defects in earlier layers to [their owner](../story/repair.md#where-a-decision-belongs).
 - Report recurring losses outside existing requirements in [discovery](../story/planning.md#discovery).
 
-Apply the [revision rules](../story/repair.md#closed-passes) to each finding, classification and verdict. Renew affected [review records](../production/citations.md#review-records) after rereading. For whole-work reviews, read every selected body afresh.
+Apply the [revision rules](../story/repair.md#closed-passes) to each finding, classification and verdict. Renew affected [review records](../production/citations.md#review-records) after rereading.
+
+For whole-work reviews, read every selected body afresh.

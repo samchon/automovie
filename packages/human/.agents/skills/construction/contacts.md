@@ -4,10 +4,13 @@
 
 Give each opening one closed rim that continues into the lining without a step. Trace the upper and lower margins of each eye and the mouth between their shared corners.
 
-- Match upper and lower lips at the same lateral positions from the contact line into the mouth, keeping opposing margins distinct through opening and closure except for one shared vertex at each corner and preserving midline vertices during reflection. Measure gaps and penetration along both margins including corners, requiring contact for a seal and clearance for an opening.
-- Join the oral lining behind both lip margins, avoid coincident triangles when splitting quads at a closed mouth corner and keep mouth edits clear of the columella.
+- Match upper and lower lips at the same lateral positions from the contact line into the mouth, keeping opposing margins distinct through opening and closure except for one shared vertex at each corner and preserving midline vertices during reflection.
+- Measure gaps and penetration along both margins including corners, requiring contact for a seal and clearance for an opening.
+- Join the oral lining behind both lip margins. Avoid coincident triangles when splitting quads at a closed mouth corner. Keep mouth edits clear of the columella.
 - Preserve both lid margins and the crease through one-sided edits.
-- Continue each lid margin toward the globe's equator without bulging forward and never let margins cross. Measure the margin gap through gaze changes and partial blinks, require complete closure on a full blink, and measure globe clearance over every pocket triangle's edges and interior, refining until all faces clear.
+- Continue each lid margin toward the globe's equator without bulging forward. Never let margins cross.
+- Measure the margin gap through gaze changes and partial blinks. Require complete closure on a full blink.
+- Measure globe clearance over every pocket triangle's edges and interior, refining until all faces clear.
 - Keep both nasal passages open through facial movement. When cutting a nostril, inset the aperture inside the cutter to leave a continuous skin rim.
 
 ## Jaw and teeth

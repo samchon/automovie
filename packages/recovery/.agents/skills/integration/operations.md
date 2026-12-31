@@ -1,6 +1,6 @@
 # Choose a recovery operation
 
-[Choose the operation](../../../README.md#choose-a-way) by the available observations.
+Choose the operation by the available observations.
 
 - Reconstruct shape from [registered triangles](../reconstruction/sections.md) or [calibrated silhouettes](../measurement/silhouettes.md).
 - Estimate camera poses from known sites or [calibrate a camera](../estimation/calibration.md) with a target.

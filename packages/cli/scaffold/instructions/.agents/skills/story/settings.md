@@ -36,7 +36,9 @@ Give each subject one file (H1 subject, H2 facet group, anchored H3 per fact) ci
 
 On the long route, state in settings what the commissioned [representation](../production/project-context.md#what-to-record) cannot show.
 
-In `outline/index.md`, use one H1, an anchored H2 per populated domain and an H3 per settings record. Match each H3 title to the record's single H1. Derive its unique anchor from the settings-relative path without `.md` by replacing `/` with `--`.
+In `outline/index.md`, use one H1, an anchored H2 per populated domain and an H3 per settings record. Match each H3 title to the record's single H1.
+
+Derive each H3 anchor from the settings-relative path without `.md` by replacing `/` with `--`.
 
 List each record once in reading order. Keep numbered siblings in ascending order with distinct numbers. Keep facts in the records. Link each record to its entry and follow the configured [outline citation scope](../production/citations.md#settings-outline).
 

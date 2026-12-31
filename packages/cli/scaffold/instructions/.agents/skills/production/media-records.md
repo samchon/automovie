@@ -7,9 +7,9 @@ Include redistributable images and generation requests in authorized commits. Ke
 | Location | Holds |
 | --- | --- |
 | `docs/prompts/<purpose>/<descriptive-name>.md` | Generation requests, shared descriptions and receipts |
-| `media/diffusion/images/<domain>/`, `media/diffusion/models/` | Generated images, 3D models and motion |
+| `media/diffusion/images/<domain>/`, `media/diffusion/models/` | Generated images, models and motion |
 | Ignored `media/diffusion/audios/`, `media/diffusion/videos/` | Generated sound and video |
-| `media/acquired/images/`, `media/acquired/models/` | Third-party images, 3D models and motion |
+| `media/acquired/images/`, `media/acquired/models/` | Third-party images, models and motion |
 | Ignored `media/acquired/audios/`, `media/acquired/videos/` | Third-party sound, video and study footage |
 | Ignored `media/capture/<film>/`, `media/automovie/<film>/` | Stills and command outputs for one film |
 | Ignored `media/automovie/<film>/frames/accepted/<revision>/` | Accepted delivery sheets moved from capture |
@@ -42,12 +42,13 @@ Decide each use separately as permitted, refused or unknown, naming the term tha
 
 Treat unknown as refused. A catalog label, display name or item ID permits nothing by itself. Decide again when the bytes, the terms or the output change, including new bytes under the same ID. Never overwrite the recorded original.
 
-Write the decision as `eligibility` on the asset's `IAutoMovieAssetProvenance` record. Texture and font admission refuses a record whose decision names other bytes or permits no acquisition, adaptation of a processed file or output in the production.
+Write the decision as `eligibility` on the asset's `IAutoMovieAssetProvenance` record. Texture and font admission refuses a record whose decision names other bytes. It also refuses a decision that permits no acquisition, no adaptation of a processed file or no output in the production.
 
 ### Fonts and stills
 
 - For a production-synthesized font, use an `"embedded"` font source and name its source file and builder function in `origin`.
-- For licensed `"asset"` font files and project surface-graphic stills not carried by a prop's model, export their `IAutoMovieAssetProvenance` records (project-relative `path`, `sha256:` `digest` and uses) as `assets` from `src/assets.ts` (or `automovie.layout.assets` in `package.json`) so the host serves the matching TrueType font or PNG, JPEG or WebP bytes, and pass the matching `IAutoMovieAssetLedger` on `IAutoMovieSequence.ledger` for any sequence whose shots use them.
+- For licensed `"asset"` font files and project surface-graphic stills not carried by a prop's model, export their `IAutoMovieAssetProvenance` records as `assets` from `src/assets.ts` (or `automovie.layout.assets` in `package.json`). Include project-relative `path`, `sha256:` `digest` and uses so the host serves the matching TrueType font or PNG, JPEG or WebP bytes.
+- For any sequence whose shots use those assets, pass the matching `IAutoMovieAssetLedger` on `IAutoMovieSequence.ledger`.
 - For an `"asset"` font file, include `license` and a `"font"` use under the font source's ID. Include font files in authorized commits only when the license permits redistribution and the record accompanies them.
 - For a project surface-graphic still, record a `"surface-graphic"` use under the shot's ID.
 

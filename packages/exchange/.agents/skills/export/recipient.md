@@ -4,7 +4,7 @@ Test both glTF and GLB after moving each delivery to another directory.
 
 Require an untruncated Khronos validator report with zero errors and zero warnings.
 
-Decode the delivery with an independent library. Import it with each consumer's reader and play the animation through its mixer. Use Render's [export suites](../../../../render/src/internal/export-gltf) for Three.js.
+Decode the delivery with an independent library. Import it with each consumer's reader and play the animation through its mixer. Use Render's [export suites](../../../../render/src/internal/export-gltf) for Three.js as a read-only reference.
 
 ## Compare playback
 

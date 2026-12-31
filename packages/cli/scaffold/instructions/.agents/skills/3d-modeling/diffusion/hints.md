@@ -28,11 +28,13 @@ Choose a [3D conditioning technique](models.md#shape-techniques) by what must st
 
 | Technique | What must hold |
 | --- | --- |
-| Geometry condition | Layout and proportions while adding detail. Supply appearance separately and tune adherence strength |
-| Texture on given mesh | Exact final geometry while adding appearance (never paint coarse primitives) |
-| Mesh refinement | Near-final silhouette while adding surface detail (finer than coarse primitives) |
-| Views rendered from shape | Loose layout when no model takes 3D geometry. Restyle depth/normal renders with shared references, then reconstruct or reproject |
-| Pose condition | Skeleton anatomy supported by the model. Otherwise generate in [rest pose](#pose) |
+| Geometry condition | Layout and proportions while adding detail |
+| Texture on given mesh | Exact final geometry while adding appearance |
+| Mesh refinement | Near-final silhouette while adding surface detail, finer than coarse primitives |
+| Views rendered from shape | Loose layout when no model takes 3D geometry |
+| Pose condition | Skeleton anatomy supported by the model |
+
+Supply appearance separately and tune adherence strength. Never paint coarse primitives. For rendered views, restyle depth and normal renders with shared references, then reconstruct or reproject. Otherwise generate in [rest pose](#pose).
 
 Rig generated bodies with a service accepting the target skeleton or a weight predictor, then bind to those exact joints under [rigging](../rigging.md).
 

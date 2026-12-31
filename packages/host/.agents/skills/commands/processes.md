@@ -1,6 +1,8 @@
 # Run a command
 
-Use the same interrupt handler for every command. On the first `SIGINT` or `SIGTERM`, remove both listeners and abort the command so Node handles a repeated signal. Remove both listeners when the command ends without a signal.
+Use the same interrupt handler for every command. On the first `SIGINT` or `SIGTERM`, remove both listeners and abort the command so Node handles a repeated signal.
+
+Remove both listeners when the command ends without a signal.
 
 Follow the [publication rules](publish.md#install-files) when a signal arrives during installation.
 

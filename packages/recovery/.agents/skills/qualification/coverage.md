@@ -2,12 +2,15 @@
 
 Report damaged inputs, assumptions, omissions and undecided fits alongside any usable result. Never fill a missing domain with a default or a neighboring value.
 
-For [recovery results](../../../src/internal/contracts/recovery/reconstruction/IAutoMovieRecoveryResult.ts), identify the operation and its version in `operator`. Use one `type` for coverage or termination. Read `success` separately.
+For [recovery results](../../../src/internal/contracts/recovery/reconstruction/IAutoMovieRecoveryResult.ts), identify the operation and its version in `operator`. Use one `type` for coverage or termination.
+
+Read `success` separately.
 
 ## Coverage
 
 - Use `complete` only for success covering the requested domain.
-- Use `partial` for usable but incomplete output, including open contacts, local reconstruction failures and unsupported regions. Report whether the operation succeeded or failed. Identify what the observations establish and give the residual or bound for each unresolved region.
+- Use `partial` for usable but incomplete output, including open contacts, local reconstruction failures and unsupported regions.
+- Report whether the operation succeeded or failed. Identify what the observations establish and give the residual or bound for each unresolved region.
 
 ## Termination
 

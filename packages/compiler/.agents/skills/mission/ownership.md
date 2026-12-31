@@ -2,8 +2,8 @@
 
 When assigning compiler work from declaration guidance, include the implementation packages whose queries the SDK installs. Limit `@automovie/compiler` itself to orchestration and reuse.
 
-- Make every compiler service, helper, table and branch work for any declaration its input type permits, without subject-specific knowledge or exceptions.
-- Keep query wiring, demand planning, sessions, the dependency-tracked database, cross-request stores, archive integrity and prepared-reader bindings in the SDK, never in implementation packages.
+- Make every compiler service, helper, table and branch work for any declaration its input type permits. Never add subject-specific knowledge or exceptions.
+- Keep query wiring, demand planning, sessions, the dependency-tracked database, cross-request stores, archive integrity and prepared-reader bindings in the SDK. Never put them in implementation packages.
 
 Assign each calculation by what it decides, even a single arithmetic step.
 

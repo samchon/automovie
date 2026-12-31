@@ -9,7 +9,7 @@ Choose each role's exact endpoint or checkpoint.
    - Separate terms for code, weights, adapters, encoders and training data
    - Commercial, territory, attribution and content policy limits
    - Privacy, cost, hardware and runtime
-2. Check the user's providers and tools, then 3D, image, video or audio model pages, then provider guides and registries filtered by task.
+2. Check the user's providers and tools first. Then check the installed 3D, image, video or audio model guides. Finally check provider guides and registries filtered by task.
 3. Use only the current release's published schema, guide, model card and license. Reject candidates lacking required inputs, outputs or rights. Match adapters to exact base checkpoint versions.
 4. Refer reserved choices and scope or budget changes to the user. Check submission permissions before sending any input.
 5. Choose from the published contracts and existing evidence before programming dependent controls. Rank by requirement fit before price or speed.

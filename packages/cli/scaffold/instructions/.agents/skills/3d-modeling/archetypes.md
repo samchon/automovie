@@ -31,36 +31,18 @@ If no combination of installed variants fits, compose the object or covering in 
 | Curved drawing of a solid | `AutoMovieArchetypeSketch.loft` |
 | Garment cut from cloth pieces | `AutoMovieArchetypeGarmentDraft.draft` |
 
-## Public primitives
+## Public examples
 
-Write `Measure.sum` as `AutoMovieArchetypeMeasure.sum` and expand the other short names the same way.
+Write full public names in production declarations, such as `AutoMovieArchetypeMeasure.sum`.
 
-| Primitive | Operations |
-| --- | --- |
-| `Measure` | `Measure.sum`, `difference`, `product`, `ratio`, `least`, `greatest` |
-| `Draw` | `Draw.limitPositive`, `limitCount`, `limitAngle` |
-| `LocalFrame` | `LocalFrame.mirrorSides` |
-| `Coupling` | `Coupling.follow`, `stroke`, `screw`, `gear`, `crank`, `swing`, `cam`, `step`, `brake`, `pin`, `hold`, `notch`, `push`, `pawl`, `release`, `unwind`, `freewheel` |
-| `Contact`, `Fit` | `Contact.of`; `Fit.pair` |
-| `Matter`, `Finish` | `Matter.weighed`, `shared`; `Finish.turned`, `ring`, `eased`, `edged`, `cut`, `plate`, `ribbed` |
-| `Outline`, `Plate`, `Block`, `Case` | `Outline.rectangle`, `oval`, `polygon`, `bore`; `Plate.part`, `between`; `Block.part`; `Case.open`, `around`, `flared`, `oval` |
-| `Bar`, `Hoop`, `Pull` | `Bar.straight`, `between`, `bent`; `Hoop.whole`, `arc`; `Pull.part` |
-| `Turned`, `Taper`, `Blade` | `Turned.solid`, `vessel`, `ball`; `Taper.oval`, `square`; `Blade.single`, `double` |
-| `Cord`, `Sheet`, `Net`, `Cushion` | `Cord.round`, `flat`; `Sheet.part`; `Net.part`; `Cushion.part` |
-| `Lamp`, `Filling`, `Stream` | `Lamp.part`; `Filling.part`; `Stream.part` |
+- Measure dimensions with `AutoMovieArchetypeMeasure.sum`.
+- Draw a solid with `AutoMovieArchetypeSketch.loft` and `AutoMovieArchetypeFinish.turned`.
+- Join and repeat parts with `AutoMovieArchetypePart.assemble` and `AutoMovieArchetypePart.repeat`.
+- Draft a covering with `AutoMovieArchetypeGarmentDraft.draft`.
+- Compose a template with `AutoMovieArchetypeFrame.part`, `AutoMovieArchetypeShell.part`, `AutoMovieArchetypeChain.link` and `AutoMovieArchetypeSkin.declare`.
+- Declare contacts and physical inputs with `AutoMovieArchetypeContact.of`, `AutoMovieArchetypeFit.pair` and `AutoMovieArchetypeMatter.weighed`.
 
 A primitive declares one solid or relation and takes matter and look separately. Pass draw expressions unchanged; do not calculate their values in the production.
-
-## Public templates
-
-| Template | Operations |
-| --- | --- |
-| `Frame`, `Posed`, `Course` | `Frame.part`, `Posed.part`, `Course.part` |
-| `Shell`, `Leaves`, `Slides` | `Shell.part`, `Leaves.part`, `Slides.part` |
-| `Rotor`, `Runner`, `KeyField` | `Rotor.part`, `Runner.part`, `KeyField.part` |
-| `HeldTool`, `Chain` | `HeldTool.part`; `Chain.arm`, `growth`, `bodyPlan`, `link` |
-| `Tether`, `Flex` | `Tether.part`; `Flex.between`, `from` |
-| `Skin` | `Skin.declare` |
 
 Slots accept `follows` and `locks` where the template takes a moving slot. A failed mount or missing contact is reported at the slot while the other slots stay.
 

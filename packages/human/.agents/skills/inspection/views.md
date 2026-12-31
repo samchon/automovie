@@ -8,15 +8,23 @@ Start with [screening](screening.md). In [correction rounds](../../../../../.age
 
 ## Construction groups
 
-For authorized adult construction views, use `pnpm capture:shape` for the unbound surface. Inspect the whole assembly, each part alone and each interface with its neighbors. Include the trunk alone and with the neck, shoulders, arms, pelvis and thighs. Frame both sides separately.
+For authorized adult construction views, use `pnpm capture:shape` for the unbound surface.
 
-Trace each group against the [assembly](../construction/regions.md#construction). Account for every operand, including relief, recesses, paired parts and nested cutters. Preserve grouping, order, side and blend widths for retained operations. Never substitute an isolated cutter for the cut. Compare material before and after subtraction. Label deliberate omissions and show the complete operation in a separate group.
+Inspect the whole assembly, each part alone and each interface with its neighbors. Include the trunk alone and with the neck, shoulders, arms, pelvis and thighs. Frame both sides separately.
 
-Check group membership even when the full figure looks correct. Verify that a complete trunk includes the costal margins, umbilical recess, scapulae and spinal groove. Keep whole-assembly findings, including disconnected operands. Report missing groups or marks as [instrument gaps](../../../../../.agents/skills/visual-debugging/capture.md#restoring-the-instrument).
+Trace each group against the [assembly](../construction/regions.md#construction). Account for every operand, including relief, recesses, paired parts and nested cutters. Preserve grouping, order, side and blend widths for retained operations.
+
+Never substitute an isolated cutter for the cut. Compare material before and after subtraction. Label deliberate omissions and show the complete operation in a separate group.
+
+Check group membership even when the full figure looks correct. Verify that a complete trunk includes the costal margins, umbilical recess, scapulae and spinal groove.
+
+Keep whole-assembly findings, including disconnected operands. Report missing groups or marks as [instrument gaps](../../../../../.agents/skills/visual-debugging/capture.md#restoring-the-instrument).
 
 ## Passes and marks
 
-For the adult construction groups, inspect the complete figure and each region from the same required angles in [structural passes](../../../../../.agents/skills/visual-debugging/capture.md#conditions). Keep an unobstructed `clay` view beside the diagnostics. Include `normal`, `faces` and `outline`.
+For the adult construction groups, inspect the complete figure and each region from the same required angles in [structural passes](../../../../../.agents/skills/visual-debugging/capture.md#conditions).
+
+Keep an unobstructed `clay` view beside the diagnostics. Include `normal`, `faces` and `outline`.
 
 | Pass, mark or option | Inspect |
 | --- | --- |

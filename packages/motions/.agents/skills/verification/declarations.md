@@ -1,6 +1,6 @@
 # Check a declaration
 
-Trace each input through aliases, helpers, tables, nested calls, registrations, callbacks and fallbacks to the returned declaration and its consumers, reporting any unverified path. Check [builder calls](../action-design/principle.md#source-layout), [declaration limits](../action-design/principle.md#what-a-template-or-primitive-never-holds) and [hidden calculations](../action-design/principle.md#recognize-a-hidden-calculation) throughout.
+Trace each input through aliases, helpers, tables, nested calls, registrations, callbacks and fallbacks to the returned declaration and its consumers. Report any unverified path. Check [builder calls](../action-design/principle.md#source-layout), [declaration limits](../action-design/principle.md#what-a-template-or-primitive-never-holds) and [hidden calculations](../action-design/principle.md#recognize-a-hidden-calculation) throughout.
 
 Compare grouped and separate inputs, verifying order, references and each draw's identity, including independent draws with identical settings. Check the consuming action's [performance](performance.md) and [variation](variation.md) through the public SDK.
 

@@ -2,9 +2,12 @@
 
 ## Inspector playhead
 
-Preserve the playhead's playing or paused state on a seek. Clamp seeks to the playback interval while playing and to the full subject duration while paused.
+- Preserve the playhead's playing or paused state on a seek.
+- Clamp seeks to the playback interval while playing and to the full subject duration while paused.
 
-Allow only one asynchronous placement at a time. Draw and report the completed second, then place only the newest queued second. Discard completions after release.
+- Allow only one asynchronous placement at a time.
+- Draw and report the completed second, then place only the newest queued second.
+- Discard completions after release.
 
 Discard unfinished trail samples and refined pictures when the request changes, the playhead jumps or playback starts or stops.
 

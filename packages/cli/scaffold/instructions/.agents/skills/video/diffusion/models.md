@@ -1,6 +1,6 @@
 # Video models
 
-Follow [model choice](../../production/model-choice.md). Verify which input roles the required edit, extension or generation mode accepts together. Check audio input separately from sound generation.
+Follow [model choice](../../production/model-choice.md). Verify which input roles the required edit, extension or generation mode accepts together. Check audio input separately from sound generation. Version, feature and license claims in these lists are unverified until checked against the linked provider documentation.
 
 ## Editing and reference generation
 

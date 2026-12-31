@@ -20,5 +20,5 @@ Try [algebraic simplification](solving.md#simplify) first. Interpolate to match 
 - Test against the original law at inputs withheld from the fit and on both sides of each boundary. Never certify a bound from a sample maximum. Prove the final result meets the [tolerance](solving.md#tolerance), including rounding.
 - Decide from an approximation only when the decision holds throughout the error interval. Evaluate the original law for unresolved cases and inputs outside the fit.
 - Bound each requested derivative separately. For an inverse, bound how input error affects the answer on the chosen branch. If the branch or bound fails, split the domain or use the original law.
-- Add a key inside a piece only where it misses the tolerance. Check the error, extrema and limits on the finished approximation.
+- Add an interpolation key inside a piece (a segment between splits) only where it misses the tolerance. Check the error, extrema and limits on the finished approximation.
 - Show that the approximation saves operations over direct evaluation, counting preparation of each piece and calls to the original law.

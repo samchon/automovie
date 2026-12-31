@@ -1,6 +1,6 @@
 # Assemble the scaffold
 
-Edit `scaffold/`, never `generated/`. Prepare only tracked inputs. When authorized, [register new files you own](../../../../../.agents/skills/pull-request/commits.md) before preparation. When Git writes are prohibited, leave new files unregistered and report the affected installation checks as pending.
+Edit `scaffold/`, never `generated/`. Prepare only tracked inputs to produce the shipped scaffold files. When authorized, [register new files you own](../../../../../.agents/skills/pull-request/commits.md) before preparation. When Git writes are prohibited, leave new files unregistered and report the affected installation checks as pending.
 
 Ship only what serves every production. Exclude repository machinery, tests of AutoMovie itself and unused fixtures.
 

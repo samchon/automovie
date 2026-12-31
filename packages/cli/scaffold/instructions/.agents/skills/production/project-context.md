@@ -15,7 +15,8 @@ Record only commissioned topics. Link to creative instructions, canon and review
 - Audience, intended experience and look. When judging light and color, compare looks on the same subject and action with a fixed camera.
 - Polygon men, coarse forms and any commissioned delivery detail.
 - Story route, control channels, endpoint inputs and defaults, cut handle length, simulated parts and sound method, with reasons.
-- Frame-rate conform and working color space (generated film), or tone curve and metering rule (direct 3D film).
+- Frame-rate conform and working color space for a generated film.
+- Tone curve and metering rule for a direct 3D film.
 - Providers or local tools, setup, model and endpoint per role, takes per video request, and runtime, hardware, time, cost and rights limits.
 
 ### Commissioned scope

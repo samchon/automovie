@@ -20,7 +20,7 @@ Afterward, ask only about new undelegated choices or conflicts between fixed con
 
 ## Direction
 
-[Research](research.md) facts that could alter direction first. For delegated premises, compare distinct alternatives (situation, pursuit, forces, progression, ending), justify your choice and settle these points.
+[Research](research.md) facts that could alter direction first. For delegated premises, compare distinct alternatives (situation, pursuit, forces, progression, ending). Justify your choice and settle these points.
 
 - whom or what the audience follows from start to destination
 - consequential choices and their costs
@@ -37,6 +37,6 @@ Identify unresolved decisions, unsupported material and risks. Assign each gap t
 
 | Checkpoint | Look for |
 | --- | --- |
-| After settings | Canon needs not foreseen in direction |
-| Before composition | Source, research or requirement gaps, unassigned elements, unsupported behavior, camera/staging decisions and unchecked risks |
-| After output review | Gaps exposed by the output or handoff |
+| After settings | Missing facts that later events, scenes or staging require |
+| Before composition | Missing sources, research or requirements; unassigned scenes, performers, props or places; unsupported actions or behavior; missing camera or staging decisions; risks without a check |
+| After output review | Gaps the output or handoff exposes |

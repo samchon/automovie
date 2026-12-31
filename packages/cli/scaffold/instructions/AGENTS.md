@@ -6,7 +6,11 @@ Keep AutoMovie's shipped entry and skills unchanged when recording local decisio
 
 ## Starting work
 
-As main agent, [direct](.agents/skills/production/director.md) the commission. Confirm scope and authority at [intake](.agents/skills/production/project-context.md#intake). Where a screenplay is needed, settle the user's [writing choice](.agents/skills/story/routes.md#who-writes-the-screenplay) before assigning screenplay work. Follow the [commissioned output](.agents/skills/production/outputs.md) route.
+As main agent, [direct](.agents/skills/production/director.md) the commission.
+
+- Confirm scope and authority at [intake](.agents/skills/production/project-context.md#intake).
+- Where a screenplay is needed, settle the user's [writing choice](.agents/skills/story/routes.md#who-writes-the-screenplay) before assigning screenplay work.
+- Follow the [commissioned output](.agents/skills/production/outputs.md) route.
 
 Run production commands beside that production's `PROJECT.md`. In a workspace, read shared instructions at the root. Follow the [installed declaration guides](.agents/skills/development/sdk.md#declarations) before authoring custom models, garments, places or actions.
 

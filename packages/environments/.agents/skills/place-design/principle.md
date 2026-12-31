@@ -35,7 +35,7 @@ Exclude from declarations and helpers:
 
 ## Recognize a hidden calculation
 
-Trace calls through helpers, tables, callbacks and nested templates. Map authored data to public fields, keys and relations under the [call restrictions](files.md) while preserving [faulty values](#faulty-values). Never solve a spatial relation or evaluate a constraint locally, even with one formula.
+Trace calls through helpers, tables, callbacks and nested templates. Map authored data to public fields, keys and relations under the [call restrictions](files.md). Preserve [faulty values](#faulty-values). Never solve a spatial relation or evaluate a constraint locally, even with one formula.
 
 Whenever changing a supplied object, ground or neighbor changes a result, declare the relation and express adjacency by reference without summing widths.
 
@@ -53,13 +53,13 @@ Pass authored values and references to the compiler unchanged, including out-of-
 
 Never round or raise an invalid count; require the compiler to report it and build no members of that group.
 
-Require the compiler to retain every buildable piece and identify the missing or invalid input in each finding. Leave strict refusal to the caller at admission.
+Require the compiler to retain every buildable piece. Identify the missing or invalid input in each finding. Leave strict refusal to the caller at admission.
 
 ## Replace a declaration
 
 Prefer a clearer contract even when a public name or signature changes. Preserve each use or record its retirement.
 
-Migrate all production callers and documentation with the declaration without leaving aliases, parallel entries or adapters. Migrate test callers and fixtures in the test-writing step of the same change.
+Migrate all production callers and documentation with the declaration. Leave no aliases, parallel entries or adapters. Migrate test callers and fixtures in the test-writing step of the same change.
 
 ## When a capability is missing
 

@@ -11,7 +11,7 @@ Inspect the full current output against the [commission](../production/project-c
 
 Give the independent viewer only the commission, screenplay, exact delivered cut and decoded frames in a [separate context](../multi-agent/assignments.md#independent-review). Withhold source, test logs, repair notes and passage observations until the viewer records initial findings.
 
-1. Watch the complete cut continuously at 1×, recording audience cues and losses (opening promise, audience knowledge at each choice or reveal, ending payoff and readability of disputed beats).
+1. Watch the complete cut continuously at 1×, recording audience cues and losses. Record the opening promise, audience knowledge at each choice or reveal, ending payoff and readability of disputed beats.
 2. Review [decoded frames](#decoded-frame-review) separately.
 3. [Listen](../audio/listening.md) to commissioned sound.
 4. Verify commissioned [control channels](../motion/shot.md#preserve-the-cue), [direct render](../video/rendering/preview.md#beauty-checks) or [generated cues](#generated-cue-verification), then [measurements](#measurement-and-comparison).
@@ -38,7 +38,9 @@ Repair every regression. Apply only exceptions the user explicitly grants or spe
 
 ### Generated cue verification
 
-Trace each required cue and state change from request and selected take through trim, conform and finishing to the decoded cut. Record its location or omission. Check reveals, continuity and sound across affected joins.
+Trace each required cue and state change from request and selected take through trim, conform and finishing to the decoded cut. Record its location or omission.
+
+Check reveals, continuity and sound across affected joins.
 
 ## Assets
 
@@ -48,7 +50,9 @@ Test every asset in commissioned use with its promised views and controls. Check
 
 ## Source
 
-Read the full change with callers, inputs, consumers, error paths and tests. Review custom actions, models, places and helpers under the [installed declaration guides](../development/sdk.md#declarations). Verify that models declare no motion.
+Read the full change with callers, inputs, consumers, error paths and tests.
+
+Review custom actions, models, places and helpers under the [installed declaration guides](../development/sdk.md#declarations). Verify that models declare no motion.
 
 - Compare documented behavior against implementation and cited sources, flagging unsupported claims.
 - Verify every public option serves a caller and no type admits invalid combinations.
@@ -66,7 +70,9 @@ Keep one `docs/acceptance/<output>.md` across revisions. For text or standalone 
 - disputed findings, times, resolutions, open repairs and approved exclusions
 - director's decision on that cut
 
-Attribute observations to the viewer or listener and revision. Limit retake or pilot verdicts to the checked interval. Promote only cuts with current whole-film approval. Keep withdrawn decisions as history.
+Attribute observations to the viewer or listener and revision. Limit retake or pilot verdicts to the checked interval.
+
+Promote only cuts with current whole-film approval. Keep withdrawn decisions as history.
 
 ### Passage observations
 
