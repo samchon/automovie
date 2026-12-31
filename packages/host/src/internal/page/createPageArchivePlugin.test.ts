@@ -1266,7 +1266,9 @@ describe("createPageArchivePlugin", () => {
           },
         );
         let targetPrepareCalls: number = 0;
+        const reported: string[] = [];
         const server: IServer = await startServer(root, {
+          stderr: (line: string): void => { reported.push(line); },
           prepare: async (request: IPageArchiveRequest) => {
             const specRecord = request.spec as { kind?: string };
             if (specRecord.kind === "blocker") {
@@ -1323,13 +1325,15 @@ describe("createPageArchivePlugin", () => {
           assert.equal(replaceReply.status, 200);
           for (const [reply, identity, bytes] of [
             [blockerReply, otherIdentity, ARCHIVE.length],
-            [fillReply, IDENTITY, damaged.length],
+            [fillReply, IDENTITY, repaired.length],
             [replaceReply, IDENTITY, repaired.length],
           ] as const)
             assert.deepEqual(JSON.parse(reply.body.toString()), {
               identity, bytes, source: "prepared",
             });
-          assert.equal(targetPrepareCalls, 1);
+          // One normal rebuild after the damaged file and one forced replacement.
+          assert.equal(targetPrepareCalls, 2);
+          assert.ok(reported.some((line: string): boolean => /damaged/u.test(line)));
           assert.deepEqual(fs.readFileSync(storeFile(root)), repaired);
         } finally {
           releaseBlocker?.();
@@ -2232,6 +2236,148 @@ describe("createPageArchivePlugin", () => {
           await server.close();
         }
       });
+    });
+  });
+
+  test("an edit inside the program misses under an unchanged SDK and restoring it reuses the verified bundle", async (): Promise<void> => {
+    await withRoot(async (root: string): Promise<void> => {
+      const builds: () => number = linkEsbuild(root);
+      fs.mkdirSync(path.join(root, "src"));
+      fs.writeFileSync(path.join(root, "src", "shape.ts"), "export const SIZE = 1;\n");
+      fs.writeFileSync(
+        path.join(root, "src", "prepare.ts"),
+        'import { SIZE } from "./shape";\nexport const prepareArchive = () => SIZE;\n',
+      );
+      let runs: number = 0;
+      const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
+      const server: IServer = await startServer(root, {
+        sdkIdentity: async (): Promise<string> => SDK,
+        prepare: async (request: IPageArchiveRequest) => {
+          runs++;
+          fs.writeFileSync(request.output, ARCHIVE);
+          return { success: true as const, identity: IDENTITY, bytes: ARCHIVE.length };
+        },
+      });
+      const ask = async (): Promise<{ source: string; bytes: number }> =>
+        JSON.parse((await server.request("POST", PREPARE, {
+          headers: writeHeaders(server.port),
+          body: prepareBody({}),
+        })).body.toString()) as { source: string; bytes: number };
+      try {
+        assert.deepEqual(await ask(), { identity: IDENTITY, bytes: ARCHIVE.length, source: "prepared" });
+        assert.deepEqual([runs, builds()], [1, 1]);
+        for (const count of [8, 16]) {
+          for (let i = 0; i < count; ++i) {
+            fs.writeFileSync(path.join(root, "notes.ts"), String(i));
+            assert.equal((await ask()).source, "hit");
+          }
+          assert.deepEqual([runs, builds()], [1, 1]);
+        }
+        fs.writeFileSync(path.join(root, "src", "shape.ts"), "export const SIZE = 2;\n");
+        assert.equal((await ask()).source, "prepared");
+        assert.deepEqual([runs, builds()], [2, 2]);
+        fs.writeFileSync(path.join(root, "src", "shape.ts"), "export const SIZE = 1;\n");
+        assert.equal((await ask()).source, "hit");
+        assert.deepEqual([runs, builds()], [2, 2]);
+      } finally {
+        clock.mockRestore();
+        await server.close();
+      }
+    });
+  });
+
+  test("a damaged stored archive is reported and rebuilt instead of reported as a hit", async (): Promise<void> => {
+    await withRoot(async (root: string): Promise<void> => {
+      fs.mkdirSync(path.join(root, "src"), { recursive: true });
+      fs.writeFileSync(path.join(root, "src", "prepare.ts"), "export {};\n");
+      writeStoreFile(root, Buffer.alloc(64, 3));
+      let runs: number = 0;
+      const reported: string[] = [];
+      const server: IServer = await startServer(root, {
+        stderr: (line: string): void => { reported.push(line); },
+        prepare: async (request: IPageArchiveRequest) => {
+          runs++;
+          fs.writeFileSync(request.output, ARCHIVE);
+          return { success: true as const, identity: IDENTITY, bytes: ARCHIVE.length };
+        },
+      });
+      try {
+        const reply: IReply = await server.request("POST", PREPARE, {
+          headers: writeHeaders(server.port),
+          body: prepareBody({}),
+        });
+        assert.equal(reply.status, 200);
+        assert.deepEqual(JSON.parse(reply.body.toString()), {
+          identity: IDENTITY,
+          bytes: ARCHIVE.length,
+          source: "prepared",
+        });
+        assert.equal(runs, 1);
+        assert.ok(reported.some((line: string): boolean => /damaged/u.test(line)));
+        const second: IReply = await server.request("POST", PREPARE, {
+          headers: writeHeaders(server.port),
+          body: prepareBody({}),
+        });
+        assert.deepEqual(JSON.parse(second.body.toString()), {
+          identity: IDENTITY,
+          bytes: ARCHIVE.length,
+          source: "hit",
+        });
+        assert.equal(runs, 1);
+      } finally {
+        await server.close();
+      }
+    });
+  });
+
+  test("an external same-size replacement invalidates retained archive bytes", async (): Promise<void> => {
+    await withRoot(async (root: string): Promise<void> => {
+      writeStoreFile(root, ARCHIVE);
+      const server: IServer = await startServer(root, {
+        archives: createPageArchiveMemory(),
+      });
+      try {
+        assert.deepEqual((await server.request("GET", PATH)).body, ARCHIVE);
+        const replacement: Buffer = createSkinArchiveFixture(IDENTITY, 11);
+        assert.equal(replacement.length, ARCHIVE.length);
+        const temp: string = storeFile(root) + ".replacement";
+        fs.writeFileSync(temp, replacement);
+        fs.renameSync(temp, storeFile(root));
+        assert.deepEqual((await server.request("GET", PATH)).body, replacement);
+      } finally {
+        await server.close();
+      }
+    });
+  });
+
+  test("two entries for one input keep their own programs and archives", async (): Promise<void> => {
+    await withRoot(async (root: string): Promise<void> => {
+      linkEsbuild(root);
+      fs.mkdirSync(path.join(root, "src"), { recursive: true });
+      fs.writeFileSync(path.join(root, "src", "a.ts"), "export const prepareArchive = () => 1;\n");
+      fs.writeFileSync(path.join(root, "src", "b.ts"), "export const prepareArchive = () => 2;\n");
+      let runs: number = 0;
+      const server: IServer = await startServer(root, {
+        sdkIdentity: async (): Promise<string> => SDK,
+        prepare: async (request: IPageArchiveRequest) => {
+          runs++;
+          fs.writeFileSync(request.output, ARCHIVE);
+          return { success: true as const, identity: IDENTITY, bytes: ARCHIVE.length };
+        },
+      });
+      const ask = async (entry: string): Promise<{ source: string }> =>
+        JSON.parse((await server.request("POST", PREPARE, {
+          headers: writeHeaders(server.port),
+          body: prepareBody({ entry }),
+        })).body.toString()) as { source: string };
+      try {
+        assert.equal((await ask("src/a.ts")).source, "prepared");
+        assert.equal((await ask("src/b.ts")).source, "prepared");
+        assert.equal((await ask("src/a.ts")).source, "hit");
+        assert.equal(runs, 2);
+      } finally {
+        await server.close();
+      }
     });
   });
 

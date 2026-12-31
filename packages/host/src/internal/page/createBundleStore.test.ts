@@ -85,4 +85,32 @@ describe("createBundleStore", (): void => {
     await assert.rejects(store.open("one", false)("skin", async () => { throw new Error("broken entry"); }), /broken entry/u);
     assert.equal(await store.open("one", false)("skin", build("whole")), "whole");
   });
+
+  test("a warm bundle whose verified identity changed is built again without poisoning later hits", async (): Promise<void> => {
+    const { store, begun, build } = bench();
+    let valid: boolean = true;
+    const open = store.open("one", false);
+    assert.equal(await open("skin", build("a"), () => valid), "a");
+    assert.equal(await open("skin", build("b"), () => valid), "a");
+    valid = false;
+    assert.equal(await open("skin", build("c"), () => valid), "c");
+    valid = true;
+    assert.equal(await open("skin", build("d"), () => valid), "c");
+    assert.deepEqual(begun, ["a", "c"]);
+  });
+
+  test("requests that ask while a verified rebuild runs share that one build", async (): Promise<void> => {
+    const { store, begun, build, held } = bench();
+    let valid: boolean = true;
+    const open = store.open("one", false);
+    assert.equal(await open("skin", build("a"), () => valid), "a");
+    valid = false;
+    const verify = (bundle: string): boolean => bundle === "rebuilt" || valid;
+    const slow = held("rebuilt");
+    const first: Promise<string> = open("skin", slow.run, verify);
+    const second: Promise<string> = open("skin", build("another"), verify);
+    slow.end();
+    assert.deepEqual(await Promise.all([first, second]), ["rebuilt", "rebuilt"]);
+    assert.deepEqual(begun, ["a", "rebuilt"]);
+  });
 });

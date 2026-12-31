@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, test, vi } from "vitest";
 import { runHostCommand } from "../command/runHostCommand";
 import type { IStandInChild } from "../test/process/IStandInChild";
 import { createStandInChild } from "../test/process/createStandInChild";
+import { openFfmpegPipe } from "./openFfmpegPipe";
 import { runFfmpeg } from "./runFfmpeg";
 
 /** What the started process does. No process starts: the test plays it. */
@@ -148,6 +149,38 @@ describe("runFfmpeg", (): void => {
       },
     });
     assert.deepEqual([stdout, stderr.join(""), log], [[0, 255, 7], "frame", "frame"]);
+  });
+
+  test("keeps one bounded error tail with and without a consumer while delivering every chunk", async (): Promise<void> => {
+    play = (child: IStandInChild): void => {
+      child.stderr.write("x".repeat(70_000) + "TAIL");
+      child.exit(0);
+    };
+    const seen: string[] = [];
+    const log: string = await runFfmpeg("ffmpeg", [], undefined, {
+      stderr: (chunk: string): void => { seen.push(chunk); },
+    });
+    assert.equal(seen.join("").length, 70_004);
+    assert.equal(log.length, 65_536);
+    assert.ok(log.endsWith("TAIL"));
+    for (const reader of [undefined, (): void => undefined]) {
+      const pipe = openFfmpegPipe("ffmpeg", [], reader);
+      const kept: string = await pipe.finish();
+      assert.equal(kept.length, 65_536);
+      assert.ok(kept.endsWith("TAIL"));
+    }
+    play = (child: IStandInChild): void => {
+      child.stderr.write("x".repeat(70_000) + "TAIL");
+      child.exit(3);
+    };
+    await assert.rejects(
+      runFfmpeg("ffmpeg", [], undefined, { stderr: (): void => undefined }),
+      (error: Error): boolean => {
+        assert.match(error.message, /\(the start of its log was dropped\)/u);
+        assert.equal((error as Error & { log: string }).log.length, 65_536);
+        return true;
+      },
+    );
   });
 
   test("stops the process at the first consumer failure and rejects with it after the close", async (): Promise<void> => {

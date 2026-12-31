@@ -59,9 +59,13 @@ function sumBytes(files: readonly { readonly bytes: number }[]): number {
 }
 
 /** Remove an archive unless it was used or replaced since it was listed. */
-async function drop({ file, usedAt }: IStoredPageArchive): Promise<boolean> {
+async function drop({ file, usedAt, identity }: IStoredPageArchive): Promise<boolean> {
   try {
-    if ((await lstat(file)).mtimeMs !== usedAt) return false;
+    const state = await lstat(file);
+    if (identity !== undefined) {
+      const current: string = `${state.dev}:${state.ino}:${state.size}:${state.mtimeMs}:${state.ctimeMs}`;
+      if (current !== identity) return false;
+    } else if (state.mtimeMs !== usedAt) return false;
     await rm(file);
     return true;
   } catch (error) {

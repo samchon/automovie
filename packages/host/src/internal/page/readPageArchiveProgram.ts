@@ -6,7 +6,7 @@ import type { IBundleStore } from "./IBundleStore";
 import type { IPageArchiveProgram } from "./IPageArchiveProgram";
 import { PAGE_ARCHIVE_REPORT } from "./PAGE_ARCHIVE_REPORT";
 import { bundlePageArchivePreparation } from "./bundlePageArchivePreparation";
-import { keepBundledScript } from "./keepBundledScript";
+import { keepBundledRecord } from "./keepBundledScript";
 import { resolvePrepareEsbuild } from "./resolvePrepareEsbuild";
 
 /**
@@ -15,7 +15,8 @@ import { resolvePrepareEsbuild } from "./resolvePrepareEsbuild";
  * The bundle holds every source that can decide the archive and nothing else, so an
  * edit elsewhere in a linked checkout keeps what is stored, and the child runs the very
  * text that the address was taken from. The next process takes it from the production's cache while
- * its sources stand. A program that cannot be bundled is not
+ * its verified sources and settings stand. A warm in-memory program is verified against
+ * its recorded content states on every reuse. A program that cannot be bundled is not
  * verified, and the identity of the whole SDK stands for it.
  *
  * @param root The production root, resolved.
@@ -34,29 +35,35 @@ export async function readPageArchiveProgram(
   resolve: typeof resolvePrepareEsbuild = resolvePrepareEsbuild,
 ): Promise<IPageArchiveProgram> {
   try {
-    return await bundles(entry, async (): Promise<IPageArchiveProgram> => {
-      const resolved = await resolve(root, entry);
-      if (!resolved.success) throw new Error(resolved.message);
-      const { esbuild, buildRoot } = resolved;
-      const key: string = `${buildRoot}\0${entry}`;
-      const kept: string = path.join(
-        readProductionLayout(root).cache("archive-programs"),
-        `${hashText(`${key}\0${esbuild.version}`).slice(-64)}.json`,
-      );
-      const script: string = await keepBundledScript(kept, replace, (tell) =>
-        bundlePageArchivePreparation(
-          esbuild,
-          buildRoot,
-          entry,
-          PAGE_ARCHIVE_REPORT,
-          tell,
-        ),
-      );
-      return {
-        identity: hashText(script),
-        bundle: { success: true, script, esbuild, root: buildRoot },
-      };
-    });
+    return await bundles(
+      entry,
+      async (): Promise<IPageArchiveProgram> => {
+        const resolved = await resolve(root, entry);
+        if (!resolved.success) throw new Error(resolved.message);
+        const { esbuild, buildRoot } = resolved;
+        const key: string = `${buildRoot}\0${entry}\0${esbuild.version}`;
+        const kept: string = path.join(
+          readProductionLayout(root).cache("archive-programs"),
+          `${hashText(`${key}\0${esbuild.version}`).slice(-64)}.json`,
+        );
+        const record = await keepBundledRecord(kept, replace, (tell) =>
+          bundlePageArchivePreparation(
+            esbuild,
+            buildRoot,
+            entry,
+            PAGE_ARCHIVE_REPORT,
+            tell,
+          ),
+        );
+        return {
+          identity: record.identity,
+          bundle: { success: true, script: record.script, esbuild, root: buildRoot },
+          verify: (): boolean => record.verify(),
+        };
+      },
+      (program: IPageArchiveProgram): boolean =>
+        program.verify === undefined ? true : program.verify(),
+    );
   } catch (error) {
     return {
       identity: sdk,
@@ -65,6 +72,7 @@ export async function readPageArchiveProgram(
         type: "build",
         message: error instanceof Error ? error.message : String(error),
       },
+      verify: (): boolean => false,
     };
   }
 }

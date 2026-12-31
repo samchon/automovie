@@ -3,77 +3,153 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { hashText } from "../file/hashText";
+import type { IKeptBundleRecord } from "./bundleState";
+import {
+  bundleSeal,
+  readBundleFolders,
+  readBundleState,
+  validBundleRecord,
+  verifyBundleState,
+} from "./bundleState";
 import { readBundleInputs } from "./readBundleInputs";
-import { readFileState } from "./readFileState";
+
+/** The verified program that a build or a kept record gave. */
+export interface IKeptBundle {
+  readonly script: string;
+  readonly identity: string;
+  /** The full paths of the files that the record was made from. */
+  readonly files: readonly string[];
+  /** Whether the recorded inputs can still be verified for this program. */
+  verify(): boolean;
+}
 
 /**
  * Take the script that an earlier process bundled from the same files, or bundle it and keep it.
  *
- * The script stands with the state of every file that it was made from and with the names in their folders,
- * since a new file may take the place of one that was found before. It is taken only while all of that is as it
- * was. The files take less time to look at than to bundle.
+ * The record binds the script, its identity, the content state of every file and the names in
+ * their folders with a seal. It is taken only while all of that is intact and current. The files
+ * take less time to look at than to bundle.
  *
  * @param file Holds the script and what it was made from. It takes its name only when it is whole.
  * @param fresh Whether what is kept may not answer.
  * @param build Bundles the script and tells the full paths of its files.
+ * @param report Receives a line when a damaged record is refused.
  */
 export async function keepBundledScript(
   file: string,
   fresh: boolean,
   build: (tell: (files: readonly string[]) => void) => Promise<string>,
+  report: (line: string) => void = reportDamaged,
 ): Promise<string> {
-  const kept: IKept | null = fresh ? null : read(file);
-  if (kept !== null) return kept.script;
+  return (await keepBundledRecord(file, fresh, build, report)).script;
+}
+
+/** Take a verified bundle record, or build and store one when none is current. */
+export async function keepBundledRecord(
+  file: string,
+  fresh: boolean,
+  build: (tell: (files: readonly string[]) => void) => Promise<string>,
+  report: (line: string) => void = reportDamaged,
+): Promise<IKeptBundle> {
+  const kept: IKeptBundleRecord | null = fresh ? null : read(file, report);
+  if (kept !== null)
+    return {
+      script: kept.script,
+      identity: kept.identity,
+      files: Object.keys(kept.states),
+      verify: (): boolean => verifyBundleState(kept),
+    };
   const started: number = Date.now();
   const files: Set<string> = new Set();
   const script: string = await build((all) =>
     all.forEach((one) => files.add(one)),
   );
-  const states: Record<string, string | null> | null = readBundleInputs(
-    [...files],
-    started,
-  );
-  if (states === null) return script;
-  const folders: Record<string, string> = Object.fromEntries(
-    [...new Set(Array.from(files, (one) => path.dirname(one)))].map(
-      (folder) => [folder, listNames(folder)],
-    ),
-  );
+  const state = readBundleState([...files], started);
+  if (state === null) {
+    const relaxed: Record<string, string | null> | null = readBundleInputs(
+      [...files],
+      Infinity,
+    );
+    const current =
+      relaxed === null
+        ? null
+        : { states: relaxed, folders: readBundleFolders([...files]) };
+    return {
+      script,
+      identity: hashText(script),
+      files: [...files],
+      verify: (): boolean =>
+        current !== null && verifyBundleState(current),
+    };
+  }
+  const identity: string = hashText(script);
+  const record: IKeptBundleRecord = {
+    version: 1,
+    script,
+    identity,
+    states: state.states,
+    folders: state.folders,
+    seal: bundleSeal(script, identity, state.states, state.folders),
+  };
   try {
-    write(file, { script, states, folders });
+    write(file, record);
   } catch {
     // Where another process holds the file, or none can be written, the script belongs to its run alone.
   }
-  return script;
-}
-
-/** What is written down of a script. */
-interface IKept {
-  readonly script: string;
-
-  /** The state of each file, by its path. */
-  readonly states: Readonly<Record<string, string | null>>;
-
-  /** A digest of the names in each folder, by its path. */
-  readonly folders: Readonly<Record<string, string>>;
+  return {
+    script,
+    identity,
+    files: [...files],
+    verify: (): boolean => verifyBundleState(record),
+  };
 }
 
 /** What is kept, when it is whole and all that it was made from stands as it did. */
-function read(file: string): IKept | null {
-  let kept: IKept;
+function read(
+  file: string,
+  report: (line: string) => void,
+): IKeptBundleRecord | null {
+  let value: unknown;
   try {
-    kept = JSON.parse(fs.readFileSync(file, "utf8")) as IKept;
+    value = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    report(`The kept bundle at ${file} is damaged and is built again.`);
+    return null;
+  }
+  if (!validBundleRecord(value)) {
+    report(`The kept bundle at ${file} is damaged and is built again.`);
+    return null;
+  }
+  if (verifyBundleState(value)) return value;
+  // An earlier verified bundle whose sources were edited and restored again.
+  const prefix: string = `${path.basename(file)}.`;
+  let names: string[];
+  try {
+    names = fs.readdirSync(path.dirname(file)).sort();
   } catch {
     return null;
   }
-  return Object.entries(kept.states).every(([one, state]) => readFileState(one) === state) &&
-    Object.entries(kept.folders).every(([folder, names]) => listNames(folder) === names)
-    ? kept
-    : null;
+  for (const name of names) {
+    if (!name.startsWith(prefix) || !name.endsWith(".json")) continue;
+    let prior: unknown;
+    try {
+      prior = JSON.parse(fs.readFileSync(path.join(path.dirname(file), name), "utf8"));
+    } catch {
+      continue;
+    }
+    if (validBundleRecord(prior) && verifyBundleState(prior)) return prior;
+  }
+  return null;
 }
 
-function write(file: string, kept: IKept): void {
+function write(file: string, kept: IKeptBundleRecord): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
+  writeRecord(`${file}.${kept.identity}.json`, kept);
+  writeRecord(file, kept);
+}
+
+function writeRecord(file: string, kept: IKeptBundleRecord): void {
   const staged: string = `${file}.${randomUUID()}`;
   try {
     fs.writeFileSync(staged, JSON.stringify(kept), { flag: "wx" });
@@ -83,10 +159,6 @@ function write(file: string, kept: IKept): void {
   }
 }
 
-function listNames(folder: string): string {
-  return fs.existsSync(folder)
-    ? hashText(
-        fs.readdirSync(folder).sort((a, b) => (a < b ? -1 : 1)).join("\0"),
-      )
-    : "";
+function reportDamaged(line: string): void {
+  process.stderr.write(line + "\n");
 }

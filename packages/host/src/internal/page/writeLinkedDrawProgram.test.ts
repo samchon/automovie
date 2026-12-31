@@ -160,6 +160,55 @@ describe("writeLinkedDrawProgram", () => {
     });
   });
 
+  test("preserves foreign folders and recovers from changed inputs and damaged outputs", () => {
+    withProduction(true, (production: string): void => {
+      const packages: string = packagesOf(production);
+      fs.mkdirSync(packages, { recursive: true });
+      const foreign: string = path.join(packages, "foreign");
+      fs.mkdirSync(foreign);
+      fs.writeFileSync(path.join(foreign, "notes.txt"), "mine");
+      const module: string = path.join(production, "src", "subjects.ts");
+      fs.mkdirSync(path.dirname(module), { recursive: true });
+      fs.writeFileSync(module, "export {a};\n");
+      const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 5000);
+      try {
+        const first: ILinkedDrawProgram = write(production);
+        fs.mkdirSync(first.cacheDir, { recursive: true });
+        fs.writeFileSync(path.join(first.cacheDir, "deps.js"), "ok");
+        first.keep([module]);
+        first.remove();
+        assert.equal(fs.existsSync(path.join(foreign, "notes.txt")), true);
+
+        const again: ILinkedDrawProgram = write(production);
+        assert.equal(again.name, first.name);
+        again.remove();
+
+        const { mtime } = fs.statSync(module);
+        fs.writeFileSync(module, "export {b};\n");
+        fs.utimesSync(module, mtime, mtime);
+        const edited: ILinkedDrawProgram = write(production);
+        assert.notEqual(edited.name, first.name);
+        edited.remove();
+
+        const cached: ILinkedDrawProgram = write(production);
+        fs.mkdirSync(cached.cacheDir, { recursive: true });
+        const output: string = path.join(cached.cacheDir, "deps.js");
+        fs.writeFileSync(output, "ok");
+        cached.keep([module]);
+        cached.remove();
+        const taken: ILinkedDrawProgram = write(production);
+        assert.equal(taken.name, cached.name);
+        taken.remove();
+        fs.writeFileSync(output, "no");
+        const recovered: ILinkedDrawProgram = write(production);
+        assert.notEqual(recovered.name, cached.name);
+        recovered.remove();
+      } finally {
+        clock.mockRestore();
+      }
+    });
+  });
+
   test("skips bundle input stats for live other-module and duplicate bundles", () => {
     withProduction(true, (production: string): void => {
       const packages: string = packagesOf(production);

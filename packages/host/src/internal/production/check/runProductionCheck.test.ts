@@ -11,6 +11,7 @@ import { AutoMovieRenderPicture } from "@automovie/render";
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
 import { createHash } from "node:crypto";
+import nodeFs from "node:fs";
 import promises, * as fs from "node:fs/promises";
 import { createRequire, syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
@@ -19,6 +20,10 @@ import { afterEach, beforeEach, describe, test, vi } from "vitest";
 
 import { createRenderReport } from "../../test/render/createRenderReport";
 import { readProductionLayout } from "../layout/readProductionLayout";
+import { createProductionCheckInputScope } from "./createProductionCheckInputScope";
+import { digestProductionCheck } from "./digestProductionCheck";
+import { evaluateProductionCheck } from "./evaluateProductionCheck";
+import { MEASURE_CHECK } from "./kinds/MEASURE_CHECK";
 import { runProductionCheck } from "./runProductionCheck";
 
 /** What Git answers to each command. Where a case gives none, no checkout stands. No process starts. */
@@ -1014,14 +1019,97 @@ describe("runProductionCheck", () => {
 
   test("Reject undecidable criteria before signing and preserve concurrent edit detection", async () => {
     await withRoot(async (root, measured) => {
-      for (const n of [8, 16]) {
-        const checks = Array.from({ length: n }, (_, i) => ({
-          ...gap("chair", measured), id: "missing-" + i, inputs: ["absent.json"],
-        }));
-        const report = await check(root, measured, { checks, run: true });
-        assert.deepEqual(report.items.map((item) => item.state), checks.map(() => "failed"));
-        assert.deepEqual(measured, []);
+      const read = nodeFs.createReadStream;
+      const reads: string[] = [];
+      const spy = vi.spyOn(nodeFs, "createReadStream").mockImplementation(((file: unknown, ...rest: unknown[]) => {
+        reads.push(path.basename(String(file)));
+        return (read as (file: unknown, ...args: unknown[]) => unknown)(file, ...rest);
+      }) as typeof nodeFs.createReadStream);
+      syncBuiltinESMExports();
+      try {
+        for (const n of [8, 16]) {
+          reads.length = 0;
+          const checks = Array.from({ length: n }, (_, i) => ({
+            ...gap("chair", measured), id: "missing-" + i, inputs: ["absent.json"],
+          }));
+          const report = await check(root, measured, { checks, run: true });
+          assert.deepEqual(report.items.map((item) => item.state), checks.map(() => "failed"));
+          assert.deepEqual(measured, []);
+          assert.deepEqual(reads, []);
+          await assert.rejects(fs.readdir(readProductionLayout(root).receipts), { code: "ENOENT" });
+        }
+        for (const n of [8, 16]) {
+          reads.length = 0;
+          const checks = Array.from({ length: n }, (_, i) => ({
+            ...gap("chair", measured), id: "readable-" + i,
+          }));
+          const report = await check(root, measured, { checks, run: true });
+          assert.deepEqual(report.items.map((item) => item.state), checks.map(() => "failed"));
+          assert.deepEqual(measured, []);
+          assert.deepEqual(reads, []);
+          await assert.rejects(fs.readdir(readProductionLayout(root).receipts), { code: "ENOENT" });
+        }
+      } finally {
+        spy.mockRestore();
+        syncBuiltinESMExports();
       }
+    });
+  });
+
+  test("counts two signatures for a changed eligible input and compares them with independent SHA-256 values", async () => {
+    await withRoot(async (root: string, measured: string[]): Promise<void> => {
+      const scope = createProductionCheckInputScope(root);
+      const recorded: (readonly (readonly [string, string])[])[] = [];
+      const context: AutoMovieHostProduction.ICheckContext = {
+        root,
+        env: {},
+        hashFile: async (file: string): Promise<string> =>
+          createHash("sha256").update(await fs.readFile(file)).digest("hex"),
+        hashInputs: async (names: readonly string[]) => {
+          const pairs: readonly (readonly [string, string])[] = await scope.hashInputs(names);
+          recorded.push(pairs);
+          return pairs;
+        },
+        readSdkIdentity: async (): Promise<string> => "sdk",
+        isCheckoutRevision: async (): Promise<boolean> => true,
+      };
+      const changed: IAutoMovieProductionCheckMeasurement = {
+        ...gap("chair", measured, 2),
+        measure: async (directory: string): Promise<number> => {
+          await fs.writeFile(path.join(directory, "chair.json"), "3");
+          return 1;
+        },
+      };
+      const kinds = new Map<string, AutoMovieHostProduction.ICheckKind>([["measure", MEASURE_CHECK]]);
+      const outcome: AutoMovieHostProduction.ICheckOutcome =
+        await evaluateProductionCheck({ target: "chair", check: changed, kinds, context, execute: true });
+      assert.deepEqual([outcome.state, outcome.message], [
+        "stale",
+        "Inputs changed while the measurement ran. Run it again.",
+      ]);
+      const original: string = createHash("sha256").update("1").digest("hex");
+      const edited: string = createHash("sha256").update("3").digest("hex");
+      assert.deepEqual(recorded, [
+        [["chair.json", original]],
+        [["chair.json", edited]],
+      ]);
+      await assert.rejects(fs.readdir(readProductionLayout(root).receipts), { code: "ENOENT" });
+
+      await fs.writeFile(path.join(root, "chair.json"), "3");
+      recorded.length = 0;
+      const stable: IAutoMovieProductionCheckMeasurement = {
+        ...gap("chair", measured, 2),
+        measure: async (directory: string): Promise<number> =>
+          Number(await fs.readFile(path.join(directory, "chair.json"), "utf8")),
+      };
+      const passed: AutoMovieHostProduction.ICheckOutcome =
+        await evaluateProductionCheck({ target: "chair", check: stable, kinds, context, execute: true });
+      assert.equal(passed.state, "passed");
+      const pair: readonly (readonly [string, string])[] = [["chair.json", edited]];
+      assert.deepEqual(recorded, [pair, pair]);
+      const receipt: string = path.resolve(root, passed.evidence!);
+      const saved: { signature: string } = JSON.parse(await fs.readFile(receipt, "utf8"));
+      assert.equal(saved.signature, digestProductionCheck(stable, 1, pair));
     });
   });
 

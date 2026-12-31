@@ -4,6 +4,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
+import { hashBytes } from "../file/hashBytes";
 import { hashFile } from "../file/hashFile";
 import { hashText } from "../file/hashText";
 import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
@@ -26,14 +27,18 @@ export async function sealWorldRoot(
   root: string,
   files: readonly string[],
   query: AutoMovieHostCapture.IWorldRootQuery,
+  known?: ReadonlyMap<string, Uint8Array>,
 ): Promise<IWorldRootSeal> {
   const names: string[] = files.map((file: string): string =>
     path.relative(root, path.resolve(root, file)).split(path.sep).join("/"),
   );
   const before: string[] = await Promise.all(
-    names.map((name: string): Promise<string> =>
-      hashFile(path.join(root, name)),
-    ),
+    names.map((name: string): Promise<string> => {
+      const bytes: Uint8Array | undefined = known?.get(name);
+      return bytes === undefined
+        ? hashFile(path.join(root, name))
+        : Promise.resolve(hashBytes(bytes));
+    }),
   );
   const source: IAutoMovieRetainedWorldRootComparison.ISource = {
     role: query.role,

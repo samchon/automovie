@@ -11,4 +11,7 @@ export interface IPageArchiveProgram {
 
   /** The bundle, or why there is none. */
   readonly bundle: IPageArchiveBundle | IPageArchiveBuildFailure;
+
+  /** Whether the sources and options that the program was bundled from still stand. */
+  verify?(): boolean;
 }

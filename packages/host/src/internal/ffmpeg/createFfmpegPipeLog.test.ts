@@ -19,3 +19,12 @@ test("keeps the last 65,536 characters of a log, however it arrives", (): void =
     assert.ok(suffix === kept, `${suffix.length} characters kept`);
   }
 });
+
+test("drops a split surrogate at the start of the retained window and keeps a trailing line", (): void => {
+  const log: IFfmpegPipeLog = createFfmpegPipeLog();
+  log.push("x".repeat(65535) + "\u{1f600}" + "y".repeat(65535));
+  const suffix: string = log.finish();
+  assert.equal(suffix.length, 65535);
+  assert.equal(suffix, "y".repeat(65535));
+  assert.equal(/^[\uDC00-\uDFFF]/u.test(suffix), false);
+});

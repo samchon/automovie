@@ -7,6 +7,8 @@ import {
   open,
   rename,
   rm,
+  stat,
+  utimes,
   writeFile,
   type FileHandle,
 } from "node:fs/promises";
@@ -140,7 +142,8 @@ async function readObject(
   let dropHead: (() => void) | undefined;
   let dropBytes: (() => void) | undefined;
   try {
-    const length: number = (await handle.stat()).size;
+    const original: Awaited<ReturnType<FileHandle["stat"]>> = await handle.stat();
+    const length: number = original.size;
     const header: number = Math.min(length, GENERATION_BYTES);
     dropHead = trial?.reserve(header);
     trial?.debit("traversed", header);
@@ -159,9 +162,29 @@ async function readObject(
     if (renew) {
       // Renew the generation we actually read, never a newer replacement.
       const now = new Date();
-      await handle.utimes(now, now).catch((error: unknown): void => {
-        if (readErrorCode(error) !== "ENOENT" && !isReadOnlyError(error)) throw error;
-      });
+      try {
+        await handle.utimes(now, now);
+      } catch (error) {
+        const code: unknown = readErrorCode(error);
+        if (code === "ENOENT") {
+          // The generation was already dropped.
+        } else if (!isReadOnlyError(error)) throw error;
+        else {
+          // Windows refuses futime on a read-only handle. Renew the path only
+          // while it still names the generation this handle read.
+          const current = await stat(file).catch((): null => null);
+          if (
+            current !== null &&
+            current.dev === original.dev &&
+            current.ino === original.ino &&
+            current.size === original.size
+          )
+            await utimes(file, now, now).catch((cause: unknown): void => {
+              if (readErrorCode(cause) !== "ENOENT" && !isReadOnlyError(cause))
+                throw cause;
+            });
+        }
+      }
     }
     signal?.throwIfAborted();
     return { generation, size, bytes };

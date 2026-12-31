@@ -125,7 +125,7 @@ describe("createMotionCompiler", (): void => {
     assert.deepEqual(await second.identify(), known);
     assert.equal(built(), 1);
     assert.equal((await open(second)).program, known.program);
-    assert.equal(built(), 2);
+    assert.equal(built(), 1);
     second.close();
   });
 

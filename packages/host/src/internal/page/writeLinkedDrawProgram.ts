@@ -51,6 +51,7 @@ export function writeLinkedDrawProgram(
   fs.mkdirSync(packages, { recursive: true });
   let taken: string | undefined;
   for (const name of fs.readdirSync(packages)) {
+    if (!name.startsWith(NAME)) continue;
     const folder: string = path.join(packages, name);
     const programText: string | undefined = readProgramText(folder);
     if (programText === text) {
@@ -87,6 +88,7 @@ export function writeLinkedDrawProgram(
         folder,
         files.filter((file: string): boolean => !file.startsWith(own)),
         started,
+        listFiles(path.join(folder, ".vite")),
       );
     },
     remove: (): void => {
@@ -105,6 +107,28 @@ const USER: string = "run-";
 
 /** The module of the package. */
 const PROGRAM: string = "index.js";
+
+/** List every file below a folder, in a stable order. */
+function listFiles(folder: string): string[] {
+  const found: string[] = [];
+  function walk(current: string): void {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(current, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries.sort((a: fs.Dirent, b: fs.Dirent): number =>
+      a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
+    )) {
+      const file: string = path.join(current, entry.name);
+      if (entry.isDirectory()) walk(file);
+      else if (entry.isFile()) found.push(file);
+    }
+  }
+  walk(folder);
+  return found;
+}
 
 /** Read the program text of a kept folder, or `undefined` when absent. */
 function readProgramText(folder: string): string | undefined {

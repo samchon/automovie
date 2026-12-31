@@ -1,11 +1,13 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import { hashText } from "../file/hashText";
 import { BUNDLE_INPUTS } from "./BUNDLE_INPUTS";
-import { readBundleInputs } from "./readBundleInputs";
+import type { IKeptBundleRecord } from "./bundleState";
+import { bundleSeal, readBundleState } from "./bundleState";
 
 /**
- * Record beside a bundle the state of the files that it was made from, for
+ * Record beside a bundle the sealed state of the files that it was made from, for
  * `hasBundleInputs`.
  *
  * @param folder The folder that holds the bundle.
@@ -18,16 +20,26 @@ export function recordBundleInputs(
   folder: string,
   files: readonly string[],
   started: number,
+  fresh: readonly string[] = [],
 ): boolean {
   const record: string = path.join(folder, BUNDLE_INPUTS);
-  const states: Record<string, string | null> | null = readBundleInputs(
-    files,
-    started,
-  );
-  if (states === null) {
+  const state = readBundleState(files, started, fresh);
+  if (state === null) {
     fs.rmSync(record, { force: true });
     return false;
   }
-  fs.writeFileSync(record, JSON.stringify(states));
+  const program: string = fs.existsSync(path.join(folder, "index.js"))
+    ? fs.readFileSync(path.join(folder, "index.js"), "utf8")
+    : "";
+  const identity: string = hashText(program);
+  const kept: IKeptBundleRecord = {
+    version: 1,
+    script: program,
+    identity,
+    states: state.states,
+    folders: state.folders,
+    seal: bundleSeal(program, identity, state.states, state.folders),
+  };
+  fs.writeFileSync(record, JSON.stringify(kept));
   return true;
 }

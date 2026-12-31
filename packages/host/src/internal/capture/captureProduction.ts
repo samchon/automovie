@@ -221,6 +221,15 @@ export async function captureProduction(
     let closeError: unknown;
     let hasCloseError: boolean = false;
     try {
+      const propsBytes: Buffer | undefined = options.props === null
+        ? undefined
+        : await fs.readFile(path.resolve(root, options.props));
+      const propsName: string | undefined = options.props === null
+        ? undefined
+        : path
+            .relative(root, path.resolve(root, options.props))
+            .split(path.sep)
+            .join("/");
       seal =
         options.worldRoot === null
           ? null
@@ -228,6 +237,9 @@ export async function captureProduction(
               root,
               [module, ...(options.props === null ? [] : [options.props])],
               options.worldRoot,
+              propsBytes === undefined || propsName === undefined
+                ? undefined
+                : new Map<string, Uint8Array>([[propsName, propsBytes]]),
             );
       // Every drawn capture journals its stills, so one interrupted without
       // --resume can still be resumed; only a provable source journals.
@@ -235,9 +247,6 @@ export async function captureProduction(
         observe,
         "source-digest",
       );
-      const propsBytes: Buffer | undefined = options.props === null
-        ? undefined
-        : await fs.readFile(path.resolve(root, options.props));
       const source: string | null = await digestCaptureSource({
         ...(propsBytes === undefined ? {} : { propsBytes }),
         root,

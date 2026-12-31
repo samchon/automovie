@@ -104,6 +104,43 @@ describe("createPageArchiveMemory", () => {
     assert.equal(await store.fill("b", 80, async () => archive), archive);
   });
 
+  test("a generation mismatch drops stale bytes and refills", async () => {
+    const memory = createPageArchiveMemory(100);
+    memory.write("a", Uint8Array.of(1, 2), "g1");
+    assert.deepEqual(memory.read("a", "g1"), Uint8Array.of(1, 2));
+    assert.equal(memory.read("a", "g2"), undefined);
+    assert.deepEqual(memory.read("a"), Uint8Array.of(1, 2));
+    const filled: Uint8Array | undefined = await memory.fill(
+      "a",
+      2,
+      async (): Promise<Uint8Array> => Uint8Array.of(3, 4),
+      "g2",
+    );
+    assert.deepEqual(filled, Uint8Array.of(3, 4));
+    assert.deepEqual(memory.read("a", "g2"), Uint8Array.of(3, 4));
+    assert.equal(memory.read("a", "g1"), undefined);
+  });
+
+  test("a pending fill cannot install across a replacement", async () => {
+    const memory = createPageArchiveMemory(100);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const pending: Promise<Uint8Array | undefined> | undefined = memory.fill(
+      "a",
+      2,
+      async (): Promise<Uint8Array> => {
+        await gate;
+        return Uint8Array.of(1, 2);
+      },
+      "g1",
+    );
+    memory.write("a", Uint8Array.of(9, 9), "g2");
+    release();
+    assert.equal(await pending, undefined);
+    assert.deepEqual(memory.read("a", "g2"), Uint8Array.of(9, 9));
+    assert.equal(memory.fits("a", 2, "g2"), true);
+  });
+
   test("clear releases every retained archive", () => {
     const store = createPageArchiveMemory(100);
     store.write("v1/a", bytes(40, 1));

@@ -1,6 +1,6 @@
 import { AutoMovieCompiler, type IAutoMovieCompilerStorage } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import fs, { type FileHandle } from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
@@ -159,6 +159,20 @@ test("publication reads the standing generation once, after the new bytes are st
     retire = true;
     assert.equal(await storage.store({ address, expected: published.generation, bytes }), false);
     assert.equal(await storage.read(address), null);
+  });
+});
+
+test("recovers a dead publication reservation and keeps the last generation", async () => {
+  await withObject(async (storage, file) => {
+    const current = (await storage.read(address))!;
+    const reservation: string = file + ".lock";
+    mkdirSync(reservation);
+    writeFileSync(path.join(reservation, "owner-2147483647-.render-dead00"), "");
+    assert.equal(
+      await storage.store({ address, expected: current.generation, bytes: Uint8Array.of(9) }),
+      true,
+    );
+    assert.deepEqual((await storage.read(address))?.bytes, Uint8Array.of(9));
   });
 });
 

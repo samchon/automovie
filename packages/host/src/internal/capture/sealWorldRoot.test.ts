@@ -59,6 +59,45 @@ describe("sealWorldRoot", () => {
     });
   });
 
+  test("hashes supplied input bytes before capture and re-reads the file after", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      const before: Buffer = await fs.readFile(path.join(root, "props.json"));
+      const seal: IWorldRootSeal = await sealWorldRoot(
+        root,
+        ["src/film.ts", "props.json"],
+        { role: "hero", path: "mara/pelvis", frame: "harbor" },
+        new Map([["props.json", before]]),
+      );
+      await fs.writeFile(path.join(root, "props.json"), '{"changed":true}\n');
+      const written = await seal.finish(
+        path.join(root, "out", "capture.json"),
+        '{"record":1}',
+      );
+      const sealed: IAutoMovieRetainedWorldRootComparison.IManifest = JSON.parse(
+        await fs.readFile(written.file, "utf8"),
+      );
+      assert.deepEqual(sealed.inputs, [
+        {
+          file: "src/film.ts",
+          beforeSha256: sha256("export {};\n"),
+          afterSha256: sha256("export {};\n"),
+        },
+        {
+          file: "props.json",
+          beforeSha256: sha256("{}\n"),
+          afterSha256: sha256('{"changed":true}\n'),
+        },
+      ]);
+      assert.equal(
+        sealed.source.manifestSha256,
+        sha256(JSON.stringify([
+          ["src/film.ts", sha256("export {};\n")],
+          ["props.json", sha256("{}\n")],
+        ])),
+      );
+    });
+  });
+
   test("tells two sets of one production apart by the name of their frame", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const [kitchen, street, again]: IWorldRootSeal[] = await Promise.all(

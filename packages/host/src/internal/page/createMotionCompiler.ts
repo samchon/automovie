@@ -3,6 +3,7 @@ import {
   type IAutoMovieCompilerBundle,
   type IAutoMovieCompilerStorage,
 } from "@automovie/compiler";
+import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type * as Esbuild from "esbuild";
 import { createRequire } from "node:module";
 import * as path from "node:path";
@@ -18,11 +19,11 @@ import { writePreparedValue } from "./writePreparedValue";
 /**
  * Follow the compiler that a production resolves, and keep its sessions while its bytes stay.
  *
- * Its digest and input files are stored under the identity of the SDK, the version of the
- * bundler and the place of the production, all of which decide the bundle. A process that finds
- * them bundles the compiler only when a module needs it, and evaluates it only then. Whoever
- * uses it asks one call after the other. A storage that fails gives a line and costs the
- * bundle once more.
+ * Its digest, input files and executable bundle are stored under the identity of the SDK,
+ * the version of the bundler, the place of the production and the runtime that loads it,
+ * all of which decide the bundle. A process that finds them identifies the compiler without
+ * bundling and loads the stored bundle without esbuild while its digest verifies. A storage
+ * that fails gives a line and costs the bundle once more.
  *
  * @param sdkIdentity Reads the present identity of the SDK.
  * @param production Digest of the production's sources behind an entry.
@@ -44,6 +45,27 @@ export function createMotionCompiler(props: {
     return createRequire(path.join(root, "package.json")).resolve(
       "@automovie/compiler",
     );
+  }
+
+  function addresses(identity: string): {
+    readonly digest: string;
+    readonly bundle: string;
+  } {
+    const { version }: typeof Esbuild = loadProductionDependency(root, "esbuild");
+    const key: readonly unknown[] = [
+      identity,
+      version,
+      root,
+      resolve(),
+      process.version,
+      process.platform,
+      process.arch,
+      BUNDLE_OPTIONS,
+    ];
+    return {
+      digest: "motion-compiler:" + JSON.stringify(key),
+      bundle: "motion-compiler-bundle:" + JSON.stringify(key),
+    };
   }
 
   async function bundle(identity: string): Promise<IKnownCompiler> {
@@ -69,19 +91,18 @@ export function createMotionCompiler(props: {
 
   /** Take the stored digest of this SDK, or bundle it and store the digest. */
   async function find(identity: string): Promise<IKnownCompiler> {
-    const { version }: typeof Esbuild = loadProductionDependency(
-      root,
-      "esbuild",
-    );
-    const address: string = "motion-compiler:" +
-      JSON.stringify([identity, version, root, resolve()]);
+    const { digest: address } = addresses(identity);
     let stored: IAutoMovieCompilerStorage.IStored | null = null;
     try {
       stored = await storage.read(address);
       if (stored) {
         const kept: IPreparedValue | null = readPreparedValue(stored.bytes, address);
-        if (kept) return AutoMovieCompiler.decode(kept.payload) as IKnownCompiler;
-        write(`The stored compiler digest for ${identity} is damaged and is computed again.`);
+        if (kept) {
+          const decoded: unknown = AutoMovieCompiler.decode(kept.payload);
+          if (validKnown(decoded, identity))
+            return { ...decoded, inputs: [...decoded.inputs] };
+          write(`The stored compiler digest for ${identity} is damaged and is computed again.`);
+        } else write(`The stored compiler digest for ${identity} is damaged and is computed again.`);
       }
     } catch (error) {
       write(
@@ -110,6 +131,52 @@ export function createMotionCompiler(props: {
     return built;
   }
 
+  /** Read and verify the stored executable bundle of `known`, or null when it is absent or damaged. */
+  async function readStoredBundle(
+    identity: string,
+    compilerDigest: string,
+  ): Promise<{
+    readonly bytes: Uint8Array;
+    readonly generation: string | undefined;
+  } | null> {
+    const { bundle: address } = addresses(identity);
+    try {
+      const stored: IAutoMovieCompilerStorage.IStored | null = await storage.read(address);
+      if (stored === null) return null;
+      const kept: IPreparedValue | null = readPreparedValue(stored.bytes, address);
+      if (
+        kept === null ||
+        AutoMovieGeometryPicture.digestAutoMovieBytes(kept.payload) !== compilerDigest
+      ) {
+        write(`The stored compiler bundle for ${identity} is damaged and is computed again.`);
+        return { bytes: new Uint8Array(0), generation: stored.generation };
+      }
+      return { bytes: kept.payload, generation: stored.generation };
+    } catch (error) {
+      write(`The stored compiler bundle could not be read: ${String(error)}`);
+      return null;
+    }
+  }
+
+  /** Store the verified executable bundle under its identity and option address. */
+  async function storeBundle(
+    identity: string,
+    compilerDigest: string,
+    bundleBytes: Uint8Array,
+    expected: string | null,
+  ): Promise<void> {
+    const { bundle: address } = addresses(identity);
+    try {
+      await storage.store({
+        address,
+        expected,
+        bytes: writePreparedValue({ address, lines: [], payload: bundleBytes }),
+      });
+    } catch (error) {
+      write(`The compiler bundle could not be stored: ${String(error)}`);
+    }
+  }
+
   return {
     async identify() {
       const identity: string = await sdkIdentity();
@@ -123,7 +190,21 @@ export function createMotionCompiler(props: {
       if (
         loaded === undefined || loaded.compilerDigest !== known!.compilerDigest
       ) {
-        if (bytes === null) known = await bundle(known!.identity);
+        if (bytes === null) {
+          const { identity, compilerDigest }: IKnownCompiler = known!;
+          const stored = await readStoredBundle(identity, compilerDigest);
+          if (stored !== null && stored.bytes.length > 0) {
+            bytes = stored.bytes;
+          } else {
+            const expected: string | null = stored?.generation ?? null;
+            known = await bundle(identity);
+            if (known.compilerDigest === compilerDigest)
+              await storeBundle(identity, compilerDigest, bytes!, expected);
+          }
+        } else {
+          const { identity, compilerDigest }: IKnownCompiler = known!;
+          await storeBundle(identity, compilerDigest, bytes, null);
+        }
         const { compilerDigest }: IKnownCompiler = known!;
         if (loaded?.compilerDigest !== compilerDigest) {
           const SDK: typeof AutoMovieCompiler = loadCompilerBundle(
@@ -167,6 +248,18 @@ interface IKnownCompiler {
   readonly inputs: readonly string[];
 }
 
+function validKnown(value: unknown, identity: string): value is IKnownCompiler {
+  if (value === null || typeof value !== "object") return false;
+  const known = value as Partial<IKnownCompiler>;
+  return (
+    known.identity === identity &&
+    typeof known.compilerDigest === "string" &&
+    known.compilerDigest.length > 0 &&
+    Array.isArray(known.inputs) &&
+    known.inputs.every((input: unknown): boolean => typeof input === "string")
+  );
+}
+
 function programOf({ compilerDigest }: IKnownCompiler): string {
   return JSON.stringify([
     compilerDigest,
@@ -175,3 +268,6 @@ function programOf({ compilerDigest }: IKnownCompiler): string {
     process.arch,
   ]);
 }
+
+/** The bundling options that decide the executable bytes. */
+const BUNDLE_OPTIONS: string = "node-cjs-es2022-metafile";

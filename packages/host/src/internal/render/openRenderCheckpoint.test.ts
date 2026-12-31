@@ -1260,6 +1260,308 @@ describe("openRenderCheckpoint", () => {
     });
   });
 
+  test("decodes 8 and 16 aligned flows without alignment copies and legacy unaligned flows with equal values", async (): Promise<void> => {
+    for (const count of [8, 16]) {
+      await withRoot(async (root: string): Promise<void> => {
+        const calls = Array.from({ length: count }, (_, index) => ({
+          seconds: index / 4,
+          next: (index + 1) / 4,
+          width: 2,
+          height: 2,
+        }));
+        const subject = {
+          name: "test",
+          durationSeconds: (count + 1) / 4,
+          fps: 4,
+          width: 2,
+          height: 2,
+          views: [],
+          marks: [],
+          drawables: [],
+        };
+        function sessionOf(): {
+          open: () => Promise<AutoMovieHostRender.IRenderVideoSession>;
+          opens: number;
+          flows: number[];
+        } {
+          const record = {
+            opens: 0,
+            flows: [] as number[],
+            open: async (): Promise<AutoMovieHostRender.IRenderVideoSession> => {
+              record.opens++;
+              return {
+                backend: "fixture",
+                subject,
+                frame: async (): Promise<never> => assert.fail("no frame expected"),
+                flow: async (call: IAutoMovieDrawFlowCall): Promise<Float32Array> => {
+                  record.flows.push(call.seconds);
+                  return new Float32Array(8).fill(call.next);
+                },
+                close: async (): Promise<void> => undefined,
+              } as AutoMovieHostRender.IRenderVideoSession;
+            },
+          };
+          return record;
+        }
+        const first = sessionOf();
+        const opened = await open(root, "1", first.open);
+        for (const call of calls)
+          assert.deepEqual(
+            await opened.session.flow(call, "flow"),
+            new Float32Array(8).fill(call.next),
+          );
+        await opened.session.close();
+        const folder: string = path.join(root, "retained");
+        const files = await Promise.all(calls.map(async (_, index) => {
+          const file: string = path.join(folder, `flow-${index}.bin`);
+          const bytes: Buffer = await fs.readFile(file);
+          const encoded: number = bytes.readUInt32BE(64);
+          const metadata = AutoMovieCompiler.decode(bytes.subarray(68, 68 + encoded)) as {
+            aligned?: true;
+          };
+          assert.equal(metadata.aligned, true);
+          const pixelStart: number = bytes.length - 32;
+          const paddingStart: number = 68 + encoded;
+          const padding: number = pixelStart - paddingStart;
+          assert.equal(pixelStart % 4, 0);
+          assert.equal(bytes.length % 4, 0);
+          assert.ok(padding >= 0 && padding < 4);
+          return { file, bytes, encoded, pixelStart, paddingStart, padding };
+        }));
+        const observed: Buffer[] = [];
+        const readFile = fsPromises.readFile;
+        const spy = vi.spyOn(fsPromises, "readFile").mockImplementation(((
+          ...args: Parameters<typeof readFile>
+        ) => {
+          const result = readFile(...args);
+          return result.then((bytes: Buffer) => {
+            if (/^flow-\d+\.bin$/u.test(path.basename(String(args[0]))))
+              observed.push(bytes);
+            return bytes;
+          });
+        }) as typeof fsPromises.readFile);
+        syncBuiltinESMExports();
+        try {
+          const second = sessionOf();
+          const replayed = await open(root, "1", second.open);
+          for (const [index, call] of calls.entries()) {
+            const values: Float32Array = await replayed.session.flow(call, "flow");
+            assert.deepEqual([...values], new Array(8).fill(call.next));
+            const captured: Buffer = observed[index]!;
+            assert.equal(values.buffer, captured.buffer);
+            assert.equal(values.byteOffset % 4, 0);
+          }
+          await replayed.session.close();
+          assert.deepEqual([second.opens, second.flows], [0, []]);
+        } finally {
+          spy.mockRestore();
+          syncBuiltinESMExports();
+        }
+        // Legacy unaligned files decode to the same values and may copy.
+        for (const entry of files) {
+          const decoded = AutoMovieCompiler.decode(
+            entry.bytes.subarray(68, 68 + entry.encoded),
+          ) as Record<string, unknown> & { aligned?: true };
+          assert.equal(decoded.aligned, true);
+          const metadata: Record<string, unknown> = Object.fromEntries(
+            Object.entries(decoded).filter(([key]) => key !== "aligned"),
+          );
+          const encoded: Uint8Array = AutoMovieCompiler.encode(metadata);
+          const head: Buffer = Buffer.alloc(68 + encoded.length);
+          head.writeUInt32BE(encoded.length, 64);
+          head.set(encoded, 68);
+          const pixels: Buffer = entry.bytes.subarray(entry.bytes.length - 32);
+          head.write(
+            createHash("sha256").update(head.subarray(64)).update(pixels).digest("hex"),
+            0,
+            "ascii",
+          );
+          await fs.writeFile(entry.file, Buffer.concat([head, pixels]));
+        }
+        const legacyObserved: Buffer[] = [];
+        const legacySpy = vi.spyOn(fsPromises, "readFile").mockImplementation(((
+          ...args: Parameters<typeof readFile>
+        ) => {
+          const result = readFile(...args);
+          return result.then((bytes: Buffer) => {
+            if (/^flow-\d+\.bin$/u.test(path.basename(String(args[0]))))
+              legacyObserved.push(bytes);
+            return bytes;
+          });
+        }) as typeof fsPromises.readFile);
+        syncBuiltinESMExports();
+        try {
+          const third = sessionOf();
+          const legacy = await open(root, "1", third.open);
+          for (const call of calls)
+            assert.deepEqual(
+              [...(await legacy.session.flow(call, "flow"))],
+              new Array(8).fill(call.next),
+            );
+          await legacy.session.close();
+          assert.deepEqual([third.opens, third.flows], [0, []]);
+        } finally {
+          legacySpy.mockRestore();
+          syncBuiltinESMExports();
+        }
+        assert.equal(legacyObserved.length, count);
+        // Force an unaligned legacy offset for the positive copy control.
+        const control = files[0]!;
+        const decodedControl = AutoMovieCompiler.decode(
+          control.bytes.subarray(68, 68 + control.encoded),
+        ) as Record<string, unknown>;
+        const base: Record<string, unknown> = Object.fromEntries(
+          Object.entries(decodedControl).filter(([key]) => key !== "aligned"),
+        );
+        let encoded: Uint8Array = AutoMovieCompiler.encode(base);
+        let extra = 0;
+        while ((68 + encoded.length) % 4 === 0)
+          encoded = AutoMovieCompiler.encode({ ...base, note: "x".repeat(++extra) });
+        const head: Buffer = Buffer.alloc(68 + encoded.length);
+        head.writeUInt32BE(encoded.length, 64);
+        head.set(encoded, 68);
+        const pixels: Buffer = control.bytes.subarray(control.bytes.length - 32);
+        head.write(
+          createHash("sha256").update(head.subarray(64)).update(pixels).digest("hex"),
+          0,
+          "ascii",
+        );
+        await fs.writeFile(control.file, Buffer.concat([head, pixels]));
+        const copies: Buffer[] = [];
+        const copySpy = vi.spyOn(fsPromises, "readFile").mockImplementation(((
+          ...args: Parameters<typeof readFile>
+        ) => {
+          const result = readFile(...args);
+          return result.then((bytes: Buffer) => {
+            if (path.basename(String(args[0])) === "flow-0.bin") copies.push(bytes);
+            return bytes;
+          });
+        }) as typeof fsPromises.readFile);
+        syncBuiltinESMExports();
+        try {
+          const fourth = sessionOf();
+          const copied = await open(root, "1", fourth.open);
+          const values: Float32Array = await copied.session.flow(calls[0]!, "flow");
+          assert.deepEqual([...values], new Array(8).fill(calls[0]!.next));
+          assert.notEqual(values.buffer, copies[0]!.buffer);
+          await copied.session.close();
+        } finally {
+          copySpy.mockRestore();
+          syncBuiltinESMExports();
+        }
+        // Damaged padding is refused and reported even with a valid envelope digest.
+        const padded = files.find((entry) => entry.padding > 0);
+        if (padded !== undefined) {
+          const damaged: Buffer = Buffer.from(padded.bytes);
+          damaged[padded.paddingStart] = 1;
+          damaged.write(
+            createHash("sha256").update(damaged.subarray(64)).digest("hex"),
+            0,
+            "ascii",
+          );
+          await fs.writeFile(padded.file, damaged);
+          const fifth = sessionOf();
+          const refused = await open(root, "1", fifth.open);
+          const index: number = Number(path.basename(padded.file, ".bin").slice(5));
+          await refused.session.flow(calls[index]!, "flow");
+          await refused.session.close();
+          assert.deepEqual(fifth.flows, [calls[index]!.seconds]);
+          assert.ok(refused.receipt.redrawn.some(({ file }) => file.endsWith(`flow-${index}.damaged`)));
+        }
+      });
+    }
+  });
+
+  test("cancellation before installation keeps private checkpoint writes and preserves the prior generation", async (): Promise<void> => {
+    await withRoot(async (root: string): Promise<void> => {
+      const identity = "4".repeat(64);
+      const directory: string = path.join(root, "retained");
+      const checkpoint = { directory, identity, rendererIdentity: "fixture" };
+      const props = { root, subject: null, props: null };
+      const inputs = {
+        identity, files: new Map<string, string>(), environment: "controlled",
+        current: async (): Promise<boolean> => true,
+      };
+      const prior = await openRenderCheckpoint(props, checkpoint, profile, drawSession().open, inputs);
+      const priorFrame = await prior.session.frame(0, ["beauty"]);
+      await prior.session.close();
+      const before: Record<string, Buffer> = Object.fromEntries(
+        await Promise.all(["frame-0.bin", "manifest.bin", "manifest.recovery"].map(
+          async (name): Promise<[string, Buffer]> => [name, await fs.readFile(path.join(directory, name))],
+        )),
+      );
+      const controller: AbortController = new AbortController();
+      const opened = await openRenderCheckpoint(
+        { ...props, signal: controller.signal } as AutoMovieHostRender.IRenderVideoInput,
+        checkpoint,
+        profile,
+        drawSession().open,
+        inputs,
+      );
+      await opened.session.frame(0.25, ["beauty"]);
+      await opened.session.flow({ seconds: 0.25, next: 0.5, width: 2, height: 2 }, "flow");
+      controller.abort(new Error("cancel checkpoint"));
+      await assert.rejects(
+        opened.session.frame(0.5, ["beauty"]),
+        /cancel checkpoint/u,
+      );
+      await opened.session.close();
+      assert.deepEqual((await fs.readdir(directory)).sort(),
+        ["frame-0.bin", "manifest.bin", "manifest.recovery"]);
+      for (const [name, bytes] of Object.entries(before))
+        assert.deepEqual(await fs.readFile(path.join(directory, name)), bytes);
+      const restored = await openRenderCheckpoint(props, checkpoint, profile, drawSession().open, inputs);
+      try {
+        assert.deepEqual(await restored.session.frame(0, ["beauty"]), priorFrame);
+      } finally {
+        await restored.session.close();
+      }
+    });
+  });
+
+  test("an abort after the first installation move completes the whole generation in order", async (): Promise<void> => {
+    await withRoot(async (root: string): Promise<void> => {
+      const identity = "4".repeat(64);
+      const directory: string = path.join(root, "retained");
+      const checkpoint = { directory, identity, rendererIdentity: "fixture" };
+      const props = { root, subject: null, props: null };
+      const inputs = {
+        identity, files: new Map<string, string>(), environment: "controlled",
+        current: async (): Promise<boolean> => true,
+      };
+      const controller: AbortController = new AbortController();
+      const opened = await openRenderCheckpoint(
+        { ...props, signal: controller.signal } as AutoMovieHostRender.IRenderVideoInput,
+        checkpoint,
+        profile,
+        drawSession().open,
+        inputs,
+      );
+      await opened.session.frame(0, ["beauty"]);
+      await opened.session.flow({ seconds: 0.25, next: 0.5, width: 2, height: 2 }, "flow");
+      const events: string[] = [];
+      const rename = fsPromises.rename;
+      const spy = vi.spyOn(fsPromises, "rename").mockImplementation(async (from, to) => {
+        const base: string = path.basename(String(to));
+        if (["frame-0.bin", "flow-1.bin", "manifest.bin", "manifest.recovery"].includes(base)) {
+          events.push(base);
+          if (base === "flow-1.bin") controller.abort(new Error("late cancel"));
+        }
+        await rename(from, to);
+      });
+      syncBuiltinESMExports();
+      try {
+        await opened.session.close();
+      } finally {
+        spy.mockRestore();
+        syncBuiltinESMExports();
+      }
+      assert.deepEqual(events, ["flow-1.bin", "frame-0.bin", "manifest.bin", "manifest.recovery"]);
+      assert.deepEqual((await fs.readdir(directory)).sort(),
+        ["flow-1.bin", "frame-0.bin", "manifest.bin", "manifest.recovery"]);
+    });
+  });
+
   function open(
     root: string,
     digit: string,

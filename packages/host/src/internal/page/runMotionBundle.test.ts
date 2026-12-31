@@ -65,6 +65,22 @@ test("motion findings arrive on the caller's stack and stay local across async e
   assert.equal(host.__automovieMotionProgress, previous);
 });
 
+test("reports external file reads and marks a non-path read as unknown", async (): Promise<void> => {
+  const file: string = path.resolve("package.json");
+  const reads: (string | null)[] = [];
+  const value: unknown = await runMotionBundle(
+    path.resolve("reader.ts"),
+    `const fs = require("node:fs");
+     try { fs.readFileSync(${JSON.stringify(file)}, "utf8"); } catch {}
+     try { fs.readFileSync(999999); } catch {}
+     exports.default = { read: true };`,
+    (line: string): never => assert.fail(line),
+    (read: string | null): void => { reads.push(read); },
+  );
+  assert.deepEqual(value, { read: true });
+  assert.deepEqual(reads, [file, null]);
+});
+
 test("a bundle gives any default export, and a failed module fails", async (): Promise<void> => {
   function run(source: string): Promise<unknown> {
     return runMotionBundle(path.resolve("track.ts"), source, (line: string): never => assert.fail(line));

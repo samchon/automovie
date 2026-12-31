@@ -60,11 +60,17 @@ export async function listPageArchives(
       (entry: Dirent): boolean => entry.isFile(),
     )) {
       const file: string = path.join(folder, name);
-      await visit(file, async ({ size, mtimeMs }: Stats): Promise<void> => {
+      await visit(file, async (state: Stats): Promise<void> => {
         if (/^[0-9a-f]{64}$/u.test(name)) {
-          archives.push({ file, producer, bytes: size, usedAt: mtimeMs });
-        } else if (isLeftover(name, now - mtimeMs))
-          leftovers.push({ file, bytes: size });
+          archives.push({
+            file,
+            producer,
+            bytes: state.size,
+            usedAt: state.mtimeMs,
+            identity: fileIdentity(state),
+          });
+        } else if (isLeftover(name, now - state.mtimeMs))
+          leftovers.push({ file, bytes: state.size });
       });
     }
   }
@@ -73,12 +79,13 @@ export async function listPageArchives(
   for (const entry of await list(compiler)) {
     const file: string = path.join(compiler, entry.name);
     if (entry.isFile() && /^[0-9a-f]{64}\.bin$/u.test(entry.name))
-      await visit(file, async ({ size, mtimeMs }: Stats): Promise<void> => {
+      await visit(file, async (state: Stats): Promise<void> => {
         archives.push({
           file,
           producer: "compiler",
-          bytes: size,
-          usedAt: mtimeMs,
+          bytes: state.size,
+          usedAt: state.mtimeMs,
+          identity: fileIdentity(state),
         });
       });
     // The folder in which a write that never ended staged its bytes.
@@ -132,6 +139,11 @@ function isLeftover(name: string, age: number): boolean {
   ).exec(name)?.[1];
   if (pid !== undefined) return !isProcessAlive(Number(pid));
   return new RegExp(`^${UUID}$`, "u").test(name) && age > STAGED_MS;
+}
+
+/** The observed generation of a listed file. */
+function fileIdentity(state: Stats): string {
+  return `${state.dev}:${state.ino}:${state.size}:${state.mtimeMs}:${state.ctimeMs}`;
 }
 
 /** The entries of a folder, none when it does not exist. */

@@ -23,6 +23,7 @@ export function createPageArchiveHolds(root: string): IPageArchiveHolds {
   );
   const record: string = path.join(folder, `${process.pid}-${randomUUID()}`);
   const held: Map<string, Promise<void>> = new Map();
+  const touched: Set<string> = new Set();
 
   async function write(file: string): Promise<void> {
     // From the record's folder, so that the spelling of the root does not count.
@@ -40,7 +41,11 @@ export function createPageArchiveHolds(root: string): IPageArchiveHolds {
       let written: Promise<void> | undefined = held.get(file);
       if (written === undefined) held.set(file, (written = write(file)));
       await written;
-      await touchFile(file);
+      // Renew the last use once for this server; release renews it at close.
+      if (!touched.has(file)) {
+        await touchFile(file);
+        touched.add(file);
+      }
     },
     async release(): Promise<void> {
       await releasePageArchiveHolds(held, touchFile, () => rm(record, { force: true }));

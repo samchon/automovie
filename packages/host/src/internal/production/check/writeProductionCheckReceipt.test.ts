@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import * as fs from "node:fs/promises";
+import fsDefault, * as fs from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { writeProductionCheckReceipt } from "./writeProductionCheckReceipt";
 
@@ -37,6 +38,30 @@ describe("writeProductionCheckReceipt", () => {
       await fs.writeFile(path.join(file, "keep"), "");
       await assert.rejects(writeProductionCheckReceipt(file, "data", false));
       assert.deepEqual(await fs.readdir(root), ["check.json"]);
+    });
+  });
+
+  test("keeps the previous receipt and removes its temporary file when installation fails", async () => {
+    await withRoot(async (root: string): Promise<void> => {
+      const file: string = path.join(root, "check.json");
+      await writeProductionCheckReceipt(file, "first", false);
+      const rename = fsDefault.rename;
+      const spy = vi.spyOn(fsDefault, "rename").mockImplementation(async (from, to) => {
+        if (String(to) === file) throw new Error("cannot install");
+        await rename(from, to);
+      });
+      syncBuiltinESMExports();
+      try {
+        await assert.rejects(
+          writeProductionCheckReceipt(file, "second", false),
+          /cannot install/u,
+        );
+        assert.equal(await fs.readFile(file, "utf8"), "first");
+        assert.deepEqual(await fs.readdir(root), ["check.json"]);
+      } finally {
+        spy.mockRestore();
+        syncBuiltinESMExports();
+      }
     });
   });
 });

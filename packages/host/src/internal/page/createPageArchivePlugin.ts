@@ -6,7 +6,7 @@ import {
 import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
-import { createWriteStream } from "node:fs";
+import { createReadStream, createWriteStream } from "node:fs";
 import {
   lstat,
   mkdir,
@@ -243,6 +243,43 @@ export function createPageArchivePlugin(
     })();
     return pending;
   }
+  /** Identify the current file generation without reading its payload. */
+  async function archiveGeneration(file: string): Promise<string | undefined> {
+    try {
+      const info = await stat(file, { bigint: true });
+      if (!info.isFile()) return undefined;
+      return `${info.dev}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+      throw error;
+    }
+  }
+  /** Verify a stored archive within the admission budget; returns a reason when invalid. */
+  async function verifyStoredArchive(
+    producer: string,
+    file: string,
+    identity: string,
+    size: number,
+  ): Promise<string | null> {
+    let release: (() => void) | undefined;
+    try {
+      release = await acquire(size);
+      signal.throwIfAborted();
+      await verifyPageArchive(
+        producer,
+        () => createReadStream(file),
+        size,
+        size,
+        identity,
+      );
+      return null;
+    } catch (error) {
+      if (signal.aborted) throw error;
+      return error instanceof Error ? error.message : String(error);
+    } finally {
+      release?.();
+    }
+  }
   /** Bundle an entry as its sources stand now, or anew for a replacement. */
   async function programOf(
     entry: string,
@@ -390,9 +427,22 @@ export function createPageArchivePlugin(
     );
     if (req.method === "GET" || req.method === "PUT") await holds.hold(file);
     if (req.method === "GET") {
-      const size = archives && (archives.read(file)?.byteLength ?? (await stat(file)).size);
+      const generation: string | undefined = await archiveGeneration(file);
+      const cached: Uint8Array | undefined = archives === undefined
+        ? undefined
+        : generation === undefined
+          ? archives.read(file)
+          : archives.read(file, generation);
+      if (
+        archives !== undefined &&
+        generation !== undefined &&
+        cached === undefined &&
+        archives.read(file) !== undefined
+      )
+        archives.delete(file);
+      const size = archives && (cached?.byteLength ?? (await stat(file)).size);
       const cacheable = size !== undefined && acceptablePageArchiveSize(size) &&
-        archives?.fits(file, size);
+        archives?.fits(file, size, generation);
       const chunk = Math.min(64 * 1024, PAGE_ARCHIVE_BYTES);
       const reserved = cacheable ? size : chunk;
       const release = await acquire(reserved);
@@ -413,11 +463,16 @@ export function createPageArchivePlugin(
               if (bytesRead === 0) throw new Error("Truncated archive");
               offset += bytesRead;
             }
+            if (
+              generation !== undefined &&
+              (await archiveGeneration(file)) !== generation
+            )
+              return undefined;
             return buffer;
           } finally {
             await entry.close();
           }
-        });
+        }, generation);
         signal.throwIfAborted();
         if (res.destroyed) return;
         if (bytes) {
@@ -696,12 +751,25 @@ export function createPageArchivePlugin(
         existing.isFile() &&
         acceptablePageArchiveSize(existing.size)
       ) {
-        res.statusCode = 200;
-        res.setHeader("Content-Type", "application/json");
-        res.end(
-          JSON.stringify({ identity, bytes: existing.size, source: "hit" }),
+        const damaged: string | null = await verifyStoredArchive(
+          producer,
+          file,
+          identity,
+          existing.size,
         );
-        return;
+        if (damaged === null) {
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "application/json");
+          res.end(
+            JSON.stringify({ identity, bytes: existing.size, source: "hit" }),
+          );
+          return;
+        }
+        tell(producer, {
+          subject: identity,
+          stage: "store",
+          error: `The stored archive is damaged and is prepared again: ${damaged}`,
+        });
       }
     }
     signal.throwIfAborted();
@@ -800,8 +868,21 @@ export function createPageArchivePlugin(
         existing !== null &&
         existing.isFile() &&
         acceptablePageArchiveSize(existing.size)
-      )
-        return { success: true, identity, bytes: existing.size };
+      ) {
+        const damaged: string | null = await verifyStoredArchive(
+          producer,
+          file,
+          identity,
+          existing.size,
+        );
+        if (damaged === null)
+          return { success: true, identity, bytes: existing.size };
+        tell(producer, {
+          subject: identity,
+          stage: "store",
+          error: `The stored archive is damaged and is prepared again: ${damaged}`,
+        });
+      }
     }
     const { invocation, listeners }: IPreparationProgress = progress;
     const staged: string = path.join(folder, invocation);

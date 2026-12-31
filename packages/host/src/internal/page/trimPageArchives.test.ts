@@ -71,6 +71,65 @@ describe("trimPageArchives", () => {
     });
   });
 
+  test.each([8, 16])("forgets paths removed by truncating a parsed hold record (%i archives)", async (count) => {
+    await withStore(async (store) => {
+      const files = Array.from({ length: count }, (_, i) => store.skin(i.toString(16), count - i));
+      const folder = path.join(store.cache, "archive-use");
+      fs.mkdirSync(folder, { recursive: true });
+      const record = path.join(folder, `${process.pid}-${UUID}`);
+      const names = files.map((file) => JSON.stringify(path.relative(folder, file)));
+      fs.writeFileSync(record, names[0] + "\n" + names[1] + "\n");
+      const stat = promises.stat;
+      let reads = 0;
+      const spy = vi.spyOn(promises, "stat").mockImplementation((async (...args: Parameters<typeof stat>) => {
+        if (String(args[0]) === record && ++reads === 2)
+          fs.writeFileSync(record, names[0] + "\n");
+        return stat(...args);
+      }) as typeof stat);
+      syncBuiltinESMExports();
+      try {
+        const trim = await trimPageArchives(store.root, EMPTY, NOW);
+        assert.deepEqual(trim.inUse.map(({ file }) => file), [files[0]]);
+        assert.deepEqual(trim.dropped.map(({ file }) => file), files.slice(1));
+        assert.equal(fs.existsSync(files[0]!), true);
+        assert.ok(files.slice(1).every((file) => !fs.existsSync(file)));
+      } finally {
+        spy.mockRestore();
+        syncBuiltinESMExports();
+      }
+    });
+  });
+
+  test("keeps a listed archive replaced by a foreign file of equal size and mtime", async () => {
+    await withStore(async (store) => {
+      const file = store.skin("a", 10);
+      const original = fs.statSync(file);
+      const bytes: Buffer = fs.readFileSync(file);
+      const foreign: Buffer = Buffer.alloc(bytes.length, 9);
+      const lstat = promises.lstat;
+      let seen = 0;
+      const spy = vi.spyOn(promises, "lstat").mockImplementation((async (...args: Parameters<typeof lstat>) => {
+        if (String(args[0]) === file && ++seen === 2) {
+          const replacement: string = file + ".foreign";
+          fs.writeFileSync(replacement, foreign);
+          fs.utimesSync(replacement, original.atime, original.mtime);
+          fs.renameSync(replacement, file);
+        }
+        return lstat(...args);
+      }) as typeof lstat);
+      syncBuiltinESMExports();
+      try {
+        const trim = await trimPageArchives(store.root, EMPTY, NOW);
+        assert.deepEqual(trim.dropped, []);
+        assert.deepEqual(trim.inUse.map(({ file: kept }) => kept), [file]);
+        assert.deepEqual(fs.readFileSync(file), foreign);
+      } finally {
+        spy.mockRestore();
+        syncBuiltinESMExports();
+      }
+    });
+  });
+
   test("drops what is too old and then what was unused for longest", async () => {
     await withStore(async (store: IStore): Promise<void> => {
       const old: string = store.skin("a", 40);

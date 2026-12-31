@@ -1,13 +1,16 @@
 import type { IAutoMovieCompilerStorage } from "@automovie/compiler";
 import type * as Esbuild from "esbuild";
+import { readFileSync } from "node:fs";
 import { open, realpath } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 import type { Plugin } from "vite";
 
+import { hashText } from "../file/hashText";
 import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { ISourcePositions } from "../source-position/ISourcePositions";
 import { createPositionBundlePlugin } from "../source-position/createPositionBundlePlugin";
 import { createSourcePositions } from "../source-position/createSourcePositions";
@@ -15,9 +18,11 @@ import type { IMotionArchive } from "./IMotionArchive";
 import type { IMotionCompiler } from "./IMotionCompiler";
 import type { IPageArchiveTrimmer } from "./IPageArchiveTrimmer";
 import { asksPreparation } from "./asksPreparation";
+import { createBundleInputPlugin } from "./createBundleInputPlugin";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { createMotionCompiler } from "./createMotionCompiler";
 import { createPageArchiveTrimmer } from "./createPageArchiveTrimmer";
+import { keepBundledRecord } from "./keepBundledScript";
 import { loadMotionArchive } from "./loadMotionArchive";
 import { publishMotionArchive } from "./publishMotionArchive";
 import { readPageArchiveLimit } from "./readPageArchiveLimit";
@@ -63,9 +68,15 @@ export function createMotionTrackPlugin(
     production: (entry: string): string => sources.get(entry)!,
   });
   let realRoot: Promise<string> | undefined;
+  let esbuildModule: typeof Esbuild | undefined;
   let closed: boolean = false;
   let revision: number = 0;
   let pending: Promise<undefined> = Promise.resolve(undefined);
+  function esbuildOf(): typeof Esbuild {
+    if (esbuildModule === undefined)
+      esbuildModule = loadProductionDependency(root, "esbuild");
+    return esbuildModule;
+  }
   return {
     name: "automovie-motion-tracks",
     enforce: "pre",
@@ -136,34 +147,48 @@ export function createMotionTrackPlugin(
         const newer: readonly [number, string] | undefined = addresses.get(entry);
         if (newer !== undefined && newer[0] > requested)
           return writeMotionPageModule(archives.get(newer[1])!);
-        const esbuild: typeof Esbuild = loadProductionDependency(
-          root,
-          "esbuild",
-        );
+        const esbuild: typeof Esbuild = esbuildOf();
         const { program, inputs }: Awaited<ReturnType<IMotionCompiler["identify"]>> =
           await compiler.identify();
         if (closed) throw new Error("The motion server has closed");
         for (const input of inputs) this.addWatchFile(input);
-        const built: Esbuild.BuildResult<{ write: false; metafile: true }> =
-          await esbuild.build({
-            absWorkingDir: root,
-            entryPoints: [entry],
-            bundle: true,
-            write: false,
-            platform: "node",
-            format: "cjs",
-            metafile: true,
-            logLevel: "silent",
-            plugins: [createPositionBundlePlugin(positions)],
-            logOverride: {
-              "unsupported-dynamic-import": "error",
-              "unsupported-require-call": "error",
-            },
-          });
+        const keptFile: string = path.join(
+          readProductionLayout(root).cache("motion-programs"),
+          `${hashText(JSON.stringify([root, entry, esbuild.version, MOTION_BUNDLE_OPTIONS])).slice(-64)}.json`,
+        );
+        const record = await keepBundledRecord(keptFile, false, async (tell) => {
+          const built: Esbuild.BuildResult<{ write: false; metafile: true }> =
+            await esbuild.build({
+              absWorkingDir: root,
+              entryPoints: [entry],
+              bundle: true,
+              write: false,
+              platform: "node",
+              format: "cjs",
+              metafile: true,
+              logLevel: "silent",
+              plugins: [
+                createBundleInputPlugin(tell),
+                createPositionBundlePlugin(positions),
+              ],
+              logOverride: {
+                "unsupported-dynamic-import": "error",
+                "unsupported-require-call": "error",
+              },
+            });
+          return built.outputFiles[0]!.text;
+        });
         if (closed) throw new Error("The motion server has closed");
-        for (const input of Object.keys(built.metafile.inputs))
-          this.addWatchFile(path.resolve(root, input));
-        const bundle: string = built.outputFiles[0]!.text;
+        for (const input of record.files) {
+          this.addWatchFile(input);
+          if (/\.[cm]?[jt]s$/u.test(input))
+            try {
+              positions(input, (): string => readFileSync(input, "utf8"));
+            } catch {
+              // A file that disappeared is verified by the next record read.
+            }
+        }
+        const bundle: string = record.script;
         const archive: IMotionArchive = await loadMotionArchive({
           staged,
           load: async (digest: string) => {
@@ -209,3 +234,6 @@ async function requestsPreparation(entry: string): Promise<boolean> {
     await file.close();
   }
 }
+
+/** The bundling options and source-position transform that decide a motion entry bundle. */
+const MOTION_BUNDLE_OPTIONS: string = "motion-node-cjs-es2022-positions-v1";

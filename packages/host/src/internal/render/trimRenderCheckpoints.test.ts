@@ -68,6 +68,27 @@ describe("trimRenderCheckpoints", () => {
     });
   });
 
+  test.each([8, 16])("drops every eligible checkpoint while keeping the active and open ones (%i folders)", async (count) => {
+    await withFolder(async (folder) => {
+      const paths = Array.from({ length: count }, (_, i) =>
+        keep(folder, i.toString(16), 0, 2),
+      );
+      const lock = path.join(paths[1]!, ".render-checkpoint");
+      fs.mkdirSync(lock);
+      fs.writeFileSync(path.join(lock, `owner-${process.pid}-.render-abc123`), "");
+      const trim = await trimRenderCheckpoints(folder, paths[0]!, NOTHING, NOW);
+      assert.deepEqual(folders(trim.dropped).sort(), paths.slice(2).sort());
+      assert.equal(trim.dropped.reduce((sum, entry) => sum + entry.bytes, 0), (count - 2) * 165);
+      assert.deepEqual(folders(trim.former), [paths[1]!]);
+      for (const [index, file] of paths.entries())
+        assert.equal(
+          fs.existsSync(path.join(file, "frame-0.bin")),
+          index < 2,
+          file,
+        );
+    });
+  });
+
   test("without a limit it drops nothing and tells what the former inputs hold", async () => {
     await withFolder(async (folder: string): Promise<void> => {
       const current: string = keep(folder, "a", 0, 3);

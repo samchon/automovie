@@ -1,22 +1,57 @@
+import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 
+import { readErrorCode } from "../file/readErrorCode";
+
 /**
- * Read the size and times of a file, which any edit changes, or `null` where no
- * file stands.
+ * Read the state of a file, including its resolved target and content digest.
  *
- * @param before Unix milliseconds. A file that changed at or after them has no
- *   settled state, and gives `undefined`.
+ * A file changed while its bytes are read has no settled state. Files that
+ * changed at or after `before` also have none, because a file system may round
+ * times by as much as two seconds (FAT).
+ *
+ * @param file The file to read.
+ * @param before Unix milliseconds. A file changed at or after them gives `undefined`.
+ * @returns `null` when no regular file stands, `undefined` when unsettled, else
+ *   the size, resolved target and SHA-256 of the content.
  */
 export function readFileState(
   file: string,
   before: number = Infinity,
 ): string | null | undefined {
-  const state: fs.BigIntStats | undefined = fs.statSync(file, {
-    bigint: true,
-    throwIfNoEntry: false,
-  });
-  if (state?.isFile() !== true) return null;
+  let state: fs.BigIntStats;
+  try {
+    state = fs.statSync(file, { bigint: true });
+  } catch (error) {
+    if (readErrorCode(error) === "ENOENT") return null;
+    throw error;
+  }
+  if (!state.isFile()) return null;
   if (Number(state.mtimeMs) >= before || Number(state.ctimeMs) >= before)
     return undefined;
-  return `${state.size}:${state.mtimeNs}:${state.ctimeNs}`;
+  let real: string;
+  let bytes: Buffer;
+  try {
+    real = fs.realpathSync(file);
+    bytes = fs.readFileSync(file);
+  } catch (error) {
+    if (readErrorCode(error) === "ENOENT") return null;
+    throw error;
+  }
+  let after: fs.BigIntStats;
+  try {
+    after = fs.statSync(file, { bigint: true });
+  } catch (error) {
+    if (readErrorCode(error) === "ENOENT") return null;
+    throw error;
+  }
+  if (
+    !after.isFile() ||
+    after.size !== state.size ||
+    after.mtimeNs !== state.mtimeNs ||
+    after.ctimeNs !== state.ctimeNs
+  )
+    return undefined;
+  const digest: string = createHash("sha256").update(bytes).digest("hex");
+  return `${state.size}:${real}:${digest}`;
 }
