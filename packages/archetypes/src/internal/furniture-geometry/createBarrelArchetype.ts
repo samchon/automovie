@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
+import type { AutoMovieArchetypeBarrel } from "../models/furniture/AutoMovieArchetypeBarrel";
 import { difference } from "../authored-measures/difference";
 import { figureOptions } from "../authored-measures/figureOptions";
 import { scaled } from "../authored-measures/scaled";

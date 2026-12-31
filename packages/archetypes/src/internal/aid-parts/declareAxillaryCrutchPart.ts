@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAxillaryCrutch } from "../../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
+import type { AutoMovieArchetypeAxillaryCrutch } from "../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { AXILLARY_CRUTCH_BANDS } from "../handheld-accessories/AXILLARY_CRUTCH_BANDS";

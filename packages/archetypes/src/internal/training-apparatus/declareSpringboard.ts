@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
+import type { AutoMovieArchetypeSpringboard } from "../models/gym/AutoMovieArchetypeSpringboard";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { quotient } from "../authored-measures/quotient";

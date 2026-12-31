@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
+import type { AutoMovieArchetypeCookingPot } from "../models/props/household/AutoMovieArchetypeCookingPot";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { touching } from "../contact-surfaces/touching";
 import { dressModel } from "../detail-forms/dressModel";

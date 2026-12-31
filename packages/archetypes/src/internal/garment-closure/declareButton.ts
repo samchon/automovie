@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
-import { AutoMovieArchetypeGarmentClosure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
+import type { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarmentClosure } from "../models/garment/AutoMovieArchetypeGarmentClosure";
 import { GARMENT_FASTENERS } from "../garment-pattern/GARMENT_FASTENERS";
 
 /** ESTIMATE for the default button's dimensions, density and finish. */

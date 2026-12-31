@@ -2,14 +2,14 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
+import type { AutoMovieArchetypeFrog } from "../models/animals/wildlife/AutoMovieArchetypeFrog";
 import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { FROG_COLORS } from "../frog-geometry/FROG_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchetypeBlock";
 import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
 import { declareLimbChainPart } from "./declareLimbChainPart";

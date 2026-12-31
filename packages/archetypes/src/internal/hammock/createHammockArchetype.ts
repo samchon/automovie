@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelShapeLoft,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHammock } from "../../models/props/household/AutoMovieArchetypeHammock";
+import type { AutoMovieArchetypeHammock } from "../models/props/household/AutoMovieArchetypeHammock";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";

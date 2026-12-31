@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeCanoePaddle } from "../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

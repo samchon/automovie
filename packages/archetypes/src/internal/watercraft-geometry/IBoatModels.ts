@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../models/vehicles/water/AutoMovieArchetypeBoat";
 
 /** The read boats by kind, each whole; a launch is stated by its bands alone. */
 export interface IBoatModels {

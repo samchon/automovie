@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageJacket } from "../../models/props/equipment/AutoMovieArchetypeStageJacket";
+import type { AutoMovieArchetypeStageJacket } from "../models/props/equipment/AutoMovieArchetypeStageJacket";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

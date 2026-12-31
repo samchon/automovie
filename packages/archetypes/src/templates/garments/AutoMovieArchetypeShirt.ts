@@ -5,10 +5,9 @@ import { JAEGER_POCKET } from "../../internal/templates/garments/AutoMovieArchet
 import { SIMON_COLLAR } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/SIMON_COLLAR";
 import { collarPart } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/collarPart";
 import { cuffPart } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/cuffPart";
+import { declareShirtBlock } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/declareShirtBlock";
 import { declareShirt } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/declareShirt";
 import { fitCollarPart } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/fitCollarPart";
-import { shirtStyle } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/shirtStyle";
-import { upperBlock } from "../../internal/templates/garments/AutoMovieArchetypeShirt/garment-shirt/upperBlock";
 
 /**
  * Shirt, closed T-shirt, or sleeveless vest drafted from measured body arcs and ease.
@@ -527,13 +526,7 @@ export namespace AutoMovieArchetypeShirt {
     options?: IBlockOptions,
     style?: Omit<IStyle, "attachedWaist">,
   ): AutoMovieArchetypeGarmentPiece.IBlock {
-    return upperBlock(
-      params,
-      (cut, attached) => draft(undefined, cut, style === undefined
-        ? shirtStyle(cut, attached)
-        : { ...style, attachedWaist: attached ? true : undefined }),
-      options,
-    );
+    return declareShirtBlock(params, options, style);
   }
 
   /**

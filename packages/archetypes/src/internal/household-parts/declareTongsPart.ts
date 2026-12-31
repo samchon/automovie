@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import type { AutoMovieArchetypeKitchenUtensil } from "../models/props/household/AutoMovieArchetypeKitchenUtensil";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";

@@ -119,6 +119,7 @@ import { UNSTATED_LOOK } from "../physical-material/UNSTATED_LOOK";
 import { namedSubstances } from "../physical-material/namedSubstances";
 import { digestPlainContent } from "../plain-content/digestPlainContent";
 import { plainDrawing } from "./plainDrawing";
+import { prepareScopedRows } from "./prepareScopedRows";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
 import { prepareLocalPoint } from "../rigid-transforms/rigidTransform/prepareLocalPoint";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -4991,15 +4992,27 @@ export function assemblePartModel(
       }
 
       // Merge placed child subtrees into this assembly's subtree.
-      const childPortMaps: Map<IChildEntry, Map<string, ISubtreePort>> = new Map();
-      const childControlMaps: Map<IChildEntry, Map<string, ISubtreeControl>> = new Map();
-      const childSiteMaps: Map<IChildEntry, Map<string, ISubtreeSite>> = new Map();
-      const childBandMaps: Map<IChildEntry, Map<string, ISubtreeBand>> = new Map();
-      const childBoundaryMaps: Map<IChildEntry, Map<string, ISubtreeBoundary>> = new Map();
+      // The named rows of a child are placed here when a statement of this assembly names one.
+      const childPortMaps: Map<IChildEntry, ReturnType<typeof prepareScopedRows<ISubtreePort>>> = new Map();
+      const childControlMaps: Map<IChildEntry, ReturnType<typeof prepareScopedRows<ISubtreeControl>>> = new Map();
+      const childSiteMaps: Map<IChildEntry, ReturnType<typeof prepareScopedRows<ISubtreeSite>>> = new Map();
+      const childBandMaps: Map<IChildEntry, ReturnType<typeof prepareScopedRows<ISubtreeBand>>> = new Map();
+      const childBoundaryMaps: Map<IChildEntry, ReturnType<typeof prepareScopedRows<ISubtreeBoundary>>> = new Map();
       const childFragmentMaps: Map<IChildEntry, Map<string, readonly string[]>> = new Map();
       const childPartIds: Map<IChildEntry, Map<string, string>> = new Map();
-      /** The parts of the model that each use is drawn as, all its copies together and each as `use[key]`. */
+      /** The parts of the model that each name is drawn as, gathered when a statement asks. */
       const childParts: Map<string, string[]> = new Map();
+      /** The parts of each child drawn under a use, all its copies together and each as `use[key]`. */
+      const useParts: Map<string, ReadonlyMap<string, string>[]> = new Map();
+      const partsNamed = (name: string): string[] => {
+        let list: string[] | undefined = childParts.get(name);
+        if (list === undefined) {
+          list = [];
+          for (const drawn of useParts.get(name) ?? []) for (const id of drawn.values()) list.push(id);
+          childParts.set(name, list);
+        }
+        return list;
+      };
       let cachedLocalLinkFrames: ReadonlyMap<string, IAutoMovieTransform> | undefined =
         !placedUnjoinedCopy && !addedBendLinks && preCopyLinkFrames !== undefined
           ? preCopyLinkFrames
@@ -5405,9 +5418,9 @@ export function assemblePartModel(
 
         const { useName, label } = placedChild.child;
         for (const name of label === useName || children.has(label) ? [useName] : [useName, label]) {
-          let list: string[] | undefined = childParts.get(name);
-          if (!list) childParts.set(name, (list = []));
-          for (const pid of partIdMap.values()) list.push(pid);
+          let drawn: ReadonlyMap<string, string>[] | undefined = useParts.get(name);
+          if (!drawn) useParts.set(name, (drawn = []));
+          drawn.push(partIdMap);
         }
 
         // Give the statements of the child for its rig the names and the frames that they have here.
@@ -5580,86 +5593,62 @@ export function assemblePartModel(
           });
         }
 
-        const pMap: Map<string, ISubtreePort> = new Map();
-        for (const [pName, port] of sub.ports) {
+        childPortMaps.set(placedChild.child, prepareScopedRows(sub.ports, (port) => {
           if (bent) {
             const attached = bent.lowered.reattach(port.frame);
-            pMap.set(pName, {
-              ...port,
-              link: attached.link,
-              frame: attached.frame,
-            });
-          } else {
-            pMap.set(pName, {
-              ...port,
-              link: mapLink(port.link),
-              frame: mapFrame(port.link, port.frame),
-            });
+            return { ...port, link: attached.link, frame: attached.frame };
           }
-        }
-        childPortMaps.set(placedChild.child, pMap);
+          return { ...port, link: mapLink(port.link), frame: mapFrame(port.link, port.frame) };
+        }));
 
-        const cMap: Map<string, ISubtreeControl> = new Map();
-        for (const [cName, ctrl] of sub.controls) {
-          const target: string =
-            ctrl.kind === "joint"
-              ? mapLink(ctrl.target)
-              : (channelMap?.get(ctrl.target) ?? ctrl.target);
-          cMap.set(cName, { ...ctrl, target });
-        }
-        childControlMaps.set(placedChild.child, cMap);
+        childControlMaps.set(placedChild.child, prepareScopedRows(sub.controls, (ctrl) => ({
+          ...ctrl,
+          target: ctrl.kind === "joint"
+            ? mapLink(ctrl.target)
+            : (channelMap?.get(ctrl.target) ?? ctrl.target),
+        })));
 
-        const sMap: Map<string, ISubtreeSite> = new Map();
-        for (const [sName, site] of sub.sites) {
+        childSiteMaps.set(placedChild.child, prepareScopedRows(sub.sites, (site) => {
           if (bent) {
             const attached = bent.lowered.reattach(site.frame);
             const carrierPart: string | undefined = attached.partId ?? bent.lowered.segments.find(
               (seg) => seg.linkId === attached.link,
             )?.partId;
-            sMap.set(sName, {
+            return {
               ...site,
               ...(carrierPart && { carrierPart }),
               ...(site.key !== undefined ? { key: rigNames!.get(site.key)! } : {}),
               link: attached.link,
               frame: attached.frame,
-            });
-          } else {
-            sMap.set(sName, {
-              ...site,
-              ...(site.carrierPart && { carrierPart: partIdMap.get(site.carrierPart)! }),
-              ...(site.key !== undefined ? { key: rigNames!.get(site.key)! } : {}),
-              link: mapLink(site.link),
-              frame: mapFrame(site.link, site.frame),
-            });
+            };
           }
-        }
-        childSiteMaps.set(placedChild.child, sMap);
+          return {
+            ...site,
+            ...(site.carrierPart && { carrierPart: partIdMap.get(site.carrierPart)! }),
+            ...(site.key !== undefined ? { key: rigNames!.get(site.key)! } : {}),
+            link: mapLink(site.link),
+            frame: mapFrame(site.link, site.frame),
+          };
+        }));
 
-        const bMap: Map<string, ISubtreeBand> = new Map();
-        for (const [bName, band] of sub.bands) {
-          const newLink: string = mapLink(band.link);
+        childBandMaps.set(placedChild.child, prepareScopedRows(sub.bands, (band) => {
           const newFrame: IAutoMovieTransform = mapFrame(band.link, band.frame);
-          bMap.set(bName, {
+          return {
             ...band,
-            link: newLink,
+            link: mapLink(band.link),
             joint: mapLink(band.joint),
             frame: newFrame,
             partFrame: transformToPartFrame(newFrame),
             axisInLink: rotateVector(newFrame.rotation, { x: 0, y: 1, z: 0 }),
-          });
-        }
-        childBandMaps.set(placedChild.child, bMap);
+          };
+        }));
 
-        const boundMap: Map<string, ISubtreeBoundary> = new Map();
-        for (const [bnName, bn] of sub.boundaries) {
-          boundMap.set(bnName, {
-            ...bn,
-            link: mapLink(bn.link),
-            partIds: bn.partIds.map((pid) => partIdMap.get(pid) ?? pid),
-            frameInLink: mapFrame(bn.link, bn.frameInLink),
-          });
-        }
-        childBoundaryMaps.set(placedChild.child, boundMap);
+        childBoundaryMaps.set(placedChild.child, prepareScopedRows(sub.boundaries, (bn) => ({
+          ...bn,
+          link: mapLink(bn.link),
+          partIds: bn.partIds.map((pid) => partIdMap.get(pid) ?? pid),
+          frameInLink: mapFrame(bn.link, bn.frameInLink),
+        })));
 
         for (const seam of sub.seams) {
           tree.seams.push({
@@ -6487,7 +6476,7 @@ export function assemblePartModel(
       }
       function publish<T extends ISubtreePort | ISubtreeSite | ISubtreeControl | ISubtreeBand>(
         field: "ports" | "sites" | "controls" | "bands",
-        sources: ReadonlyMap<IChildEntry, ReadonlyMap<string, T>>,
+        sources: ReadonlyMap<IChildEntry, ReturnType<typeof prepareScopedRows<T>>>,
         target: Map<string, T>,
       ): void {
         const kind = field === "bands" ? "rolling band" : field.slice(0, -1);
@@ -6922,7 +6911,7 @@ export function assemblePartModel(
             }
             targetPartIds = [...(childPartIds.get(entry)?.values() ?? [])];
           } else {
-            targetPartIds = childParts.get(to.part) ?? [];
+            targetPartIds = partsNamed(to.part);
           }
           if (targetPartIds.length === 0) {
             issues.tell(
@@ -7014,7 +7003,7 @@ export function assemblePartModel(
           continue;
         }
         if (absentCourseUses.has(to.part)) continue;
-        const moved: readonly string[] = childParts.get(to.part) ?? [];
+        const moved: readonly string[] = partsNamed(to.part);
         if (moved.length === 0)
           issues.tell(
             "model.assembly",
@@ -7296,7 +7285,7 @@ export function assemblePartModel(
             tree.links.get(id)?.joint?.range ??
             tree.channels.get(id)?.range ??
             null,
-          parts: (use) => childParts.get(use) ?? [],
+          parts: partsNamed,
           frame: (id) => {
             const localLinkFrames = getLocalLinkFrames();
             const site: ISubtreeSite | undefined = tree.keyedSites.get(id);

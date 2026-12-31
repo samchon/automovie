@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTissueBox } from "../../models/props/household/AutoMovieArchetypeTissueBox";
+import type { AutoMovieArchetypeTissueBox } from "../models/props/household/AutoMovieArchetypeTissueBox";
 import { quotient } from "../authored-measures/quotient";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";

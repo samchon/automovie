@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
+import type { AutoMovieArchetypeTrampoline } from "../models/gym/AutoMovieArchetypeTrampoline";
 
 /** Estimated springs of a trampoline whose author states none. */
 export const TRAMPOLINE_SPRINGS: Readonly<Required<AutoMovieArchetypeTrampoline.ISprings>> = {

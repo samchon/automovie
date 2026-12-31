@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -165,7 +165,7 @@ export namespace AutoMovieArchetypeStorage {
   export interface IPartParams extends ISizeParams {
     readonly kind?: Kind;
     readonly form?: Readonly<IForm>;
-    readonly model?: Exclude<Model, "specimen">;
+    readonly model?: Model;
     readonly drawers?: number;
     readonly shelves?: number;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
@@ -175,7 +175,7 @@ export namespace AutoMovieArchetypeStorage {
    * Declare a piece of storage as a part whose controls, ports and sites carry the names of
    * {@link Affordance}. Its `base` port is on the floor under its middle.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareStoragePart(params);
   }
 }

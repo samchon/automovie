@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeCameraStand } from "../models/props/equipment/AutoMovieArchetypeCameraStand";
 import { sprungClampDrawings } from "../prop-detail/sprungClampDrawings";
 import { CAMERA_STAND_BUILD } from "./CAMERA_STAND_BUILD";
 import { RING_LIGHT } from "./RING_LIGHT";

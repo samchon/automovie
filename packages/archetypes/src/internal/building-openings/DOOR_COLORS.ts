@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
 
 /** Authored colors of a door; none was matched to a product. */
 export const DOOR_COLORS: Readonly<

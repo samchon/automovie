@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDiscus } from "../../models/sport/equipment/AutoMovieArchetypeDiscus";
+import type { AutoMovieArchetypeDiscus } from "../models/sport/equipment/AutoMovieArchetypeDiscus";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { DISCUS_BANDS } from "./DISCUS_BANDS";

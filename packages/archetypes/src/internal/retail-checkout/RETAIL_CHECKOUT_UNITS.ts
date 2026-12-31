@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
+import type { AutoMovieArchetypeRetailCheckout } from "../models/furniture/AutoMovieArchetypeRetailCheckout";
 
 /** Units of the retail checkout measurements. */
 export const RETAIL_CHECKOUT_UNITS: Readonly<

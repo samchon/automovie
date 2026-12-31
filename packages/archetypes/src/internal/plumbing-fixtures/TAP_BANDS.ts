@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { TAP_GROHE } from "./TAP_GROHE";
 
 /** The band of each free dimension. */

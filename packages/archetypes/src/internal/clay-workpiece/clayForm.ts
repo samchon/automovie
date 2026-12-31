@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelShapeTube,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/household/AutoMovieArchetypeClayWorkpiece";
+import type { AutoMovieArchetypeClayWorkpiece } from "../models/props/household/AutoMovieArchetypeClayWorkpiece";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

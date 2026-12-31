@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWateringCan } from "../../models/props/container/AutoMovieArchetypeWateringCan";
+import type { AutoMovieArchetypeWateringCan } from "../models/props/container/AutoMovieArchetypeWateringCan";
 
 /** Units of the watering can's measurements. */
 export const WATERING_CAN_UNITS: Readonly<

@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeSkateboard } from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeSkateboard } from "../models/sport/equipment/AutoMovieArchetypeSkateboard";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { projected } from "../authored-measures/projected";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

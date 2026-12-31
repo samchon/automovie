@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
+import type { AutoMovieArchetypeGrass } from "../models/nature/AutoMovieArchetypeGrass";
 import { quotient } from "../authored-measures/quotient";
 
 /** Estimated proportions of the clump's parts that no drawn dimension states. */

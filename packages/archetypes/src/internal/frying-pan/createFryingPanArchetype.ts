@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFryingPan } from "../../models/props/household/AutoMovieArchetypeFryingPan";
+import type { AutoMovieArchetypeFryingPan } from "../models/props/household/AutoMovieArchetypeFryingPan";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

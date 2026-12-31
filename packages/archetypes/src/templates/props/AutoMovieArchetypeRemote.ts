@@ -32,7 +32,14 @@ export namespace AutoMovieArchetypeRemote {
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
     /** The catalogue model; `siri` when absent. */
     readonly model?: Model;
+
+    /** `published` selects a catalogue model; `specimen` requires every dimension and mass. */
+    readonly sizes?: "published" | "specimen";
+
     readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole remote, kilograms (alias for `kg`). */
+    readonly mass?: PartMeasure;
 
     /** Mass of the whole remote, kilograms. */
     readonly kg?: number;

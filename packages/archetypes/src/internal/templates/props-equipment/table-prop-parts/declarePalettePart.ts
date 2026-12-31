@@ -32,7 +32,7 @@ const HOLLOW = [
 
 /** A flat board held by one edge: a holed painter's palette or a pinched cloth or ribbon. */
 export function declarePalettePart(
-  params: AutoMovieArchetypePalette.IPartParams,
+  params: AutoMovieArchetypePalette.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypePalette.Kind = params.kind ?? "palette";
   const form = { ...PALETTE_FORMS[kind], ...params.form };

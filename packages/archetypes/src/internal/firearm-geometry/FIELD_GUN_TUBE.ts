@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
 
 /**
  * The 6-pdr bronze field gun's tube, Model 1839-1844, as the 1862 Ordnance

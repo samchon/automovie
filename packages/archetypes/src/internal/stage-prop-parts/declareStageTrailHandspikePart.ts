@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageTrailHandspike } from "../../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
+import type { AutoMovieArchetypeStageTrailHandspike } from "../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { FIELD_IMPLEMENTS_HANDSPIKE } from "../hand-tool-geometry/FIELD_IMPLEMENTS_HANDSPIKE";

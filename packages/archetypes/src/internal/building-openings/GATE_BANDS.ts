@@ -1,7 +1,7 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeGate } from "../models/architecture/building/AutoMovieArchetypeGate";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { GATE_SPEEDLANE } from "./GATE_SPEEDLANE";
 import { GATE_TRILOCK } from "./GATE_TRILOCK";
 

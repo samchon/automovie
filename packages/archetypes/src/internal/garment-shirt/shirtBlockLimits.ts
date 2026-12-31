@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentLimit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 
 /** What the shares of a body block must keep, each named by its public field. */

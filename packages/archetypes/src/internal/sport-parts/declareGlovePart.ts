@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
+import type { AutoMovieArchetypeGlove } from "../models/sport/equipment/AutoMovieArchetypeGlove";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { ellipsePoints } from "../object-parts/ellipsePoints";

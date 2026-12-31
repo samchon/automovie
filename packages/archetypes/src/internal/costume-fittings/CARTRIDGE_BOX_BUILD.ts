@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 import { CARTRIDGE_BOX_PLACES } from "../stage-mechanisms/CARTRIDGE_BOX_PLACES";
 
 /**

@@ -1,5 +1,6 @@
 ﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -9,6 +10,12 @@ import { SPORT_DRAWINGS } from "./SPORT_DRAWINGS";
 import { SPORT_FRAMES } from "./SPORT_FRAMES";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
+
+const UNITS = {
+  length: "m", diameter: "m", balance: "m", cordWidth: "m", headLength: "m",
+  tip: "m", nose: "", headEnd: "", front: "", rear: "", tail: "", end: "m", mass: "kg",
+} as const;
+type Dim = keyof typeof UNITS;
 
 /** How far from either end the rule gauges the taper, metres. */
 const GAUGE = 0.15;
@@ -50,6 +57,43 @@ export function declareJavelinPart(input: {
   const tailShare = input.tail ?? 0.5;
   const endD = input.end ?? 0.006;
   const massKg = input.massKg ?? (kind === "men" ? 0.8 : 0.6);
+  const fixed: Partial<Record<Dim, number>> = {};
+  const addNum = (key: Dim, value: M | undefined): void => {
+    if (typeof value === "number") fixed[key] = value;
+  };
+  addNum("length", length);
+  addNum("diameter", diameter);
+  addNum("balance", balance);
+  addNum("cordWidth", cordWidth);
+  addNum("headLength", headLength);
+  addNum("tip", tipD);
+  addNum("nose", noseShare);
+  addNum("headEnd", headEndShare);
+  addNum("front", frontShare);
+  addNum("rear", rearShare);
+  addNum("tail", tailShare);
+  addNum("end", endD);
+  addNum("mass", massKg);
+  const shareLimit = AutoMovieArchetypeDraw.limitRange<Dim>("", 0, 1, "The shaft is thickest at its grip.", { open: "minimum", required: true });
+  const draw = AutoMovieArchetypeDraw.draw<Dim>({
+    family: "javelin",
+    units: UNITS,
+    fixed,
+    limits: {
+      length: AutoMovieArchetypeDraw.limitPositive("m", "The javelin has a length."),
+      diameter: AutoMovieArchetypeDraw.limitPositive("m", "The shaft has a thickness."),
+      balance: AutoMovieArchetypeDraw.limitPositive("m", "The javelin balances behind its point."),
+      mass: AutoMovieArchetypeDraw.limitPositive("kg", "Weigh the javelin."),
+      cordWidth: AutoMovieArchetypeDraw.limitPositive("m", "The hand grips the cord."),
+      front: shareLimit,
+      rear: shareLimit,
+    },
+    constraints: [
+      AutoMovieArchetypeDraw.constraint<Dim>({ terms: { headEnd: 1, nose: -1 }, minimum: 0, reason: "The head tapers to its tip." }),
+      AutoMovieArchetypeDraw.constraint<Dim>({ terms: { front: 1, headEnd: -1 }, minimum: 0, reason: "The shaft tapers from the grip to the head." }),
+      AutoMovieArchetypeDraw.constraint<Dim>({ terms: { rear: 1, tail: -1 }, minimum: 0, reason: "The shaft tapers from the grip to the tail." }),
+    ],
+  });
   const colors = { head: "#8d9197", shaft: "#c9ccd1", cord: "#2c2f33", ...input.colors };
   const thick = AutoMovieArchetypeMeasure.product([0.5, diameter]);
   const cord = AutoMovieArchetypeMeasure.sum([thick, input.cordThickness ?? 0.003]);
@@ -107,12 +151,14 @@ export function declareJavelinPart(input: {
       shaftMount: AutoMovieArchetypeLocalFrame.port(shaftAt, "base"),
       tailMount: AutoMovieArchetypeLocalFrame.port(tailAt, "base"),
       cordMount: AutoMovieArchetypeLocalFrame.port(cordAt, "base"),
+      balanceAxis: AutoMovieArchetypeLocalFrame.port(tailAt, "support"),
       grip: AutoMovieArchetypeLocalFrame.port(grip.frame, "support"),
       tip: AutoMovieArchetypeLocalFrame.port(tip.frame, "support"),
     },
     { grip, tip },
   );
   return AutoMovieArchetypePart.assemble({
+    draw,
     base: "frame",
     uses: {
       frame: AutoMovieArchetypePart.use(frame),
@@ -136,6 +182,7 @@ export function declareJavelinPart(input: {
       grip: AutoMovieArchetypePart.ref("frame", "grip"),
       tip: AutoMovieArchetypePart.ref("frame", "tip"),
     },
+    balance: { at: AutoMovieArchetypePart.ref("frame", "balanceAxis"), against: ["head", "shaft"] },
     totalKg: massKg,
   });
 }

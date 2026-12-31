@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeChessBoard } from "../models/props/equipment/AutoMovieArchetypeChessBoard";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 

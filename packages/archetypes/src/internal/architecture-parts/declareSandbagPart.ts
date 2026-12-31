@@ -1,10 +1,10 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
+import { AutoMovieArchetypeSandbag } from "../models/architecture/structure/AutoMovieArchetypeSandbag";
 import { AutoMovieArchetypeContact } from "../../primitives/physics/AutoMovieArchetypeContact";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { chamferedSection } from "../authored-measures/chamferedSection";

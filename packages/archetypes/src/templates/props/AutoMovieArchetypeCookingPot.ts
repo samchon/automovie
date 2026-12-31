@@ -136,14 +136,17 @@ export namespace AutoMovieArchetypeCookingPot {
   /** Kind, sizes, lid, matter and mass of a pot. */
   export interface IPartParams {
     readonly kind?: Kind;
+    readonly sizes?: "published" | "specimen";
     readonly diameter?: PartMeasure;
     readonly height?: PartMeasure;
     readonly wall?: PartMeasure;
+    readonly grip?: PartMeasure;
     readonly handleLength?: PartMeasure;
     readonly handleDiameter?: PartMeasure;
     readonly lid?: boolean | IAutoMoviePart | IAutoMoviePartUse;
     readonly lift?: PartMeasure;
     readonly matter?: AutoMovieArchetypeMatter.Kind;
+    readonly mass?: PartMeasure;
     readonly kg?: number;
     readonly colors?: Readonly<Partial<IColors>>;
   }

@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import type { AutoMovieArchetypeRacket } from "../models/sport/equipment/AutoMovieArchetypeRacket";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { countLimit } from "../authored-measures/countLimit";

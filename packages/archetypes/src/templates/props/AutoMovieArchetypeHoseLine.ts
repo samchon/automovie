@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeHoseLine {
    * coupled on. The estimated mass holds for the estimated sizes, and any other line weighs by
    * its matter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareHoseLinePart(params);
   }
 

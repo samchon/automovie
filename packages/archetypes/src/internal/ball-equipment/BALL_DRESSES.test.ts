@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
-import { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeBall } from "../models/sport/equipment/AutoMovieArchetypeBall";
+import { AutoMovieArchetypeWaterPoloBall } from "../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 /**

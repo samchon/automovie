@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRobotArm } from "../../models/architecture/interior/AutoMovieArchetypeRobotArm";
+import type { AutoMovieArchetypeRobotArm } from "../models/architecture/interior/AutoMovieArchetypeRobotArm";
 
 /** Units of the measurements. */
 export const ROBOT_ARM_UNITS: Readonly<

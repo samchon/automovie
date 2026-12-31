@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeMicrowave {
   export type IInput = IPartParams;
 
   /** Declare a countertop microwave as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareMicrowavePart(params);
   }
 }

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
+import type { AutoMovieArchetypeSideDrum } from "../models/music/AutoMovieArchetypeSideDrum";
 
 /** Authored colors of a side drum; none was matched to a product. */
 export const SIDE_DRUM_COLORS: Readonly<

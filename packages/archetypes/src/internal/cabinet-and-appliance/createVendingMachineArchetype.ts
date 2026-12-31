@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVendingMachine } from "../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
+import type { AutoMovieArchetypeVendingMachine } from "../models/architecture/interior/AutoMovieArchetypeVendingMachine";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { countLimit } from "../authored-measures/countLimit";
 import { difference } from "../authored-measures/difference";

@@ -112,7 +112,7 @@ test("public primitive and template modules keep strict imports, no legacy creat
   for (const file of files) {
     const rel = path.relative(SRC_ROOT, file).replaceAll("\\", "/");
     const source = readText(file);
-    if (/from\s+["'][^"']*(\.\.\/)+models\//u.test(source)) violations.push(`${rel}: imports models/`);
+    if (/from\s+["'][^"']*(\.\.\/)+(?:internal\/)?models\//u.test(source)) violations.push(`${rel}: imports models/`);
     if (/from\s+["'][^"']*internal\/part-templates\//u.test(source)) violations.push(`${rel}: imports internal/part-templates/`);
     if (/from\s+["']@automovie\/(geometry|physics|compiler|human|kinematics|film|render|viewer|exchange|environments)/u.test(source)) {
       violations.push(`${rel}: imports engine package`);

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLeverMachine } from "../../models/gym/AutoMovieArchetypeLeverMachine";
+import type { AutoMovieArchetypeLeverMachine } from "../models/gym/AutoMovieArchetypeLeverMachine";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";

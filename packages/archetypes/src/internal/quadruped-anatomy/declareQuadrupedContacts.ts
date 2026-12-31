@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { ILeggedContact } from "../entity-rigs/ILeggedContact";
 import { QUADRUPED_LIMB_PLACES } from "./QUADRUPED_LIMB_PLACES";
 import { soleQuadrupedLimb } from "./soleQuadrupedLimb";

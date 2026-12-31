@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import type { AutoMovieArchetypeDrinkware } from "../models/props/container/AutoMovieArchetypeDrinkware";
 import { DRINKWARE_FORMS } from "./DRINKWARE_FORMS";
 import { DRINKWARE_REFERENCE } from "./DRINKWARE_REFERENCE";
 import { declareDrinkware } from "./declareDrinkware";

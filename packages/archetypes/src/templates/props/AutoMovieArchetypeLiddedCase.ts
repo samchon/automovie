@@ -179,7 +179,7 @@ export namespace AutoMovieArchetypeLiddedCase {
    *
    * @param params What differs from the maker's case.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareLiddedCasePart(params);
   }
 }

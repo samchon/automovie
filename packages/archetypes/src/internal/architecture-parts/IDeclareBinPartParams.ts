@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
+import type { AutoMovieArchetypeBin } from "../models/architecture/structure/AutoMovieArchetypeBin";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a wheeled bin or front-load dumpster as a reusable part. */

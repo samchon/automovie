@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 
 /** The colors of each carrier where the author states none. Authored. */
 export const HOLSTER_COLORS: Readonly<AutoMovieArchetypeHolster.IColors> = {

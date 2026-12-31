@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHeadphones } from "../../models/props/instrument/AutoMovieArchetypeHeadphones";
+import type { AutoMovieArchetypeHeadphones } from "../models/props/instrument/AutoMovieArchetypeHeadphones";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

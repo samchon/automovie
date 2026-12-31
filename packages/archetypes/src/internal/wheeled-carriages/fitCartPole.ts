@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { CART_LENGTH_LIMIT } from "./CART_LENGTH_LIMIT";

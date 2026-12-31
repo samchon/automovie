@@ -1,4 +1,3 @@
-import * as LegacyHalter from "../../models/animals/equid/AutoMovieArchetypeHalter";
 import { AutoMovieArchetypeHalter } from "../../templates/animals/AutoMovieArchetypeHalter";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { partReaches } from "./internal/partReaches";
@@ -66,12 +65,14 @@ export const halterCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "halter-fits-a-pony-in-own-webbing": {
-    create: () => LegacyHalter.AutoMovieArchetypeHalter.create(
-      { length: 0.45, radius: 0.08 },
-      {
-        build: { width: 0.02, thickness: 0.004, noseband: 0.6, mass: 0.25 },
-      },
-    ),
+    create: () => AutoMovieArchetypeHalter.part({
+      length: 0.45,
+      radius: 0.08,
+      strapWidth: 0.02,
+      strapThickness: 0.004,
+      noseband: 0.6,
+      massKg: 0.25,
+    }),
     promises: [
       {
         name: "two straps more than the head is wide",

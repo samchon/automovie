@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFoamRoller } from "../../models/gym/AutoMovieArchetypeFoamRoller";
+import type { AutoMovieArchetypeFoamRoller } from "../models/gym/AutoMovieArchetypeFoamRoller";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";

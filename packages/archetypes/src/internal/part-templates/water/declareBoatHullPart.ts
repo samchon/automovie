@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import type { IBoatForm } from "../../watercraft-geometry/IBoatForm";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";

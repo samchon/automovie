@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -119,7 +119,7 @@ export namespace AutoMovieArchetypeSafe {
   }
 
   /** Declare a safe as a part whose controls, ports and sites carry the names of {@link Affordance}. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareSafePart(params);
   }
 }

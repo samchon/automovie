@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */
 export const CART_UNITS: Readonly<Record<AutoMovieArchetypeCart.Dimension, AutoMovieModelUnit>> = {

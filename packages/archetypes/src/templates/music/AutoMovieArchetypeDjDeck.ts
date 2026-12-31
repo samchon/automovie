@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
@@ -95,7 +95,7 @@ export namespace AutoMovieArchetypeDjDeck {
   }
 
   /** A controller as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareDjDeckPart(params);
   }
 }

@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelFit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

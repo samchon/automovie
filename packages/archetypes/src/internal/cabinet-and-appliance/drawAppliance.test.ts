@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-import { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
+import { AutoMovieArchetypeRange } from "../models/architecture/interior/AutoMovieArchetypeRange";
 
 test("reports a cooker of a negative height, naming the height", (): void => {
   const built = archetypeFamilyCompiler.model.compile(

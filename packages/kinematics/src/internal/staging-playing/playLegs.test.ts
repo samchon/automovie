@@ -19,6 +19,7 @@ import { AutoMovieKinematicsStagingOpening } from "../../services/AutoMovieKinem
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import { InstantList } from "../staged-motion/InstantList";
 import { bindPasses } from "../test/bindPasses";
+import { drawChain } from "../test/drawChain";
 import { playInLegs } from "../test/playInLegs";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
@@ -198,6 +199,45 @@ describe("A loose run across a cancellation", (): void => {
     };
     assert.deepEqual(legsOf(3), [{ second: 0.5, bodies: ["stone"] }]);
     assert.deepEqual(legsOf(0), [{ second: 0.5, bodies: ["stone"] }, { second: 0.5, bodies: ["stone", "stand"] }]);
+  });
+
+  test("a box that sticks on landing resumes there and a walker beside it is played once", (): void => {
+    const rig = createBlockRig({ id: "block", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] });
+    const pin = { ...rig, id: "support", links: rig.links.map((link) => ({ ...link, solids: [] })) };
+    const drive = createDrive([]);
+    const whole = spanOf(atMoment("begin"), atMoment("end"));
+    // The box starts `0.1` m above the stand, or so far above it that it has not arrived by the end.
+    const play = (type: "stick" | "solid" | null, gap: number = 0.1) => {
+      const place = { position: { x: 3, y: 4.8 - gap, z: 0 }, rotation: TRIAL_ORIGIN.rotation };
+      return playInLegs({
+        ...drive,
+        bodies: [
+          drive.bodies[0]!,
+          placeBody("stone", rig, { place: { position: { x: 3, y: 5, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+          placeBody("pin", pin, { place }, true), placeBody("stand", rig, { place }),
+        ],
+        statements: [
+          momentAt("begin", 0), momentAt("end", 4), drive.statements[3]!,
+          { type: "relation", id: "holds", during: whole, a: onBody("pin"), b: onBody("stand"), meet: "frames" },
+          ...(type === null ? [] : [{
+            type: "meeting" as const, id: "lands", during: whole, a: { bodies: ["stand"] }, b: { bodies: ["stone"] },
+            law: type === "stick" ? { type } : { type, rebound: 0, friction: 0.5 },
+          }]),
+        ],
+      });
+    };
+    const stuck = play("stick");
+    const impact = Math.sqrt(0.2 / 9.80665);
+    assert.equal(stuck.legs.length, 2);
+    near(stuck.legs[1]!.second, impact, 0.005, "the second of the impact");
+    assert.ok(stuck.legs[1]!.bodies.includes("stone"));
+    assert.ok(!stuck.legs[1]!.bodies.includes("cart"));
+    assert.ok(stuck.motion.relations.some(({ interval }) => Math.abs(interval.start - impact) < 0.005));
+    const others = [play("solid"), play(null), play("stick", 100)];
+    for (const other of others) {
+      assert.equal(other.legs.length, 1);
+      assert.deepEqual(entriesOf(other, "cart"), entriesOf(stuck, "cart"));
+    }
   });
 
   test("a cut reports only the chosen intervals at the declared body, once and in order", (): void => {
@@ -480,6 +520,47 @@ describe("A staging that is played from one decision to the next", (): void => {
     assert.deepEqual(upTo(played, "box", 2), upTo(plain, "box", 2));
     near(readX(played, "box", 3), 2, 1e-4, "the place of the taken group");
     assert.deepEqual(entriesOf(played, "other"), entriesOf(plain, "other"));
+  });
+
+  test("calling off the keys of one joint brakes that joint alone", (): void => {
+    const key = (moment: string, of: string, value: number) => ({ at: atMoment(moment), values: [{ of, axis: "turn" as const, value, rate: 0 }] });
+    const turns = (of: string): IAutoMovieStagingStatement => ({
+      type: "keys", id: of, body: "arm", pace: { type: "keyed" }, keys: [key("begin", of, 0), key("end", of, 40)],
+    });
+    const play = (cut: boolean): Played => playInLegs({
+      ...TRIAL_SETTING, id: "arm", end: atMoment("end"),
+      bodies: [placeBody("arm", drawChain("arm", [{ length: 0.45 }, { length: 0.45 }]), {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("stop", 2), momentAt("end", 4), turns("joint-1"),
+        { type: "group", id: "short", ...(cut && { until: atMoment("stop") }), statements: [turns("joint-2")] },
+      ],
+    });
+    /** The value and the rate of a coordinate of the arm on one side of a second. */
+    const read = (played: Played, coordinate: number, second: number, side: "left" | "right"): readonly number[] => {
+      const piece = entriesOf(played, "arm").find(({ interval }) => side === "left"
+        ? interval.start < second && second <= interval.end
+        : interval.start <= second && second < interval.end)!;
+      const curve = piece.coordinates[coordinate];
+      if (!curve) return [piece.still[coordinate]!, 0];
+      const [value, rate] = [new Float64Array(1), new Float64Array(1)];
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, value, rate, 0);
+      return [value[0]!, rate[0]!];
+    };
+    const [whole, cut] = [play(false), play(true)];
+    for (const second of [0.5, 1.5, 2, 2.5, 3.5])
+      for (const side of ["left", "right"] as const)
+        for (const coordinate of [0, 1]) {
+          if (coordinate === 1 && (second > 2 || (second === 2 && side === "right"))) continue;
+          const [value, rate] = read(whole, coordinate, second, side);
+          near(read(cut, coordinate, second, side)[0]!, value!, 1e-9, `value ${coordinate} at ${second} s`);
+          near(read(cut, coordinate, second, side)[1]!, rate!, 1e-9, `rate ${coordinate} at ${second} s`);
+        }
+    // No value or rate jumps where the leg begins, and the called off joint comes to rest short of its key.
+    for (const [order, expected] of read(cut, 1, 2, "left").entries())
+      near(read(cut, 1, 2, "right")[order]!, expected, 1e-9, "the join");
+    const [rest, speed] = read(cut, 1, 4, "left");
+    near(speed!, 0, 1e-9, "the rate at the end");
+    assert.ok(rest! > read(cut, 1, 2, "left")[0]! && rest! < 40);
   });
 
   test("what an event calls off is played up to it as if it were not called off", (): void => {

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
+import type { AutoMovieArchetypeWalker } from "../models/props/equipment/AutoMovieArchetypeWalker";
 
 /** How a rollator is made. The sizes are estimates that an author can state over. */
 export const ROLLATOR_BUILD: AutoMovieArchetypeWalker.IRollatorBuild = {

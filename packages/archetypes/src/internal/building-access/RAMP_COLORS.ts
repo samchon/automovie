@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
+import type { AutoMovieArchetypeRamp } from "../models/architecture/structure/AutoMovieArchetypeRamp";
 
 /** Authored colors of a ramp; none was matched to a product. */
 export const RAMP_COLORS: Readonly<

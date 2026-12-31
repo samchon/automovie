@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import type { AutoMovieArchetypeMovingWalkway } from "../models/architecture/building/AutoMovieArchetypeMovingWalkway";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

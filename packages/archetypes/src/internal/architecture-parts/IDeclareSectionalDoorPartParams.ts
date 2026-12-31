@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSectionalDoor } from "../../models/architecture/building/AutoMovieArchetypeSectionalDoor";
+import type { AutoMovieArchetypeSectionalDoor } from "../models/architecture/building/AutoMovieArchetypeSectionalDoor";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a multi-panel sectional door as a reusable part. */

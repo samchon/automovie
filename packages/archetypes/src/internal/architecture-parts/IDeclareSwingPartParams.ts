@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSwing } from "../../models/architecture/structure/AutoMovieArchetypeSwing";
+import type { AutoMovieArchetypeSwing } from "../models/architecture/structure/AutoMovieArchetypeSwing";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a playground swing as a reusable part. */

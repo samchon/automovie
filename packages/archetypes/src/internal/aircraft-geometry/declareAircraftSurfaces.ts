@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
+import type { AutoMovieArchetypeAircraft } from "../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
+import type { AutoMovieArchetypeSquid } from "../models/animals/aquatic/AutoMovieArchetypeSquid";
 
 /** Units of the measurements. */
 export const SQUID_UNITS: Readonly<

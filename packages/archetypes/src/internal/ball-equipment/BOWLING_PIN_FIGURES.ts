@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBowlingPin } from "../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 
 const { INCH } = AutoMovieArchetypeUnits;
 

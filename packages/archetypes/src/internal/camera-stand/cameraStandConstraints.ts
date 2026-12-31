@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
+import type { AutoMovieArchetypeCameraStand } from "../models/props/equipment/AutoMovieArchetypeCameraStand";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 

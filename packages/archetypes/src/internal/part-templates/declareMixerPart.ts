@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMixer } from "../../models/architecture/interior/AutoMovieArchetypeMixer";
+import type { AutoMovieArchetypeMixer } from "../models/architecture/interior/AutoMovieArchetypeMixer";
 import { mixerTap } from "./interior/mixerTap";
 import { times } from "./mechanism/times";
 

@@ -649,7 +649,7 @@ describe("A result that another process kept", (): void => {
     }
   });
 
-  test.each([16, 32])("bypasses survivor work on empty use, skips hashing %i unasked rows and keeps first valid duplicate across cold reads (#8702)", async (count): Promise<void> => {
+  test.each([16, 32])("bypasses survivor work on empty use, skips hashing %i unasked rows and replaces conflicting duplicates for later cold reads (#8702)", async (count): Promise<void> => {
     const validStore = await made();
     const [address, entry] = [...validStore.objects.entries()][0]!;
     const [baseRow] = readArchive(entry.bytes);
@@ -713,7 +713,7 @@ describe("A result that another process kept", (): void => {
     }
 
     // 2. Partial-use with corrupt row, distinct duplicate payloads (105 vs 999), and `count` unasked rows:
-    // restoreAnswer picks first valid answer (105), keepResult persists the same first valid answer (105)
+    // the conflicting answers are refused, so the sum runs again and keepResult persists what it gives (105)
     // without hashing any of the `count` unasked rows, and a second cold read restores 105 with zero runs.
     const dupStorage = createStorage();
     const sumRow = readArchive(entry.bytes).find((r) => r.name === "sum") ?? baseRow;
@@ -732,17 +732,17 @@ describe("A result that another process kept", (): void => {
     const dupCounts = { unasked: 0, asked: 0 };
     try {
       const kept = await reader.keep(dupStorage, () => {
-        const value: number = reader.sum();
         observeArchivedRows(reader.db, dupCounts);
-        return value;
+        return reader.sum();
       });
       assert.ok(kept.success);
       assert.equal(kept.value.type, "rebuilt");
       assert.equal(kept.value.value, 105);
       assert.deepEqual(kept.warnings?.map(({ kind, severity }) => [kind, severity]), [["storage", "warning"]]);
       // Zero unasked rows read by `rowKey` regardless of `count` (16 or 32);
-      // positive control: exactly the 2 surviving rows in the asked `"sum"` bucket are hashed.
-      assert.deepEqual(dupCounts, { unasked: 0, asked: 2 });
+      // positive control: each of the 3 rows in the asked `"sum"` bucket is hashed once for the whole request.
+      assert.deepEqual(dupCounts, { unasked: 0, asked: 3 });
+      assert.deepEqual(reader.runs.filter((name) => name === "sum"), ["sum"]);
       const rebuiltEntry = dupStorage.objects.get(address)!;
       const savedRows = readArchive(rebuiltEntry.bytes);
       assert.equal(savedRows.length, 1);

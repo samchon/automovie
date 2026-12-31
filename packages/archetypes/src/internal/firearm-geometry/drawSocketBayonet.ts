@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeStageBayonet } from "../models/weapons/AutoMovieArchetypeStageBayonet";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";

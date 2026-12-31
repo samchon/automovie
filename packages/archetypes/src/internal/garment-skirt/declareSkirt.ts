@@ -3,9 +3,9 @@ import type {
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarmentClosure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
-import type { AutoMovieArchetypeSkirt } from "../../models/garment/AutoMovieArchetypeSkirt";
+import { AutoMovieArchetypeGarmentClosure } from "../models/garment/AutoMovieArchetypeGarmentClosure";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeSkirt } from "../models/garment/AutoMovieArchetypeSkirt";
 import { GARMENT_QUARTERS } from "../garment-pattern/GARMENT_QUARTERS";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentDifference } from "../garment-pattern/garmentDifference";

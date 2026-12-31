@@ -51,7 +51,7 @@ export function declareFaceMaskPart(
   ]);
   const build = { ...FACE_MASK_BUILD, ...params.build };
   const colors = { ...FACE_MASK_COLORS[kind], ...params.colors };
-  const { mass: _referenceMass, ...bindings } = size;
+  const bindings = size;
   const width = quantity("width");
   const height = quantity("height");
   const depth = quantity("depth");

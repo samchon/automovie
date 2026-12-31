@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelSource,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCueTable } from "../models/sport/court/AutoMovieArchetypeCueTable";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { CUE_TABLE_MOUTH } from "./CUE_TABLE_MOUTH";

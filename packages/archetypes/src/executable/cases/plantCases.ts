@@ -1,10 +1,6 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeFlower } from "../../templates/nature/AutoMovieArchetypeFlower";
-import * as OriginalFlower from "../../models/nature/AutoMovieArchetypeFlower";
 import { AutoMovieArchetypeGrass } from "../../templates/nature/AutoMovieArchetypeGrass";
-import * as OriginalGrass from "../../models/nature/AutoMovieArchetypeGrass";
 import { AutoMovieArchetypeShrub } from "../../templates/nature/AutoMovieArchetypeShrub";
-import * as OriginalShrub from "../../models/nature/AutoMovieArchetypeShrub";
 import { AutoMovieArchetypeTent } from "../../templates/nature/AutoMovieArchetypeTent";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -80,37 +76,43 @@ const ownFlower = (changes: {
   bloom?: number;
   form?: Partial<AutoMovieArchetypeFlower.IForm>;
 }) =>
-  OriginalFlower.AutoMovieArchetypeFlower.create({
-    source: "specimen",
-    height: 2,
-    bloom: changes.bloom ?? 0.3,
-    leaf: 0.25,
-    mass: 1.2,
-    form: { tilt: 60, leaves: 5, stemRadius: 0.012, ...changes.form },
-    colors: { rays: "#f2b705", disc: "#4a2c17" },
-  });
+  asPartCase(
+    "case",
+    AutoMovieArchetypeFlower.part({
+      height: 2,
+      bloom: changes.bloom ?? 0.3,
+      leaf: 0.25,
+      massKg: 1.2,
+      form: { tilt: 60, leaves: 5, stemRadius: 0.012, ...changes.form },
+      colors: { rays: "#f2b705", disc: "#4a2c17" },
+    }),
+  );
 
 /** A bunchgrass of three culms whose racemes take their upper share. */
 const ownGrass = (raceme: number) =>
-  OriginalGrass.AutoMovieArchetypeGrass.create({
-    source: "specimen",
-    height: 1.5,
-    width: 1,
-    blade: 0.6,
-    bladeWidth: 0.006,
-    mass: 0.5,
-    form: { blades: 20, culms: 3, raceme },
-  });
+  asPartCase(
+    "case",
+    AutoMovieArchetypeGrass.part({
+      height: 1.5,
+      width: 1,
+      blade: 0.6,
+      bladeWidth: 0.006,
+      massKg: 0.5,
+      form: { blades: 20, culms: 3, raceme },
+    }),
+  );
 
 /** A low round shrub of its author's form. */
 const ownShrub = (form: Partial<AutoMovieArchetypeShrub.IForm>) =>
-  OriginalShrub.AutoMovieArchetypeShrub.create({
-    source: "specimen",
-    height: 1,
-    width: 1.2,
-    mass: 3,
-    form,
-  });
+  asPartCase(
+    "case",
+    AutoMovieArchetypeShrub.part({
+      height: 1,
+      width: 1.2,
+      massKg: 3,
+      form,
+    }),
+  );
 
 /** Plants that bend in the wind, and the relief tent. */
 export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -118,9 +120,9 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => ownFlower({}),
     promises: [
       {
-        name: "the stem ends where the tilted bloom's back takes over",
-        read: { type: "extent", parts: ["stem"], along: "y" },
-        equals: 2 - 0.15 * AutoMovieGeometryMath.sin(Math.PI / 3),
+        name: "the stem ends beneath the rays and disc",
+        read: { type: "extent", parts: ["stem0", "stem1", "stem2", "stem3"], along: "y" },
+        equals: 2 - AutoMovieArchetypeFlower.FORM.rayThickness - AutoMovieArchetypeFlower.FORM.discThickness,
         within: 1e-9,
       },
       {
@@ -146,7 +148,7 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["raceme-0"], align: { y: "min" } },
+          to: { parts: ["raceme0"], align: { y: "min" } },
           along: "y",
         },
         equals: 1.125,
@@ -181,7 +183,7 @@ export const plantCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["sector-0"], align: { y: "min" } },
+          to: { parts: ["crown"], align: { y: "min" } },
           along: "y",
         },
         equals: 0.3,

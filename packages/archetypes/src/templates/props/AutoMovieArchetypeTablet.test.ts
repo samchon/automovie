@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
@@ -33,3 +34,16 @@ test("presses the tablet's power key flush with its top edge", () =>
     assertTriple(lens.at, [-0.42 * 0.1795, 0.95 * 0.2486, -0.0035], "lens");
     assertTriple(lens.out, [0, 0, -1], "the lens looks to the back");
   }));
+
+test("enforces required positive specimen dimensions on tablet", () => {
+  const tablet = AutoMovieArchetypeTablet.part({
+    sizes: "specimen",
+    width: 0,
+    height: 0.24,
+    thickness: 0.008,
+    mass: 0.4,
+  });
+  const drawn = tablet.uses.drawn;
+  assert.equal(drawn?.draw?.limits?.width?.source, "The specimen has a width.");
+  assert.equal(drawn?.bindings?.width, 0);
+});

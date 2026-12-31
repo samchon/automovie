@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
+import type { AutoMovieArchetypePalette } from "../models/props/equipment/AutoMovieArchetypePalette";
 
 /**
  * Estimated sizes of an artist's hand palette, a sheet of cloth and a length of

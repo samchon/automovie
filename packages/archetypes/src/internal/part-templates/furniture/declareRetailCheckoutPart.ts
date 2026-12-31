@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeRetailCheckout } from "../../../models/furniture/AutoMovieArchetypeRetailCheckout";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
 import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import { countLimit } from "../../authored-measures/countLimit";
 import { RETAIL_CHECKOUT_FIT } from "../../retail-checkout/RETAIL_CHECKOUT_FIT";

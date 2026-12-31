@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import type { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";

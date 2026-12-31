@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
+import type { AutoMovieArchetypePoolEdge } from "../models/sport/field/AutoMovieArchetypePoolEdge";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";

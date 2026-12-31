@@ -30,7 +30,7 @@ const SIDES = [
 
 /** A flight case whose lid opens only while both of its latches are turned down. */
 export function declareLiddedCasePart(
-  params: AutoMovieArchetypeLiddedCase.IPartParams,
+  params: AutoMovieArchetypeLiddedCase.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { latch, opening } = LIDDED_CASE_BUILD;
   const matter: IObjectPart.Matter = params.matter ?? "wood";

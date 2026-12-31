@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSculptingStand } from "../../models/props/household/AutoMovieArchetypeSculptingStand";
+import type { AutoMovieArchetypeSculptingStand } from "../models/props/household/AutoMovieArchetypeSculptingStand";
 
 /** A layout to work at standing. Its sizes are estimates that an author can state over. */
 export const SCULPTING_STAND_REFERENCE: AutoMovieArchetypeSculptingStand.IMeasures = {

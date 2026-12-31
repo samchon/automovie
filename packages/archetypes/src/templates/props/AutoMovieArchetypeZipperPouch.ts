@@ -117,7 +117,7 @@ export namespace AutoMovieArchetypeZipperPouch {
    *
    * @param params What differs from the cited pouch.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareZipperPouchPart(params);
   }
 }

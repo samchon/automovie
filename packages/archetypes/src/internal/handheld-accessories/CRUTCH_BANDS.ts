@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { CRUTCH_SOURCE } from "../mobility-aid-geometry/CRUTCH_SOURCE";
 
 /** The measured adjustment envelope of the selected object. */

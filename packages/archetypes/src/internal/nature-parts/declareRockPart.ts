@@ -7,7 +7,7 @@ import { ROCK_COLOR } from "../rock-geometry/ROCK_COLOR";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { AutoMovieArchetypeRock } from "../../models/nature/AutoMovieArchetypeRock";
+import type { AutoMovieArchetypeRock } from "../models/nature/AutoMovieArchetypeRock";
 
 /** Height of an irregular stone as a share of its diameter, estimated. */
 const FLATNESS: number = 0.7;

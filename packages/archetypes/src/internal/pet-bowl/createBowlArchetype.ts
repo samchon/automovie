@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import type { AutoMovieArchetypePetBowl } from "../models/props/household/AutoMovieArchetypePetBowl";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { PET_BOWL_COLORS } from "./PET_BOWL_COLORS";

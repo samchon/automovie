@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 
 export function joinPorts({ a, b, ...seam }: AutoMovieArchetypeGarment.IJoin): AutoMovieArchetypeGarment.IPart {
   return {

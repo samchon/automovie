@@ -19,7 +19,7 @@ import { roundRod } from "../part-templates/roundRod";
 import { SHRUB_BANDS } from "../plant-geometry/SHRUB_BANDS";
 import { SHRUB_COLORS } from "../plant-geometry/SHRUB_COLORS";
 import { SHRUB_PROPORTIONS } from "../plant-geometry/SHRUB_PROPORTIONS";
-import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
+import type { AutoMovieArchetypeShrub } from "../models/nature/AutoMovieArchetypeShrub";
 
 /**
  * Stems round the root, each on its own ground hinge with its sector of the crown.

@@ -110,6 +110,9 @@ export namespace AutoMovieArchetypeMoldedCrate {
 
   /** Sizes and mass of a crate. Absent sizes are those of the published one. */
   export interface IPartParams {
+    /** Where sizes come from: `published` (default) or `specimen`. */
+    readonly sizes?: "published" | "specimen";
+
     /** Outside width along `X`, metres. */
     readonly width?: PartMeasure;
 
@@ -118,6 +121,12 @@ export namespace AutoMovieArchetypeMoldedCrate {
 
     /** Outside depth along `Z`, metres. */
     readonly depth?: PartMeasure;
+
+    /** What the crate is made to, over {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Leaves out the four corner grips where `false`. */
     readonly handHolds?: boolean;

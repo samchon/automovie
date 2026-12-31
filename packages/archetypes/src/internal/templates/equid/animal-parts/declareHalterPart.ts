@@ -33,7 +33,7 @@ export function declareHalterPart(
   const outerR = sum(radius, strapThickness);
   const crownSpan = scaled(2, outerR);
   const cheek = sum(radius, scaled(0.5, strapThickness));
-  const nose = scaled(0.65, length);
+  const nose = scaled(input.noseband ?? 0.65, length);
   const half = scaled(0.5, strapWidth);
   const base = partPort([0, 0, 0], "base");
   const strap = (width: PartMeasure, height: PartMeasure, depth: PartMeasure): IAutoMoviePartLeaf => {

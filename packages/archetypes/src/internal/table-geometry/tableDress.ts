@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
+import type { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { carcass } from "../detail-forms/carcass";

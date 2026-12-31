@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 
 /** Each read deck's width, length and wheelbase, metres. */
 export const SKATEBOARD_MODELS = {

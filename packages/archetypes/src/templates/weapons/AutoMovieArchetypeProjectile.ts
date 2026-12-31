@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypeProjectile {
   }
 
   /** Declare a projectile ball, shot, stone, shaft or cartridge with its places. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareProjectilePart(params);
   }
 }

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 import { BOARD_SIZE_INCHES } from "./BOARD_SIZE_INCHES";
 
 /**

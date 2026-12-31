@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
+import type { AutoMovieArchetypeLacrosseCrosse } from "../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
 
 /**
  * What a crosse measures where its author says nothing.

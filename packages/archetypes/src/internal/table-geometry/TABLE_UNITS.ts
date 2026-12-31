@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
+import type { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
 
 /** Each dimension's unit. */
 export const TABLE_UNITS: Readonly<

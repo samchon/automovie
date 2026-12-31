@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDart } from "../../models/sport/equipment/AutoMovieArchetypeDart";
+import type { AutoMovieArchetypeDart } from "../models/sport/equipment/AutoMovieArchetypeDart";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { DART_BUILD } from "../dart/DART_BUILD";
 import { DART_COLORS } from "../dart/DART_COLORS";

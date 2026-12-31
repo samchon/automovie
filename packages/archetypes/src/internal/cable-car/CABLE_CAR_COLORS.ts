@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCableCar } from "../../models/vehicles/rail/AutoMovieArchetypeCableCar";
+import type { AutoMovieArchetypeCableCar } from "../models/vehicles/rail/AutoMovieArchetypeCableCar";
 
 /** Authored colors of a cable car, which its author may replace. */
 export const CABLE_CAR_COLORS: Readonly<

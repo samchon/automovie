@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import type { AutoMovieArchetypeBench } from "../models/gym/AutoMovieArchetypeBench";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";
 import { LOAD_COLORS } from "./LOAD_COLORS";

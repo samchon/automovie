@@ -143,7 +143,7 @@ export namespace AutoMovieArchetypeWashbasin {
    * {@link Affordance}, with the site `leverGrip` on the lever. Its `base` port is on the wall at
    * the height of the floor.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareWashbasinPart(params);
   }
 }

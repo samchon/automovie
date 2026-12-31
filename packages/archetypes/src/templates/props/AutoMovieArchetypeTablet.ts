@@ -34,7 +34,14 @@ export namespace AutoMovieArchetypeTablet {
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
     /** The catalogue model; `wifi` when absent. */
     readonly model?: Model;
+
+    /** `published` selects a catalogue model; `specimen` requires every dimension and mass. */
+    readonly sizes?: "published" | "specimen";
+
     readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole tablet, kilograms (alias for `kg`). */
+    readonly mass?: PartMeasure;
 
     /** Mass of the whole tablet, kilograms. */
     readonly kg?: number;

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
+import type { AutoMovieArchetypeBin } from "../models/architecture/structure/AutoMovieArchetypeBin";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

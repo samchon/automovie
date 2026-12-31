@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { OAR_COLORS } from "./OAR_COLORS";
 
 /** Authored colors of a scenic ship, which its author may replace; its hull's follows what it is built of. */

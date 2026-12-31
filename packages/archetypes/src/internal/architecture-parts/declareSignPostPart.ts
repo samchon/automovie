@@ -4,7 +4,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
+import { AutoMovieArchetypeSignPost } from "../models/architecture/structure/AutoMovieArchetypeSignPost";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { declaredSpan } from "../authored-measures/declaredSpan";
 import { authoredLimit } from "../authored-measures/authoredLimit";

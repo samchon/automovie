@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 import { sectionArc } from "../garment-pattern/sectionArc";
 
 type Formula = IAutoMovieGarmentDeclaration.Formula;

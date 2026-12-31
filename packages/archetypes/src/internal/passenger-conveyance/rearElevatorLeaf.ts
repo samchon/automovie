@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 
 /** The name that a leaf of a lift's front door has in the same door at the rear. */
 export function rearElevatorLeaf(

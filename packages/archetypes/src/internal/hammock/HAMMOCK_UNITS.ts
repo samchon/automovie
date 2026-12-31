@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHammock } from "../../models/props/household/AutoMovieArchetypeHammock";
+import type { AutoMovieArchetypeHammock } from "../models/props/household/AutoMovieArchetypeHammock";
 
 /** Units of the measurements. */
 export const HAMMOCK_UNITS: Readonly<

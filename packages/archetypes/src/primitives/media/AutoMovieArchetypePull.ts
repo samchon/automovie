@@ -6,8 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { declarePullPart } from "../../internal/primitives/pull/declarePullPart";
-import { declareWallPullPart } from "../../internal/primitives/pull/declareWallPullPart";
+import { declareAnyPullPart } from "../../internal/primitives/pull/declareAnyPullPart";
 import type { IAutoMovieArchetypeSolid } from "../shapes/IAutoMovieArchetypeSolid";
 
 /** Bar pulls on flat faces or spans terminated against named curved walls. */
@@ -57,8 +56,6 @@ export namespace AutoMovieArchetypePull {
   /** Declare a curved-wall terminated pull leaf. */
   export function part(input: IWallInput): IAutoMoviePartLeaf;
   export function part(input: IInput): IAutoMoviePartAssembly | IAutoMoviePartLeaf {
-    return input.kind === "wall"
-      ? declareWallPullPart(input)
-      : declarePullPart(input);
+    return declareAnyPullPart(input);
   }
 }

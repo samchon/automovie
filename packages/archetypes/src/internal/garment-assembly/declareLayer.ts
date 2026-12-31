@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDressing } from "../../models/garment/AutoMovieArchetypeDressing";
+import type { AutoMovieArchetypeDressing } from "../models/garment/AutoMovieArchetypeDressing";
 
 /**
  * Holds, passages and placements belong to one occurrence. Keep its source cut

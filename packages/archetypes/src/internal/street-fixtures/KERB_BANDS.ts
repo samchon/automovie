@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeKerb } from "../models/architecture/structure/AutoMovieArchetypeKerb";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { noted } from "../authored-measures/noted";
 import { KERB_HB2 } from "./KERB_HB2";
 import { KERB_IRC } from "./KERB_IRC";

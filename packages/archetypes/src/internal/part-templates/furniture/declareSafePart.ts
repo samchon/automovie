@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSafe } from "../../../models/furniture/AutoMovieArchetypeSafe";
+import { AutoMovieArchetypeSafe } from "../../models/furniture/AutoMovieArchetypeSafe";
 import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartSolid } from "../mechanism/IPartSolid";

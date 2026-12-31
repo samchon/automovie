@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
+import type { AutoMovieArchetypeStageCasing } from "../models/weapons/AutoMovieArchetypeStageCasing";
 
 /**
  * A spent .30-06 Springfield case, the M1903's ammunition. The page names no

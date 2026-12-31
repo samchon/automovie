@@ -1,6 +1,6 @@
 import type { IAutoMoviePart, IAutoMoviePartUse } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { SLEEVE_FRAMES } from "./SLEEVE_FRAMES";

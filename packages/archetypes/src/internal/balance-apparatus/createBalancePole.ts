@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
+import type { AutoMovieArchetypeBalancePole } from "../models/gym/AutoMovieArchetypeBalancePole";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { BALANCE_POLE_UNITS } from "./BALANCE_POLE_UNITS";

@@ -79,7 +79,7 @@ export namespace AutoMovieArchetypeWheelbarrow {
   }
 
   /** Declare a wheelbarrow as a part with one front rolling wheel, two grips and a tray floor. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareWheelbarrowPart(params);
   }
 }

@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeMovingWalkway {
   export type IInput = IPartParams;
 
   /** Declare a horizontal moving walkway as a composable part. */
-  export function part(input: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(input?: IPartParams): IAutoMoviePartAssembly {
     return declareMovingWalkwayPart(input);
   }
 }

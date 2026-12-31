@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
+import type { AutoMovieArchetypeSiegeEngine } from "../models/weapons/AutoMovieArchetypeSiegeEngine";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";

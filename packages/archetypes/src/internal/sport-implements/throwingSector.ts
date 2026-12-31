@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
+import type { AutoMovieArchetypeThrowingCircle } from "../models/sport/field/AutoMovieArchetypeThrowingCircle";
 import { difference } from "../authored-measures/difference";
 import { projected } from "../authored-measures/projected";
 import { quantity } from "../authored-measures/quantity";

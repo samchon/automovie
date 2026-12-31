@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
+import type { AutoMovieArchetypeRoundabout } from "../models/architecture/structure/AutoMovieArchetypeRoundabout";
 
 type Dimension = AutoMovieArchetypeRoundabout.Dimension;
 

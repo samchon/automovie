@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
+import type { AutoMovieArchetypePullUpBar } from "../models/gym/AutoMovieArchetypePullUpBar";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

@@ -177,7 +177,7 @@ export namespace AutoMovieArchetypeWashingMachine {
    * {@link Affordance}. Fingers turn the dial by its `dialFace`. Its `base` port is on the floor
    * in the middle of its back edge.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareWashingMachinePart(params);
   }
 }

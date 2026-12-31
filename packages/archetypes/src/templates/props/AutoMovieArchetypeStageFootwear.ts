@@ -141,7 +141,7 @@ export namespace AutoMovieArchetypeStageFootwear {
   }
 
   /** Declare an open stage shoe or ankle sock resting on its sole with pull and wear sites. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareStageFootwearPart(params);
   }
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
+import type { AutoMovieArchetypeCrowdBarrier } from "../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
 import { pickSizes } from "../authored-measures/pickSizes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";

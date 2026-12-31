@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadruped } from "../../models/animals/domestic/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadruped } from "../models/animals/domestic/AutoMovieArchetypeQuadruped";
 import { kindsOf } from "../authored-measures/kindsOf";
 
 /** Every kind, for a caller that reads one at run time. */

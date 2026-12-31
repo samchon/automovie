@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import type { IObjectPart } from "./IObjectPart";
 
 /**

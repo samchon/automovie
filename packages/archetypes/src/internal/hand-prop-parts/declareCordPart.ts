@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeCord } from "../models/props/equipment/AutoMovieArchetypeCord";
 import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";

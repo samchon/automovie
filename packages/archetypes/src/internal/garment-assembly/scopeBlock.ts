@@ -5,7 +5,7 @@ import type {
   IAutoMovieGarmentSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 import { garmentGroupBodies } from "./garmentGroupBodies";
 import { scopeFormula } from "./scopeFormula";
 

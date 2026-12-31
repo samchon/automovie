@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCane } from "../../models/props/equipment/AutoMovieArchetypeCane";
+import type { AutoMovieArchetypeCane } from "../models/props/equipment/AutoMovieArchetypeCane";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { CANE_BANDS } from "../mobility-aid-geometry/CANE_BANDS";

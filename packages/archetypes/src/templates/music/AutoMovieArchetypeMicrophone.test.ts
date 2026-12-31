@@ -283,3 +283,14 @@ test("accepts published and specimen size selection on microphone part params", 
   const specimen = AutoMovieArchetypeMicrophone.part({ kind: "handheld", size: "specimen", length: 0.2 });
   assert.ok(specimen.type === "assembly");
 });
+
+test("reports dimensions belonging only to an unselected microphone kind", () => {
+  refusePart(
+    AutoMovieArchetypeMicrophone.part({ kind: "lavalier", ...{ baseDiameter: 0.14 } }),
+    /Only an option that is not chosen has this measurement\./,
+  );
+  refusePart(
+    AutoMovieArchetypeMicrophone.part({ kind: "deskStand", ...{ length: 0.18 } }),
+    /Only an option that is not chosen has this measurement\./,
+  );
+});

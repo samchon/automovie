@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeVaultingTable } from "../models/sport/court/AutoMovieArchetypeVaultingTable";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

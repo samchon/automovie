@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
+import type { AutoMovieArchetypeCameraStand } from "../models/props/equipment/AutoMovieArchetypeCameraStand";
 
 /** Units of the camera stand measurements. */
 export const CAMERA_STAND_UNITS: Readonly<

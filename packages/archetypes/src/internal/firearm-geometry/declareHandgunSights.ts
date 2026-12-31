@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
 import { scaled } from "../authored-measures/scaled";
 
 /**

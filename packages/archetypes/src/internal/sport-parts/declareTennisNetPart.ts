@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
+import type { AutoMovieArchetypeTennisNet } from "../models/sport/court/AutoMovieArchetypeTennisNet";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { squareNet } from "../contact-surfaces/squareNet";

@@ -2,9 +2,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeDeskBoomMic } from "../../models/music/AutoMovieArchetypeDeskBoomMic";
-import { AutoMovieArchetypeDjDeck } from "../../models/music/AutoMovieArchetypeDjDeck";
-import { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import { AutoMovieArchetypeDeskBoomMic } from "../models/music/AutoMovieArchetypeDeskBoomMic";
+import { AutoMovieArchetypeDjDeck } from "../models/music/AutoMovieArchetypeDjDeck";
+import { AutoMovieArchetypeMicrophone } from "../models/music/AutoMovieArchetypeMicrophone";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 type Options = Parameters<Parameters<typeof assertDetailNear>[0]>[0];

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRowingMachine } from "../../models/gym/AutoMovieArchetypeRowingMachine";
+import type { AutoMovieArchetypeRowingMachine } from "../models/gym/AutoMovieArchetypeRowingMachine";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { modelChoice } from "../authored-measures/modelChoice";

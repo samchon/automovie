@@ -10,7 +10,7 @@ import type {
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import type { AutoMovieArchetypeTransitBus } from "../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { larger } from "../authored-measures/larger";
 import { sitting } from "../contact-surfaces/sitting";
 import { touching } from "../contact-surfaces/touching";

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCar } from "../../../models/vehicles/land/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { difference } from "../../authored-measures/difference";
 import { scaled } from "../../authored-measures/scaled";
 import { sum } from "../../authored-measures/sum";

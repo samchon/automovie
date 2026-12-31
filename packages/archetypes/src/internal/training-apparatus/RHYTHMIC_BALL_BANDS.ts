@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelSource,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 
 /**
  * The permissible diameter and minimum mass of a rhythmic ball.

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeComputerMouse } from "../../models/props/instrument/AutoMovieArchetypeComputerMouse";
+import type { AutoMovieArchetypeComputerMouse } from "../models/props/instrument/AutoMovieArchetypeComputerMouse";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IObjectPart } from "../object-parts/IObjectPart";

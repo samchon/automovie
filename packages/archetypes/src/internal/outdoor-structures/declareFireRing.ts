@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeFireRing } from "../models/nature/AutoMovieArchetypeFireRing";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

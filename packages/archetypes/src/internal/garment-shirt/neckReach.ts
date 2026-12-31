@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 
 /**
  * The figure `<side>.neckReach`, below which the length of what is sewn to one side of the

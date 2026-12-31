@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeOverheadBin } from "../../../models/architecture/interior/AutoMovieArchetypeOverheadBin";
+import { AutoMovieArchetypeOverheadBin } from "../../models/architecture/interior/AutoMovieArchetypeOverheadBin";
 import { quotient } from "../../authored-measures/quotient";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";

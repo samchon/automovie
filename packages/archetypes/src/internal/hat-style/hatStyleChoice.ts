@@ -1,6 +1,6 @@
 import type { IAutoMovieModelChoice } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
+import type { AutoMovieArchetypeHat } from "../models/props/equipment/AutoMovieArchetypeHat";
 import { foreignLimits } from "../authored-measures/foreignLimits";
 import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
 import { HAT_STYLES } from "./HAT_STYLES";

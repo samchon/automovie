@@ -6,8 +6,8 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeDinghy } from "../models/vehicles/water/AutoMovieArchetypeDinghy";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";

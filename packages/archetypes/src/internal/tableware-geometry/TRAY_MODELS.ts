@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
+import type { AutoMovieArchetypeServingTray } from "../models/props/household/AutoMovieArchetypeServingTray";
 
 /**
  * Each serving tray whole, width x depth x height:

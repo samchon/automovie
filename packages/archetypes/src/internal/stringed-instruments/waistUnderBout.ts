@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import type { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
 import { BOUT_ENDS } from "./BOUT_ENDS";
 
 /**

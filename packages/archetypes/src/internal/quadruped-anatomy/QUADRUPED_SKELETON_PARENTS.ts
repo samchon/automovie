@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { QUADRUPED_LIMB_PLACES } from "./QUADRUPED_LIMB_PLACES";
 
 /**

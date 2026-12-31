@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 import { ELEVATOR_COLORS } from "./ELEVATOR_COLORS";
 import { declareElevatorCall } from "./declareElevatorCall";
 

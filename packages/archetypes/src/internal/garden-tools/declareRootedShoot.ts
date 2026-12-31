@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import type { AutoMovieArchetypeGardenTool } from "../models/props/tool/AutoMovieArchetypeGardenTool";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 

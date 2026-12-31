@@ -3,8 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import type { AutoMovieArchetypeWheelbarrow } from "../../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeWheelbarrow } from "../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";

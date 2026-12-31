@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
+import type { AutoMovieArchetypeInsect } from "../models/animals/wildlife/AutoMovieArchetypeInsect";
 
 /** Authored colors of the honey bee, which its author may replace. */
 export const INSECT_COLORS: Readonly<

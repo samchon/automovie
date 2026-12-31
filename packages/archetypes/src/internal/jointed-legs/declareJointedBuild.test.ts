@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
+import { AutoMovieArchetypeCrab } from "../models/animals/aquatic/AutoMovieArchetypeCrab";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 import { declareJointedBuild } from "./declareJointedBuild";
 import type { IJointedBuild } from "./IJointedBuild";

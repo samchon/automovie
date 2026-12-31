@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
+import type { AutoMovieArchetypeLongCane } from "../models/props/equipment/AutoMovieArchetypeLongCane";
 import { touching } from "../contact-surfaces/touching";
 import { LONG_CANE_COLORS } from "./LONG_CANE_COLORS";
 import { LONG_CANE_FOOT } from "./LONG_CANE_FOOT";

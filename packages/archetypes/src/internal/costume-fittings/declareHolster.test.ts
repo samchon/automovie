@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -7,7 +7,7 @@ import { archetypeFamilyCompiler } from "../../executable/cases/internal/archety
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 test("holds the pistol's butt at the chosen ride above the belt, the mouth below it by what stands out", (): void => {

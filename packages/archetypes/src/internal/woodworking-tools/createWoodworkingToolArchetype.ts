@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import type { AutoMovieArchetypeWoodworkingTool } from "../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 import { createChisel } from "./createChisel";
 import { createMeasuringTape } from "./createMeasuringTape";
 import { createSandingBlock } from "./createSandingBlock";

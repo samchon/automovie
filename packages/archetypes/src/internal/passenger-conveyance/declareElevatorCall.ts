@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 import { quantity } from "../authored-measures/quantity";
 import { declareElevatorButton } from "./declareElevatorButton";
 

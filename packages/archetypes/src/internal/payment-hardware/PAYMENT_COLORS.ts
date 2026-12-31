@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
+import type { AutoMovieArchetypePaymentHardware } from "../models/props/instrument/AutoMovieArchetypePaymentHardware";
 
 /** Authored colors of a card and of a terminal, which an author may replace. */
 export const PAYMENT_COLORS: Readonly<

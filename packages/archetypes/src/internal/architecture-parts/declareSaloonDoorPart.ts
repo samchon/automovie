@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
+import type { AutoMovieArchetypeSaloonDoor } from "../models/architecture/building/AutoMovieArchetypeSaloonDoor";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { SALOON_DOOR_BANDS } from "../building-openings/SALOON_DOOR_BANDS";
 import { SALOON_DOOR_BUILD } from "../building-openings/SALOON_DOOR_BUILD";

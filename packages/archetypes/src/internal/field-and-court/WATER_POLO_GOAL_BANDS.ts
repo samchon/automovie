@@ -1,7 +1,7 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeWaterPoloGoal } from "../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
 import { WATER_POLO_GOAL_RULES_SOURCE } from "./WATER_POLO_GOAL_RULES_SOURCE";
 
 /** The band of each water polo goal dimension. */

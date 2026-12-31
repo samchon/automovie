@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import type { AutoMovieArchetypeTent } from "../models/nature/AutoMovieArchetypeTent";
 import { TENT_RIDGE } from "./TENT_RIDGE";
 
 /** Each dimension's unit, which its band and any model's figure for it share. */

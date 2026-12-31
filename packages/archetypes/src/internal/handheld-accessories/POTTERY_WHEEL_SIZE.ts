@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
+import type { AutoMovieArchetypePotteryWheel } from "../models/props/household/AutoMovieArchetypePotteryWheel";
 
 /**
  * One seated studio wheel with a centred clay form, metres and kilograms. The

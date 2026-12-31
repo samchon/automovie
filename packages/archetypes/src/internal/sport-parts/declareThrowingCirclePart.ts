@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
+import type { AutoMovieArchetypeThrowingCircle } from "../models/sport/field/AutoMovieArchetypeThrowingCircle";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";

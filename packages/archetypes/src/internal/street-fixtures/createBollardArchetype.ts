@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
+import type { AutoMovieArchetypeBollard } from "../models/architecture/structure/AutoMovieArchetypeBollard";
 import { pickSizes } from "../authored-measures/pickSizes";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { specimenChoice } from "../authored-measures/specimenChoice";

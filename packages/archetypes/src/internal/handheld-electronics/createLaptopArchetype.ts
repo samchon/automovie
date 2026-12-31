@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
+import type { AutoMovieArchetypeLaptop } from "../models/props/instrument/AutoMovieArchetypeLaptop";
 import type { IKeyField } from "./IKeyField";
 import { KEYBOARD_BLOCKS } from "./KEYBOARD_BLOCKS";
 import { LAPTOP_BUILD } from "./LAPTOP_BUILD";

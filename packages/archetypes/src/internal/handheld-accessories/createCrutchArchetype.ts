@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
+import type { AutoMovieArchetypeCrutch } from "../models/props/equipment/AutoMovieArchetypeCrutch";
 import { touching } from "../contact-surfaces/touching";
 import { CRUTCH_BANDS } from "./CRUTCH_BANDS";
 import { CRUTCH_COLORS } from "./CRUTCH_COLORS";

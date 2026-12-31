@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "../models/weapons/AutoMovieArchetypeProjectile";
 import { PROJECTILE_FLIGHT } from "../stage-prop-geometry/PROJECTILE_FLIGHT";
 import { STAGE_TOKEN_NAMES } from "../stage-prop-geometry/STAGE_TOKEN_NAMES";
 

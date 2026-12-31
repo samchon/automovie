@@ -7,6 +7,7 @@ import { SNAKE_UNITS } from "../../internal/templates/fauna/snake-geometry/SNAKE
 
 import type { PartMeasure } from "../../internal/templates/fauna/animal-parts/PartMeasure";
 import { declareSnakePart } from "../../internal/templates/fauna/animal-parts/declareSnakePart";
+import { SNAKE_REFERENCE } from "../../internal/templates/fauna/animal-parts/SNAKE_REFERENCE";
 
 /** Constructs a corn-snake-sized snake whose body the serpentine law bends. */
 export namespace AutoMovieArchetypeSnake {
@@ -106,14 +107,7 @@ export namespace AutoMovieArchetypeSnake {
   > = SNAKE_BANDS;
 
   /** Reference mass and body radii in kilograms and metres. */
-  export const REFERENCE = {
-    mass: 0.45,
-    headRadius: 0.012,
-    radii: [
-      0.009, 0.01, 0.011, 0.012, 0.013, 0.013, 0.013, 0.013, 0.013, 0.013,
-      0.013, 0.008, 0.002,
-    ],
-  } as const;
+  export const REFERENCE = SNAKE_REFERENCE;
 
   /** Parameters for the pure declarative snake part template. */
   export interface IPartParams {
@@ -127,7 +121,7 @@ export namespace AutoMovieArchetypeSnake {
   }
 
   /** Declare a pure composable snake part assembly as a serpentine articulated chain. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareSnakePart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSnakePart(params);
   }
 }

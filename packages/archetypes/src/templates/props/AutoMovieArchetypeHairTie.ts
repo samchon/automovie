@@ -99,6 +99,9 @@ export namespace AutoMovieArchetypeHairTie {
     /** Which tie; `elasticBand` when absent. */
     readonly kind?: Kind;
 
+    /** The elastic's limit; two and a half diameters when left out. */
+    readonly widest?: PartMeasure;
+
     /** Color of the band, as `#rrggbb`. */
     readonly color?: string;
 

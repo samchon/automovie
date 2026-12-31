@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSectionalDoor } from "../../models/architecture/building/AutoMovieArchetypeSectionalDoor";
+import type { AutoMovieArchetypeSectionalDoor } from "../models/architecture/building/AutoMovieArchetypeSectionalDoor";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { countLimit } from "../authored-measures/countLimit";

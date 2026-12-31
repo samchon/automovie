@@ -54,6 +54,7 @@ export namespace AutoMovieArchetypeBin {
   export interface IPartParams extends Readonly<Partial<Record<Dimension, Measure>>> {
     readonly kind?: Kind;
     readonly model?: Model;
+    readonly source?: "published" | "specimen";
     readonly colors?: Readonly<Partial<Record<"body" | "wheel" | "lid", string>>>;
   }
 
@@ -63,7 +64,7 @@ export namespace AutoMovieArchetypeBin {
   export type IInput = IPartParams;
 
   /** Declare a two-wheeled bin (with rolling wheel bands) or a front-load dumpster (with fork pockets). */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBinPart(params);
   }
 }

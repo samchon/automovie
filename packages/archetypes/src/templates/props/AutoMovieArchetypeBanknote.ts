@@ -14,7 +14,7 @@ export namespace AutoMovieArchetypeBanknote {
    * it by the middle of its long edge toward `+Z`, and its port `top` carries the next note of
    * a bundle.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBanknotePart(params);
   }
 

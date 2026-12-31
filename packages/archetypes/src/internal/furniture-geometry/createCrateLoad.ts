@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
+import type { AutoMovieArchetypeLoad } from "../models/furniture/AutoMovieArchetypeLoad";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

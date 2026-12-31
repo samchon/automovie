@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentSite } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarmentClosure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
+import { AutoMovieArchetypeGarmentClosure } from "../models/garment/AutoMovieArchetypeGarmentClosure";
 
 /**
  * Where fingers take the slider of a zipper: it rests at `rest`, climbs to each mark as its

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLipstick } from "../../models/props/equipment/AutoMovieArchetypeLipstick";
+import type { AutoMovieArchetypeLipstick } from "../models/props/equipment/AutoMovieArchetypeLipstick";
 import { difference } from "../authored-measures/difference";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";

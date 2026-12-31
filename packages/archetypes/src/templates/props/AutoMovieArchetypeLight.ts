@@ -54,7 +54,11 @@ export namespace AutoMovieArchetypeLight {
       const value = params[key];
       return typeof value === "number" ? value : fallback;
     };
-    const kg = typeof params.kg === "number" ? params.kg : undefined;
+    const optNum = (key: string): number | undefined => {
+      const value = params[key];
+      return typeof value === "number" ? value : undefined;
+    };
+    const kg = optNum("kg") ?? optNum("mass");
     const colors = params.colors;
     if (kind === "candle") {
       return AutoMovieArchetypeCandle.part({
@@ -88,32 +92,58 @@ export namespace AutoMovieArchetypeLight {
       });
     }
     if (kind === "tableLamp" || kind === "floorLamp") {
+      const overall = optNum("overall");
+      const stem = optNum("stem");
+      const base = optNum("base");
+      const height = optNum("height");
+      const shade = optNum("shade");
+      const wall = optNum("wall");
+      const plate = optNum("plate");
+      const post = optNum("post");
+      const spoke = optNum("spoke");
+      const spokes = optNum("spokes");
+      const shadeMass = optNum("shadeMass");
       return AutoMovieArchetypeStandingLamp.part({
         kind,
-        overall: num("overall", AutoMovieArchetypeStandingLamp.SIZES[kind].overall),
-        stem: num("stem", AutoMovieArchetypeStandingLamp.SIZES[kind].stem),
-        base: num("base", AutoMovieArchetypeStandingLamp.SIZES[kind].base),
-        height: num("height", AutoMovieArchetypeStandingLamp.SIZES[kind].height),
-        shade: num("shade", AutoMovieArchetypeStandingLamp.SIZES[kind].shade),
-        wall: num("wall", AutoMovieArchetypeStandingLamp.SIZES[kind].wall),
-        plate: num("plate", AutoMovieArchetypeStandingLamp.SIZES[kind].plate),
-        post: num("post", AutoMovieArchetypeStandingLamp.SIZES[kind].post),
+        ...(overall === undefined ? {} : { overall }),
+        ...(stem === undefined ? {} : { stem }),
+        ...(base === undefined ? {} : { base }),
+        ...(height === undefined ? {} : { height }),
+        ...(shade === undefined ? {} : { shade }),
+        ...(wall === undefined ? {} : { wall }),
+        ...(plate === undefined ? {} : { plate }),
+        ...(post === undefined ? {} : { post }),
+        ...(spoke === undefined ? {} : { spoke }),
+        ...(spokes === undefined ? {} : { spokes }),
+        ...(shadeMass === undefined ? {} : { shadeMass }),
+        ...(params.size === "published" || params.size === "specimen" ? { size: params.size } : {}),
         ...(kg === undefined ? {} : { kg }),
         ...(colors === undefined ? {} : { colors }),
       });
     }
+    const height = optNum("height");
+    const shade = optNum("shade");
+    const crown = optNum("crown");
+    const wall = optNum("wall");
+    const overall = optNum("overall");
+    const base = optNum("base");
+    const bail = optNum("bail");
+    const fount = optNum("fount");
+    const wire = optNum("wire");
+    const tube = optNum("tube");
+    const lift = optNum("lift");
     return AutoMovieArchetypeLantern.part({
-      height: num("height", 0.2),
-      shade: num("shade", 0.15),
-      crown: num("crown", 0.1),
-      wall: num("wall", 0.002),
-      overall: num("overall", 0.3),
-      base: num("base", 0.15),
-      bail: num("bail", 0.42),
-      fount: num("fount", 0.1),
-      wire: num("wire", 0.003),
-      tube: num("tube", 0.006),
-      lift: num("lift", 0.12),
+      ...(height === undefined ? {} : { height }),
+      ...(shade === undefined ? {} : { shade }),
+      ...(crown === undefined ? {} : { crown }),
+      ...(wall === undefined ? {} : { wall }),
+      ...(overall === undefined ? {} : { overall }),
+      ...(base === undefined ? {} : { base }),
+      ...(bail === undefined ? {} : { bail }),
+      ...(fount === undefined ? {} : { fount }),
+      ...(wire === undefined ? {} : { wire }),
+      ...(tube === undefined ? {} : { tube }),
+      ...(lift === undefined ? {} : { lift }),
       ...(kg === undefined ? {} : { kg }),
       ...(colors === undefined ? {} : { colors }),
     });

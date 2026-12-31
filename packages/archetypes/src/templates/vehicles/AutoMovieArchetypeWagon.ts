@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareCartPart } from "../../internal/templates/transport/part-templates/land/declareCartPart";
+import { declareWagonPart } from "../../internal/templates/transport/part-templates/land/declareWagonPart";
 import { AutoMovieArchetypeCart } from "../../internal/templates/transport/support/AutoMovieArchetypeCart";
 
 /** A four-wheeled wagon, after the United States Army's six-mule wagon. */
@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypeWagon {
       AutoMovieArchetypeCart.IPartFittings {}
 
   /** Declare a four-wheeled wagon as a part with steerable front bolster, drawbar and spoked wheels. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCartPart({ ...params, kind: "wagon" });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareWagonPart(params);
   }
 }

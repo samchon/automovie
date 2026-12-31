@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeFootballFlag } from "../models/sport/equipment/AutoMovieArchetypeFootballFlag";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { countLimit } from "../authored-measures/countLimit";

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSpider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
+import type { AutoMovieArchetypeSpider } from "../models/animals/wildlife/AutoMovieArchetypeSpider";
 import { ANIMAL_DETAILS } from "../animal-detail/ANIMAL_DETAILS";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { dressModel } from "../detail-forms/dressModel";

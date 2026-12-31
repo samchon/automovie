@@ -52,4 +52,8 @@ test("authoring selects measured mass and carries selected yields unchanged", ()
     kg: 0.07,
     size: [0.1, 0.05, 0.2],
   });
+  assert.throws(
+    () => readObjects({ bad: AutoMovieArchetypeCleaning.part({ width: 0 }) }, ({ weigh }) => weigh("bad")),
+    /positive width/,
+  );
 });

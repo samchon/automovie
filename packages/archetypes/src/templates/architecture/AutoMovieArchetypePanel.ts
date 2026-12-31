@@ -78,22 +78,22 @@ export namespace AutoMovieArchetypePanel {
   }
 
   /** Declare a replaceable solid door or panel leaf with hinge, guide, carrier and push declarations. */
-  export function leaf(params: ILeafParams = {}): IAutoMoviePartLeaf {
+  export function leaf(params?: ILeafParams): IAutoMoviePartLeaf {
     return declarePanelLeaf(params);
   }
 
   /** Declare a single pivoting panel over an installation frame. */
-  export function pivot(params: IPivotParams = {}): IAutoMoviePartAssembly {
+  export function pivot(params?: IPivotParams): IAutoMoviePartAssembly {
     return declarePanelPivot(params);
   }
 
   /** Declare a frameless two-leaf opposite-signed swinging opening. */
-  export function doubleSwing(params: IDoubleSwingParams = {}): IAutoMoviePartAssembly {
+  export function doubleSwing(params?: IDoubleSwingParams): IAutoMoviePartAssembly {
     return declarePanelDoubleSwing(params);
   }
 
   /** Declare a sliding panel or gate along a fixed horizontal installation rail. */
-  export function slide(params: ISlideParams = {}): IAutoMoviePartAssembly {
+  export function slide(params?: ISlideParams): IAutoMoviePartAssembly {
     return declarePanelSlide(params);
   }
 

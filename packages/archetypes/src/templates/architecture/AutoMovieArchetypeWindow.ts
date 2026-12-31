@@ -1,4 +1,4 @@
-﻿import type { AutoMovieModelUnit, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { WINDOW_CONSTANTS } from "../../internal/templates/window/WINDOW_CONSTANTS";
 import { declareWindowPart } from "../../internal/templates/window/declareWindowPart";
@@ -51,7 +51,7 @@ export namespace AutoMovieArchetypeWindow {
   export type IInput = IPartParams;
 
   /** Declare a casement, hung or sliding window as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareWindowPart(params);
   }
 }

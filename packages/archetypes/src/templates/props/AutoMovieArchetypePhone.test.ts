@@ -68,3 +68,20 @@ test("weighs an author's own phone by glass and housing", () =>
       assert.ok(Math.abs(mass - expected) <= 1e-9, `${mass} kg for ${expected}`);
     },
   ));
+
+test("accepts specimen sizing with build overrides and enforces positive limits", () => {
+  const specimen = AutoMovieArchetypePhone.part({
+    sizes: "specimen",
+    width: 0.068,
+    height: 0.15,
+    thickness: 0.0095,
+    mass: 0,
+    build: {
+      ...AutoMovieArchetypePhone.BUILD,
+      sideButton: { ...AutoMovieArchetypePhone.BUILD.sideButton, at: 0.6 },
+    },
+  });
+  const drawn = specimen.uses.drawn;
+  assert.equal(drawn?.draw?.limits?.mass?.source, "The specimen has a mass.");
+  assert.equal(drawn?.bindings?.mass, 0);
+});

@@ -3,17 +3,17 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeBattleRope } from "../../models/gym/AutoMovieArchetypeBattleRope";
-import { AutoMovieArchetypeCableMachine } from "../../models/gym/AutoMovieArchetypeCableMachine";
-import { AutoMovieArchetypeCurlBar } from "../../models/gym/AutoMovieArchetypeCurlBar";
-import { AutoMovieArchetypeExerciseBall } from "../../models/gym/AutoMovieArchetypeExerciseBall";
-import { AutoMovieArchetypeFloorSlider } from "../../models/gym/AutoMovieArchetypeFloorSlider";
-import { AutoMovieArchetypeFoamRoller } from "../../models/gym/AutoMovieArchetypeFoamRoller";
-import { AutoMovieArchetypeLandmine } from "../../models/gym/AutoMovieArchetypeLandmine";
-import { AutoMovieArchetypeLegPress } from "../../models/gym/AutoMovieArchetypeLegPress";
-import { AutoMovieArchetypeLeverMachine } from "../../models/gym/AutoMovieArchetypeLeverMachine";
-import { AutoMovieArchetypeWeightPlate } from "../../models/gym/AutoMovieArchetypeWeightPlate";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeBattleRope } from "../models/gym/AutoMovieArchetypeBattleRope";
+import { AutoMovieArchetypeCableMachine } from "../models/gym/AutoMovieArchetypeCableMachine";
+import { AutoMovieArchetypeCurlBar } from "../models/gym/AutoMovieArchetypeCurlBar";
+import { AutoMovieArchetypeExerciseBall } from "../models/gym/AutoMovieArchetypeExerciseBall";
+import { AutoMovieArchetypeFloorSlider } from "../models/gym/AutoMovieArchetypeFloorSlider";
+import { AutoMovieArchetypeFoamRoller } from "../models/gym/AutoMovieArchetypeFoamRoller";
+import { AutoMovieArchetypeLandmine } from "../models/gym/AutoMovieArchetypeLandmine";
+import { AutoMovieArchetypeLegPress } from "../models/gym/AutoMovieArchetypeLegPress";
+import { AutoMovieArchetypeLeverMachine } from "../models/gym/AutoMovieArchetypeLeverMachine";
+import { AutoMovieArchetypeWeightPlate } from "../models/gym/AutoMovieArchetypeWeightPlate";
 import { assertDetailReach } from "../test/archetypes/assertDetailReach";
 import { drawnPoints } from "../test/archetypes/drawnPoints";
 

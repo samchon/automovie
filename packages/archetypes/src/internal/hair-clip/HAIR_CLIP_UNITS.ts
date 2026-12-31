@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
+import type { AutoMovieArchetypeHairClip } from "../models/props/equipment/AutoMovieArchetypeHairClip";
 
 /** Units of every hair clip measurement. */
 export const HAIR_CLIP_UNITS: Readonly<

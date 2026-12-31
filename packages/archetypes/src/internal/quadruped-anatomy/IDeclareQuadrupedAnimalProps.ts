@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
-import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedLead } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 

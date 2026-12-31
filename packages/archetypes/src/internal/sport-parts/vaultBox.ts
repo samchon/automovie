@@ -1,6 +1,6 @@
 import type { IAutoMoviePartUse } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
+import type { AutoMovieArchetypeHighJump } from "../models/sport/equipment/AutoMovieArchetypeHighJump";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

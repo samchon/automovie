@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeSiegeEngine } from "../models/weapons/AutoMovieArchetypeSiegeEngine";
 
 type Reference = Readonly<
   Partial<Record<AutoMovieArchetypeSiegeEngine.Dimension, number>>

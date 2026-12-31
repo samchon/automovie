@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
+import type { AutoMovieArchetypeMagazine } from "../models/weapons/AutoMovieArchetypeMagazine";
 import { MAGAZINE_ROUNDS } from "./MAGAZINE_ROUNDS";
 
 /**

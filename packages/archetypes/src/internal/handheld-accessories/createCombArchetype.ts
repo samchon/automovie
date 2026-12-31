@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
+import type { AutoMovieArchetypeComb } from "../models/props/household/AutoMovieArchetypeComb";
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

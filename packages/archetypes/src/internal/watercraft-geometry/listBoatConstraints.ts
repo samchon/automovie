@@ -2,7 +2,7 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../models/vehicles/water/AutoMovieArchetypeBoat";
 import type { IBoatForm } from "./IBoatForm";
 
 type Row = IAutoMovieModelConstraint<AutoMovieArchetypeBoat.Dimension>;

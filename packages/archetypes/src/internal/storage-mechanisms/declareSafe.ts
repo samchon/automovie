@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSafe } from "../../models/furniture/AutoMovieArchetypeSafe";
+import type { AutoMovieArchetypeSafe } from "../models/furniture/AutoMovieArchetypeSafe";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

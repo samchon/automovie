@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSeat } from "../../../models/furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
 import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";

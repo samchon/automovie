@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDeskTools } from "../../models/props/household/AutoMovieArchetypeDeskTools";
+import type { AutoMovieArchetypeDeskTools } from "../models/props/household/AutoMovieArchetypeDeskTools";
 
 /** The unit of every desk tool measurement. */
 export const DESK_TOOLS_UNITS: Readonly<

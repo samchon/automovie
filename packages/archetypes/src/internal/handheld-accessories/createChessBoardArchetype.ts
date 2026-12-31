@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
+import type { AutoMovieArchetypeChessBoard } from "../models/props/equipment/AutoMovieArchetypeChessBoard";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeGolfClub } from "../../models/sport/equipment/AutoMovieArchetypeGolfClub";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeGolfClub } from "../models/sport/equipment/AutoMovieArchetypeGolfClub";
 import { GOLF_CLUB_SHAFT } from "./GOLF_CLUB_SHAFT";
 
 /**

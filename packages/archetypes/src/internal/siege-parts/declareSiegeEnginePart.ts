@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
+import type { AutoMovieArchetypeSiegeEngine } from "../models/weapons/AutoMovieArchetypeSiegeEngine";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IObjectPart } from "../object-parts/IObjectPart";

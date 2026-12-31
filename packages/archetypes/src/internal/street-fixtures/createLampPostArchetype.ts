@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLampPost } from "../../models/architecture/structure/AutoMovieArchetypeLampPost";
+import type { AutoMovieArchetypeLampPost } from "../models/architecture/structure/AutoMovieArchetypeLampPost";
 import { pickSizes } from "../authored-measures/pickSizes";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
+import type { AutoMovieArchetypePaper } from "../models/props/equipment/AutoMovieArchetypePaper";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { quotient } from "../authored-measures/quotient";
 import { quantity } from "../authored-measures/quantity";

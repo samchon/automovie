@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClipboard } from "../../models/props/equipment/AutoMovieArchetypeClipboard";
+import type { AutoMovieArchetypeClipboard } from "../models/props/equipment/AutoMovieArchetypeClipboard";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { touching } from "../contact-surfaces/touching";
 import { CLIPBOARD_CLIP } from "./CLIPBOARD_CLIP";

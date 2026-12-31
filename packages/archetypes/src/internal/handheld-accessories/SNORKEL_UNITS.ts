@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSnorkel } from "../../models/props/equipment/AutoMovieArchetypeSnorkel";
+import type { AutoMovieArchetypeSnorkel } from "../models/props/equipment/AutoMovieArchetypeSnorkel";
 
 /** Units for the tube's rise, its widths, the mouthpiece's reach and the mass. */
 export const SNORKEL_UNITS: Readonly<

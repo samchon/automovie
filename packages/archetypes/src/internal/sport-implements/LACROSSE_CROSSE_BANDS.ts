@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelSource,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeLacrosseCrosse } from "../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
 
 /**
  * World Lacrosse Sixes stick lengths and head opening.

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeBicycle } from "../../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { ellipsePoints } from "../../object-parts/ellipsePoints";
 import { BICYCLE_REFERENCE } from "../../vehicle-structures/BICYCLE_REFERENCE";
 import { CRANK_OFFSETS } from "../CRANK_OFFSETS";

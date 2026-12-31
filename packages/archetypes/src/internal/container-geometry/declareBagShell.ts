@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
 import { sum } from "../authored-measures/sum";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

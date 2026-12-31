@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
+import type { AutoMovieArchetypeFireExtinguisher } from "../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

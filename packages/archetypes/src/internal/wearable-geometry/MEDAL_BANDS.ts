@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeMedal } from "../../models/props/equipment/AutoMovieArchetypeMedal";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeMedal } from "../models/props/equipment/AutoMovieArchetypeMedal";
 import { MEDAL_MEDAL_SOURCE } from "./MEDAL_MEDAL_SOURCE";
 import { MEDAL_RIBBON_SOURCE } from "./MEDAL_RIBBON_SOURCE";
 

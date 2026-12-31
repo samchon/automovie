@@ -150,6 +150,10 @@ export namespace AutoMovieArchetypeMyriapod {
     readonly segments?: number;
     readonly bend?: PartMeasure;
     readonly material?: string;
+    /** Custom build overriding {@link BUILD} with `body1`..`bodyN` and `leftLeg{r}Bone{b}` ids. */
+    readonly build?: Partial<IBuild>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 

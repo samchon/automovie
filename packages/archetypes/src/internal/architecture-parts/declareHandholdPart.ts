@@ -5,7 +5,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
+import type { AutoMovieArchetypeHandhold } from "../models/architecture/structure/AutoMovieArchetypeHandhold";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { HANDHOLD_BANDS } from "../building-access/HANDHOLD_BANDS";

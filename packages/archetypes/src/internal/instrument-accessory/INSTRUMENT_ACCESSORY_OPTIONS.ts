@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
+import type { AutoMovieArchetypeInstrumentAccessory } from "../models/music/AutoMovieArchetypeInstrumentAccessory";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 

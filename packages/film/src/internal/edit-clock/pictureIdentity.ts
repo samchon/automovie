@@ -121,7 +121,7 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
   // A clip over a gap is shown, however little it covers.
   let heaviest: number = layers.length && !active[0]!.entry.play ? 1 : central;
   for (let i: number = 0; i < totalCount; ++i)
-    if (spanAt(i).entry.play && parts[i]! > parts[heaviest]!) heaviest = i;
+    if (parts[i]! > parts[heaviest]! && spanAt(i).entry.play) heaviest = i;
   // Reversing multiplication order can shift a product by O(L * eps). When any
   // competing playable entry lies within the reversal rounding margin of the
   // leader, resolve the discrete winner in exact forward layer order.
@@ -132,8 +132,8 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
     if (!ambiguous) {
       const floor: number = leader * (1 - relTol);
       for (let i: number = 0; i < totalCount; ++i) {
-        if (i === heaviest || !spanAt(i).entry.play) continue;
-        if (leader === 0 || parts[i]! >= floor) {
+        if (i === heaviest || (leader !== 0 && parts[i]! < floor)) continue;
+        if (spanAt(i).entry.play) {
           ambiguous = true;
           break;
         }
@@ -153,7 +153,7 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
       }
       heaviest = layers.length && !active[0]!.entry.play ? 1 : central;
       for (let i: number = 0; i < totalCount; ++i)
-        if (spanAt(i).entry.play && exactParts[i]! > exactParts[heaviest]!)
+        if (exactParts[i]! > exactParts[heaviest]! && spanAt(i).entry.play)
           heaviest = i;
     }
   }

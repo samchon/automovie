@@ -4,8 +4,8 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeFieldGoal } from "../models/sport/field/AutoMovieArchetypeFieldGoal";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { placedPort } from "../part-templates/placedPort";

@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeGuitar } from "../models/music/AutoMovieArchetypeGuitar";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { circleOutline } from "../device-parts/circleOutline";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLariat } from "../../models/sport/equipment/AutoMovieArchetypeLariat";
+import type { AutoMovieArchetypeLariat } from "../models/sport/equipment/AutoMovieArchetypeLariat";
 
 /**
  * What a lariat measures where its author says nothing, metres, all estimates:

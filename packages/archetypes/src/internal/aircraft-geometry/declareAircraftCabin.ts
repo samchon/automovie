@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
+import type { AutoMovieArchetypeAircraft } from "../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeChessBoard } from "../../models/props/equipment/AutoMovieArchetypeChessBoard";
+import type { AutoMovieArchetypeChessBoard } from "../models/props/equipment/AutoMovieArchetypeChessBoard";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { MEASURE } from "../authored-measures/MEASURE";

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
+import type { AutoMovieArchetypeWaterPoloBall } from "../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { BALL_DRESSES } from "../ball-equipment/BALL_DRESSES";

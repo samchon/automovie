@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 
 /**

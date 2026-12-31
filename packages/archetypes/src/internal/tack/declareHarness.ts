@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";

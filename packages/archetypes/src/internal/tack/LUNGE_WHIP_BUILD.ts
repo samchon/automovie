@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLungeWhip } from "../../models/animals/equid/AutoMovieArchetypeLungeWhip";
+import type { AutoMovieArchetypeLungeWhip } from "../models/animals/equid/AutoMovieArchetypeLungeWhip";
 
 /**
  * A lunge whip's own sizes where the author states none.

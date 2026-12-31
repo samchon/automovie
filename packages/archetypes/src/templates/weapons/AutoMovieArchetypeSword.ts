@@ -98,7 +98,7 @@ export namespace AutoMovieArchetypeSword {
   }
 
   /** Declare a sword with its blade and grip places standing on its pommel. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareSwordPart(params);
   }
 }

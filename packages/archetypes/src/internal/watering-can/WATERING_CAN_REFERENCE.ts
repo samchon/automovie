@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWateringCan } from "../../models/props/container/AutoMovieArchetypeWateringCan";
+import type { AutoMovieArchetypeWateringCan } from "../models/props/container/AutoMovieArchetypeWateringCan";
 
 /**
  * One household can for display and for callers without a measured specimen,

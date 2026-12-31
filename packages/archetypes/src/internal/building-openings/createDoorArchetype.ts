@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { dressModel } from "../detail-forms/dressModel";
 import { DOOR_BANDS } from "./DOOR_BANDS";

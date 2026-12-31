@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import type { AutoMovieArchetypeGardenTool } from "../models/props/tool/AutoMovieArchetypeGardenTool";
 import { createHandTrowel } from "./createHandTrowel";
 import { createNurseryPot } from "./createNurseryPot";
 import { createPruningShears } from "./createPruningShears";

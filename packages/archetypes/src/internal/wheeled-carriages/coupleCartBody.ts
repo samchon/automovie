@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_WHEEL_CONSTRAINTS } from "./CART_WHEEL_CONSTRAINTS";
 import type { ICartBody } from "./ICartBody";
 import type { ICartTerms } from "./ICartTerms";

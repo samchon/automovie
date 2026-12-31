@@ -4,7 +4,7 @@ import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 
 /**
  * The surface of a thin leaf in its local frame, its foot below.

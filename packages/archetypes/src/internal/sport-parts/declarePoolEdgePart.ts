@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePoolEdge } from "../../models/sport/field/AutoMovieArchetypePoolEdge";
+import type { AutoMovieArchetypePoolEdge } from "../models/sport/field/AutoMovieArchetypePoolEdge";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";

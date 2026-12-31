@@ -35,3 +35,14 @@ test("keeps physical dimensions, sites and ports in high detail", (): void => {
     label: "valve",
   });
 });
+
+test("refuses an explicit model on a specimen valve and requires authored published sizes", (): void => {
+  refusePart(
+    AutoMovieArchetypeValve.part({ source: "specimen", model: "4in", bore: 0.08, height: 0.5, wheel: 0.2 }),
+    /Unknown option on model/,
+  );
+  refusePart(
+    AutoMovieArchetypeValve.part({ source: "specimen", bore: 0.08, height: 0.5 }),
+    /specimen has a wheel/i,
+  );
+});

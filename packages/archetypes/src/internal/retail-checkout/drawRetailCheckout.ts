@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
+import type { AutoMovieArchetypeRetailCheckout } from "../models/furniture/AutoMovieArchetypeRetailCheckout";
 import { RETAIL_CHECKOUT_FIT } from "./RETAIL_CHECKOUT_FIT";
 import { RETAIL_CHECKOUT_UNITS } from "./RETAIL_CHECKOUT_UNITS";
 

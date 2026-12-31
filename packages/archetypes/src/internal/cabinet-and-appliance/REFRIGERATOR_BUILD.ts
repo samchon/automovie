@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
+import type { AutoMovieArchetypeRefrigerator } from "../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 /**

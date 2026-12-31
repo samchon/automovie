@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeOverheadBin } from "../../models/architecture/interior/AutoMovieArchetypeOverheadBin";
+import type { AutoMovieArchetypeOverheadBin } from "../models/architecture/interior/AutoMovieArchetypeOverheadBin";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

@@ -1,5 +1,5 @@
 import { MEASURE } from "../authored-measures/MEASURE";
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import { HARNESS_SIDES } from "./HARNESS_SIDES";
 import type { ITackForm } from "./ITackForm";
 import type { ITackWearer } from "./ITackWearer";

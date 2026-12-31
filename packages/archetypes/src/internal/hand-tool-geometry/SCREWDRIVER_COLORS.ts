@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScrewdriver } from "../../models/props/tool/AutoMovieArchetypeScrewdriver";
+import type { AutoMovieArchetypeScrewdriver } from "../models/props/tool/AutoMovieArchetypeScrewdriver";
 
 /** Authored colors of a screwdriver, which its author may replace. */
 export const SCREWDRIVER_COLORS: Readonly<

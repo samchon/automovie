@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import type { AutoMovieArchetypeMovingWalkway } from "../models/architecture/building/AutoMovieArchetypeMovingWalkway";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a horizontal moving walkway as a reusable part. */

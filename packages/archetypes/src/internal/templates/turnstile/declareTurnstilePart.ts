@@ -18,6 +18,7 @@ import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { TURNSTILE_CONSTANTS } from "./TURNSTILE_CONSTANTS";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
 type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
@@ -47,7 +48,7 @@ interface IData {
   readonly units: Readonly<Record<Dimension, AutoMovieModelUnit>>;
 }
 interface IInput extends Readonly<Partial<Record<Exclude<Dimension, "mass">, E>>> {
-  readonly kind: Kind;
+  readonly kind?: Kind;
   readonly farCabinet?: boolean;
   readonly build?: { readonly swing?: number };
   readonly mass?: number;
@@ -188,11 +189,12 @@ function tubeLeaf(radius: E, length: E, arc: { readonly from: number; readonly t
 }
 
 /** A fare gate: a turning tripod or a pair of paddle leaves. */
-export function declareTurnstilePart(params: IInput, data: IData): IAutoMoviePartAssembly {
-  const colors: Readonly<Record<Colored, string>> = { ...data.colors, ...params.colors };
-  return params.kind === "tripod"
-    ? tripodPart(params, data, colors)
-    : flapPart(params, data, colors);
+export function declareTurnstilePart(params: IInput = {}, data: IData = TURNSTILE_CONSTANTS): IAutoMoviePartAssembly {
+  const resolved = { ...params, kind: params.kind ?? "tripod" };
+  const colors: Readonly<Record<Colored, string>> = { ...data.colors, ...resolved.colors };
+  return resolved.kind === "tripod"
+    ? tripodPart(resolved, data, colors)
+    : flapPart(resolved, data, colors);
 }
 
 function wrap<D extends string>(inner: IAutoMoviePartAssembly, draw: IAutoMovieModelDraw<D>, bindings: Readonly<Record<string, E>>): IAutoMoviePartAssembly {

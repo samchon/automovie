@@ -207,20 +207,21 @@ describe("Caller-owned bounded shared invariant store", (): void => {
       db.close();
       shared.close();
     }
-    const bounded = createSharedStore({ capacity: 100 });
+    const bounded = createSharedStore({ capacity: 108 });
     const array: object = {};
     const steps: readonly (readonly [size: number, alone: number, owner: object])[] = [
-      [1, 8, array], [2, 8, array], [3, 4, {}], [3, 2, {}], [4, 0, array],
+      [1, 8, array], [2, 8, array], [3, 4, {}], [3, 2, {}], [4, 0, array], [4, 0, array],
     ];
-    // Bytes behind each write. The fourth does not fit any more. The fifth brings nothing but the array, which is there.
+    // Bytes behind each write. The fourth does not fit any more. The fifth brings nothing but the
+    // array, which is there, and takes the 8 bytes of its slot. No slot is left for the sixth.
     const bytes: readonly number[] = steps.map(([size, alone, owner], index) => {
       bounded[SHARED_STORE].write("held", "", `${index}`, { success: true, value: null }, new Map([[owner, 40], [{}, alone]]));
       assert.equal(bounded.size, size, `after write ${index}`);
       return bounded.bytes;
     });
-    assert.deepEqual(bytes, [48, 56, 100, 100, 100]);
+    assert.deepEqual(bytes, [48, 56, 100, 100, 108, 108]);
     // What is stored stays, whatever comes behind it.
-    assert.deepEqual(steps.map((_, index) => bounded[SHARED_STORE].read("held", "", `${index}`) !== undefined), [true, true, true, false, true]);
+    assert.deepEqual(steps.map((_, index) => bounded[SHARED_STORE].read("held", "", `${index}`) !== undefined), [true, true, true, false, true, false]);
     bounded.close();
     assert.equal(bounded.bytes, 0);
   });

@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDensity } from "../../models/core/AutoMovieArchetypeDensity";
-import type { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
+import { AutoMovieArchetypeDensity } from "../models/core/AutoMovieArchetypeDensity";
+import type { AutoMovieArchetypeDumbbell } from "../models/gym/AutoMovieArchetypeDumbbell";
 import { touching } from "../contact-surfaces/touching";
 import { LOAD_COLORS } from "./LOAD_COLORS";
 

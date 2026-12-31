@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHingedCabinet } from "../../models/furniture/AutoMovieArchetypeHingedCabinet";
-import { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import type { AutoMovieArchetypeHingedCabinet } from "../models/furniture/AutoMovieArchetypeHingedCabinet";
+import { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 
 /** A two-door wardrobe or a single-tier steel locker. */
 export function createHingedCabinetArchetype(

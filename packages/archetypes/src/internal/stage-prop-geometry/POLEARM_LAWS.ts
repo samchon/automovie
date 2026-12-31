@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
+import type { AutoMovieArchetypePolearm } from "../models/weapons/AutoMovieArchetypePolearm";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 

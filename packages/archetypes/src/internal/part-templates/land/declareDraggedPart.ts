@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeDragged } from "../../../models/vehicles/land/AutoMovieArchetypeDragged";
+import { AutoMovieArchetypeDragged } from "../../models/vehicles/land/AutoMovieArchetypeDragged";
 import { vehicleCopies } from "../vehicleCopies";
 import { DRAGGED_COLORS } from "../../wheeled-carriages/DRAGGED_COLORS";
 import { DRAGGED_CONSTRAINTS } from "../../wheeled-carriages/DRAGGED_CONSTRAINTS";

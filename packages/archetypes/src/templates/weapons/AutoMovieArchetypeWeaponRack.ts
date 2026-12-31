@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeWeaponRack {
   }
 
   /** Declare a weapon rack exposing `slot1..N` and `rail1..N` sites and ports. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareWeaponRackPart(params);
   }
 }

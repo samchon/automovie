@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import type { AutoMovieArchetypeStairs } from "../../models/architecture/building/AutoMovieArchetypeStairs";
+import type { AutoMovieArchetypeStairs } from "../models/architecture/building/AutoMovieArchetypeStairs";
 import { touching } from "../contact-surfaces/touching";
 import { STAIRS_COLORS } from "./STAIRS_COLORS";
 

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/AutoMovieArchetypeTurnstile";
+import type { AutoMovieArchetypeTurnstile } from "../models/architecture/interior/AutoMovieArchetypeTurnstile";
 
 /**
  * One layout of each kind for display and tests. The sizes are estimates that

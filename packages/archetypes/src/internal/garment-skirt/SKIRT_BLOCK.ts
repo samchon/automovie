@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSkirt } from "../../models/garment/AutoMovieArchetypeSkirt";
+import type { AutoMovieArchetypeSkirt } from "../models/garment/AutoMovieArchetypeSkirt";
 import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 
 /**

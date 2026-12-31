@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDeskMonitor } from "../../models/props/instrument/AutoMovieArchetypeDeskMonitor";
+import type { AutoMovieArchetypeDeskMonitor } from "../models/props/instrument/AutoMovieArchetypeDeskMonitor";
 
 /** Units of the desk monitor measurements. */
 export const MONITOR_UNITS: Readonly<

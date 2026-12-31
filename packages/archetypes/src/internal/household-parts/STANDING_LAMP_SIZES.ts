@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
+import type { AutoMovieArchetypeStandingLamp } from "../models/props/household/AutoMovieArchetypeStandingLamp";
 
 /**
  * One lamp of each kind, metres and kilograms. The plate, the post and the shade's wall are

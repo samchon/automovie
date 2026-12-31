@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/household/AutoMovieArchetypeClayWorkpiece";
+import type { AutoMovieArchetypeClayWorkpiece } from "../models/props/household/AutoMovieArchetypeClayWorkpiece";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";

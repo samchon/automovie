@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLungeWhip } from "../../models/animals/equid/AutoMovieArchetypeLungeWhip";
+import type { AutoMovieArchetypeLungeWhip } from "../models/animals/equid/AutoMovieArchetypeLungeWhip";
 import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -10,7 +10,7 @@ import { partPort } from "../part-templates/partPort";
 import { dressOf } from "../sport-parts/dressOf";
 import { LUNGE_WHIP_COLORS } from "../tack/LUNGE_WHIP_COLORS";
 import { TACK_DRESSES } from "../tack/TACK_DRESSES";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
 import type { PartMeasure } from "./PartMeasure";
 

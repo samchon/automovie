@@ -5,6 +5,7 @@
 } from "@automovie/interface";
 
 import { declareRoundaboutPart } from "../../internal/templates/roundabout/declareRoundaboutPart";
+import { ROUNDABOUT_CONSTANTS } from "../../internal/templates/roundabout/ROUNDABOUT_CONSTANTS";
 
 /** A playground roundabout that its riders push round. */
 export namespace AutoMovieArchetypeRoundabout {
@@ -21,32 +22,13 @@ export namespace AutoMovieArchetypeRoundabout {
   export type Colored = "spindle" | "platform" | "bar";
 
   /** The authored colours, as `#rrggbb`. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    spindle: "#555555",
-    platform: "#3a86ff",
-    bar: "#333333",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = ROUNDABOUT_CONSTANTS.colors;
 
   /** Units recorded in the model's draw provenance. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    radius: "m", height: "m", deck: "m", spindleRadius: "m", inboard: "m",
-    barHeight: "m", barDiameter: "m", gripLength: "m", barReach: "m",
-    mass: "kg", discMass: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = ROUNDABOUT_CONSTANTS.units;
 
   /** Reference measurements in metres and kilograms. */
-  export const REFERENCE = {
-    height: 0.2,
-    radius: 1.5,
-    mass: 290,
-    discMass: 235,
-    spindleRadius: 0.06,
-    deck: 0.03,
-    inboard: 0.1,
-    barHeight: 0.8,
-    barDiameter: 0.03,
-    gripLength: 0.2,
-  } as const satisfies Readonly<Record<Exclude<Dimension, "barReach">, number>>;
+  export const REFERENCE = ROUNDABOUT_CONSTANTS.reference;
 
   /** Parameters for declaring a playground roundabout as a reusable part. */
   export interface IPartParams
@@ -58,7 +40,7 @@ export namespace AutoMovieArchetypeRoundabout {
   }
 
   /** Declare a playground roundabout as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareRoundaboutPart(params, { colors: COLORS, reference: REFERENCE, units: UNITS });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRoundaboutPart(params);
   }
 }

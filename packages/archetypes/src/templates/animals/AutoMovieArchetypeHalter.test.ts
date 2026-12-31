@@ -23,3 +23,16 @@ test("Halter.attach builds a clearance-settled Part.attach mount on the wearer h
   assert.equal(use.attach.id, "headgear");
   assert.deepEqual(use.attach.clear, { parts: ["head"], toward: [0, 0, -1], gap: 0.002 });
 });
+
+test("Halter honors noseband share and strap sizing overrides", () => {
+  const halter = AutoMovieArchetypeHalter.part({
+    length: 0.45,
+    radius: 0.08,
+    strapWidth: 0.02,
+    strapThickness: 0.004,
+    noseband: 0.6,
+    massKg: 0.25,
+  });
+  assert.equal(halter.totalKg, 0.25);
+  assert.ok(JSON.stringify(halter.uses.frame).includes("0.6"));
+});

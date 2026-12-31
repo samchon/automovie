@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 
 /** The sizes that every handgun has, metres. */

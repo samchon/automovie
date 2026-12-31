@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
@@ -50,4 +51,17 @@ test("numbers a three-column remote by row and moves only its middle key", () =>
   });
   refusePart(AutoMovieArchetypeRemote.part({ build: { keys: { ...keys, rows: 1.5 } } }), /rows/);
   refusePart(AutoMovieArchetypeRemote.part({ build: { keys: { ...keys, columns: -1 } } }), /columns/);
+});
+
+test("enforces required positive specimen dimensions on remote", () => {
+  const remote = AutoMovieArchetypeRemote.part({
+    sizes: "specimen",
+    width: 0.045,
+    height: 0.17,
+    thickness: 0,
+    mass: 0.09,
+  });
+  const drawn = remote.uses.drawn;
+  assert.equal(drawn?.draw?.limits?.thickness?.source, "The specimen has a thickness.");
+  assert.equal(drawn?.bindings?.thickness, 0);
 });

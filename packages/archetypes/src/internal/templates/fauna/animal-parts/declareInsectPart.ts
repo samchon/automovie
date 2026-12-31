@@ -22,6 +22,7 @@ import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypeOutline } from "../../../../primitives/shapes/AutoMovieArchetypeOutline";
 import { AutoMovieArchetypePlate } from "../../../../primitives/shapes/AutoMovieArchetypePlate";
 import { AutoMovieArchetypeTurned } from "../../../../primitives/shapes/AutoMovieArchetypeTurned";
+import { declareInsectBuildPart } from "./declareInsectBuildPart";
 import { declareLimbChainPart } from "./declareLimbChainPart";
 import { walkingLegPairs } from "./walkingLegPairs";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
@@ -30,6 +31,9 @@ import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 export function declareInsectPart(
   input: AutoMovieArchetypeInsect.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  if (input.build !== undefined) {
+    return declareInsectBuildPart({ ...input, build: input.build });
+  }
   const length = input.length ?? 0.014;
   const massKg = input.massKg ?? 0.0001;
   const material: string = input.material ?? "chitin";

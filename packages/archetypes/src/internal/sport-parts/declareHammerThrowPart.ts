@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
+import type { AutoMovieArchetypeHammerThrow } from "../models/sport/equipment/AutoMovieArchetypeHammerThrow";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";

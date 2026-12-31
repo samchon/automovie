@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
+import { AutoMovieArchetypeJellyfish } from "../../templates/animals/AutoMovieArchetypeJellyfish";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { spanPromise } from "./internal/spanPromise";
@@ -6,12 +6,15 @@ import { travelPromise } from "./internal/travelPromise";
 
 const REFERENCE = AutoMovieArchetypeJellyfish.REFERENCE;
 const jellyfish = (
-  changes: Partial<
-    Omit<AutoMovieArchetypeJellyfish.IParams, "location" | "id">
-  > = {},
+  changes: AutoMovieArchetypeJellyfish.IPartParams = {},
 ) =>
-  AutoMovieArchetypeJellyfish.create({
-    ...REFERENCE,
+  AutoMovieArchetypeJellyfish.part({
+    bellDiameter: REFERENCE.bellDiameter,
+    bellHeight: REFERENCE.bellHeight,
+    bellWall: REFERENCE.bellWall,
+    tentacleLength: REFERENCE.tentacleLength,
+    massKg: REFERENCE.mass,
+    build: AutoMovieArchetypeJellyfish.BUILD,
     ...changes,
   });
 

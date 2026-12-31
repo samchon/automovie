@@ -1,6 +1,6 @@
 import type { IAutoMovieModelRig } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMotorcycle } from "../../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartLight } from "../mechanism/IPartLight";

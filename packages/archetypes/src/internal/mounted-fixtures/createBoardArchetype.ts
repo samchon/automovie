@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
+import type { AutoMovieArchetypeBoard } from "../models/architecture/structure/AutoMovieArchetypeBoard";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { specimenChoice } from "../authored-measures/specimenChoice";

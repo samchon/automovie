@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import type { AutoMovieArchetypeSword } from "../models/weapons/AutoMovieArchetypeSword";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";

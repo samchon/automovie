@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 
 /**
  * Keep the requested depth even if the compiler will reject it.

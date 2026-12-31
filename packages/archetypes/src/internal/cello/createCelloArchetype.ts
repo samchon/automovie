@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import type { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";

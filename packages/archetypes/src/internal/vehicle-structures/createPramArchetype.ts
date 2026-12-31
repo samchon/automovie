@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
+import type { AutoMovieArchetypePram } from "../models/vehicles/land/AutoMovieArchetypePram";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";

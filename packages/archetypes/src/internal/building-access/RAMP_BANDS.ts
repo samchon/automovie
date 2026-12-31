@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { noted } from "../authored-measures/noted";
 import { RAMP_ADA } from "./RAMP_ADA";
 

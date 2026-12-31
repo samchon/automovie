@@ -12,8 +12,10 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { placedPort } from "../object-parts/placedPort";
 import { tilted } from "../object-parts/tilted";
+import { forwarded } from "../../box/part-templates/mechanism/forwarded";
 import { DRESS_GLOVE_BUILD } from "./DRESS_GLOVE_BUILD";
 import { DRESS_GLOVE_COLORS } from "./DRESS_GLOVE_COLORS";
+import { DRESS_GLOVE_UNITS } from "./DRESS_GLOVE_UNITS";
 
 type Measure = IObjectPart.Measure;
 
@@ -174,7 +176,7 @@ export function declareDressGlovePart(
     };
   }
 
-  return declareObjectPart({
+  const glove = declareObjectPart({
     kg,
     pieces,
     sites: {
@@ -196,5 +198,49 @@ export function declareDressGlovePart(
         matter,
       },
     },
+  });
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: {
+      drawn: AutoMovieArchetypePart.use(glove, {
+        draw: {
+          family: "dressGlove",
+          units: DRESS_GLOVE_UNITS,
+          limits: {
+            mass: { minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "A weighed glove." },
+          },
+          constraints: [
+            {
+              terms: { palmDepth: 1, palmWidth: -0.25, thickness: 1 },
+              minimum: 0,
+              reason: "The finger stalls stand within the palm's depth.",
+            },
+            {
+              terms: { palmWidth: 0.125, thickness: -1.5 },
+              minimum: 0,
+              open: "minimum",
+              reason: "A finger stall is wider than its wall.",
+            },
+            {
+              terms: { handLength: 0.5, palmWidth: -0.125 * (short.little + 1), thickness: 0.5 },
+              minimum: 0,
+              open: "minimum",
+              reason: "The little finger is longer than its round end.",
+            },
+          ],
+          unseeded: "midpoint",
+        },
+        bindings: {
+          handLength,
+          palmWidth,
+          palmDepth,
+          cuffLength,
+          thickness,
+          ...(kg !== undefined ? { mass: kg } : {}),
+        },
+      }),
+    },
+    joins: {},
+    ...forwarded("drawn", glove),
   });
 }

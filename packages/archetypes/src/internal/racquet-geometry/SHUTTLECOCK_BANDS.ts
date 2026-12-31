@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelSource,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeShuttlecock } from "../../models/sport/ball/AutoMovieArchetypeShuttlecock";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeShuttlecock } from "../models/sport/ball/AutoMovieArchetypeShuttlecock";
 
 /**
  * BWF Laws of Badminton, §2.2, feathered shuttle.

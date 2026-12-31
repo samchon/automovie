@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeGarmentClosure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
+import { AutoMovieArchetypeGarmentClosure } from "../models/garment/AutoMovieArchetypeGarmentClosure";
 
 /**
  * The buttons down a piece, `<prefix>0` at the first mark and so on, each a site with its solid.

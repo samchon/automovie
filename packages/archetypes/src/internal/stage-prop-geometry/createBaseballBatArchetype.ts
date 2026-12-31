@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBaseballBat } from "../models/sport/equipment/AutoMovieArchetypeBaseballBat";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { modelChoice } from "../authored-measures/modelChoice";

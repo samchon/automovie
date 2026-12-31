@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 
 /** The sizes and the build that every fragment of a bag reads. */

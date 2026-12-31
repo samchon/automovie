@@ -1,8 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
+import type { AutoMovieArchetypeMagazine } from "../models/weapons/AutoMovieArchetypeMagazine";
 import { difference } from "../authored-measures/difference";
-import { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
 
 /**
  * What a full magazine's rounds add, kilograms, by kind: a full-size pistol's

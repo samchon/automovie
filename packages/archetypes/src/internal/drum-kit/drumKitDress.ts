@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
+import type { AutoMovieArchetypeDrumKit } from "../models/music/AutoMovieArchetypeDrumKit";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { carvedForm } from "../detail-forms/carvedForm";

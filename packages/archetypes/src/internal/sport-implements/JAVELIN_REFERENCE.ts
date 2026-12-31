@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
+import type { AutoMovieArchetypeJavelin } from "../models/sport/equipment/AutoMovieArchetypeJavelin";
 import { JAVELIN_SHAPE } from "./JAVELIN_SHAPE";
 
 /**

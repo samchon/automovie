@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoubleScull } from "../../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";

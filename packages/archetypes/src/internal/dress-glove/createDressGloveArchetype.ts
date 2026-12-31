@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDressGlove } from "../../models/props/equipment/AutoMovieArchetypeDressGlove";
+import type { AutoMovieArchetypeDressGlove } from "../models/props/equipment/AutoMovieArchetypeDressGlove";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";

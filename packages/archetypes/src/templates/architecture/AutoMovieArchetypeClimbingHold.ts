@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeClimbingHold {
   export type IInput = IPartParams;
 
   /** Declare a wall-mounted climbing hold as a reusable part exposing `grip` and `toe` sites. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareClimbingHoldPart(params);
   }
 }

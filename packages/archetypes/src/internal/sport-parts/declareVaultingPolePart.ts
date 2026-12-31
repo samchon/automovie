@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
+import type { AutoMovieArchetypeVaultingPole } from "../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

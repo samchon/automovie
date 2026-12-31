@@ -4,8 +4,8 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import type { IQuadrupedProportionsColors } from "../quadruped-anatomy/IQuadrupedProportionsColors";
 import type { QuadrupedJoints } from "../quadruped-anatomy/QuadrupedJoints";

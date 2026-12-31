@@ -8,7 +8,6 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { KERB_BANDS } from "../../internal/street-fixtures/KERB_BANDS";
 import { archetypeRange } from "../../internal/test/archetypes/archetypeRange";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
@@ -253,12 +252,12 @@ describe("a step and a kerb", (): void => {
     const top = kerb.affordances.find(({ id }) => id === "top")!;
     near(top.frame.translation.y, 0.12, "top", 1e-12);
     near(top.frame.translation.z, 0.0625, "middle", 1e-12);
-    near(top.width!, archetypeRange(KERB_BANDS.kerb.length!).minimum, "width", 1e-12);
-    near(top.depth!, archetypeRange(KERB_BANDS.kerb.depth!).minimum, "depth", 1e-12);
+    near(top.width!, archetypeRange(AutoMovieArchetypeKerb.BANDS.kerb.length!).minimum, "width", 1e-12);
+    near(top.depth!, archetypeRange(AutoMovieArchetypeKerb.BANDS.kerb.depth!).minimum, "depth", 1e-12);
     const edge = kerb.affordances.find(({ id }) => id === "edge")!;
     near(edge.frame.translation.y, 0.12, "edge height", 1e-12);
-    near(edge.frame.translation.z, archetypeRange(KERB_BANDS.kerb.depth!).minimum, "edge front", 1e-12);
-    near(spanLineOf(edge).length, archetypeRange(KERB_BANDS.kerb.length!).minimum, "edge length", 1e-12);
+    near(edge.frame.translation.z, archetypeRange(AutoMovieArchetypeKerb.BANDS.kerb.depth!).minimum, "edge front", 1e-12);
+    near(spanLineOf(edge).length, archetypeRange(AutoMovieArchetypeKerb.BANDS.kerb.length!).minimum, "edge length", 1e-12);
     refusePart(AutoMovieArchetypeKerb.part({ kind: "kerb", height: 0 }), /height/);
   });
 });

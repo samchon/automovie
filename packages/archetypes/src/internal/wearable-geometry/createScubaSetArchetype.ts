@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScubaSet } from "../../models/props/equipment/AutoMovieArchetypeScubaSet";
+import type { AutoMovieArchetypeScubaSet } from "../models/props/equipment/AutoMovieArchetypeScubaSet";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

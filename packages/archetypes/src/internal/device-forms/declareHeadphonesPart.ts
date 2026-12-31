@@ -1,6 +1,6 @@
 import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHeadphones } from "../../models/props/instrument/AutoMovieArchetypeHeadphones";
+import type { AutoMovieArchetypeHeadphones } from "../models/props/instrument/AutoMovieArchetypeHeadphones";
 import { difference } from "../authored-measures/difference";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";

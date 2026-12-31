@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
+import type { AutoMovieArchetypeFireRing } from "../models/nature/AutoMovieArchetypeFireRing";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FIRE_RING_BANDS } from "./FIRE_RING_BANDS";
 import { FIRE_RING_COLORS } from "./FIRE_RING_COLORS";

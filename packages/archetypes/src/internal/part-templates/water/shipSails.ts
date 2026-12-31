@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { memberGroup } from "../mechanism/memberGroup";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import type { IPartContact } from "../mechanism/IPartContact";

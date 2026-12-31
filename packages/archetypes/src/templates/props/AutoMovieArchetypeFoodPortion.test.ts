@@ -41,4 +41,8 @@ test("carries authored squeeze on the portion and leaves omitted yield empty", (
     );
   }
   assert.deepEqual(Object.keys(partYields(AutoMovieArchetypeFoodPortion.part())), []);
+  assert.throws(
+    () => readObjects({ bad: AutoMovieArchetypeFoodPortion.part({ width: 0 }) }, ({ weigh }) => weigh("bad")),
+    /positive width/,
+  );
 });

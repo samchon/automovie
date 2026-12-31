@@ -310,11 +310,16 @@ export function declareFieldGoalPart(input: {
       }
     }
 
+    const cosTilt = AutoMovieArchetypeMeasure.cos(rearTilt);
+    const sinTilt = AutoMovieArchetypeMeasure.sin(rearTilt);
+    const negHalfH = AutoMovieArchetypeMeasure.product([-1, halfH]);
+    const negMidRearZ = AutoMovieArchetypeMeasure.product([-1, midRearZ]);
     const netDefs = [
       {
         name: "netLeft",
         shape: sideNetShape,
         frame: AutoMovieArchetypeLocalFrame.turns([postX, 0, 0], [{ axis: "y", degrees: 90 }]),
+        carry: AutoMovieArchetypeLocalFrame.turns([0, 0, negPostX], [{ axis: "y", degrees: -90 }]),
         along: "y" as const,
         undo: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "y", degrees: -90 }]),
         corners: [[postX, 0, 0], [postX, 0, floorZ], [postX, height, 0], [postX, height, crestZ]] as const,
@@ -329,6 +334,7 @@ export function declareFieldGoalPart(input: {
         name: "netRight",
         shape: sideNetShape,
         frame: AutoMovieArchetypeLocalFrame.turns([negPostX, 0, 0], [{ axis: "y", degrees: 90 }]),
+        carry: AutoMovieArchetypeLocalFrame.turns([0, 0, postX], [{ axis: "y", degrees: -90 }]),
         along: "y" as const,
         undo: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "y", degrees: -90 }]),
         corners: [[negPostX, 0, 0], [negPostX, 0, floorZ], [negPostX, height, 0], [negPostX, height, crestZ]] as const,
@@ -343,6 +349,7 @@ export function declareFieldGoalPart(input: {
         name: "netTop",
         shape: { type: "box", width: AutoMovieArchetypeMeasure.product([2, postX]), height: twine, depth: crest } as Bind<IAutoMoviePartLeaf.Shape>,
         frame: AutoMovieArchetypeLocalFrame.turns([0, height, AutoMovieArchetypeMeasure.product([-0.5, crest])], []),
+        carry: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([-1, height]), AutoMovieArchetypeMeasure.product([0.5, crest])], []),
         along: "z" as const,
         undo: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []),
         corners: [[negPostX, height, 0], [postX, height, 0], [negPostX, height, crestZ], [postX, height, crestZ]] as const,
@@ -357,6 +364,11 @@ export function declareFieldGoalPart(input: {
         name: "netRear",
         shape: { type: "box", width: AutoMovieArchetypeMeasure.product([2, postX]), height: slope, depth: twine } as Bind<IAutoMoviePartLeaf.Shape>,
         frame: AutoMovieArchetypeLocalFrame.turns([0, halfH, midRearZ], [{ axis: "x", degrees: rearTilt }]),
+        carry: AutoMovieArchetypeLocalFrame.turns([
+          0,
+          AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([negHalfH, cosTilt]), AutoMovieArchetypeMeasure.product([midRearZ, sinTilt])]),
+          AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([halfH, sinTilt]), AutoMovieArchetypeMeasure.product([negMidRearZ, cosTilt])]),
+        ], [{ axis: "x", degrees: AutoMovieArchetypeMeasure.product([-1, rearTilt]) }]),
         along: "y" as const,
         undo: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "x", degrees: AutoMovieArchetypeMeasure.product([-1, rearTilt]) }]),
         corners: [[negPostX, 0, floorZ], [postX, 0, floorZ], [negPostX, height, crestZ], [postX, height, crestZ]] as const,
@@ -389,7 +401,10 @@ export function declareFieldGoalPart(input: {
     } else {
       const clear = AutoMovieArchetypeMeasure.difference(1, AutoMovieArchetypeMeasure.ratio(twine, pitch));
       for (const panel of netDefs) {
-        const ports: Record<string, IAutoMoviePartPort> = {};
+        const carryName = `${panel.name}Strings`;
+        const ports: Record<string, IAutoMoviePartPort> = {
+          carry: AutoMovieArchetypeLocalFrame.port(panel.carry, "support"),
+        };
         for (const [hem, xyz] of Object.entries(panel.hems) as [string, Point][]) {
           ports[hem] = AutoMovieArchetypeLocalFrame.port(
             AutoMovieArchetypeLocalFrame.turns(xyz, panel.undo.turns),
@@ -417,6 +432,21 @@ export function declareFieldGoalPart(input: {
             open: AutoMovieArchetypeMeasure.product([clear, clear]),
           },
         }));
+        extraUses[carryName] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+          element: {
+            shape: stringNet(twine, pitch, panel.corners),
+            color: netColor,
+            material: "fabric",
+            weight: { type: "drawing" },
+          },
+          ports: {
+            base: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []), accepts: "base" },
+          },
+        }));
+        extraJoins[carryName] = AutoMovieArchetypePart.fixed(
+          AutoMovieArchetypePart.ref(panel.name, "carry"),
+          AutoMovieArchetypePart.ref(carryName, "base"),
+        );
       }
     }
   }

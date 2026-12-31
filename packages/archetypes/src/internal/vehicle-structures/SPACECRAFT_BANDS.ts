@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeSpacecraft } from "../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import { together } from "../authored-measures/together";
 import { SPACECRAFT_CAPSULE_SOURCE } from "./SPACECRAFT_CAPSULE_SOURCE";
 import { SPACECRAFT_CREW_COMPARTMENT_SOURCE } from "./SPACECRAFT_CREW_COMPARTMENT_SOURCE";

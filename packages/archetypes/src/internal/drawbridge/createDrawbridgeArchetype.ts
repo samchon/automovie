@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import type { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
+import type { AutoMovieArchetypeDrawbridge } from "../models/architecture/structure/AutoMovieArchetypeDrawbridge";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { countLimit } from "../authored-measures/countLimit";

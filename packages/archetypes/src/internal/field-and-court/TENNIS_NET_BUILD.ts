@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
+import type { AutoMovieArchetypeTennisNet } from "../models/sport/court/AutoMovieArchetypeTennisNet";
 
 /**
  * A tennis net's own sizes where the author states none, metres.

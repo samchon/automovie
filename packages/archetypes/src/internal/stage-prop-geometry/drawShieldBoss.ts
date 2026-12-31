@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeShield } from "../models/weapons/AutoMovieArchetypeShield";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { quotient } from "../authored-measures/quotient";

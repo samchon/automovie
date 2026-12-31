@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
+import type { AutoMovieArchetypeSki } from "../models/sport/equipment/AutoMovieArchetypeSki";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

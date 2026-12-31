@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
+import type { AutoMovieArchetypeAtm } from "../models/architecture/structure/AutoMovieArchetypeAtm";
 import { declaredSpan } from "../authored-measures/declaredSpan";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

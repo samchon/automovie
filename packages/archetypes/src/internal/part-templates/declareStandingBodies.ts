@@ -9,7 +9,7 @@ import type {
 
 import { AutoMovieArchetypeChain } from "../../templates/mechanisms/AutoMovieArchetypeChain";
 import { AutoMovieArchetypeSkin } from "../../templates/mechanisms/AutoMovieArchetypeSkin";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import type { IMountedPart } from "../templates/IMountedPart";
 import { AutoMovieArchetypeLeaves } from "../../templates/mechanisms/AutoMovieArchetypeLeaves";
 import type { IStandingBodies } from "./IStandingBodies";

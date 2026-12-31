@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
+import type { AutoMovieArchetypeStartingBlock } from "../models/sport/field/AutoMovieArchetypeStartingBlock";
 
 /**
  * What a starting block measures where its author says nothing, metres. World

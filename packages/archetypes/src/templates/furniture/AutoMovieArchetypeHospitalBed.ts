@@ -143,7 +143,7 @@ export namespace AutoMovieArchetypeHospitalBed {
   }
 
   /** Declare a hospital bed as a part whose controls, ports and sites carry the names of {@link Affordance}. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareHospitalBedPart(params);
   }
 }

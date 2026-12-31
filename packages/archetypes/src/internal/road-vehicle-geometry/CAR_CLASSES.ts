@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../models/vehicles/land/AutoMovieArchetypeCar";
 import { difference } from "../authored-measures/difference";
 import { CAR_READINGS } from "./CAR_READINGS";
 import type { ICarClass } from "./ICarClass";

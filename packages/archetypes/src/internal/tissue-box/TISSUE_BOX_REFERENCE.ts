@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTissueBox } from "../../models/props/household/AutoMovieArchetypeTissueBox";
+import type { AutoMovieArchetypeTissueBox } from "../models/props/household/AutoMovieArchetypeTissueBox";
 
 /**
  * One carton of each kind for a hundred tissues. The outside and the mass of

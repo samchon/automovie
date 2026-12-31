@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFingerRing } from "../../models/props/equipment/AutoMovieArchetypeFingerRing";
+import type { AutoMovieArchetypeFingerRing } from "../models/props/equipment/AutoMovieArchetypeFingerRing";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";

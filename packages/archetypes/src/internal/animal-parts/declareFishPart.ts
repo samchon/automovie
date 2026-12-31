@@ -4,7 +4,7 @@ import type {
   IAutoMoviePartRef,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
+import type { AutoMovieArchetypeFish } from "../models/animals/aquatic/AutoMovieArchetypeFish";
 import { AutoMovieArchetypeChain } from "../../templates/mechanisms/AutoMovieArchetypeChain";
 import { difference } from "../authored-measures/difference";
 import { MEASURE } from "../authored-measures/MEASURE";
@@ -16,7 +16,7 @@ import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypeOutline } from "../../primitives/shapes/AutoMovieArchetypeOutline";
 import { AutoMovieArchetypePlate } from "../../primitives/shapes/AutoMovieArchetypePlate";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 import { profiledAnimalPart } from "./profiledAnimalPart";

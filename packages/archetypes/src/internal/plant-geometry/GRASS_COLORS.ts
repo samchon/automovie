@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
+import type { AutoMovieArchetypeGrass } from "../models/nature/AutoMovieArchetypeGrass";
 
 /** Authored colors of little bluestem: blue-green blades under tan culms. */
 export const GRASS_COLORS: Readonly<

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
+import { AutoMovieArchetypeCrosstie } from "../models/architecture/structure/AutoMovieArchetypeCrosstie";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";

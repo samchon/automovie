@@ -1,9 +1,9 @@
 import type { AutoMovieArchetypeGarmentPiece } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
-import { AutoMovieArchetypeGarmentDraft } from "../../primitives/garment/AutoMovieArchetypeGarmentDraft";
 import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMovieGarmentFabric, IAutoMovieGarmentSection, IAutoMovieGarmentSolid } from "@automovie/interface";
 import { CHARLIE_POCKETS } from "../../internal/templates/garments/AutoMovieArchetypeSkirt/garment-pattern/CHARLIE_POCKETS";
 import { SKIRT_BLOCK } from "../../internal/templates/garments/AutoMovieArchetypeSkirt/garment-skirt/SKIRT_BLOCK";
 import { declareSkirt } from "../../internal/templates/garments/AutoMovieArchetypeSkirt/garment-skirt/declareSkirt";
+import { declareSkirtDraft } from "../../internal/templates/garments/AutoMovieArchetypeSkirt/garment-skirt/declareSkirtDraft";
 import { declareSkirtFromSections } from "../../internal/templates/garments/AutoMovieArchetypeSkirt/garment-skirt/declareSkirtFromSections";
 import type { AutoMovieArchetypeTrousers } from "./AutoMovieArchetypeTrousers";
 
@@ -222,13 +222,7 @@ export namespace AutoMovieArchetypeSkirt {
     location: IAutoMovieCompilerLocation | undefined,
     input: IDraft,
   ): IAutoMovieGarmentDeclaration {
-    return AutoMovieArchetypeGarmentDraft.draft(location, {
-      id: "skirt",
-      density: input.density,
-      fabric: input.fabric,
-      spacing: input.spacing,
-      parts: [block(input)],
-    });
+    return declareSkirtDraft(location, input);
   }
 
   /**

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import type { AutoMovieArchetypeWindowCovering } from "../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 
 /** Estimated build of a venetian blind whose author states none. */
 export const BLINDS_BUILD: Readonly<AutoMovieArchetypeWindowCovering.IBlindsBuild> =

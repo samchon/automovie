@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { frontEdgeSeat } from "../part-templates/frontEdgeSeat";
 import type { ITackBearer } from "../tack-parts/ITackBearer";

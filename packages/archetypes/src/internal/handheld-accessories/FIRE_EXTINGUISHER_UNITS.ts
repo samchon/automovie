@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
+import type { AutoMovieArchetypeFireExtinguisher } from "../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
 
 /** Each dimension's unit. */
 export const FIRE_EXTINGUISHER_UNITS: Readonly<

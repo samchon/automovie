@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
+import type { AutoMovieArchetypeFish } from "../models/animals/aquatic/AutoMovieArchetypeFish";
 
 /** A trout's build. The sizes are estimates that an author can state over. */
 export const FISH_BUILD: AutoMovieArchetypeFish.IBuild = {

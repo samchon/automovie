@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
+import type { AutoMovieArchetypeScenicStandard } from "../models/props/equipment/AutoMovieArchetypeScenicStandard";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { SCENIC_POLE_DRESS } from "../handheld-accessories/SCENIC_POLE_DRESS";

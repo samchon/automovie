@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
-import type { AutoMovieArchetypeGarmentClosure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
+import type { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeGarmentClosure } from "../models/garment/AutoMovieArchetypeGarmentClosure";
 
 export function declarePairs(
   { id, pairs }: AutoMovieArchetypeGarmentClosure.ILacing,

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_ACOUSTICS } from "./CART_ACOUSTICS";
 import { CART_LIMITS } from "./CART_LIMITS";
 import { CART_NAMES } from "./CART_NAMES";

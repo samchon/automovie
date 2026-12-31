@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import type { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { CELLO_BUILD } from "../cello/CELLO_BUILD";

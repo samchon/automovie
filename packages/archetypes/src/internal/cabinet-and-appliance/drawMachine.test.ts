@@ -5,9 +5,9 @@ import { MACHINE_INPUTS } from "../../executable/cases/internal/MACHINE_INPUTS";
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-import { AutoMovieArchetypeVendingMachine } from "../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
-import { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
-import { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
+import { AutoMovieArchetypeVendingMachine } from "../models/architecture/interior/AutoMovieArchetypeVendingMachine";
+import { AutoMovieArchetypeAtm } from "../models/architecture/structure/AutoMovieArchetypeAtm";
+import { AutoMovieArchetypePayStation } from "../models/architecture/structure/AutoMovieArchetypePayStation";
 
 describe("machine family forms", (): void => {
   test("a pay station satisfies the shared model laws and reports nonpositive mass", (): void => {

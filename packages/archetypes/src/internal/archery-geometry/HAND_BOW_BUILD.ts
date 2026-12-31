@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import type { AutoMovieArchetypeBow } from "../models/weapons/AutoMovieArchetypeBow";
 import { BOW_DRAW_LENGTH } from "../stage-prop-geometry/BOW_DRAW_LENGTH";
 
 /** The string's radius is half the Mary Rose arrow nocks' median 3 mm width, the slot it fills. */

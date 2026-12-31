@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
+import type { AutoMovieArchetypeFieldGoal } from "../models/sport/field/AutoMovieArchetypeFieldGoal";
 import { squareNet } from "../contact-surfaces/squareNet";
 import { limpNet } from "./limpNet";
 

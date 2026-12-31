@@ -4,7 +4,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeWindowCovering } from "../../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import { CURTAIN_BUILD } from "../../window-covering/CURTAIN_BUILD";
 import { placedPort } from "../placedPort";

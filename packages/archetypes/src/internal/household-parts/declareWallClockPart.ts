@@ -1,6 +1,6 @@
 import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWallClock } from "../../models/props/household/AutoMovieArchetypeWallClock";
+import type { AutoMovieArchetypeWallClock } from "../models/props/household/AutoMovieArchetypeWallClock";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";

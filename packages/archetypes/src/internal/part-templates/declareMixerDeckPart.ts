@@ -3,9 +3,9 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMixer } from "../../models/architecture/interior/AutoMovieArchetypeMixer";
+import type { AutoMovieArchetypeMixer } from "../models/architecture/interior/AutoMovieArchetypeMixer";
 import { AutoMovieArchetypeContact } from "../../primitives/physics/AutoMovieArchetypeContact";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";

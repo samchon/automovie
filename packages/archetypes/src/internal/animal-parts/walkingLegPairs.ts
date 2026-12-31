@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { partPort } from "../part-templates/partPort";

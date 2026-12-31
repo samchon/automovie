@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeHighChair {
   export const TRAY_REFERENCE = { trayWidth: 0.5, trayDepth: 0.3, trayThickness: 0.015, trayRoom: 0.14 } as const;
 
   /** Declare a high chair as a part whose sites carry {@link Affordance}. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareHighChairPart(params);
   }
 }

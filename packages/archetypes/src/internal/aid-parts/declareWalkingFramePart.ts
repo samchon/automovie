@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
+import type { AutoMovieArchetypeWalker } from "../models/props/equipment/AutoMovieArchetypeWalker";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";

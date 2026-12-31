@@ -102,7 +102,7 @@ export namespace AutoMovieArchetypeStageAtlatl {
   }
 
   /** Declare an atlatl standing along `+Y` with `grip` and `spur`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareStageAtlatlPart(params);
   }
 }

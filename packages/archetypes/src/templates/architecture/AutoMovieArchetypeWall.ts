@@ -1,4 +1,4 @@
-﻿import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { WALL_CONSTANTS } from "../../internal/templates/wall/WALL_CONSTANTS";
 import { declareWallPart } from "../../internal/templates/wall/declareWallPart";
@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeWall {
   export type IInput = IPartParams;
 
   /** Declare a full-height or low wall as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareWallPart(params);
   }
 }

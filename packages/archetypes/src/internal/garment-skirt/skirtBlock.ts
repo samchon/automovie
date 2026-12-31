@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSkirt } from "../../models/garment/AutoMovieArchetypeSkirt";
+import type { AutoMovieArchetypeSkirt } from "../models/garment/AutoMovieArchetypeSkirt";
 import { SKIRT_BLOCK } from "./SKIRT_BLOCK";
 
 /** The skirt's proportions with what the author states in place of them. */

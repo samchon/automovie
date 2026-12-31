@@ -151,6 +151,7 @@ export function declareDrawbridgePart(params: AutoMovieArchetypeDrawbridge.IPart
   }
   const constraints: readonly IAutoMovieModelConstraint<DrawDim>[] = [
     { terms: { length: 1, pin: -1 }, minimum: 0, open: "minimum", reason: "The deck runs past the heel pin." },
+    { terms: { length: 1, pin: -1, joint: -planks }, minimum: 0, open: "minimum", reason: "The plank gap leaves room for each plank." },
     { terms: { width: 1, beam: -3 }, minimum: 0, open: "minimum", reason: "Three beams stand beneath the planks." },
   ];
 

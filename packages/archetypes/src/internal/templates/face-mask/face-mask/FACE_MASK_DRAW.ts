@@ -14,6 +14,7 @@ export const FACE_MASK_DRAW = {
     depth: "A mask stands off the face.",
     thickness: "The cloth has a thickness.",
     loopReach: "An ear loop reaches back from the mask.",
+    mass: "A weighed mask.",
   }),
   constraints: [
     {

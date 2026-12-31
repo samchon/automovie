@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSleeve } from "../../models/gym/AutoMovieArchetypeSleeve";
+import type { AutoMovieArchetypeSleeve } from "../models/gym/AutoMovieArchetypeSleeve";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { LOAD_COLORS } from "../load-models/LOAD_COLORS";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeValve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
+import type { AutoMovieArchetypeValve } from "../models/architecture/structure/AutoMovieArchetypeValve";
 
 /**
  * Gate valves by nominal size: the bore, the height when open and the handwheel.

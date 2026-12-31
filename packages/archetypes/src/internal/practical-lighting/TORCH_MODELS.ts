@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
+import type { AutoMovieArchetypeTorch } from "../models/props/equipment/AutoMovieArchetypeTorch";
 
 /**
  * Torches by length, barrel diameter, head diameter and mass with batteries.

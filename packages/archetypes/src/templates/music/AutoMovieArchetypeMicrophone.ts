@@ -116,7 +116,7 @@ export namespace AutoMovieArchetypeMicrophone {
     readonly handheld: object;
     readonly boomStand: Partial<IStandForm> & { readonly build?: Partial<IStandBuild> };
     readonly straightStand: Partial<IStandForm> & { readonly build?: Partial<IStandBuild> };
-    readonly lavalier: { readonly build?: Partial<ILavalierBuild>; readonly cable: IAutoMovieModelLine.IMatter };
+    readonly lavalier: { readonly build?: Partial<ILavalierBuild>; readonly cable?: IAutoMovieModelLine.IMatter };
     readonly deskStand: { readonly build?: Partial<IDeskBuild> };
   }
   /** Where a handheld microphone or floor stand's sizes come from. */

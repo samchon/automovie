@@ -18,6 +18,7 @@ import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { ROBOT_ARM_CONSTANTS } from "./ROBOT_ARM_CONSTANTS";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
 type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
@@ -114,7 +115,7 @@ function drawn(map: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>> | un
 }
 
 /** An industrial robot arm with a two-finger gripper. */
-export function declareRobotArmPart(params: IInput, data: IData): IAutoMoviePartAssembly {
+export function declareRobotArmPart(params: IInput = {}, data: IData = ROBOT_ARM_CONSTANTS): IAutoMoviePartAssembly {
   const colors: Readonly<Record<Colored, string>> = { ...data.colors, ...params.colors };
   const bindings: Record<string, E> = {};
   for (const dimension of DIMENSIONS) {

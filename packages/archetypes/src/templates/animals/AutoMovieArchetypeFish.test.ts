@@ -14,3 +14,17 @@ test("Fish part returns a reusable assembly with its public base and preserves a
   assert.ok(JSON.stringify(faulty).includes("-1"));
   assert.equal(AutoMovieArchetypePart.use(assembly, { mirror: "x" }).mirror, "x");
 });
+
+test("Fish places the dorsal fin on the requested section and omits it when out of range", () => {
+  const placed = AutoMovieArchetypeFish.part({ dorsal: 1 });
+  assert.ok(JSON.stringify(placed.uses.body).includes("dorsalMount"));
+
+  const offBody = AutoMovieArchetypeFish.part({ dorsal: 6 });
+  assert.ok(!JSON.stringify(offBody.uses.body).includes("dorsalMount"));
+});
+
+test("Fish specimen mode omits default totalKg when massKg is absent", () => {
+  const specimen = AutoMovieArchetypeFish.part({ sizes: "specimen" });
+  assert.equal(specimen.totalKg, undefined);
+  assert.equal((specimen.uses.body!.part as { readonly totalKg?: unknown }).totalKg, undefined);
+});

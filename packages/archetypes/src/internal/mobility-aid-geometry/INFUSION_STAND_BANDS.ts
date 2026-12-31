@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { INFUSION_STAND } from "./INFUSION_STAND";
 import { INFUSION_STAND_SOURCE } from "./INFUSION_STAND_SOURCE";
 

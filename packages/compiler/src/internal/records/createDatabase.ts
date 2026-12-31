@@ -325,10 +325,12 @@ export function createDatabase(
         if (active?.frame?.edges) active.frame.reads.caught = true;
         for (let i: number = 0; i < store.traces.length; ++i)
           store.traces[i]!.complete = false;
+        // A live session can still pin the entry again. A closed one or another program cannot.
         return {
           success: false, value: null, errors: [finding("stale", site.segments ?? [], site.sources ?? [], entry,
-            "A live compiler source", "This source was released or its compiler bundle changed.",
-            "Open a fresh session or pin the current source.")],
+            "A live compiler source",
+            current ? "This source was released." : "The session closed or its compiler bundle changed.",
+            current ? "Open a fresh session or pin the current source." : "Open a fresh compiler session.")],
         };
       }
       if (!base || !current) return stale();

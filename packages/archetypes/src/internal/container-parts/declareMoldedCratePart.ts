@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMoldedCrate } from "../../models/props/container/AutoMovieArchetypeMoldedCrate";
+import type { AutoMovieArchetypeMoldedCrate } from "../models/props/container/AutoMovieArchetypeMoldedCrate";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import type { IScenicContainerInputs } from "../container-geometry/IScenicContainerInputs";

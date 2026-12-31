@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelLine,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import type { AutoMovieArchetypeBow } from "../models/weapons/AutoMovieArchetypeBow";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

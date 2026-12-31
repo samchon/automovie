@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import type { AutoMovieArchetypeGardenTool } from "../models/props/tool/AutoMovieArchetypeGardenTool";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

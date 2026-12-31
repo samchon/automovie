@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { scaled } from "../authored-measures/scaled";
 
 /**

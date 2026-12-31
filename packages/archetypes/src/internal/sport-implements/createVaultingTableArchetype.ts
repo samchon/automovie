@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVaultingTable } from "../../models/sport/court/AutoMovieArchetypeVaultingTable";
+import type { AutoMovieArchetypeVaultingTable } from "../models/sport/court/AutoMovieArchetypeVaultingTable";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { VAULTING_TABLE_BANDS } from "./VAULTING_TABLE_BANDS";

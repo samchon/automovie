@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPartFixture } from "../../internal/test/archetypes/IPartFixture";
@@ -136,3 +136,24 @@ test("refuses a table whose length is bound to an angle", () => {
 
 test("refuses a pedestal narrower than its two boards", (): void =>
   refusePart(AutoMovieArchetypeTable.part({ kind: "altar", pedestalWidth: 0.04 }), /positive/));
+
+test("exposes table fit constraints and omits the catalogue choice for specimen", (): void => {
+  const custom = AutoMovieArchetypeTable.part({ kind: "pupilDesk", size: "specimen", height: 0.6, mass: 11 });
+  assert.equal(custom.draw?.constraints?.length, 3);
+  assert.equal(custom.uses.body!.draw, undefined);
+  refusePart(
+    AutoMovieArchetypeTable.part({ kind: "dining", depth: 0.28 }),
+    /The front and the rear grips of a side lie between its legs\./,
+  );
+  refusePart(
+    AutoMovieArchetypeTable.part({ kind: "bar", knee: 0.92 }),
+    /The base is hollow behind the knee room\./,
+  );
+  refusePart(
+    AutoMovieArchetypeTable.part({ kind: "dining", knee: 0.3 }),
+    /Only an option that is not chosen has this measurement\./,
+  );
+  const mismatchedPupil = AutoMovieArchetypeTable.part({ kind: "pupilDesk", size: "height29", height: 0.6 });
+  assert.equal(mismatchedPupil.draw?.choices?.size?.value, "height29");
+  assert.equal(mismatchedPupil.draw?.fixed?.height, 0.6);
+});

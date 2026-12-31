@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
+import type { AutoMovieArchetypeQuadrupedLead } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

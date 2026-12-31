@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLungeWhip } from "../../models/animals/equid/AutoMovieArchetypeLungeWhip";
+import type { AutoMovieArchetypeLungeWhip } from "../models/animals/equid/AutoMovieArchetypeLungeWhip";
 
 /** Authored colors of a lunge whip, which its author may replace. */
 export const LUNGE_WHIP_COLORS: Readonly<

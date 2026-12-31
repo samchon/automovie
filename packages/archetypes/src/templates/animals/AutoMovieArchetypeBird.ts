@@ -230,6 +230,10 @@ export namespace AutoMovieArchetypeBird {
     readonly stroke?: PartMeasure;
     readonly tuck?: PartMeasure;
     readonly material?: string;
+    /** Custom bone and proportion build overriding {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 

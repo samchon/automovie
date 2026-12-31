@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeServiceJack {
   export type IPartParams = AutoMovieArchetypeWheelService.IPartParams;
 
   /** The same jack as a part, whose `turn` winds its `lift` from its port `base` on the floor. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareServiceJackPart(params);
   }
 }

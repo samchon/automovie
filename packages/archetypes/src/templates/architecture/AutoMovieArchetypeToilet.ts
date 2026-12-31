@@ -147,13 +147,16 @@ export namespace AutoMovieArchetypeToilet {
     extends Readonly<
       Partial<
         Record<
-          Exclude<Dimension, "mass" | "floorDepth" | "floorWidth" | "footDepth">,
+          Exclude<Dimension, "mass">,
           IAutoMovieModelDeclaration.IBind<number, string>
         >
       >
     > {
     /** Its mass, kilograms. */
     readonly mass?: number;
+
+    /** Whether sizes come from published standards or a specimen's own measurements. */
+    readonly source?: "published" | "specimen";
 
     /** How far the lid and the ring turn up, degrees; 90, upright, when absent. */
     readonly open?: number;
@@ -171,7 +174,7 @@ export namespace AutoMovieArchetypeToilet {
    *
    * The `lid` counts from shut on the ring, 0, up to `open`, where it stands at rest.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareToiletPart(params);
   }
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelLimit } from "@automovie/interface";
 
-import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import type { AutoMovieArchetypePetBowl } from "../models/props/household/AutoMovieArchetypePetBowl";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 
 type Dimension = AutoMovieArchetypePetBowl.Dimension;

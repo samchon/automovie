@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeMattress } from "../../../models/furniture/AutoMovieArchetypeMattress";
+import { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
 import { MATTRESS_SIZES } from "../../bed-geometry/MATTRESS_SIZES";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";

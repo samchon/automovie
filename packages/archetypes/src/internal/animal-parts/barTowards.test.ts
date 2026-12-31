@@ -3,7 +3,7 @@ import type { IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/inter
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

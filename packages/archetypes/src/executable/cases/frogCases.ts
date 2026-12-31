@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
+import { AutoMovieArchetypeFrog } from "../../templates/animals/AutoMovieArchetypeFrog";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -6,12 +6,12 @@ import { spanPromise } from "./internal/spanPromise";
 
 const REFERENCE = AutoMovieArchetypeFrog.REFERENCE;
 const frog = (
-  changes: Partial<
-    Omit<AutoMovieArchetypeFrog.IParams, "location" | "id">
-  > = {},
+  changes: AutoMovieArchetypeFrog.IPartParams = {},
 ) =>
-  AutoMovieArchetypeFrog.create({
-    ...REFERENCE,
+  AutoMovieArchetypeFrog.part({
+    length: REFERENCE.length,
+    massKg: REFERENCE.mass,
+    build: AutoMovieArchetypeFrog.BUILD,
     ...changes,
   });
 
@@ -124,7 +124,7 @@ export const frogCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "frog-without-mass": {
-    create: () => frog({ mass: 0 }),
+    create: () => frog({ massKg: 0 }),
     faults: "The frog weighs something.",
   },
 };

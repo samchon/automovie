@@ -5,6 +5,7 @@ import { FISH_COLORS } from "../../internal/templates/aquatic/fish-geometry/FISH
 import { FISH_UNITS } from "../../internal/templates/aquatic/fish-geometry/FISH_UNITS";
 import type { PartMeasure } from "../../internal/templates/aquatic/animal-parts/PartMeasure";
 import { declareFishPart } from "../../internal/templates/aquatic/animal-parts/declareFishPart";
+import { FISH_REFERENCE } from "../../internal/templates/aquatic/animal-parts/FISH_REFERENCE";
 
 /** Constructs a trout-sized fish whose body the body-and-tail law bends. */
 export namespace AutoMovieArchetypeFish {
@@ -127,22 +128,7 @@ export namespace AutoMovieArchetypeFish {
   > = FISH_BANDS;
 
   /** Reference body profile and fin measurements in metres. */
-  export const REFERENCE = {
-    peduncle: 0.21,
-    sections: [
-      { width: 0.012, depth: 0.022 },
-      { width: 0.025, depth: 0.046 },
-      { width: 0.038, depth: 0.07 },
-      { width: 0.034, depth: 0.062 },
-      { width: 0.027, depth: 0.049 },
-      { width: 0.019, depth: 0.037 },
-      { width: 0.014, depth: 0.025 },
-    ],
-    caudalSpread: 0.076,
-    dorsalHeight: 0.025,
-    pectoralLength: 0.025,
-    finThickness: 0.002,
-  } as const;
+  export const REFERENCE = FISH_REFERENCE;
 
   /** Parameters for the pure declarative fish part template. */
   export interface IPartParams {
@@ -153,15 +139,19 @@ export namespace AutoMovieArchetypeFish {
     readonly dorsalHeight?: PartMeasure;
     readonly pectoralLength?: PartMeasure;
     readonly finThickness?: PartMeasure;
+    /** Section index (from 1 behind the snout) where the dorsal fin stands; 2 by default. */
+    readonly dorsal?: number;
     readonly bend?: PartMeasure;
     readonly finBeat?: PartMeasure;
+    /** "specimen" requires an explicit `massKg` and omits default mass when absent. */
+    readonly sizes?: "published" | "specimen";
     readonly massKg?: PartMeasure;
     readonly material?: string;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
   /** Declare a pure composable fish part assembly with articulated body segments and pectoral fins. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareFishPart(params, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFishPart(params);
   }
 }

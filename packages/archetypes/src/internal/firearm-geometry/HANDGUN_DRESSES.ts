@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { carvedForm } from "../detail-forms/carvedForm";

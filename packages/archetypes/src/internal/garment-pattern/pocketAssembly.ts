@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 
 /**
  * The bag behind the mouth that `Garment.mouth` cuts. It hangs from the upper lip, and its

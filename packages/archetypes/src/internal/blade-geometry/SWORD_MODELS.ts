@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import type { AutoMovieArchetypeSword } from "../models/weapons/AutoMovieArchetypeSword";
 
 /**
  * Each kind's published swords, every figure of a model from the same sword.

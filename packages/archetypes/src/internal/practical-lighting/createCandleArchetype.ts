@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCandle } from "../../models/props/household/AutoMovieArchetypeCandle";
+import type { AutoMovieArchetypeCandle } from "../models/props/household/AutoMovieArchetypeCandle";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";

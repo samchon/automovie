@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
+import type { AutoMovieArchetypeKettlebell } from "../models/gym/AutoMovieArchetypeKettlebell";
 import { touching } from "../contact-surfaces/touching";
 import { LOAD_COLORS } from "./LOAD_COLORS";
 

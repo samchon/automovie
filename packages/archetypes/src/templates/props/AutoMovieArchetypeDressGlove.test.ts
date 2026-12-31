@@ -86,3 +86,14 @@ test("places the index pull from the cuff and the chosen finger shortening", () 
     assertTriple(site("glove", "cuffPull").at, [0, 0, 0.02], "cuff");
     assertTriple(site("glove", "indexTipPull").at, [0.036, 0.258, 0], "index");
   }));
+
+test("enforces glove mass, palm depth, wall and finger-tip clearance constraints", () => {
+  for (const params of [
+    { kind: "knit" as const, kg: 0 },
+    { kind: "knit" as const, palmDepth: 0.02 },
+    { kind: "knit" as const, thickness: 0.008 },
+    { kind: "knit" as const, handLength: 0.08 },
+  ]) {
+    assert.throws(() => readObjects({ bad: AutoMovieArchetypeDressGlove.part(params) }, ({ weigh }) => weigh("bad")));
+  }
+});

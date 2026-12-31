@@ -1,7 +1,7 @@
 import type { IAutoMovieModelSource } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 import { noted } from "../authored-measures/noted";
 import { CAR_CIVIC_BODY } from "./CAR_CIVIC_BODY";
 import { CAR_JAZZ_BODY } from "./CAR_JAZZ_BODY";

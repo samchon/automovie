@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/AutoMovieArchetypeSnowboard";
+import type { AutoMovieArchetypeSnowboard } from "../models/sport/equipment/AutoMovieArchetypeSnowboard";
 
 /**
  * What a snowboard measures where its author says nothing, metres and degrees.

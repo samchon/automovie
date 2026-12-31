@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import type { AutoMovieArchetypeAccessoryWearable } from "../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { quotient } from "../authored-measures/quotient";

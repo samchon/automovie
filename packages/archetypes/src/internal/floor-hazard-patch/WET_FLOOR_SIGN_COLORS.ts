@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
+import type { AutoMovieArchetypeFloorHazardPatch } from "../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 
 /** Authored colors of a sign; none was matched to a product. */
 export const WET_FLOOR_SIGN_COLORS: Readonly<

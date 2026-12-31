@@ -2,8 +2,8 @@ import type { IAutoMovieModelReader, IAutoMovieVector3 } from "@automovie/interf
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 /** The drawn points of a piece, whose plates stay within `limit` of their cells. */

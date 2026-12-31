@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import type { AutoMovieArchetypeKitchenUtensil } from "../models/props/household/AutoMovieArchetypeKitchenUtensil";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { KITCHEN_UTENSIL_UNITS } from "./KITCHEN_UTENSIL_UNITS";
 

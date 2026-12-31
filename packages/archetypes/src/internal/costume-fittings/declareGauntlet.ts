@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
 import { difference } from "../authored-measures/difference";
 import type { IArmourShell } from "./IArmourShell";
 import { armourSleeve } from "./armourSleeve";

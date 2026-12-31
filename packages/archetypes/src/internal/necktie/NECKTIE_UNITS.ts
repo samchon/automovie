@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
+import type { AutoMovieArchetypeNecktie } from "../models/props/equipment/AutoMovieArchetypeNecktie";
 
 /** Units of every necktie and bow tie measurement. */
 export const NECKTIE_UNITS: Readonly<

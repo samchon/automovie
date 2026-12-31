@@ -3,8 +3,8 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
-import { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeWheelModule } from "../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { scaled } from "../authored-measures/scaled";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { PART_FRAMES } from "./PART_FRAMES";

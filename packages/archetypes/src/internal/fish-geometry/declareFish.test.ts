@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from "node:util";
 import { test } from "vitest";
 
 import { CHAIN_INPUTS } from "../../executable/cases/internal/CHAIN_INPUTS";
-import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeFish } from "../models/animals/aquatic/AutoMovieArchetypeFish";
 import { assertArchetypeDetail } from "../test/archetypes/assertArchetypeDetail";
 import { assertDetailSelection } from "../test/archetypes/assertDetailSelection";
 import { assertJointContact } from "../test/archetypes/assertJointContact";

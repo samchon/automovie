@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFoamRoller } from "../../models/gym/AutoMovieArchetypeFoamRoller";
+import type { AutoMovieArchetypeFoamRoller } from "../models/gym/AutoMovieArchetypeFoamRoller";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

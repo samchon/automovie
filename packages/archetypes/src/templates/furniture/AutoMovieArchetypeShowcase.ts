@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -98,14 +98,14 @@ export namespace AutoMovieArchetypeShowcase {
     extends Readonly<
       Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
     > {
-    readonly model?: Exclude<Model, "specimen">;
+    readonly model?: Model;
     readonly shelves?: number;
     readonly mass?: number;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
 
   /** Declare a display case as a part whose controls, ports and sites carry the names of {@link Affordance}. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareShowcasePart(params);
   }
 }

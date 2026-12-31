@@ -61,3 +61,25 @@ test("rounds the hook over a custom globe and weighs the glass wall", () => {
     assert.ok(weigh("thick").mass > weigh("thin").mass);
   });
 });
+
+test("attaches lantern draw limits and height, ring-lift and hollow-globe constraints", () => {
+  const lantern = AutoMovieArchetypeLantern.part({
+    overall: 0.36,
+    bail: 0.5,
+    base: 0.17,
+    height: 0.18,
+    shade: 0.1,
+    crown: 0.07,
+    wall: 0.003,
+    fount: 0.09,
+    wire: 0.004,
+    tube: 0.016,
+    lift: 0.03,
+    kg: 1.4,
+  });
+  assert.equal(lantern.draw?.fixed?.lift, 0.03);
+  assert.equal(lantern.draw?.fixed?.mass, 1.4);
+  assert.equal(lantern.draw?.limits?.fount?.maximum, "overall");
+  assert.equal(lantern.draw?.limits?.wire?.maximum, "bail");
+  assert.equal(lantern.draw?.constraints?.length, 4);
+});

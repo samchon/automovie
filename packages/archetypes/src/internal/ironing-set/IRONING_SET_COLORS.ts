@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
+import type { AutoMovieArchetypeIroningSet } from "../models/props/household/AutoMovieArchetypeIroningSet";
 
 /** Authored colors of an iron and its board; none was matched to a product. */
 export const IRONING_SET_COLORS: Readonly<AutoMovieArchetypeIroningSet.IColors> = {

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
+import type { AutoMovieArchetypePaper } from "../models/props/equipment/AutoMovieArchetypePaper";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { PAPER_COLORS } from "../handheld-accessories/PAPER_COLORS";
 import type { IObjectPart } from "../object-parts/IObjectPart";

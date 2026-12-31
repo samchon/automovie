@@ -47,7 +47,7 @@ test("join concurrent work and serialize one forced replacement behind ordinary 
   assert.equal(builds, 2);
 });
 
-test("one array goes from the job to the store, and each verifier and caller gets a copy of its own part", async (): Promise<void> => {
+test("the store, each verifier and each caller own a copy of the job's visible part alone", async (): Promise<void> => {
   const enqueue: ReturnType<typeof createJobQueue> = createJobQueue(createDatabase());
   const made: Uint8Array = Uint8Array.of(9, 7, 9).subarray(1, 2);
   const storage: ReturnType<typeof memory> = memory();
@@ -60,11 +60,14 @@ test("one array goes from the job to the store, and each verifier and caller get
   const results: Awaited<ReturnType<typeof enqueue>>[] = await Promise.all([job, job].map((next) => enqueue("", next)));
   results.push(await enqueue("", job));
   const stored: Uint8Array = [...storage.kept.values()][0]!.bytes;
-  assert.equal(stored, made);
   assert.equal(seen.length, 2);
-  const given: readonly Uint8Array[] = [...seen, ...results.map(({ value }) => value!.bytes)];
+  const given: readonly Uint8Array[] = [stored, ...seen, ...results.map(({ value }) => value!.bytes)];
   assert.ok(given.every((bytes) => bytes[0] === 7 && bytes.buffer.byteLength === 1));
-  assert.equal(new Set([made, ...given]).size, 6);
+  assert.equal(new Set([made, ...given].map(({ buffer }) => buffer)).size, 7);
+  // A store that writes into its own buffer reaches nobody who was answered.
+  stored[0] = 1;
+  assert.ok(given.slice(1).every((bytes) => bytes[0] === 7));
+  assert.equal(made[0], 7);
 });
 
 test("a verification that throws releases one queued replacement without retrying the failed job", async (): Promise<void> => {
@@ -133,22 +136,24 @@ test.each<IRefused>([
   assert.equal(storage.kept.size, 0);
 });
 
-test("an edit of the declarations leaves a job alone, and closing the session stops it", async (): Promise<void> => {
-  for (const closes of [false, true]) {
+test("an edit of another entry leaves a job alone, and an edit of its own or closing the session stops it", async (): Promise<void> => {
+  for (const event of ["other", "own", "close"] as const) {
+    const stops: boolean = event !== "other";
     const db: IDatabase = createDatabase();
     const storage: ReturnType<typeof memory> = memory();
     const result: Awaited<ReturnType<ReturnType<typeof createJobQueue>>> = await createJobQueue(db)("", {
       name: "toy", identity: "one", sdkIdentity: "sdk", maximumBytes: 1, verify: oneByte, storage,
       async run(signal: AbortSignal): ReturnType<IAutoMovieCompilerJobRequest["run"]> {
-        if (closes) db.close();
-        else db.submit("", [sequence("changed")]);
-        assert.equal(signal.aborted, closes);
+        if (event === "close") db.close();
+        else db.submit(event === "own" ? "" : "other", [sequence("changed")]);
+        assert.equal(signal.aborted, stops);
         return { identity: "one", bytes: new Uint8Array([1]) };
       },
     });
-    assert.equal(result.success, !closes);
-    if (!result.success) assert.equal(result.errors[0].kind, "stale");
-    assert.equal(storage.kept.size, closes ? 0 : 1);
+    assert.equal(result.success, !stops);
+    if (!result.success) assert.deepEqual([result.errors[0].kind, result.errors[0].reason], ["stale",
+      event === "own" ? "The entry changed while the job was running." : "The session closed."]);
+    assert.equal(storage.kept.size, stops ? 0 : 1);
   }
 });
 

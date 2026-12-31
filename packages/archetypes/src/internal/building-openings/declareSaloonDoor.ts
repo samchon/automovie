@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
+import type { AutoMovieArchetypeSaloonDoor } from "../models/architecture/building/AutoMovieArchetypeSaloonDoor";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

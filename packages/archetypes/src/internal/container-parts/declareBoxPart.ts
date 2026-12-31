@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
+import type { AutoMovieArchetypeBox } from "../models/props/container/AutoMovieArchetypeBox";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";

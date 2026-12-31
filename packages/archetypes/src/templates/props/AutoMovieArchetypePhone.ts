@@ -23,6 +23,15 @@ export namespace AutoMovieArchetypePhone {
     /** The maker's phone; the iPhone 16 when absent. */
     readonly model?: Model;
 
+    /** `published` selects a catalogue model; `specimen` requires every dimension and mass. */
+    readonly sizes?: "published" | "specimen";
+
+    /** Overrides for {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass, kilograms (alias for `kg`). */
+    readonly mass?: PartMeasure;
+
     /** Mass, kilograms. Absent, an unchanged model has its maker's mass and any other phone weighs by its size. */
     readonly kg?: number;
   }
@@ -36,7 +45,7 @@ export namespace AutoMovieArchetypePhone {
    * @param params What differs from the maker's phone.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declarePhonePart(params, MODELS, BUILD);
+    return declarePhonePart(params, MODELS, { ...BUILD, ...params.build });
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypePhone}. */

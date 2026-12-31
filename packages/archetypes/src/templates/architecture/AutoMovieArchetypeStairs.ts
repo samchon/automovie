@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeStairs {
     readonly build?: Partial<IBuild>;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareStairsPart(params);
   }
 }

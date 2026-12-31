@@ -16,3 +16,20 @@ test("holds a vase of 30 cm round its middle", () => {
     assertRoundMass(read.weigh("tall").mass, 2600 * glass);
   });
 });
+
+test("supports independent foot share and floor thickness on a specimen vase", () =>
+  readObjects(
+    {
+      vase: AutoMovieArchetypeVase.part({
+        diameter: 0.09,
+        height: 0.21,
+        foot: 0.7,
+        wall: 0.003,
+        floor: 0.006,
+        kg: 0.5,
+      }),
+    },
+    ({ site }) => {
+      assertTriple(site("vase", "inside").at, [0, 0.006, 0], "thick floor");
+    },
+  ));

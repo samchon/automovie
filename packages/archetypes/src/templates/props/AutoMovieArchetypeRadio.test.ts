@@ -57,3 +57,16 @@ test("centres three radio slots about the stated grille height and rejects a fra
   assert.deepEqual(Object.keys(expanded.uses).filter((name) => name.startsWith("slot")), []);
   refusePart(invalid, /slots/);
 });
+
+test("enforces required positive specimen dimensions on radio", () => {
+  const radio = AutoMovieArchetypeRadio.part({
+    sizes: "specimen",
+    width: 0.055,
+    height: 0,
+    thickness: 0.035,
+    mass: 0.25,
+  });
+  const drawn = radio.uses.drawn;
+  assert.equal(drawn?.draw?.limits?.height?.source, "The specimen has a height.");
+  assert.equal(drawn?.bindings?.height, 0);
+});

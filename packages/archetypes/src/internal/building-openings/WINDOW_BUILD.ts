@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
+import type { AutoMovieArchetypeWindow } from "../models/architecture/building/AutoMovieArchetypeWindow";
 
 /** The build of a window. The sizes are estimates that an author can state over. */
 export const WINDOW_BUILD: AutoMovieArchetypeWindow.IBuild = {

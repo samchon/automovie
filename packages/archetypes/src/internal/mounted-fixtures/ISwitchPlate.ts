@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
+import type { AutoMovieArchetypeSwitch } from "../models/architecture/structure/AutoMovieArchetypeSwitch";
 
 /** What a switch's plate adds to its model. */
 export interface ISwitchPlate {

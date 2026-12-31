@@ -54,3 +54,12 @@ test("Elevator lift returns car, paired front and mirrored rear landing doors, a
   const faulty = AutoMovieArchetypeElevator.lift({ width: -1 });
   assert.ok(JSON.stringify(faulty.car).includes("-1"), "invalid width is not repaired");
 });
+
+test("Elevator panel declares floor button group and clearance constraints", () => {
+  const paneled = AutoMovieArchetypeElevator.part({
+    panel: { floors: 5, lowest: 0.9, pitch: 0.06, button: 0.035, travel: 0.003 },
+  });
+  assert.equal(paneled.groups?.length, 1);
+  assert.equal(paneled.groups?.[0]?.count.value, 5);
+  assert.ok(paneled.draw?.constraints && paneled.draw.constraints.length >= 3);
+});

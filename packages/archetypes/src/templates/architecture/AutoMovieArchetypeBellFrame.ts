@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeBellFrame {
   export type IInput = IPartParams;
 
   /** Declare a civic bell in an open timber frame as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBellFramePart(params);
   }
 }

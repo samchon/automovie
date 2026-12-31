@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentSeam } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 
 /**
  * Sew one run to the runs of other pieces on the same side of the body, and

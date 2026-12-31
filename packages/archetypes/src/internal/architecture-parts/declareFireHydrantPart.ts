@@ -4,7 +4,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFireHydrant } from "../../models/architecture/structure/AutoMovieArchetypeFireHydrant";
+import { AutoMovieArchetypeFireHydrant } from "../models/architecture/structure/AutoMovieArchetypeFireHydrant";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { pickSizes } from "../authored-measures/pickSizes";

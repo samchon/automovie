@@ -1,8 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
-import { BAR_REFERENCE } from "../../internal/mounted-fixtures/BAR_REFERENCE";
-import { BIN_MODELS } from "../../internal/street-fixtures/BIN_MODELS";
-import { DIAL_BUILD } from "../../internal/mounted-fixtures/DIAL_BUILD";
 import { MIRROR_INPUTS } from "./internal/MIRROR_INPUTS";
 import { MOUNTED_FIXTURE_INPUTS } from "./internal/MOUNTED_FIXTURE_INPUTS";
 import { OBSTACLE_INPUTS } from "./internal/OBSTACLE_INPUTS";
@@ -12,13 +9,10 @@ import { WALL_INPUTS } from "./internal/WALL_INPUTS";
 import { AutoMovieArchetypeWall } from "../../templates/architecture/AutoMovieArchetypeWall";
 import { AutoMovieArchetypeHandrailBar } from "../../templates/architecture/AutoMovieArchetypeHandrailBar";
 import { AutoMovieArchetypeBellFrame } from "../../templates/architecture/AutoMovieArchetypeBellFrame";
-import * as LegacyBin from "../../models/architecture/structure/AutoMovieArchetypeBin";
 import { AutoMovieArchetypeBin } from "../../templates/architecture/AutoMovieArchetypeBin";
 import { AutoMovieArchetypeBoard } from "../../templates/architecture/AutoMovieArchetypeBoard";
-import * as LegacyControl from "../../models/architecture/interior/AutoMovieArchetypeControl";
 import { AutoMovieArchetypeControl } from "../../templates/architecture/AutoMovieArchetypeControl";
 import { AutoMovieArchetypeLoadingTower } from "../../templates/architecture/AutoMovieArchetypeLoadingTower";
-import * as LegacyMirror from "../../models/architecture/interior/AutoMovieArchetypeMirror";
 import { AutoMovieArchetypeMirror } from "../../templates/architecture/AutoMovieArchetypeMirror";
 import { AutoMovieArchetypeRopeStanchions } from "../../templates/architecture/AutoMovieArchetypeRopeStanchions";
 import { AutoMovieArchetypeRoundabout } from "../../templates/architecture/AutoMovieArchetypeRoundabout";
@@ -149,9 +143,9 @@ function specimenBoard(
 
 /** A long lever of its author's own sizes, with some of them changed. */
 function lever(
-  change: Partial<Omit<LegacyControl.AutoMovieArchetypeControl.ILeverParams, "kind" | "location">>,
+  change: Partial<Omit<AutoMovieArchetypeControl.ILeverParams, "kind" | "location">>,
 ) {
-  return LegacyControl.AutoMovieArchetypeControl.create({
+  return AutoMovieArchetypeControl.part({
     kind: "lever",
     source: "specimen",
     height: 1.4,
@@ -167,8 +161,8 @@ function lever(
 }
 
 /** A dial of its author's own sizes that turns a quarter round. */
-function dial(change: Partial<Omit<LegacyControl.AutoMovieArchetypeControl.IDialParams, "kind" | "location">>) {
-  return LegacyControl.AutoMovieArchetypeControl.create({
+function dial(change: Partial<Omit<AutoMovieArchetypeControl.IDialParams, "kind" | "location">>) {
+  return AutoMovieArchetypeControl.part({
     kind: "dial",
     source: "specimen",
     height: 1,
@@ -379,9 +373,9 @@ const LEVER_RISE: number = (20 * Math.PI) / 180;
 
 /** A small two-wheeled bin of an author's own sizes. */
 function ownBin(
-  change: Partial<Omit<LegacyBin.AutoMovieArchetypeBin.IWheelieBinParams, "kind" | "location">>,
+  change: Partial<Omit<AutoMovieArchetypeBin.IWheelieBinParams, "kind" | "location">>,
 ) {
-  return LegacyBin.AutoMovieArchetypeBin.create({
+  return AutoMovieArchetypeBin.part({
     kind: "wheelieBin",
     source: "specimen",
     width: 0.48,
@@ -402,9 +396,9 @@ function ownBin(
 
 /** A small dumpster of an author's own sizes. */
 function ownDumpster(
-  change: Partial<Omit<LegacyBin.AutoMovieArchetypeBin.IDumpsterParams, "kind" | "location">>,
+  change: Partial<Omit<AutoMovieArchetypeBin.IDumpsterParams, "kind" | "location">>,
 ) {
-  return LegacyBin.AutoMovieArchetypeBin.create({
+  return AutoMovieArchetypeBin.part({
     kind: "dumpster",
     source: "specimen",
     width: 1.5,
@@ -663,7 +657,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
               {
                 name: `${support} reaches the wall 38 mm behind the bar's back face`,
                 read: { type: "extent", parts: [support], along: "z" },
-                equals: BAR_REFERENCE.gap + 0.02,
+                equals: AutoMovieArchetypeHandrailBar.REFERENCE.gap + 0.02,
               },
             ],
           ),
@@ -819,11 +813,11 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       // The bar is 30 mm thick, its back at the total depth and its top level
       // with the body's.
-      ...placedAt("grip", { x: 0, y: BIN_MODELS.wheelieBin["240L"].height - 0.015, z: BIN_MODELS.wheelieBin["240L"].depth / 2 - BIN_MODELS.wheelieBin["240L"].overallDepth + 0.015 }),
+      ...placedAt("grip", { x: 0, y: AutoMovieArchetypeBin.MODELS.wheelieBin["240L"].height - 0.015, z: AutoMovieArchetypeBin.MODELS.wheelieBin["240L"].depth / 2 - AutoMovieArchetypeBin.MODELS.wheelieBin["240L"].overallDepth + 0.015 }),
       {
         name: "the bin is its catalogue depth from its front to its handle",
         read: { type: "extent", along: "z" },
-        equals: BIN_MODELS.wheelieBin["240L"].overallDepth,
+        equals: AutoMovieArchetypeBin.MODELS.wheelieBin["240L"].overallDepth,
         within: FACET,
       },
       {
@@ -872,13 +866,13 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the handle is 400 mm wide",
         read: { type: "size", site: "grip", of: "length" },
-        equals: BIN_MODELS.wheelieBin["240L"].handle,
+        equals: AutoMovieArchetypeBin.MODELS.wheelieBin["240L"].handle,
       },
-      ...placedAt("lid", { x: 0, y: BIN_MODELS.wheelieBin["240L"].top, z: -BIN_MODELS.wheelieBin["240L"].depth / 2 }),
+      ...placedAt("lid", { x: 0, y: AutoMovieArchetypeBin.MODELS.wheelieBin["240L"].top, z: -AutoMovieArchetypeBin.MODELS.wheelieBin["240L"].depth / 2 }),
       {
         name: "the bin weighs 12.5 kg",
         read: { type: "mass" },
-        equals: BIN_MODELS.wheelieBin["240L"].mass,
+        equals: AutoMovieArchetypeBin.MODELS.wheelieBin["240L"].mass,
       },
     ],
   },
@@ -1169,7 +1163,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "a dial turned a quarter carries its bar round",
         read: { type: "extent", parts: ["bar"], along: "x" },
-        equals: DIAL_BUILD.barLength * 0.06,
+        equals: AutoMovieArchetypeControl.DIAL.barLength * 0.06,
         within: 1e-6,
       },
     ],
@@ -1277,7 +1271,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "mirror-wall-specimen": {
     create: () =>
-      LegacyMirror.AutoMovieArchetypeMirror.create({
+      AutoMovieArchetypeMirror.part({
         ...MIRROR_INPUTS.wall,
         source: "specimen",
         width: 0.5,
@@ -1302,7 +1296,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "mirror-wall-all-frame": {
     create: () =>
-      LegacyMirror.AutoMovieArchetypeMirror.create({
+      AutoMovieArchetypeMirror.part({
         ...MIRROR_INPUTS.wall,
         source: "specimen",
         width: 0.5,
@@ -1398,7 +1392,7 @@ export const mountedFixtureCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "mirror-cheval-specimen": {
     create: () =>
-      LegacyMirror.AutoMovieArchetypeMirror.create({
+      AutoMovieArchetypeMirror.part({
         ...MIRROR_INPUTS.cheval,
         source: "specimen",
         width: 0.4,

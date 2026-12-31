@@ -1,6 +1,6 @@
 import type { IAutoMovieCountedGroup, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeToothbrush } from "../../models/props/equipment/AutoMovieArchetypeToothbrush";
+import type { AutoMovieArchetypeToothbrush } from "../models/props/equipment/AutoMovieArchetypeToothbrush";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { difference } from "../authored-measures/difference";

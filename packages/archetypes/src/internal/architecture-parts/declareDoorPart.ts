@@ -3,7 +3,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { larger } from "../authored-measures/larger";
 import { DOOR_BANDS } from "../building-openings/DOOR_BANDS";

@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
+import type { AutoMovieArchetypeBellFrame } from "../models/architecture/structure/AutoMovieArchetypeBellFrame";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { quantity } from "../authored-measures/quantity";

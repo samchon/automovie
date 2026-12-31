@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
+import type { AutoMovieArchetypeJerseyBarrier } from "../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
 import { pickSizes } from "../authored-measures/pickSizes";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import type { ObstacleDimension } from "../mounted-fixtures/ObstacleDimension";

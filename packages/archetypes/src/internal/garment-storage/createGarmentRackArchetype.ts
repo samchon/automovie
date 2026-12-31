@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
+import type { AutoMovieArchetypeGarmentStorage } from "../models/furniture/AutoMovieArchetypeGarmentStorage";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";

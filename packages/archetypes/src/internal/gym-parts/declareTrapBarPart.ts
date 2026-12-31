@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrapBar } from "../../models/gym/AutoMovieArchetypeTrapBar";
+import type { AutoMovieArchetypeTrapBar } from "../models/gym/AutoMovieArchetypeTrapBar";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { quotient } from "../authored-measures/quotient";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

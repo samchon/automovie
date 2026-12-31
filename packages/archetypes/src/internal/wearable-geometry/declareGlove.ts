@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
+import type { AutoMovieArchetypeGlove } from "../models/sport/equipment/AutoMovieArchetypeGlove";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

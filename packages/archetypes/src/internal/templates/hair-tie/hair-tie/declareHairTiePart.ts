@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeHairTie } from "../../../../templates/props/AutoMovieArchetypeHairTie";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
@@ -9,8 +10,10 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { placedPort } from "../object-parts/placedPort";
+import { forwarded } from "../../box/part-templates/mechanism/forwarded";
 import { geared } from "../rig-ties/geared";
 import { HAIR_TIE_LOOKS } from "./HAIR_TIE_LOOKS";
+import { HAIR_TIE_UNITS } from "./HAIR_TIE_UNITS";
 
 type Measure = IObjectPart.Measure;
 
@@ -22,9 +25,10 @@ export function declareHairTiePart(
   reference: typeof AutoMovieArchetypeHairTie.REFERENCE,
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeHairTie.Kind = params.kind ?? "elasticBand";
-  const { size, kg } = ownSizes(reference[kind], params);
+  const { size, kg } = ownSizes(reference[kind], params, [params.widest]);
   const color: string = params.color ?? HAIR_TIE_LOOKS[kind].color;
   const { diameter, thickness, stretch } = size;
+  const widest: Measure = params.widest ?? times(2.5, diameter);
 
   const tube: Measure = times(0.5, thickness);
   const radius: Measure = less(times(0.5, diameter), tube);
@@ -68,7 +72,7 @@ export function declareHairTiePart(
     radius: tube,
     color,
   });
-  return declareObjectPart({
+  const tie = declareObjectPart({
     kg,
     pieces: {
       bendLeft: bend(-82.5, 82.5, "stretch", 1),
@@ -130,5 +134,39 @@ export function declareHairTiePart(
         matter: "fabric",
       },
     },
+  });
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: {
+      drawn: AutoMovieArchetypePart.use(tie, {
+        draw: {
+          family: "hairTie",
+          units: HAIR_TIE_UNITS,
+          constraints: [
+            {
+              terms: { diameter: 1, thickness: -1 },
+              minimum: 0,
+              open: "minimum",
+              reason: "A loop has an opening inside its band.",
+            },
+            {
+              terms: { widest: 1, diameter: -1, stretch: -2 },
+              minimum: 0,
+              reason: "A loop draws out no wider than its elastic gives.",
+            },
+          ],
+          unseeded: "midpoint",
+        },
+        bindings: {
+          diameter,
+          thickness,
+          stretch,
+          widest,
+          ...(kg !== undefined ? { mass: kg } : {}),
+        },
+      }),
+    },
+    joins: {},
+    ...forwarded("drawn", tie),
   });
 }

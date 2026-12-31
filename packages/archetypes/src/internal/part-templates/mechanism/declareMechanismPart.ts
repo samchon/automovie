@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRunner } from "../../../templates/mechanisms/AutoMovieArchetypeRunner";
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { MATERIAL_DENSITIES } from "../../authored-measures/MATERIAL_DENSITIES";
 import { sidesAlike } from "../../contact-surfaces/sidesAlike";
 import type { IDetailForm } from "../../detail-forms/IDetailForm";

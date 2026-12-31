@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
+import type { AutoMovieArchetypeFeedingBottle } from "../models/props/container/AutoMovieArchetypeFeedingBottle";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { FEEDING_BOTTLE_BUILD } from "../container-geometry/FEEDING_BOTTLE_BUILD";

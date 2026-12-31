@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/AutoMovieArchetypeTurnstile";
+import type { AutoMovieArchetypeTurnstile } from "../models/architecture/interior/AutoMovieArchetypeTurnstile";
 
 /** Metres for every turnstile length and kilograms for its mass. */
 export const TURNSTILE_UNITS: Readonly<

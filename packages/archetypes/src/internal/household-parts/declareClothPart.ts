@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
+import type { AutoMovieArchetypeCloth } from "../models/props/household/AutoMovieArchetypeCloth";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";

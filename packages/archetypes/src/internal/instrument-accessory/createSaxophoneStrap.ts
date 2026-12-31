@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
+import type { AutoMovieArchetypeInstrumentAccessory } from "../models/music/AutoMovieArchetypeInstrumentAccessory";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";

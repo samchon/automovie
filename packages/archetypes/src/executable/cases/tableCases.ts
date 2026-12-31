@@ -1,66 +1,73 @@
 import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
+import { AutoMovieArchetypeConsole } from "../../templates/furniture/AutoMovieArchetypeConsole";
 import { AutoMovieArchetypeLectern } from "../../templates/furniture/AutoMovieArchetypeLectern";
-import { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
+import { AutoMovieArchetypeTable } from "../../templates/furniture/AutoMovieArchetypeTable";
 import type { ArchetypePoint } from "./ArchetypePoint";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
+import { faultyCases } from "./internal/faultyCases";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
-import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
 
-type Change<T> = Partial<Omit<T, "location" | "kind">>;
+type Change<T> = Partial<Omit<T, "kind">>;
 
-const dining = (
-  change: Change<AutoMovieArchetypeTable.IKindParams<"dining">> = {},
-) =>
-  AutoMovieArchetypeTable.create({
+const dining = (change: Change<AutoMovieArchetypeTable.IPartParams> = {}) =>
+  asPartCase("table", AutoMovieArchetypeTable.part({
     kind: "dining",
     mass: 34,
     ...change,
-  });
+  }));
 
-const bar = (
-  change: Change<AutoMovieArchetypeTable.IKindParams<"bar">> = {},
-) =>
-  AutoMovieArchetypeTable.create({
+const bar = (change: Change<AutoMovieArchetypeTable.IPartParams> = {}) =>
+  asPartCase("table", AutoMovieArchetypeTable.part({
     kind: "bar",
     length: 1.8,
     mass: 79,
     ...change,
-  });
+  }));
 
-const altar = (
-  change: Change<AutoMovieArchetypeTable.IKindParams<"altar">> = {},
-) =>
-  AutoMovieArchetypeTable.create({
+const altar = (change: Change<AutoMovieArchetypeTable.IPartParams> = {}) =>
+  asPartCase("table", AutoMovieArchetypeTable.part({
     kind: "altar",
     mass: 145,
     ...change,
-  });
+  }));
 
-const pupilDesk = (
-  change: Change<AutoMovieArchetypeTable.IKindParams<"pupilDesk">> = {},
-) =>
-  AutoMovieArchetypeTable.create({
+const pupilDesk = (change: Change<AutoMovieArchetypeTable.IPartParams> = {}) =>
+  asPartCase("table", AutoMovieArchetypeTable.part({
     kind: "pupilDesk",
     size: "height29",
     ...change,
-  });
+  }));
 
-const console60 = (change: Change<AutoMovieArchetypeConsole.IParams> = {}) =>
-  AutoMovieArchetypeConsole.create({
+const console60 = (change: AutoMovieArchetypeConsole.IPartParams = {}) =>
+  asPartCase("console", AutoMovieArchetypeConsole.part({
     size: "60in",
     mass: 85,
     ...change,
-  });
+  }));
 
-const lectern = (change: Change<AutoMovieArchetypeLectern.IPartParams> = {}) =>
+const lectern = (change: AutoMovieArchetypeLectern.IPartParams = {}) =>
   AutoMovieArchetypeLectern.part({ mass: 22.5, ...change });
+
+const casePanels = (prefix: string): readonly string[] => [
+  `${prefix}Left`,
+  `${prefix}Right`,
+  `${prefix}Back`,
+  `${prefix}Front`,
+  `${prefix}Bottom`,
+  `${prefix}Roof`,
+];
+
+const PEDESTAL_LEFT = casePanels("body-pedestalLeft");
+const PEDESTAL_RIGHT = casePanels("body-pedestalRight");
+const BASE = casePanels("body-base");
+const EQUIPMENT = casePanels("body-bay");
 
 const specimens = {
   dining: { kind: "dining", mass: 34 },
@@ -74,7 +81,7 @@ function ledges(kind: keyof typeof specimens): IArchetypeCase {
   const corner = (
     x: "min" | "max",
     z: "min" | "max",
-  ): ArchetypePoint => ({ parts: ["top"], align: { x, y: "max", z } });
+  ): ArchetypePoint => ({ parts: ["body-top"], align: { x, y: "max", z } });
   const edges: readonly [string, ArchetypePoint, ArchetypePoint][] = [
     ["face", corner("min", "max"), corner("max", "max")],
     ["back", corner("max", "min"), corner("min", "min")],
@@ -82,7 +89,7 @@ function ledges(kind: keyof typeof specimens): IArchetypeCase {
     ["right", corner("min", "min"), corner("min", "max")],
   ];
   return {
-    create: () => AutoMovieArchetypeTable.create({ ...specimens[kind] }, 42),
+    create: () => asPartCase("table", AutoMovieArchetypeTable.part({ ...specimens[kind] }), { seed: 42 }),
     promises: edges.flatMap(
       ([id, first, last]): IArchetypePromise[] =>
         (
@@ -109,43 +116,41 @@ function ledges(kind: keyof typeof specimens): IArchetypeCase {
 /** Each support stands on the floor and holds the top from its underside. */
 function holds(
   kind: keyof typeof specimens,
-  supports: readonly string[],
+  supports: readonly (readonly string[])[],
 ): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeTable.create({ ...specimens[kind] }, 42),
-    promises: supports.flatMap((part): IArchetypePromise[] => [
-      {
-        name: `the ${part} stands on the floor`,
-        read: {
-          type: "distance",
-          from: { at: { y: 0 } },
-          to: { parts: [part], align: { y: "min" } },
-          along: "y",
+    create: () => asPartCase("table", AutoMovieArchetypeTable.part({ ...specimens[kind] }), { seed: 42 }),
+    promises: supports.flatMap((group): IArchetypePromise[] => {
+      const label = group[0]!;
+      return [
+        {
+          name: `the ${label} stands on the floor`,
+          read: {
+            type: "distance",
+            from: { at: { y: 0 } },
+            to: { parts: [...group], align: { y: "min" } },
+            along: "y",
+          },
+          equals: 0,
+          within: 1e-9,
         },
-        equals: 0,
-        within: 1e-9,
-      },
-      {
-        name: `the ${part} reaches the top's underside`,
-        read: {
-          type: "distance",
-          from: { parts: [part], align: { y: "max" } },
-          to: { parts: ["top"], align: { y: "min" } },
-          along: "y",
+        {
+          name: `the ${label} reaches the top's underside`,
+          read: {
+            type: "distance",
+            from: { parts: [...group], align: { y: "max" } },
+            to: { parts: ["body-top"], align: { y: "min" } },
+            along: "y",
+          },
+          equals: 0,
+          within: 1e-9,
         },
-        equals: 0,
-        within: 1e-9,
-      },
-    ]),
+      ];
+    }),
   };
 }
 
-const LEGS: readonly string[] = [
-  "leg-front-left",
-  "leg-front-right",
-  "leg-back-left",
-  "leg-back-right",
-];
+const LEGS: readonly (readonly string[])[] = [["body-leg"]];
 
 /** The facts that make each kind of table right beyond what every model keeps. */
 export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -155,10 +160,10 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
   "table-ledges-pupil-desk": ledges("pupilDesk"),
   "table-supports-dining": holds("dining", LEGS),
   "table-supports-pupil-desk": holds("pupilDesk", LEGS),
-  "table-supports-altar": holds("altar", ["pedestal-left", "pedestal-right"]),
-  "table-supports-counter": holds("counter", ["base"]),
+  "table-supports-altar": holds("altar", [PEDESTAL_LEFT, PEDESTAL_RIGHT]),
+  "table-supports-counter": holds("counter", [BASE]),
   "table-service-counter-standard": {
-    create: () => AutoMovieArchetypeTable.create({ kind: "serviceCounter", size: "length30", mass: 62 }),
+    create: () => asPartCase("table", AutoMovieArchetypeTable.part({ kind: "serviceCounter", size: "length30", mass: 62 })),
     promises: [
       {
         name: "the standard service counter's top is 30 in long (Delfield)",
@@ -169,14 +174,14 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "table-bar": {
-    create: () => AutoMovieArchetypeTable.create({ kind: "bar", length: 1.8, mass: 79 }, 42),
+    create: () => asPartCase("table", AutoMovieArchetypeTable.part({ kind: "bar", length: 1.8, mass: 79 }), { seed: 42 }),
     promises: [
       {
         name: "a bar counter leaves 12 in of knee room under its top's front (NKBA Guideline 9)",
         read: {
           type: "distance",
-          from: { parts: ["base"], align: { z: "max" } },
-          to: { parts: ["top"], align: { z: "max" } },
+          from: { parts: [...BASE], align: { z: "max" } },
+          to: { parts: ["body-top"], align: { z: "max" } },
           along: "z",
         },
         equals: 12 * AutoMovieArchetypeUnits.INCH,
@@ -186,8 +191,8 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the base reaches the top's back edge, so the knee room is on the sitting side only",
         read: {
           type: "distance",
-          from: { parts: ["base"], align: { z: "min" } },
-          to: { parts: ["top"], align: { z: "min" } },
+          from: { parts: [...BASE], align: { z: "min" } },
+          to: { parts: ["body-top"], align: { z: "min" } },
           along: "z",
         },
         equals: 0,
@@ -197,10 +202,11 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "table-service-counter-length36": {
     create: () =>
-      AutoMovieArchetypeTable.create({
+      asPartCase("table", AutoMovieArchetypeTable.part({
         kind: "serviceCounter",
-        size: "length36", mass: 72,
-      }),
+        size: "length36",
+        mass: 72,
+      })),
     promises: [
       {
         name: "the 36 in service counter's top is 36 in long (Delfield)",
@@ -212,12 +218,12 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
         {
           name: `the complete stacking polygon stays inside the upper ${along} edge`,
           read: { type: "siteExtent", site: "stack", along, end: "max" },
-          most: { read: { type: "extent", parts: ["top"], along, end: "max" } },
+          most: { read: { type: "extent", parts: ["body-top"], along, end: "max" } },
         },
         {
           name: `the complete stacking polygon stays inside the lower ${along} edge`,
           read: { type: "siteExtent", site: "stack", along, end: "min" },
-          least: { read: { type: "extent", parts: ["top"], along, end: "min" } },
+          least: { read: { type: "extent", parts: ["body-top"], along, end: "min" } },
         },
       ]),
     ],
@@ -241,9 +247,9 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "length"),
       spanPromise("y", "height"),
       spanPromise("z", "depth"),
-      partReaches("leg-front-left", "x", "max", 0.935),
-      partReaches("leg-front-left", "z", "max", 0.385),
-      partReaches("leg-back-right", "y", "max", 0.67),
+      partReaches("body-leg", "x", "max", 0.935),
+      partReaches("body-leg", "z", "max", 0.385),
+      partReaches("body-leg", "y", "max", 0.67),
       // Half the slab under its face, 0.25 m in from the front corner.
       ...placedAt("frontLeftGrip", { x: 0.98, y: 0.685, z: 0.2 }),
       MASS_PROMISE,
@@ -261,9 +267,24 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     promises: [
       RESTING_PROMISE,
-      partReaches("base", "z", "min", -0.4),
-      partReaches("base", "z", "max", 0.05),
-      partReaches("base", "y", "max", 1.05),
+      {
+        name: "the base's back aligns at -0.4",
+        read: { type: "distance", from: { at: { z: -0.4 } }, to: { parts: [...BASE], align: { z: "min" } }, along: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the base's front aligns at 0.05",
+        read: { type: "distance", from: { at: { z: 0.05 } }, to: { parts: [...BASE], align: { z: "max" } }, along: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "the base's top aligns at 1.05",
+        read: { type: "distance", from: { at: { y: 1.05 } }, to: { parts: [...BASE], align: { y: "max" } }, along: "y" },
+        equals: 0,
+        within: 1e-6,
+      },
       ...placedAt("face", { y: 1.1, z: 0.4 }),
       MASS_PROMISE,
     ],
@@ -283,9 +304,24 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
       }),
     promises: [
       RESTING_PROMISE,
-      partReaches("pedestal-left", "x", "max", 0.6),
-      partReaches("pedestal-left", "x", "min", 0.3),
-      partReaches("pedestal-right", "z", "max", 0.2),
+      {
+        name: "pedestalLeft max x reaches 0.6",
+        read: { type: "distance", from: { at: { x: 0.6 } }, to: { parts: [...PEDESTAL_LEFT], align: { x: "max" } }, along: "x" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "pedestalLeft min x reaches 0.3",
+        read: { type: "distance", from: { at: { x: 0.3 } }, to: { parts: [...PEDESTAL_LEFT], align: { x: "min" } }, along: "x" },
+        equals: 0,
+        within: 1e-6,
+      },
+      {
+        name: "pedestalRight max z reaches 0.2",
+        read: { type: "distance", from: { at: { z: 0.2 } }, to: { parts: [...PEDESTAL_RIGHT], align: { z: "max" } }, along: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
       ...placedAt("frontLeftGrip", { x: 0.5, z: 0.32 }),
       MASS_PROMISE,
     ],
@@ -293,18 +329,23 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
   // A dining table on two pedestals, which has no name here.
   "table-own-parts-on-pedestals": {
     create: () =>
-      AutoMovieArchetypeTable.create({
+      asPartCase("table", AutoMovieArchetypeTable.part({
         form: { name: "refectory table", support: "pedestals" },
         ...AutoMovieArchetypeTable.REFERENCE.altar,
         height: 0.75,
         length: 2.4,
         mass: 80,
-      }),
+      })),
     promises: [
       RESTING_PROMISE,
       spanPromise("x", "length"),
       spanPromise("y", "height"),
-      partReaches("pedestal-left", "x", "max", 1.15),
+      {
+        name: "pedestalLeft max x reaches 1.15",
+        read: { type: "distance", from: { at: { x: 1.15 } }, to: { parts: [...PEDESTAL_LEFT], align: { x: "max" } }, along: "x" },
+        equals: 0,
+        within: 1e-6,
+      },
       ...placedAt("frontLeftGrip", { x: 1.1 }),
       MASS_PROMISE,
     ],
@@ -319,12 +360,12 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "table-service-counter-own-length": {
     create: () =>
-      AutoMovieArchetypeTable.create({
+      asPartCase("table", AutoMovieArchetypeTable.part({
         kind: "serviceCounter",
         size: "specimen",
         length: 2.2,
         mass: 110,
-      }),
+      })),
     promises: [RESTING_PROMISE, spanPromise("x", "length"), MASS_PROMISE],
   },
   ...faultyCases(dining, {
@@ -382,9 +423,14 @@ export const tableCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "width"),
       spanPromise("y", "height"),
       spanPromise("z", "depth"),
-      partReaches("equipment", "z", "max", 0.4),
-      partReaches("panel-left", "x", "min", 1),
-      partReaches("panel-right", "y", "max", 0.71),
+      {
+        name: "equipment reaches z max 0.4",
+        read: { type: "distance", from: { at: { z: 0.4 } }, to: { parts: [...EQUIPMENT], align: { z: "max" } }, along: "z" },
+        equals: 0,
+        within: 1e-6,
+      },
+      partReaches("body-panelLeft", "x", "min", 1),
+      partReaches("body-panelRight", "y", "max", 0.71),
       ...placedAt("edge", { x: 0, y: 0.75, z: 1 }),
       MASS_PROMISE,
     ],

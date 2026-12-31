@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
+import type { AutoMovieArchetypeRemote } from "../models/props/instrument/AutoMovieArchetypeRemote";
 import { scaled } from "../authored-measures/scaled";
 import { remoteKeyField } from "../handheld-electronics/remoteKeyField";
 import type { IObjectPart } from "../object-parts/IObjectPart";

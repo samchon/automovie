@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWristRoller } from "../../models/gym/AutoMovieArchetypeWristRoller";
+import type { AutoMovieArchetypeWristRoller } from "../models/gym/AutoMovieArchetypeWristRoller";
 
 /** The unit of each dimension of a wrist roller. */
 export const WRIST_ROLLER_UNITS: Readonly<

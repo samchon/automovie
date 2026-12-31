@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHammerThrow } from "../../models/sport/equipment/AutoMovieArchetypeHammerThrow";
+import type { AutoMovieArchetypeHammerThrow } from "../models/sport/equipment/AutoMovieArchetypeHammerThrow";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { HAMMER_THROW_BANDS } from "./HAMMER_THROW_BANDS";

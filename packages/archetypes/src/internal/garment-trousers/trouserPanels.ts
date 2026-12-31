@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 
 /** A mirror reverses the order of the two runs beside a dart. */
 export function trouserPanels(panels: readonly IAutoMovieGarmentDeclaration.IPiece[]): AutoMovieArchetypeGarment.IBlock["ports"] {

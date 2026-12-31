@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import type { AutoMovieArchetypeSword } from "../models/weapons/AutoMovieArchetypeSword";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";

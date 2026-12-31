@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../models/vehicles/water/AutoMovieArchetypeBoat";
 import type { IBoatForm } from "./IBoatForm";
 
 /** Select only measurements for installed fittings. A sculling thwart still uses the lock's height and station. */

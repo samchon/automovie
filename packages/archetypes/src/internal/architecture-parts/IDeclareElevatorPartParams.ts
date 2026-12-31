@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 import type { ELEVATOR_CARS } from "../passenger-conveyance/ELEVATOR_CARS";
 import type { ELEVATOR_DOORS } from "../passenger-conveyance/ELEVATOR_DOORS";

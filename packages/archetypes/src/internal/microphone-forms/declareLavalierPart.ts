@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../models/music/AutoMovieArchetypeMicrophone";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { LAVALIER_REFERENCE } from "../microphone/LAVALIER_REFERENCE";
 import { MICROPHONE_BUILDS } from "../microphone/MICROPHONE_BUILDS";

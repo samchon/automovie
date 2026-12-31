@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
+import type { AutoMovieArchetypePullUpBar } from "../models/gym/AutoMovieArchetypePullUpBar";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

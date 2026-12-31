@@ -101,7 +101,7 @@ export namespace AutoMovieArchetypeMatter {
   }
 
   /** Matter of a drawn-only leaf that adds neither mass nor collider. */
-  export function drawn(input: IDrawnInput = {}): Matter {
+  export function drawn(input?: IDrawnInput): Matter {
     return declareMatterDrawn(input);
   }
 

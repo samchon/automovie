@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
+import type { AutoMovieArchetypeRoundabout } from "../models/architecture/structure/AutoMovieArchetypeRoundabout";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a playground roundabout as a reusable part. */

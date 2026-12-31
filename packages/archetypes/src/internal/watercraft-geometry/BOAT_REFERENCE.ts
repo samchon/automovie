@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../models/vehicles/water/AutoMovieArchetypeBoat";
 import { BOAT_FORMS } from "./BOAT_FORMS";
 import { referBoat } from "./referBoat";
 

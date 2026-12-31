@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../models/garment/AutoMovieArchetypeUnderwear";
 import { sectionGirth } from "../garment-pattern/sectionGirth";
 
 /**

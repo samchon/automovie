@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeResistanceBand } from "../../models/gym/AutoMovieArchetypeResistanceBand";
+import type { AutoMovieArchetypeResistanceBand } from "../models/gym/AutoMovieArchetypeResistanceBand";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

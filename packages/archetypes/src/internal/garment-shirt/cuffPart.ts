@@ -3,9 +3,9 @@ import type {
   IAutoMovieGarmentSolid,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarmentClosure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
-import type { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
-import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import { AutoMovieArchetypeGarmentClosure } from "../models/garment/AutoMovieArchetypeGarmentClosure";
+import type { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 
 /** A rolled cuff exposes the inner side of its rim and any attached button. */
 export function cuffPart(

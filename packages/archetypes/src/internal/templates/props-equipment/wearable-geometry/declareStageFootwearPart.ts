@@ -21,7 +21,7 @@ const { plus, less, times } = MEASURE;
 
 /** An open stage shoe or ankle sock resting on its sole at `y = 0`, toe toward `+Z`. */
 export function declareStageFootwearPart(
-  params: AutoMovieArchetypeStageFootwear.IPartParams,
+  params: AutoMovieArchetypeStageFootwear.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeStageFootwear.Kind = params.kind ?? "shoe";
   const { size, kg } = ownSizes(

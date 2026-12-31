@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
+import type { AutoMovieArchetypeDesktopKeyboard } from "../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
 
 /** The keys of some blocks together, in pitches from the middle of the rectangle round them. */
 export interface IKeyField extends Readonly<Record<"width" | "depth", IKeyField.Pitches>> {

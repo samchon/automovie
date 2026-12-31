@@ -37,3 +37,10 @@ test("flower wires stem controls to hinge joints, adds leaves and separates disc
   assert.equal(asm.joins.disc?.from.use, "rays");
   assert.equal(asm.joins.disc?.from.name, "top");
 });
+
+test("flower constrains stem height above tilted bloom half-span", () => {
+  const tall = AutoMovieArchetypeFlower.part({ height: 2, bloom: 0.3, form: { tilt: 60 }, massKg: 1.2 });
+  assert.equal(tall.draw?.constraints?.[0]?.reason, "The stem rises from the ground to the bloom.");
+  const tooWide = readPartProducts(compiler, AutoMovieArchetypeFlower.part({ height: 2, bloom: 5, form: { tilt: 60 }, massKg: 1.2 }));
+  assert.ok(tooWide.errors.some((error) => error.reason.includes("The stem rises from the ground to the bloom.")));
+});

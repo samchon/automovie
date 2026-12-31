@@ -120,6 +120,7 @@ export function declareTennisNetPart(
   const bar: M = input.bar ?? REF.bar;
   const massKg: M = input.massKg ?? REF.mass;
   const build = { ...BUILD, ...input.build };
+  const mesh = input.mesh;
   const colors = { ...COLORS, ...input.colors };
   const boxDrawing = AutoMovieArchetypeFinish.eased({ edge: 0.06 });
   const rodDrawing = AutoMovieArchetypeFinish.turned({
@@ -155,7 +156,7 @@ export function declareTennisNetPart(
       surface: { type: "span", length: tall, radius: halfBar },
     },
   };
-  if (input.hemEdges === true) {
+  if (input.hemEdges === true || mesh !== undefined) {
     sites.hemStrap = {
       at: [0, halfHeight, 0], turn: SITE_TURN,
       surface: { type: "rectangle", width: height, depth: build.strap },
@@ -225,7 +226,7 @@ export function declareTennisNetPart(
     };
   }
 
-  return standing({
+  const assembly = standing({
     base: "net", family: "tennisNet", totalKg: massKg, solids, sites,
     rig: {
       symmetries: [
@@ -233,4 +234,52 @@ export function declareTennisNetPart(
       ],
     },
   });
+  if (mesh === undefined) return assembly;
+  const uses: Record<string, IAutoMoviePartUse> = { ...assembly.uses };
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = { ...assembly.joins };
+  const clear = AutoMovieArchetypeMeasure.difference(1, AutoMovieArchetypeMeasure.ratio(build.twine, build.pitch));
+  for (const [name, label, side] of [["left", "Left", 1], ["right", "Right", -1]] as const) {
+    delete uses[`net/net-${name}`];
+    delete joins[`net/net-${name}`];
+    delete joins[`net/twine-${name}`];
+    const px: M = AutoMovieArchetypeMeasure.product([side, postX]);
+    const minX: M = side === 1 ? 0 : px;
+    const maxX: M = side === 1 ? px : 0;
+    const minHem: M = side === 1 ? centreHem : postHem;
+    const maxHem: M = side === 1 ? postHem : centreHem;
+    const corners = [
+      { x: minX, y: 0 }, { x: maxX, y: 0 }, { x: maxX, y: maxHem }, { x: minX, y: minHem },
+    ];
+    const hems = [`hemCord${label}`, `hemPost${label}`, "hemStrap"] as const;
+    const ports: Record<string, IAutoMoviePartPort> = {
+      carry: { frame: place([0, 0, 0]), accepts: "support" },
+    };
+    for (const hem of hems) {
+      ports[hem] = { frame: place(sites[hem]!.at, sites[hem]!.turn), accepts: "base" };
+      joins[`net-${name}/${hem}`] = AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("net", hem),
+        AutoMovieArchetypePart.ref(`net-${name}`, hem),
+      );
+    }
+    joins[`net-${name}/twine`] = AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref(`net-${name}`, "carry"),
+      AutoMovieArchetypePart.ref(`net/twine-${name}`, "origin"),
+    );
+    uses[`net-${name}`] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+      element: {
+        material: "fabric", color: colors.net,
+        weight: { type: "density", kgPerM3: AutoMovieArchetypeMeasure.ratio(mesh.weight, build.panel) },
+        shape: { type: "extrusion", outer: corners, depth: build.panel },
+      },
+      ports,
+      yields: {
+        type: "sheet",
+        along: "y",
+        fabric: mesh.fabric,
+        source: mesh.source,
+        open: AutoMovieArchetypeMeasure.product([clear, clear]),
+      },
+    }));
+  }
+  return { ...assembly, uses, joins };
 }

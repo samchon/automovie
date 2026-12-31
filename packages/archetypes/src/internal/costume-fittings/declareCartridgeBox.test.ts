@@ -6,8 +6,8 @@ import { archetypeFamilyCompiler } from "../../executable/cases/internal/archety
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 
 describe("a cartridge box", (): void => {
   test("builds the 1841 Ordnance Manual cartridge box with twenty default places and a hinged flap", (): void => {

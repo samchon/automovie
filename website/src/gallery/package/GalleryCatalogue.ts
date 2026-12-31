@@ -125,8 +125,7 @@ export namespace GalleryCatalogue {
       const subject: string | undefined = subjects.get(selected.call);
       if (subject === undefined) return undefined;
       const choices = selected.variant.values;
-      const variant: string =
-        made.producerVariants?.[id] ?? (choices.length === 0 ? "" : id);
+      const variant: string = choices.length === 0 ? "" : id;
       if (choices.length === 0 ? variant !== "" : !choices.includes(variant))
         return undefined;
       let seen: Set<string> | undefined = used.get(subject);

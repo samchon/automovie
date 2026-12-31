@@ -1,7 +1,7 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
-import type { AutoMovieArchetypeSkirt } from "../../models/garment/AutoMovieArchetypeSkirt";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeSkirt } from "../models/garment/AutoMovieArchetypeSkirt";
 import { thirdBetween } from "../garment-pattern/thirdBetween";
 
 /**

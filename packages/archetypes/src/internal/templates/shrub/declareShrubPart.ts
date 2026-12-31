@@ -101,7 +101,11 @@ export function declareShrubPart(
     controls[id] = { joint: id };
   }
   const root = AutoMovieArchetypePart.frame(ports);
-  const fixed: Partial<Record<"height" | "width" | "mass" | "stems", number>> = { stems: form.stems };
+  const fixed: Partial<Record<"height" | "width" | "mass" | "stems" | "crownBase" | "stemHeart", number>> = {
+    stems: form.stems,
+    crownBase: form.crownBase,
+    stemHeart: form.stemHeart,
+  };
   if (typeof height === "number") fixed.height = height;
   if (typeof width === "number") fixed.width = width;
   if (typeof massKg === "number") fixed.mass = massKg;
@@ -123,13 +127,19 @@ export function declareShrubPart(
     totalKg: massKg,
     draw: AutoMovieArchetypeDraw.draw({
       family: "shrub",
-      units: { ...units, stems: "" },
+      units: { ...units, stems: "", crownBase: "", stemHeart: "" },
       fixed,
       limits: {
         height: AutoMovieArchetypeDraw.limitPositive("m", "Shrub height must be positive."),
         width: AutoMovieArchetypeDraw.limitPositive("m", "Shrub width must be positive."),
         mass: AutoMovieArchetypeDraw.limitPositive("kg", "Shrub mass must be positive."),
         stems: AutoMovieArchetypeDraw.limitCount(1, "Stem count must be between 1 and 32.", 32),
+        crownBase: AutoMovieArchetypeDraw.limitRange("", 0, 1, "The crown begins above the ground.", {
+          open: "both",
+        }),
+        stemHeart: AutoMovieArchetypeDraw.limitRange("", 0, 1, "The stems end inside the crown.", {
+          open: "both",
+        }),
       },
     }),
   });

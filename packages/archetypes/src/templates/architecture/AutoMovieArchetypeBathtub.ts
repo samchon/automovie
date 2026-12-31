@@ -24,7 +24,8 @@ export namespace AutoMovieArchetypeBathtub {
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand | IAutoMovieModelValue>>> = BATHTUB_BANDS;
   export const REFERENCE = BATHTUB_REFERENCE;
 
-  export interface IPartParams extends Readonly<Partial<Record<Exclude<Dimension, "waterDepth">, Measure>>> {
+  export interface IPartParams extends Readonly<Partial<Record<Dimension, Measure>>> {
+    readonly source?: "published" | "specimen";
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }

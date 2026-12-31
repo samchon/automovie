@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
+import type { AutoMovieArchetypeMirror } from "../models/architecture/interior/AutoMovieArchetypeMirror";
 
 type Dimension = AutoMovieArchetypeMirror.Dimension;
 

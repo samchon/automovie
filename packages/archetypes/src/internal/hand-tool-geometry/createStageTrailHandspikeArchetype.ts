@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageTrailHandspike } from "../../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
+import type { AutoMovieArchetypeStageTrailHandspike } from "../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareStageTrailHandspike } from "./declareStageTrailHandspike";
 import { drawLongImplement } from "./drawLongImplement";

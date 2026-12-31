@@ -4,6 +4,7 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
@@ -11,6 +12,7 @@ import { AutoMovieArchetypeBlock } from "../../../primitives/shapes/AutoMovieArc
 import type { AutoMovieArchetypeCleaning } from "../../../templates/props/AutoMovieArchetypeCleaning";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+type Dim = "width" | "length" | "thickness" | "mass";
 
 function port(
   xyz: readonly [Measure, Measure, Measure],
@@ -76,6 +78,11 @@ export function declareCleaningPart(
   const rig = AutoMovieArchetypePart.frame({
     floor: port([0, 0, 0], [0, 1, 0]),
   });
+  const fixed: Partial<Record<Dim, number>> = {};
+  if (typeof width === "number") fixed.width = width;
+  if (typeof length === "number") fixed.length = length;
+  if (typeof thickness === "number") fixed.thickness = thickness;
+  if (typeof kg === "number") fixed.mass = kg;
   return AutoMovieArchetypePart.assemble({
     base: "rig",
     uses: {
@@ -93,5 +100,16 @@ export function declareCleaningPart(
       grip: AutoMovieArchetypePart.ref("body", "grip"),
       face: AutoMovieArchetypePart.ref("body", "face"),
     },
+    draw: AutoMovieArchetypeDraw.draw({
+      family: "cleaning",
+      units: { width: "m", length: "m", thickness: "m", mass: "kg" },
+      fixed,
+      limits: {
+        width: AutoMovieArchetypeDraw.limitPositive<"width">("m", "Expected a positive width."),
+        length: AutoMovieArchetypeDraw.limitPositive<"length">("m", "Expected a positive length."),
+        thickness: AutoMovieArchetypeDraw.limitPositive<"thickness">("m", "Expected a positive thickness."),
+        mass: AutoMovieArchetypeDraw.limitPositive<"mass">("kg", "Expected a positive mass."),
+      },
+    }),
   });
 }

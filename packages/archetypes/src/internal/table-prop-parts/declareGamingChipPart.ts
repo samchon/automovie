@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGamingChip } from "../../models/props/equipment/AutoMovieArchetypeGamingChip";
+import type { AutoMovieArchetypeGamingChip } from "../models/props/equipment/AutoMovieArchetypeGamingChip";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { GAMING_CHIP_COLORS } from "../handheld-accessories/GAMING_CHIP_COLORS";
 import { GAMING_CHIP_DRESS } from "../handheld-accessories/GAMING_CHIP_DRESS";

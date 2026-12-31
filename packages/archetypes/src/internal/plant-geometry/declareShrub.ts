@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeShrub } from "../models/nature/AutoMovieArchetypeShrub";
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";

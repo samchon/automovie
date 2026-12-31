@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { EQUID_INPUTS } from "../../executable/cases/internal/EQUID_INPUTS";
-import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
-import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeDog } from "../models/animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeHorse } from "../models/animals/equid/AutoMovieArchetypeHorse";
 import { stateLeggedRig } from "./stateLeggedRig";
 
 const animals: Readonly<Record<string, IAutoMovieModelDeclaration>> = {

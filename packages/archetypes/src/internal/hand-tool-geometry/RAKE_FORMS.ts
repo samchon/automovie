@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
+import type { AutoMovieArchetypeRake } from "../models/props/tool/AutoMovieArchetypeRake";
 
 /** The parts of each crosswise tool that has a name. */
 export const RAKE_FORMS: Readonly<

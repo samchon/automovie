@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 
 /** Authored colors of tack, which its author may replace. */
 export const TACK_COLORS: Readonly<

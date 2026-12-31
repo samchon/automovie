@@ -1,7 +1,7 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
-import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 
 /** The mirrored right front walks back from its side seam to the facing. */
 const PANELS: Readonly<Record<keyof AutoMovieArchetypeShirt.IQuarters, readonly string[]>> = {

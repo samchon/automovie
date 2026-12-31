@@ -7,8 +7,8 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeInsect } from "../models/animals/wildlife/AutoMovieArchetypeInsect";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { difference } from "../authored-measures/difference";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { sum } from "../authored-measures/sum";

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
+import type { AutoMovieArchetypeBarHospitality } from "../models/props/household/AutoMovieArchetypeBarHospitality";
 import { scaled } from "../authored-measures/scaled";
 import { BAR_HOSPITALITY_COLORS } from "../bar-hospitality/BAR_HOSPITALITY_COLORS";
 import { BAR_HOSPITALITY_DRESSES } from "../bar-hospitality/BAR_HOSPITALITY_DRESSES";

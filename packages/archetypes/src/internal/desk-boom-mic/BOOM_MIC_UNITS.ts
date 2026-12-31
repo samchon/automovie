@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDeskBoomMic } from "../../models/music/AutoMovieArchetypeDeskBoomMic";
+import type { AutoMovieArchetypeDeskBoomMic } from "../models/music/AutoMovieArchetypeDeskBoomMic";
 
 /** Units of the desk boom microphone measurements. */
 export const BOOM_MIC_UNITS: Readonly<

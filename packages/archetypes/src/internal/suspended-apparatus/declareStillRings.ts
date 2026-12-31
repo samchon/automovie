@@ -8,7 +8,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
+import type { AutoMovieArchetypeStillRings } from "../models/gym/AutoMovieArchetypeStillRings";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { quantity } from "../authored-measures/quantity";

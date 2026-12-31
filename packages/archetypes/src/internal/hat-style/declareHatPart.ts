@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeHat } from "../models/props/equipment/AutoMovieArchetypeHat";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";

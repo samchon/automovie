@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeWheelService } from "../../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { sized } from "../mechanism/sized";
 

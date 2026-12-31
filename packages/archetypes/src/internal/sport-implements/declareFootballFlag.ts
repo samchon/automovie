@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFootballFlag } from "../../models/sport/equipment/AutoMovieArchetypeFootballFlag";
+import type { AutoMovieArchetypeFootballFlag } from "../models/sport/equipment/AutoMovieArchetypeFootballFlag";
 import { quantity } from "../authored-measures/quantity";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";

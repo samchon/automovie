@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import type { AutoMovieArchetypeCraftTool } from "../models/props/tool/AutoMovieArchetypeCraftTool";
 import { kindsOf } from "../authored-measures/kindsOf";
 
 /** Every kind. */

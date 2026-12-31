@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import type { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";

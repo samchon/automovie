@@ -1,6 +1,6 @@
 import type { IAutoMovieRigCoupling } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { IBoneTree } from "../part-templates/IBoneTree";
 
 /** What a four-legged animal bears beside its own bars, such as antlers or a saddle. */

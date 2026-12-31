@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
+import type { AutoMovieArchetypeGolfTee } from "../models/sport/equipment/AutoMovieArchetypeGolfTee";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { withReference } from "../authored-measures/withReference";
 import { GOLF_TEE_REFERENCE } from "./GOLF_TEE_REFERENCE";

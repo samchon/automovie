@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareEquidPart } from "../../internal/templates/fauna/animal-parts/declareEquidPart";
+import { declareDonkeyPart } from "../../internal/templates/fauna/animal-parts/declareDonkeyPart";
 import { DONKEY_ARCHETYPE } from "../../internal/templates/fauna/quadruped-anatomy/DONKEY_ARCHETYPE";
 import { HORSE_BODY } from "../../internal/templates/fauna/quadruped-anatomy/HORSE_BODY";
 import { AutoMovieArchetypeEquid } from "../../internal/templates/fauna/support/AutoMovieArchetypeEquid";
@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeDonkey {
    * {@link REFERENCE} where its author states none. Its ears are then 0.28 m long, an
    * estimate.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareEquidPart({ ...params, earLength: params?.earLength ?? 0.28 }, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareDonkeyPart(params);
   }
 }

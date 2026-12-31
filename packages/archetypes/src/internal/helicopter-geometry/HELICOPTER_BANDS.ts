@@ -4,8 +4,8 @@
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeHelicopter } from "../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { noted } from "../authored-measures/noted";
 import { together } from "../authored-measures/together";
 

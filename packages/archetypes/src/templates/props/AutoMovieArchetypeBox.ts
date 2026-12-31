@@ -186,10 +186,28 @@ export namespace AutoMovieArchetypeBox {
     readonly board?: PartMeasure;
 
     /**
+     * Adds the four hinged top flaps (`true` or {@link IFlaps}, default when absent),
+     * or closes the carton with a fixed top board when `false`.
+     */
+    readonly flaps?: boolean | IFlaps;
+
+    /**
      * Reach of each inner flap in metres. By default each reaches half the depth or stops
      * one board thickness short of the centre line, whichever comes first.
      */
     readonly minorReach?: PartMeasure;
+
+    /** Added contents mass, kilograms. Absent, the carton is empty. */
+    readonly load?: number;
+
+    /** Rated payload limit, kilograms. A heavier `load` is reported. */
+    readonly rating?: number;
+
+    /** What the carton is made to, over {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
     /** Mounts the bar of {@link BUILD} on each side that has no handle of its own. */
     readonly sideHandles?: boolean;

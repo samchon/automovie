@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { MEASURE } from "../authored-measures/MEASURE";
-import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeQuadrupedLead } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import { weighedCordOf } from "../yielding-parts/weighedCordOf";
 import type { ITackForm } from "./ITackForm";
 

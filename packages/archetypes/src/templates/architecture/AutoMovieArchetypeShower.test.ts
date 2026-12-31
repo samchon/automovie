@@ -101,3 +101,20 @@ test("honours custom shower sizes, mass and drawing overrides", (): void => {
 
 test("refuses a shower with no room left for its seat", (): void =>
   refusePart(AutoMovieArchetypeShower.part({ seatGap: 1 }), /positive/));
+
+test("enforces ADA threshold/seatGap limits only in published mode and allows specimen overrides", (): void => {
+  const specimen = AutoMovieArchetypeShower.part({
+    source: "specimen",
+    interior: 1.2,
+    seat: 0.46,
+    seatDepth: 0.4,
+    control: 1.05,
+    threshold: 0.03,
+    seatGap: 0.3,
+  });
+  assert.equal(specimen.draw?.choices?.source.value, "specimen");
+  assert.equal(specimen.draw?.fixed?.threshold, 0.03);
+  refusePart(AutoMovieArchetypeShower.part({ threshold: 0.02 }), /608\.7/);
+  refusePart(AutoMovieArchetypeShower.part({ seatGap: 0.1 }), /610\.3/);
+  refusePart(AutoMovieArchetypeShower.part({ valveProjection: 0.6 }), /seat and its valve/);
+});

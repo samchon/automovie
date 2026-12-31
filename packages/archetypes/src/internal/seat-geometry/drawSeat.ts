@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import type { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { countLimit } from "../authored-measures/countLimit";

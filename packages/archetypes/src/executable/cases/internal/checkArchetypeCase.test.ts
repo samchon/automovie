@@ -4,9 +4,9 @@ import { afterAll, describe, it } from "vitest";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
-import { AutoMovieArchetypeCrib } from "../../../models/furniture/AutoMovieArchetypeCrib";
+import { AutoMovieArchetypeCrib } from "../../../internal/models/furniture/AutoMovieArchetypeCrib";
 import { AutoMovieArchetypeTable } from "../../../templates/furniture/AutoMovieArchetypeTable";
-import * as OriginalTable from "../../../models/furniture/AutoMovieArchetypeTable";
+import * as OriginalTable from "../../../internal/models/furniture/AutoMovieArchetypeTable";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import type { IArchetypeCase } from "../IArchetypeCase";
 import { checkArchetypeCase } from "./checkArchetypeCase";

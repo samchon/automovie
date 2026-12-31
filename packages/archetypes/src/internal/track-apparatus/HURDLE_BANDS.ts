@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeHurdle } from "../models/sport/field/AutoMovieArchetypeHurdle";
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
 import { noted } from "../authored-measures/noted";

@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
+import type { AutoMovieArchetypeSwitch } from "../models/architecture/structure/AutoMovieArchetypeSwitch";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { PRESSED } from "../contact-surfaces/PRESSED";

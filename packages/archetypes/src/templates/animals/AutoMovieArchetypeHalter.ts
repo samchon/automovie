@@ -105,6 +105,8 @@ export namespace AutoMovieArchetypeHalter {
     readonly radius?: PartMeasure;
     readonly strapWidth?: PartMeasure;
     readonly strapThickness?: PartMeasure;
+    /** Noseband placement from the poll as a share of head length; 0.65 by default. */
+    readonly noseband?: PartMeasure;
     readonly openAngle?: PartMeasure;
     readonly massKg?: PartMeasure;
     readonly material?: string;

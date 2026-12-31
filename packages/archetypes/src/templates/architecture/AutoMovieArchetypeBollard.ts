@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeBollard {
   export type IInput = IPartParams;
 
   /** Declare a steel bollard as a reusable part exposing `post` and `top` sites. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBollardPart(params);
   }
 }

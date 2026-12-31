@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../models/vehicles/water/AutoMovieArchetypeBoat";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";

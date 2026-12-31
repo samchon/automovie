@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLight } from "../../models/props/household/AutoMovieArchetypeLight";
+import type { AutoMovieArchetypeLight } from "../models/props/household/AutoMovieArchetypeLight";
 
 /** The practical light a saved recipe names. */
 export function createLightArchetype(

@@ -45,6 +45,7 @@ function tubeLeaf(radius: M, length: M, material: string, color: string, share: 
 
 /** Declare a beer tower on its counter with two faucets toward `+Z`, each with its own lever. */
 export function declareBeerTapPart(params: AutoMovieArchetypeBeerTap.IPartParams = {}): IAutoMoviePartAssembly {
+  const usePublished = (params.source ?? "published") === "published";
   const b = BEER_TAP_BANDS;
   const r = BEER_TAP_REFERENCE;
   const colors = { ...BEER_TAP_COLORS, ...params.colors };
@@ -126,17 +127,51 @@ export function declareBeerTapPart(params: AutoMovieArchetypeBeerTap.IPartParams
   uses.frame = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, bodySites));
 
   const numeric: Record<string, number> = {};
-  for (const [k, v] of Object.entries({ height, columnDiameter, baseDiameter, headDiameter, spacing, faucetLength, faucetOut, faucetDrop, studRise, plate, bodyWidth, studWidth, headWidth, pull, mass })) {
+  for (const [k, v] of Object.entries({
+    height: usePublished || params.height !== undefined ? height : undefined,
+    columnDiameter: usePublished || params.columnDiameter !== undefined ? columnDiameter : undefined,
+    baseDiameter: usePublished || params.baseDiameter !== undefined ? baseDiameter : undefined,
+    headDiameter: usePublished || params.headDiameter !== undefined ? headDiameter : undefined,
+    spacing: usePublished || params.spacing !== undefined ? spacing : undefined,
+    faucetLength: usePublished || params.faucetLength !== undefined ? faucetLength : undefined,
+    faucetOut: usePublished || params.faucetOut !== undefined ? faucetOut : undefined,
+    faucetDrop: usePublished || params.faucetDrop !== undefined ? faucetDrop : undefined,
+    studRise: usePublished || params.studRise !== undefined ? studRise : undefined,
+    plate, bodyWidth, studWidth, headWidth, pull, mass,
+  })) {
     if (typeof v === "number") numeric[k] = v;
   }
+  const reqTap = (key: string) =>
+    AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeBeerTap.Dimension>("m", 0, null, `The specimen has a ${key}.`, { open: "minimum", required: true as const });
 
   return AutoMovieArchetypePart.assemble({
     base: "frame",
     draw: AutoMovieArchetypeDraw.draw<AutoMovieArchetypeBeerTap.Dimension>({
       family: "beerTap",
       units: BEER_TAP_UNITS,
-      bands: BEER_TAP_BANDS,
+      bands: usePublished ? BEER_TAP_BANDS : undefined,
       fixed: numeric,
+      choices: {
+        source: {
+          value: usePublished ? "published" : "specimen",
+          options: {
+            published: {},
+            specimen: {
+              limits: {
+                height: reqTap("height"),
+                columnDiameter: reqTap("columnDiameter"),
+                baseDiameter: reqTap("baseDiameter"),
+                headDiameter: reqTap("headDiameter"),
+                spacing: reqTap("spacing"),
+                faucetLength: reqTap("faucetLength"),
+                faucetOut: reqTap("faucetOut"),
+                faucetDrop: reqTap("faucetDrop"),
+                studRise: reqTap("studRise"),
+              },
+            },
+          },
+        },
+      },
       limits: {
         height: AutoMovieArchetypeDraw.limitPositive("m", "Tower height."),
         columnDiameter: AutoMovieArchetypeDraw.limitPositive("m", "Column diameter."),

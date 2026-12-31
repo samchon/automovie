@@ -24,7 +24,7 @@ const { plus, less, times } = MEASURE;
 
 /** A field carriage's trail handspike standing along `+Y` on its conical foot. */
 export function declareStageTrailHandspikePart(
-  params: AutoMovieArchetypeStageTrailHandspike.IPartParams,
+  params: AutoMovieArchetypeStageTrailHandspike.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes(
     {

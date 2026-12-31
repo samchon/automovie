@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { WATER_POLO_BALL_BANDS } from "./WATER_POLO_BALL_BANDS";
 import { WATER_POLO_BALL_RULES_SOURCE } from "./WATER_POLO_BALL_RULES_SOURCE";
 

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import type { AutoMovieArchetypeGardenTool } from "../models/props/tool/AutoMovieArchetypeGardenTool";
 
 /** One garden tool of each kind. The sizes are estimates that an author can state over. */
 export const GARDEN_TOOLS_REFERENCE: Readonly<{

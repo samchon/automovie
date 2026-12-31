@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 import type { StreetFixtureDimension } from "./StreetFixtureDimension";
 import type { StreetFixtureKind } from "./StreetFixtureKind";
 

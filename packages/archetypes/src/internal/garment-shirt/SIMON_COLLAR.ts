@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 
 /**
  * Shape of a shirt collar's leaf, the defaults of the source's options with the shares

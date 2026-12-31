@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeLoad {
   }
 
   /** Declare a crate or a sack as a part whose ports and sites carry the names of {@link Affordance}. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareLoadPart(params);
   }
 }

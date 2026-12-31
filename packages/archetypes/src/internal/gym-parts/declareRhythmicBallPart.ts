@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRhythmicBall } from "../../models/gym/AutoMovieArchetypeRhythmicBall";
+import type { AutoMovieArchetypeRhythmicBall } from "../models/gym/AutoMovieArchetypeRhythmicBall";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { EXERCISE_BALL_DRESSES } from "../ball-equipment/EXERCISE_BALL_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";

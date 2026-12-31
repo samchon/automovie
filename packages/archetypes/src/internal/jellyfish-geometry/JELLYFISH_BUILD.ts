@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
+import type { AutoMovieArchetypeJellyfish } from "../models/animals/aquatic/AutoMovieArchetypeJellyfish";
 
 /** A jellyfish's build. Every value is an estimate that an author can state over. */
 export const JELLYFISH_BUILD: AutoMovieArchetypeJellyfish.IBuild = {

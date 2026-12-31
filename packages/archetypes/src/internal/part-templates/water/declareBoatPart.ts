@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMovieModelChoice, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBoat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import { difference } from "../../authored-measures/difference";
 import { quantity } from "../../authored-measures/quantity";
 import { sum } from "../../authored-measures/sum";

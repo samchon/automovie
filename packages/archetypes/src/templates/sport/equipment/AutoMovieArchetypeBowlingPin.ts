@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareBowlingPinPart } from "../../../internal/templates/sport-equipment/declareBowlingPinPart";
 
@@ -12,10 +12,11 @@ export namespace AutoMovieArchetypeBowlingPin {
     height: "m", baseDiameter: "m", bellyDiameter: "m", bellyHeight: "m", neckDiameter: "m", neckHeight: "m", headDiameter: "m", mass: "kg",
   };
   export interface IPartParams extends Readonly<Partial<Record<Exclude<Dimension, "mass"> | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
+    readonly sizes?: "published" | "specimen";
     readonly material?: string;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBowlingPinPart(params);
   }
 }

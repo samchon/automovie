@@ -13,9 +13,11 @@ import { declareSegmentChainPart } from "./declareSegmentChainPart";
 /**
  * Pure declarative snake assembly as an articulated chain of tapered body links along `-Z`.
  */
+import { SNAKE_REFERENCE } from "./SNAKE_REFERENCE";
+
 export function declareSnakePart(
-  input: AutoMovieArchetypeSnake.IPartParams,
-  reference: typeof AutoMovieArchetypeSnake.REFERENCE,
+  input: AutoMovieArchetypeSnake.IPartParams = {},
+  reference: typeof SNAKE_REFERENCE = SNAKE_REFERENCE,
 ): IAutoMoviePartAssembly {
   const length = input.length ?? 1.2;
   const radii: readonly PartMeasure[] = input.radii ?? reference.radii;

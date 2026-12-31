@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";

@@ -1,8 +1,8 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
 
-import { AutoMovieArchetypeSoilBlock } from "../../models/nature/AutoMovieArchetypeSoilBlock";
+import { AutoMovieArchetypeSoilBlock } from "../models/nature/AutoMovieArchetypeSoilBlock";
 import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchetypeBlock";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 
 const UP = [0, 0, 0, 1] as const;
 

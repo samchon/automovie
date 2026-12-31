@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { ARMOUR_MODELS_DATA } from "../../internal/templates/weapons/ARMOUR_MODELS_DATA";
+import { armourBone } from "../../internal/templates/weapons/armourBone";
 import { declareArmourPart } from "../../internal/templates/weapons/declareArmourPart";
 
 /** Plate, mail and limb armour pieces worn on a declared bone. */
@@ -155,15 +156,12 @@ export namespace AutoMovieArchetypeArmour {
   /** Name the bone a kind of armour covers, a limb piece on the stated side. */
   export function bone(kind: LimbKind, side: "left" | "right"): string;
   export function bone(kind: Exclude<Kind, LimbKind>): string;
-  export function bone(kind: Kind, side: "left" | "right" = "left"): string {
-    if (kind === "openHelmet" || kind === "closedHelmet" || kind === "brimmedHelmet") return "head";
-    if (kind === "cuirass" || kind === "mail") return "chest";
-    const part = kind === "gauntlet" ? "Hand" : kind === "vambrace" ? "Forearm" : "Shin";
-    return `${side}${part}`;
+  export function bone(kind: Kind, side?: "left" | "right"): string {
+    return armourBone(kind, side);
   }
 
   /** Declare one armour piece with its wear sites and kind-specific controls. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareArmourPart(params);
   }
 }

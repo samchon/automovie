@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 
 /** Radius in metres for the 3/4 inch driving line used by both reins. */
 const LINE_RADIUS: number = 0.375 * AutoMovieArchetypeUnits.INCH;

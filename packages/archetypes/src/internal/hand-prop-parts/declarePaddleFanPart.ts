@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
+import type { AutoMovieArchetypeHandFan } from "../models/props/equipment/AutoMovieArchetypeHandFan";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { HAND_FAN_BUILDS } from "../hand-fan/HAND_FAN_BUILDS";
 import { HAND_FAN_DRESS } from "../hand-fan/HAND_FAN_DRESS";

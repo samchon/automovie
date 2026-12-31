@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
+import type { AutoMovieArchetypeCricketBat } from "../models/sport/equipment/AutoMovieArchetypeCricketBat";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";

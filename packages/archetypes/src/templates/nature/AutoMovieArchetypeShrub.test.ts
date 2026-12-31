@@ -35,3 +35,11 @@ test("shrub wires stems to hinges over an ellipsoidal crown and enforces stem co
   const invalid = AutoMovieArchetypeShrub.part({ form: { stems: 0 } });
   assert.equal(Object.keys(invalid.uses).filter((name) => /^stem\d+$/.test(name)).length, 0);
 });
+
+test("shrub bounds crownBase and stemHeart inside (0, 1)", () => {
+  const shrub = AutoMovieArchetypeShrub.part({ height: 1, width: 1.2, form: { crownBase: 0.3, stemHeart: 0.4 }, massKg: 3 });
+  assert.equal(shrub.draw?.limits?.crownBase?.source, "The crown begins above the ground.");
+  assert.equal(shrub.draw?.limits?.stemHeart?.source, "The stems end inside the crown.");
+  assert.equal(shrub.draw?.fixed?.crownBase, 0.3);
+  assert.equal(shrub.draw?.fixed?.stemHeart, 0.4);
+});

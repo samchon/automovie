@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
+import type { AutoMovieArchetypeStageWeaponProp } from "../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 
 /** The unit of each size of a padded long prop. */
 export const STAGE_SHAFT_UNITS: Readonly<

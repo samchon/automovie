@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShot } from "../../models/sport/equipment/AutoMovieArchetypeShot";
+import type { AutoMovieArchetypeShot } from "../models/sport/equipment/AutoMovieArchetypeShot";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { SHOT_BANDS } from "./SHOT_BANDS";

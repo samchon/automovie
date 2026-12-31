@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeRack } from "../models/gym/AutoMovieArchetypeRack";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../load-models/LOAD_DRESSES";

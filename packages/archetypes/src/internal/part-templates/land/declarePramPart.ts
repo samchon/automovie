@@ -1,6 +1,6 @@
 import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePram } from "../../../models/vehicles/land/AutoMovieArchetypePram";
+import { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
 import { PRAM_REFERENCE } from "../../vehicle-structures/PRAM_REFERENCE";
 import { product } from "../mechanism/product";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";

@@ -3,6 +3,7 @@ import { test } from "vitest";
 import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { IBoxTree } from "./IBoxTree";
+import type { ILooseWorkspace } from "./ILooseWorkspace";
 import { buildBoxTree } from "./buildBoxTree";
 import { findBoxes } from "./findBoxes";
 import { refitBoxTree } from "./refitBoxTree";
@@ -61,6 +62,46 @@ test.each([32, 64])("parting neighbours of %i boxes are divided again where they
   assert.ok(repaired.operations < degraded.operations, `${repaired.operations} of ${degraded.operations}`);
   assert.equal(repaired.operations, rebuilt.operations);
   assert.deepEqual([Array.from(tree.nexts), Array.from(tree.firsts), Array.from(tree.counts)], shape);
+  assert.equal(repairBoxTree(tree, boxes), 0);
+});
+
+test.each([32, 64])("clusters of %i boxes that traded one quarter trade it back without sorting", (size): void => {
+  const half = size / 2;
+  const xs = clusters(size);
+  const tree = buildBoxTree(row(xs));
+  // The second quarter of the first cluster and the first quarter of the other one change places.
+  const edited = [...xs];
+  for (let k = 0; k < half; ++k) [edited[half + k], edited[size + k]] = [edited[size + k]!, edited[half + k]!];
+  const boxes = row(edited);
+  refitBoxTree(tree, boxes);
+  const degraded = visit(tree, boxes);
+  const shape = [Array.from(tree.nexts), Array.from(tree.firsts), Array.from(tree.counts)];
+  const before = Array.from(tree.order);
+  let operations = 0;
+  const work: IAutoMovieWorkObserver = {
+    reserve: () => () => {},
+    debit(resource, amount = 1) {
+      if (resource === "operations") operations += amount;
+    },
+  };
+  assert.equal(repairBoxTree(tree, boxes, { work, bytes: () => {} } as unknown as ILooseWorkspace), 1);
+  // The two quarters change places as they stand, and no other place in the order moves.
+  assert.deepEqual(Array.from(tree.order), [
+    ...before.slice(0, half), ...before.slice(size, size + half),
+    ...before.slice(half, size), ...before.slice(size + half),
+  ]);
+  assert.deepEqual([Array.from(tree.nexts), Array.from(tree.firsts), Array.from(tree.counts)], shape);
+  const repaired = visit(tree, boxes);
+  const rebuilt = buildBoxTree(boxes);
+  assert.deepEqual(repaired.found, degraded.found);
+  assert.ok(repaired.operations < degraded.operations, `${repaired.operations} of ${degraded.operations}`);
+  assert.equal(repaired.operations, visit(rebuilt, boxes).operations);
+  // Every node box is what a fit of the traded tree gives.
+  const nodes = tree.nodes.slice();
+  refitBoxTree(tree, boxes);
+  assert.deepEqual(tree.nodes, nodes);
+  // The trade moves each node and box of one quarter once. A new division compares boxes at every level below.
+  assert.ok(operations < 2 * size, `${operations} for ${2 * size} boxes`);
   assert.equal(repairBoxTree(tree, boxes), 0);
 });
 

@@ -1,7 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
+import { AutoMovieArchetypePram } from "../../templates/vehicles/AutoMovieArchetypePram";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
+import { asPartCase } from "./internal/asPartCase";
 import { PRAM_INPUTS } from "./internal/PRAM_INPUTS";
 
 /** The whole pram, wheels and push bar included, is as long and wide as stated. */
@@ -21,11 +22,12 @@ function pram(seed: number): Readonly<Record<string, IArchetypeCase>> {
   return {
     [`pram-seed-${seed}`]: {
       create: () =>
-        AutoMovieArchetypePram.create(
-          {
+        asPartCase(
+          "pram",
+          AutoMovieArchetypePram.part({
             ...PRAM_INPUTS,
-          },
-          seed,
+          }),
+          { seed },
         ),
       promises: [
         ...OVERALL,
@@ -46,9 +48,9 @@ function pram(seed: number): Readonly<Record<string, IArchetypeCase>> {
 
 const specimen = (
   change: Partial<Record<AutoMovieArchetypePram.Dimension, number>> = {},
-  options: Pick<AutoMovieArchetypePram.IParams, "frontWheels" | "hood"> = {},
+  options: Pick<AutoMovieArchetypePram.IPartParams, "frontWheels" | "hood"> = {},
 ): ReturnType<IArchetypeCase["create"]> =>
-  AutoMovieArchetypePram.create({
+  AutoMovieArchetypePram.part({
     ...PRAM_INPUTS,
     size: "specimen",
     length: 0.8,
@@ -75,8 +77,8 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
           name: `the ${end} wheels turn free of the legs beside them`,
           read: {
             type: "gap",
-            from: [`${end}LeftWheel`, `${end}RightWheel`],
-            to: [`${end}LeftLeg`, `${end}RightLeg`, "bassinet"],
+            from: [`${end}LeftSpin-tyre`, `${end}RightSpin-tyre`],
+            to: [`body-${end}LeftLeg`, `body-${end}RightLeg`, "body-bassinet"],
           },
           least: 0.004,
         }),
@@ -111,14 +113,14 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the turned front wheels pass under the bassinet and inside its legs",
         read: {
           type: "gap",
-          from: ["frontLeftWheel", "frontRightWheel"],
-          to: ["bassinet", "frontLeftLeg", "frontRightLeg", "backLeftWheel", "backRightWheel"],
+          from: ["frontLeftSpin-tyre", "frontRightSpin-tyre"],
+          to: ["body-bassinet", "body-frontLeftLeg", "body-frontRightLeg", "backLeftSpin-tyre", "backRightSpin-tyre"],
         },
         least: 0.004,
       },
       {
         name: "the turned front wheels pass each other",
-        read: { type: "gap", from: ["frontLeftWheel"], to: ["frontRightWheel"] },
+        read: { type: "gap", from: ["frontLeftSpin-tyre"], to: ["frontRightSpin-tyre"] },
         least: 0.004,
       },
     ],
@@ -131,8 +133,8 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the fixed front wheels turn free of the legs beside them",
         read: {
           type: "gap",
-          from: ["frontLeftWheel", "frontRightWheel"],
-          to: ["frontLeftLeg", "frontRightLeg", "bassinet"],
+          from: ["frontLeftSpin-tyre", "frontRightSpin-tyre"],
+          to: ["body-frontLeftLeg", "body-frontRightLeg", "body-bassinet"],
         },
         least: 0.004,
       },
@@ -145,7 +147,7 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
         // Its lip lies ahead of the top and its foot behind it. The upper edge of
         // the gore between them, at 0.232 m, stands ten degrees off the upright.
         name: "the open hood stands as high over the bed's walls as its middle gore reaches",
-        read: { type: "extent", parts: ["hoodFoot", "hoodMiddle", "hoodLip"], along: "y" },
+        read: { type: "extent", parts: ["body-hoodFoot", "hoodFold-middle", "hood-lip"], along: "y" },
         equals: 0.232 * AutoMovieGeometryMath.cos(Math.PI / 18),
         within: 1e-6,
       },
@@ -157,7 +159,7 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       {
         name: "the folded hood lies low over the front of the bed",
-        read: { type: "extent", parts: ["hoodFoot", "hoodMiddle", "hoodLip"], along: "y" },
+        read: { type: "extent", parts: ["body-hoodFoot", "hoodFold-middle", "hood-lip"], along: "y" },
         most: 0.16,
       },
     ],
@@ -172,10 +174,14 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pram-brake-pressed": {
     create: () =>
-      AutoMovieArchetypePram.create({
-        ...PRAM_INPUTS,
-        brake: { travel: 25, pedalLength: 0.08, pedalWidth: 0.07 },
-      }, 1),
+      asPartCase(
+        "pram",
+        AutoMovieArchetypePram.part({
+          ...PRAM_INPUTS,
+          brake: { travel: 25, pedalLength: 0.08, pedalWidth: 0.07 },
+        }),
+        { seed: 1 },
+      ),
     state: { brake: 25 },
     promises: [
       {
@@ -183,7 +189,7 @@ export const pramCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { site: "brakePedal" },
-          to: { parts: ["backAxle"] },
+          to: { parts: ["body-backAxle"] },
           along: "y",
         },
         least: 0.005,

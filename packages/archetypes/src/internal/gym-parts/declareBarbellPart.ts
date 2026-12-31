@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
-import { AutoMovieArchetypeSleeve } from "../../models/gym/AutoMovieArchetypeSleeve";
+import type { AutoMovieArchetypeBarbell } from "../models/gym/AutoMovieArchetypeBarbell";
+import { AutoMovieArchetypeSleeve } from "../models/gym/AutoMovieArchetypeSleeve";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { BARBELL_BANDS } from "../load-models/BARBELL_BANDS";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
+import type { AutoMovieArchetypeHoodie } from "../models/garment/AutoMovieArchetypeHoodie";
 
 /**
  * The proportions of a hoodie's hood. Every length is a share of the head's girth.

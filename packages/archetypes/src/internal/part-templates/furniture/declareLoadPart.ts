@@ -3,7 +3,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeLoad } from "../../../models/furniture/AutoMovieArchetypeLoad";
+import { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
 import { LOAD_SACK_BUILD } from "../../furniture-geometry/LOAD_SACK_BUILD";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";

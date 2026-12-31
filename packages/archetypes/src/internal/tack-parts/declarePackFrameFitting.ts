@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { IQuadrupedFigure } from "../animal-parts/IQuadrupedFigure";
 import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
 import { tintedFitting } from "../animal-parts/tintedFitting";

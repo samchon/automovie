@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
+import type { AutoMovieArchetypeHandSaw } from "../models/props/tool/AutoMovieArchetypeHandSaw";
 
 /** Authored colors of a hand saw, which its author may replace. */
 export const HAND_SAW_COLORS: Readonly<

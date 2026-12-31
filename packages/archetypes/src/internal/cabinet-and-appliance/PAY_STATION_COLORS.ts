@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
+import type { AutoMovieArchetypePayStation } from "../models/architecture/structure/AutoMovieArchetypePayStation";
 
 /** Authored colors of a pay station; none was matched to a product. */
 export const PAY_STATION_COLORS: Readonly<

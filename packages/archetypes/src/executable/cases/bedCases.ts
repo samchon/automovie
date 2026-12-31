@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
-import * as furniture from "../../models/furniture";
+import * as furniture from "../../internal/models/furniture";
 import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
 import { AutoMovieArchetypeBunkBed } from "../../templates/furniture/AutoMovieArchetypeBunkBed";
 import { AutoMovieArchetypeCrib } from "../../templates/furniture/AutoMovieArchetypeCrib";

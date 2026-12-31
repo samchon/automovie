@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
+import type { AutoMovieArchetypePillow } from "../models/props/household/AutoMovieArchetypePillow";
 
 /** Units of the pillow measurements. */
 export const PILLOW_UNITS: Readonly<

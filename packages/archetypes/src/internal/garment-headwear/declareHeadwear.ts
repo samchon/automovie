@@ -4,8 +4,8 @@ import type {
   IAutoMovieGarmentSeam,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHeadwear } from "../../models/garment/AutoMovieArchetypeHeadwear";
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeHeadwear } from "../models/garment/AutoMovieArchetypeHeadwear";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 import { garmentCount } from "../garment-pattern/garmentCount";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 

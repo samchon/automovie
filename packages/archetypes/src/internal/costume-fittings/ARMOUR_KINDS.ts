@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
 import { kindsOf } from "../authored-measures/kindsOf";
 
 /** Every kind of armour, the helmets first. */

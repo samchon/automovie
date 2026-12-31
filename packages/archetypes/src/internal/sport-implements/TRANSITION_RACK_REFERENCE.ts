@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTransitionRack } from "../../models/sport/equipment/AutoMovieArchetypeTransitionRack";
+import type { AutoMovieArchetypeTransitionRack } from "../models/sport/equipment/AutoMovieArchetypeTransitionRack";
 
 /**
  * What a transition rack measures where its author says nothing, metres: how

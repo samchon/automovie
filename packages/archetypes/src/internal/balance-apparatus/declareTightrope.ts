@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelRelation,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
+import type { AutoMovieArchetypeTightrope } from "../models/gym/AutoMovieArchetypeTightrope";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";

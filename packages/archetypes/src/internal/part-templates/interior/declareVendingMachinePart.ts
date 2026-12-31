@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeVendingMachine } from "../../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeVendingMachine } from "../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { rectangleOutline } from "../../device-parts/rectangleOutline";
 import { placedPort } from "../placedPort";
 import type { IPartContact } from "../mechanism/IPartContact";

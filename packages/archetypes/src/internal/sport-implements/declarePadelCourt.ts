@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovieArchetypePadelCourt";
+import type { AutoMovieArchetypePadelCourt } from "../models/sport/court/AutoMovieArchetypePadelCourt";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

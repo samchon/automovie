@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypeHatch {
   export type IInput = IPartParams;
 
   /** Declare a steel roof hatch as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareHatchPart(params);
   }
 }

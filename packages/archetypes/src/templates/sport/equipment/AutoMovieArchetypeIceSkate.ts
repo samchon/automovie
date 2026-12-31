@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareIceSkatePart } from "../../../internal/templates/sport-equipment/declareIceSkatePart";
 /** An ice skate. */
 export namespace AutoMovieArchetypeIceSkate {
@@ -11,6 +11,6 @@ export namespace AutoMovieArchetypeIceSkate {
   export interface IPartParams extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "grind" | "rise"> | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly colors?: Readonly<Partial<Record<"boot" | "toeCap" | "ankleShell" | "runner" | "edges" | "holders", string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly { return declareIceSkatePart(params); }
+  export function part(params?: IPartParams): IAutoMoviePartAssembly { return declareIceSkatePart(params); }
 }
 

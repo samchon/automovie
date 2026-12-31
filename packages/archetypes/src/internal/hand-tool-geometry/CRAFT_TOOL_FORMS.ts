@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import type { AutoMovieArchetypeCraftTool } from "../models/props/tool/AutoMovieArchetypeCraftTool";
 
 /** The parts of each craft tool that has a name. */
 export const CRAFT_TOOL_FORMS: Readonly<

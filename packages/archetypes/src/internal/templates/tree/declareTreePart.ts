@@ -39,6 +39,8 @@ export function declareTreePart(
   const height: M = params.height ?? 24;
   const dbh: M = params.dbh ?? 0.6;
   const crownBaseShare: M = params.crownBase ?? 0.5;
+  const moisture: M = params.moisture ?? 0.6;
+  const species = params.species;
   const equation = jenkins[kind];
   const allometricKg: M = AutoMovieArchetypeMeasure.exp(
     AutoMovieArchetypeMeasure.sum([
@@ -49,7 +51,14 @@ export function declareTreePart(
       ]),
     ]),
   );
-  const massKg: M = params.massKg ?? allometricKg;
+  const speciesKg: M | undefined =
+    species === undefined
+      ? undefined
+      : AutoMovieArchetypeMeasure.product([
+          species.dryMass,
+          AutoMovieArchetypeMeasure.sum([1, moisture]),
+        ]);
+  const massKg: M = params.massKg ?? speciesKg ?? allometricKg;
   const material = params.material ?? "wood";
   const rawBranches = params.branches ?? 0;
   // Compiler builds no branch members when branch count violates draw.limits.branches.
@@ -251,7 +260,7 @@ export function declareTreePart(
     siteRefs[`seat${i}`] = AutoMovieArchetypePart.ref("root", `seat${i}`);
   }
   const fixed: Partial<Record<
-    "height" | "dbh" | "crownBase" | "branches" | "branchHeight" | "branchGap" | "branchLength" | "branchDiameter",
+    "height" | "dbh" | "crownBase" | "branches" | "branchHeight" | "branchGap" | "branchLength" | "branchDiameter" | "seatOut" | "dryMass" | "dryStem",
     number
   >> = {};
   if (typeof height === "number") fixed.height = height;
@@ -262,6 +271,54 @@ export function declareTreePart(
   if (typeof branchGap === "number") fixed.branchGap = branchGap;
   if (typeof branchLength === "number") fixed.branchLength = branchLength;
   if (typeof branchDiameter === "number") fixed.branchDiameter = branchDiameter;
+  if (typeof seatOut === "number") fixed.seatOut = seatOut;
+  if (species !== undefined) {
+    fixed.dryMass = species.dryMass;
+    fixed.dryStem = species.dryStem;
+  }
+
+  const constraints = [
+    AutoMovieArchetypeDraw.constraint<
+      "height" | "dbh" | "crownBase" | "branches" | "branchHeight" | "branchGap" | "branchLength" | "branchDiameter" | "seatOut" | "dryMass" | "dryStem"
+    >({
+      terms: { crownBase: 1 },
+      minimum: 0,
+      maximum: 1,
+      reason: "The crown begins between the ground and the tree's top.",
+    }),
+    ...(species !== undefined
+      ? [
+          ...(params.source === "published"
+            ? [
+                AutoMovieArchetypeDraw.constraint<"dryMass">({
+                  terms: { dryMass: 1 },
+                  maximum: -1,
+                  reason: "A published tree cannot use a custom species.",
+                }),
+              ]
+            : []),
+          AutoMovieArchetypeDraw.constraint<"dryMass" | "dryStem">({
+            terms: { dryMass: 1, dryStem: -1 },
+            minimum: 0,
+            reason: "The trunk is part of the tree's mass.",
+          }),
+        ]
+      : []),
+    ...(branches > 0
+      ? [
+          AutoMovieArchetypeDraw.constraint<"branchLength" | "seatOut">({
+            terms: { branchLength: 1, seatOut: -1 },
+            minimum: 0,
+            reason: "A person sits on the branch, not beyond its end.",
+          }),
+          AutoMovieArchetypeDraw.constraint<"branchHeight" | "branchDiameter">({
+            terms: { branchHeight: 1, branchDiameter: -0.5 },
+            minimum: 0,
+            reason: "The lowest branch clears the ground.",
+          }),
+        ]
+      : []),
+  ];
 
   return AutoMovieArchetypePart.assemble({
     base: "root",
@@ -283,9 +340,9 @@ export function declareTreePart(
     },
     sites: siteRefs,
     totalKg: massKg,
-    draw: AutoMovieArchetypeDraw.draw({
+    draw: AutoMovieArchetypeDraw.draw<keyof typeof units | "seatOut">({
       family: "tree",
-      units,
+      units: { ...units, seatOut: "m" },
       fixed,
       choices: {
         kind: { value: kind, options: { whiteOak: {}, douglasFir: {} } },
@@ -293,13 +350,14 @@ export function declareTreePart(
       limits: {
         height: AutoMovieArchetypeDraw.limitPositive<"height">("m", "Tree height must be positive."),
         dbh: AutoMovieArchetypeDraw.limitPositive<"dbh">("m", "Diameter at breast height must be positive."),
-        crownBase: AutoMovieArchetypeDraw.limitRange<"crownBase">("", 0, 1, "Crown base share must lie in [0, 1]."),
-        branches: AutoMovieArchetypeDraw.limitCount<"branches">(0, "Branch count must be between 0 and 32.", 32),
+        crownBase: AutoMovieArchetypeDraw.limitRange<"crownBase">("", 0, 1, "The crown begins between the ground and the tree's top."),
+        branches: AutoMovieArchetypeDraw.limitCount<"branches">(0, "Lower branches are counted.", 32),
         branchHeight: AutoMovieArchetypeDraw.limitPositive<"branchHeight">("m", "Branch height must be positive."),
         branchGap: AutoMovieArchetypeDraw.limitPositive<"branchGap">("m", "Branch gap must be positive."),
         branchLength: AutoMovieArchetypeDraw.limitPositive<"branchLength">("m", "Branch length must be positive."),
         branchDiameter: AutoMovieArchetypeDraw.limitPositive<"branchDiameter">("m", "Branch diameter must be positive."),
       },
+      constraints,
     }),
   });
 }

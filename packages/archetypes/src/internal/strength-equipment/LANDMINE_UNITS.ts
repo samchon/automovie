@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLandmine } from "../../models/gym/AutoMovieArchetypeLandmine";
+import type { AutoMovieArchetypeLandmine } from "../models/gym/AutoMovieArchetypeLandmine";
 
 /** The unit of each dimension of a landmine. */
 export const LANDMINE_UNITS: Readonly<

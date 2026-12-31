@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeFieldGoal } from "../models/sport/field/AutoMovieArchetypeFieldGoal";
 import { dressModel } from "../detail-forms/dressModel";
 import { COURT_DRESSES } from "./COURT_DRESSES";
 

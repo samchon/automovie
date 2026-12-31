@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
+import type { AutoMovieArchetypeDrawbridge } from "../models/architecture/structure/AutoMovieArchetypeDrawbridge";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a hinged timber drawbridge as a reusable part. */

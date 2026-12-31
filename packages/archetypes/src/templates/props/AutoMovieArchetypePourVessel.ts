@@ -34,7 +34,7 @@ export namespace AutoMovieArchetypePourVessel {
     /** BHS tabletop's stackable cup and its coffee cup. */
     cup: keyof typeof POUR_VESSEL_MODELS.cup;
 
-    /** La Poterie de Taizé's Cruche 08 and Form & Refine's Alcoa pitcher. */
+    /** La Poterie de Taiz梨?s Cruche 08 and Form & Refine's Alcoa pitcher. */
     pitcher: keyof typeof POUR_VESSEL_MODELS.pitcher;
   }
 
@@ -203,6 +203,15 @@ export namespace AutoMovieArchetypePourVessel {
   }
 
   interface ISharedPartParams {
+    /**
+     * Whose sizes these are. `published` takes a read vessel whole (default).
+     * A `specimen` states its own dimensions and mass.
+     */
+    readonly sizes?: "published" | "specimen";
+
+    /** What the vessel is made to, over {@link BUILDS}. */
+    readonly build?: Partial<IBuild>;
+
     /** Outside diameter at the rim without the spout, metres. */
     readonly diameter?: PartMeasure;
 
@@ -239,7 +248,7 @@ export namespace AutoMovieArchetypePourVessel {
    *
    * @param params What differs from the read vessel.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declarePourVesselPart(params);
   }
 }

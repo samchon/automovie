@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
+import type { AutoMovieArchetypeLure } from "../models/props/equipment/AutoMovieArchetypeLure";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";

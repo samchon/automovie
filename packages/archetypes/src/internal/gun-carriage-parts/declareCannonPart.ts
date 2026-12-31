@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
 import { fieldGunPart } from "./fieldGunPart";
 import { mortarPart } from "./mortarPart";
 import { navalGunPart } from "./navalGunPart";

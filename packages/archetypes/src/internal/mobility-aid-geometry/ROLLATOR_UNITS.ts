@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
+import type { AutoMovieArchetypeWalker } from "../models/props/equipment/AutoMovieArchetypeWalker";
 
 /** Units of the rollator measurements. */
 export const ROLLATOR_UNITS: Readonly<

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelLimit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import type { AutoMovieArchetypeAccessoryWearable } from "../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { optionalLimit } from "../authored-measures/optionalLimit";
 import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";

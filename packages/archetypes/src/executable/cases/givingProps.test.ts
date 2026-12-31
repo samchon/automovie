@@ -2,10 +2,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
-import { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
-import { AutoMovieArchetypeHammock } from "../../models/props/household/AutoMovieArchetypeHammock";
-import { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import { AutoMovieArchetypeLoad } from "../../internal/models/furniture/AutoMovieArchetypeLoad";
+import { AutoMovieArchetypeTightrope } from "../../internal/models/gym/AutoMovieArchetypeTightrope";
+import { AutoMovieArchetypeHammock } from "../../internal/models/props/household/AutoMovieArchetypeHammock";
+import { AutoMovieArchetypeCraftTool } from "../../internal/models/props/tool/AutoMovieArchetypeCraftTool";
 import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 
 /** Things that give by a stated way, and the channel that says how far. */

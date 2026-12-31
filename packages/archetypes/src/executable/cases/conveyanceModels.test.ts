@@ -2,12 +2,13 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 import { AutoMovieCompiler } from "@automovie/compiler";
 
-import { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
-import { AutoMovieArchetypeEscalator } from "../../models/architecture/building/AutoMovieArchetypeEscalator";
-import { AutoMovieArchetypeMovingWalkway } from "../../models/architecture/building/AutoMovieArchetypeMovingWalkway";
+import { AutoMovieArchetypeElevator } from "../../templates/architecture/AutoMovieArchetypeElevator";
+import { AutoMovieArchetypeEscalator } from "../../templates/architecture/AutoMovieArchetypeEscalator";
+import { AutoMovieArchetypeMovingWalkway } from "../../templates/architecture/AutoMovieArchetypeMovingWalkway";
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
 import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 
@@ -21,6 +22,8 @@ const frame = {
   railDiameter: 0.08,
   mass: 7500,
 };
+const asModel = (part: ReturnType<typeof AutoMovieArchetypeMovingWalkway.part>) =>
+  AutoMovieArchetypePart.model("case", AutoMovieArchetypePart.use(part));
 const near = (
   actual: number,
   expected: number,
@@ -36,9 +39,9 @@ describe("a lift car", (): void => {
   // KONE MonoSpace's 2.2 m car over a 2.1 m door.
   test("stands its stated door and call button in the maker's car and slides each leaf clear of the door", (): void => {
     const { model, reader } = prepareArchetype(
-      AutoMovieArchetypeElevator.create({
-        mass: 750, wall: 0.05, leaf: 0.03, car: "2200", doorway: "2100", door: 1.06, callHeight: 1.1,
-      }, 0),
+      AutoMovieArchetypeElevator.part({
+        mass: 750, wall: 0.05, leaf: 0.03, height: 2.2, doorHeight: 2.1, door: 1.06, callHeight: 1.1,
+      }),
       { tables: ["extent"], sites: [] },
     );
     const site = (name: string) => model.affordances.find(({ id }) => id === name)!;
@@ -56,7 +59,7 @@ describe("a moving walkway", (): void => {
   test("lays its band between a landing before the entry comb and one after the exit", (): void => {
     const shared = { width: 1.2, length: 40, plate: frame.plate };
     const walkway = requireArchetypeFixture(transport.model.compile(
-      AutoMovieArchetypeMovingWalkway.create({ ...frame, ...shared, handrail: 1 }, 3),
+      asModel(AutoMovieArchetypeMovingWalkway.part({ ...frame, ...shared, handrail: 1 })),
     )).model;
     const entry = walkway.affordances.find(({ id }) => id === "entryLanding")!.frame.translation;
     const exit = walkway.affordances.find(({ id }) => id === "exitLanding")!.frame.translation;
@@ -66,7 +69,7 @@ describe("a moving walkway", (): void => {
     near(exit.y, 0, "exit height");
     // A stated length may be shorter than any the maker offers.
     const short = requireArchetypeFixture(transport.model.compile(
-      AutoMovieArchetypeMovingWalkway.create({ ...frame, ...shared, handrail: 1, length: 5 }, 3),
+      asModel(AutoMovieArchetypeMovingWalkway.part({ ...frame, ...shared, handrail: 1, length: 5 })),
     )).model;
     near(short.affordances.find(({ id }) => id === "exitLanding")!.frame.translation.z, 5 - entry.z, "exit of a short walkway");
   });
@@ -85,7 +88,7 @@ describe("an escalator", (): void => {
       [0.75, 4, 4, 2.6, 2],
     ] as const) {
       const { dimensions } = requireArchetypeFixture(transport.model.compile(
-        AutoMovieArchetypeEscalator.create({ ...frame, incline: 30, speed, rise }, 6),
+        asModel(AutoMovieArchetypeEscalator.part({ ...frame, incline: 30, speed, rise })),
       )).model;
       assert.deepEqual(
         [dimensions.level, dimensions.upperRadius, dimensions.lowerRadius],
@@ -97,7 +100,7 @@ describe("an escalator", (): void => {
 
   test("lands below the comb at the floor and above at the rise", (): void => {
     const escalator = requireArchetypeFixture(transport.model.compile(
-      AutoMovieArchetypeEscalator.create({ ...frame, incline: 30, speed: 0.5, rise: 4.5 }, 6),
+      asModel(AutoMovieArchetypeEscalator.part({ ...frame, incline: 30, speed: 0.5, rise: 4.5 })),
     )).model;
     const lower = escalator.affordances.find(({ id }) => id === "lowerLanding")!.frame.translation;
     const upper = escalator.affordances.find(({ id }) => id === "upperLanding")!.frame.translation;
@@ -110,7 +113,7 @@ describe("an escalator", (): void => {
 
   test("climbs its author's own incline between transitions of the author's own", (): void => {
     const own = (rise: number, transition: AutoMovieArchetypeEscalator.ITransition) =>
-      AutoMovieArchetypeEscalator.create({ ...frame, incline: 40, transition, rise }, 6);
+      asModel(AutoMovieArchetypeEscalator.part({ ...frame, incline: 40, transition, rise }));
     const { affordances, dimensions } = requireArchetypeFixture(transport.model.compile(
       own(3, { level: 2, upperRadius: 1.2, lowerRadius: 0.9 }),
     )).model;
@@ -131,7 +134,7 @@ describe("an escalator", (): void => {
       { incline: 35, rise: 4, speed: 0.65 },
     ] as const) {
       const faulty = transport.model.compile(
-        AutoMovieArchetypeEscalator.create({ ...frame, ...params }, 6),
+        asModel(AutoMovieArchetypeEscalator.part({ ...frame, ...params })),
       );
       const faults = requireDrawnFaults(faulty, JSON.stringify(params));
       assert.deepEqual(
@@ -140,7 +143,7 @@ describe("an escalator", (): void => {
       );
     }
     assert.ok(transport.model.compile(
-      AutoMovieArchetypeEscalator.create({ ...frame, incline: 35, rise: 6, speed: 0.5 }, 6),
+      asModel(AutoMovieArchetypeEscalator.part({ ...frame, incline: 35, rise: 6, speed: 0.5 })),
     ).success);
   });
 });

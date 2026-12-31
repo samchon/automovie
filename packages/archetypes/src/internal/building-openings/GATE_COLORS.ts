@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
+import type { AutoMovieArchetypeGate } from "../models/architecture/building/AutoMovieArchetypeGate";
 
 /** Authored colors of a gate; none was matched to a product. */
 export const GATE_COLORS: Readonly<

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import type { AutoMovieArchetypeDrinkware } from "../models/props/container/AutoMovieArchetypeDrinkware";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import type { IDrinkwareStation } from "./IDrinkwareStation";

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelSource } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCar } from "../models/vehicles/land/AutoMovieArchetypeCar";
 
 type Sizes = Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>;
 

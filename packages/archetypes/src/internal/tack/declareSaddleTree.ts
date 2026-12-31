@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { MEASURE } from "../authored-measures/MEASURE";
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import { sitting } from "../contact-surfaces/sitting";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { HARNESS_SIDES } from "./HARNESS_SIDES";

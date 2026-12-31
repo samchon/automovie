@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
+import type { AutoMovieArchetypeCueTable } from "../models/sport/court/AutoMovieArchetypeCueTable";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { inscribedSquare } from "../authored-measures/inscribedSquare";
 import { withReference } from "../authored-measures/withReference";

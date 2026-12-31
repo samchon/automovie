@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
+import type { AutoMovieArchetypeFaceMask } from "../models/props/equipment/AutoMovieArchetypeFaceMask";
 
 /**
  * A mask's cords, wire and pleats where the author states none. The sizes are

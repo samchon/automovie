@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
+import type { AutoMovieArchetypeRaceRail } from "../models/sport/field/AutoMovieArchetypeRaceRail";
 import { withReference } from "../authored-measures/withReference";
 import { RACE_RAIL_LIMITS } from "./RACE_RAIL_LIMITS";
 import { RACE_RAIL_REFERENCE } from "./RACE_RAIL_REFERENCE";

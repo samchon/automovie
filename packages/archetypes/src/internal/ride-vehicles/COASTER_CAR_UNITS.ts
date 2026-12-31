@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
+import type { AutoMovieArchetypeCoasterCar } from "../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 
 /** Each size's unit. */
 export const COASTER_CAR_UNITS: Readonly<

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeLadder } from "../models/architecture/structure/AutoMovieArchetypeLadder";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { noted } from "../authored-measures/noted";
 import { LADDER_OSHA } from "./LADDER_OSHA";
 

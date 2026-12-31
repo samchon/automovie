@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import type { AutoMovieArchetypeWindowCovering } from "../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { countLimit } from "../authored-measures/countLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";

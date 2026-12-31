@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWalker } from "../../models/props/equipment/AutoMovieArchetypeWalker";
+import type { AutoMovieArchetypeWalker } from "../models/props/equipment/AutoMovieArchetypeWalker";
 
 /** Authored colors of a walking frame, which its author may replace. */
 export const WALKER_FRAME_COLORS: Readonly<Record<AutoMovieArchetypeWalker.FrameColored, string>> = {

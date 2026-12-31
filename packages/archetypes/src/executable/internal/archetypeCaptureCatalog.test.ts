@@ -1,3 +1,4 @@
+import type { IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -46,14 +47,56 @@ test.each([
   assert.notDeepEqual(scenes[1], scenes[0], name);
 });
 
+function hasPartDrawing(part: IAutoMoviePartUse["part"]): boolean {
+  if (part.type === "leaf") return part.drawing !== undefined;
+  if (part.type !== "assembly") return false;
+  for (const use of Object.values(part.uses))
+    if (hasPartDrawing(use.part)) return true;
+  const checkBody = (body: IAutoMoviePartAssembly.IGroupBody | undefined): boolean => {
+    if (body === undefined) return false;
+    if (body.childDrawings && Object.keys(body.childDrawings).length > 0) return true;
+    for (const use of Object.values(body.uses ?? {}))
+      if (hasPartDrawing(use.part)) return true;
+    return (body.groups ?? []).some(checkGroup);
+  };
+  const checkGroup = (group: IAutoMoviePartAssembly.IGroup): boolean =>
+    checkBody(group.each) ||
+    checkBody(group.atFirst) ||
+    checkBody(group.atSecond) ||
+    checkBody(group.afterFirst) ||
+    checkBody(group.beforeLast) ||
+    checkBody(group.atLast) ||
+    checkBody(group.empty) ||
+    checkBody(group.even) ||
+    checkBody(group.odd) ||
+    checkBody(group.evenCount) ||
+    checkBody(group.oddCount) ||
+    checkBody(group.firstHalf) ||
+    checkBody(group.atMiddle) ||
+    checkBody(group.lastHalf) ||
+    checkBody(group.whenReflected) ||
+    (group.cycle ?? []).some(checkBody) ||
+    (group.sections ?? []).some((section) => section.each.some(checkBody));
+  return (part.groups ?? []).some(checkGroup);
+}
+
+function stripUseDetail(use: IAutoMoviePartUse): Omit<IAutoMoviePartUse, "detail"> {
+  const { detail: _detail, ...rest } = use;
+  return rest;
+}
+
 test("pairs the unbanded fittings with their own public high declarations", () => {
   for (const [name, { create }] of Object.entries(fittingCaptureDetails())) {
     assert.ok(catalog[name] && catalog[`${name}-detail-high`], name);
     const base = create({});
-    const { drawings, physical } = separateModelDrawings(create({ detail: "high" }));
-    assert.ok(drawings.length, name);
-    assert.deepEqual(physical, base, name);
-    assert.deepEqual(create({ detail: "low" }), base, name);
+    const high = create({ detail: "high" });
+    const low = create({ detail: "low" });
+    assert.equal(high.detail, "high", name);
+    assert.equal(low.detail, "low", name);
+    assert.equal(Object.hasOwn(low.draw?.fixed ?? {}, "detail"), false, name);
+    assert.ok(hasPartDrawing(high.part), name);
+    assert.deepEqual(stripUseDetail(high), stripUseDetail(base), name);
+    assert.deepEqual(stripUseDetail(low), stripUseDetail(base), name);
   }
 });
 
@@ -71,7 +114,9 @@ test("offers a detailed capture of every family that draws a profile, and of no 
 test.each(Object.entries(archetypeCaptureDetails(listArchetypeFamilies())))(
   "%s draws every loft within the sections that it states",
   (_name, { create }): void => {
-    assert.deepEqual(listLoftStrays(create({ detail: "high" })), []);
+    const high = create({ detail: "high" });
+    const strays = listLoftStrays(high);
+    assert.deepEqual(strays, []);
   },
 );
 

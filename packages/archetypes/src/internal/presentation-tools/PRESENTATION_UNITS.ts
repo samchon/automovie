@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
+import type { AutoMovieArchetypePresentationTools } from "../models/props/instrument/AutoMovieArchetypePresentationTools";
 
 /** Units of the presentation tool measurements. */
 export const PRESENTATION_UNITS: Readonly<

@@ -149,6 +149,15 @@ export namespace AutoMovieArchetypeFeedingBottle {
     /** Matter of the barrel; plastic when absent. */
     readonly matter?: IObjectPart.Matter;
 
+    /** The milk inside the bottle. Absent, the bottle is empty. */
+    readonly milk?: IMilk;
+
+    /** What the bottle is made to, over {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /**
      * Mass of the bottle with what it holds, kilograms. Absent, the default bottle has the
      * mass of {@link REFERENCE} and any other one is empty and weighs by its walls.

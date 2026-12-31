@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
+import type { AutoMovieArchetypeFaceMask } from "../models/props/equipment/AutoMovieArchetypeFaceMask";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { FACE_MASK_UNITS } from "./FACE_MASK_UNITS";
 

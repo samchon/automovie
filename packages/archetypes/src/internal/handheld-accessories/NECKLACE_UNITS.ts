@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
+import type { AutoMovieArchetypeNecklace } from "../models/props/equipment/AutoMovieArchetypeNecklace";
 
 /** Each dimension's unit. */
 export const NECKLACE_UNITS: Readonly<

@@ -114,11 +114,21 @@ describe("matchesRoot fast-path, lazy field digests, and inputHolds leaf isolati
     assert.equal(samePlainValue(clones[0]!.rate, edited[0]!.rate), true);
   });
 
-  test("where a declaration stands is digested only when an edit leaves its content", (): void => {
+  test("where a declaration stands is compared only when an edit leaves its content, and never digested for it", (): void => {
     const first = stage(emptyForest(DECLARATION_KINDS, 1), [seq("s1", "alpha", 1)], 2);
     assert.ok(first.success);
     const root = [...first.value.roots.values()][0]!;
     const positions = countGetter(root, "positions");
+    const { locations } = root;
+    let looks: number = 0;
+    Object.defineProperty(root, "locations", {
+      configurable: true,
+      enumerable: true,
+      get() {
+        ++looks;
+        return locations;
+      },
+    });
     const nodeAfter = (name: string, line: number): typeof root => {
       const next = stage(first.value, { update: [seq("s1", name, line)] }, 3);
       assert.ok(next.success);
@@ -127,10 +137,13 @@ describe("matchesRoot fast-path, lazy field digests, and inputHolds leaf isolati
       return made;
     };
     const edited = nodeAfter("beta", 2);
-    assert.equal(positions.count(), 0);
+    // The raw declaration is matched against the root once. Its fields then already differ.
+    assert.equal(looks, 1);
     // An equal content alone does not tell that the declaration moved.
+    looks = 0;
     const moved = nodeAfter("alpha", 2);
-    assert.equal(positions.count(), 1);
+    assert.ok(looks > 1, `${looks} looks at the source positions`);
+    assert.equal(positions.count(), 0);
     assert.deepEqual([...moved.node.fields.values()], [...root.node.fields.values()]);
     assert.notEqual(moved.positions, root.positions);
     assert.equal(edited.positions, moved.positions);

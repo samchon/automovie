@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
-import { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
-import { AutoMovieArchetypeSiegeEngine } from "../../models/weapons/AutoMovieArchetypeSiegeEngine";
+import { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
+import { AutoMovieArchetypeSiegeEngine } from "../models/weapons/AutoMovieArchetypeSiegeEngine";
 import { assertArchetypeDetail } from "../test/archetypes/assertArchetypeDetail";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 

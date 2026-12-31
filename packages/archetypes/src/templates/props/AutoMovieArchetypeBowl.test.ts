@@ -30,3 +30,20 @@ test("hollows a bowl over its floor and weighs its wall", () =>
       assert.ok(Math.abs(weigh("thin").mass / weigh("wood").mass - 2400 / 800) <= 1e-9);
     },
   ));
+
+test("supports independent foot share and floor thickness on a specimen bowl", () =>
+  readObjects(
+    {
+      bowl: AutoMovieArchetypeBowl.part({
+        diameter: 0.24,
+        height: 0.1,
+        foot: 0.4,
+        wall: 0.008,
+        floor: 0.012,
+        kg: 0.8,
+      }),
+    },
+    ({ site }) => {
+      assertTriple(site("bowl", "inside").at, [0, 0.012, 0], "thick floor");
+    },
+  ));

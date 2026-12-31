@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
+import type { AutoMovieArchetypeBar } from "../models/architecture/structure/AutoMovieArchetypeBar";
 import { touching } from "../contact-surfaces/touching";
 import { FIXTURE_COLORS } from "./FIXTURE_COLORS";
 

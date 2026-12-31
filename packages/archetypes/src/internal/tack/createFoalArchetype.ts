@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
-import type { AutoMovieArchetypeFoal } from "../../models/animals/equid/AutoMovieArchetypeFoal";
+import { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeFoal } from "../models/animals/equid/AutoMovieArchetypeFoal";
 import { FOAL_MEASURES } from "../equid-body/FOAL_MEASURES";
 
 /**

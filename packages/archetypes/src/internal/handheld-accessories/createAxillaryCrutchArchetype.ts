@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAxillaryCrutch } from "../../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
+import type { AutoMovieArchetypeAxillaryCrutch } from "../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
 import { touching } from "../contact-surfaces/touching";
 import { AXILLARY_CRUTCH_BANDS } from "./AXILLARY_CRUTCH_BANDS";
 import { AXILLARY_CRUTCH_COLORS } from "./AXILLARY_CRUTCH_COLORS";

@@ -4,6 +4,7 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
@@ -11,6 +12,7 @@ import { AutoMovieArchetypeBlock } from "../../../primitives/shapes/AutoMovieArc
 import type { AutoMovieArchetypeFoodPortion } from "../../../templates/props/AutoMovieArchetypeFoodPortion";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+type Dim = "width" | "height" | "depth" | "mass";
 
 /** A slab of food on its underside with top, pick and rest contact sites. */
 export function declareFoodPortionPart(
@@ -62,6 +64,11 @@ export function declareFoodPortionPart(
       frame: { type: "facing", xyz: [0, 0, 0], out: [0, 1, 0], along: [1, 0, 0] },
     },
   });
+  const fixed: Partial<Record<Dim, number>> = {};
+  if (typeof width === "number") fixed.width = width;
+  if (typeof height === "number") fixed.height = height;
+  if (typeof depth === "number") fixed.depth = depth;
+  if (typeof kg === "number") fixed.mass = kg;
   return AutoMovieArchetypePart.assemble({
     base: "rig",
     uses: {
@@ -80,5 +87,16 @@ export function declareFoodPortionPart(
       pick: AutoMovieArchetypePart.ref("body", "pick"),
       rest: AutoMovieArchetypePart.ref("body", "rest"),
     },
+    draw: AutoMovieArchetypeDraw.draw({
+      family: "foodPortion",
+      units: { width: "m", height: "m", depth: "m", mass: "kg" },
+      fixed,
+      limits: {
+        width: AutoMovieArchetypeDraw.limitPositive<"width">("m", "Expected a positive width."),
+        height: AutoMovieArchetypeDraw.limitPositive<"height">("m", "Expected a positive height."),
+        depth: AutoMovieArchetypeDraw.limitPositive<"depth">("m", "Expected a positive depth."),
+        mass: AutoMovieArchetypeDraw.limitPositive<"mass">("kg", "Expected a positive mass."),
+      },
+    }),
   });
 }

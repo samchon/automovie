@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJavelin } from "../../models/sport/equipment/AutoMovieArchetypeJavelin";
+import type { AutoMovieArchetypeJavelin } from "../models/sport/equipment/AutoMovieArchetypeJavelin";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
+import type { AutoMovieArchetypeFireExtinguisher } from "../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
 
 /** Estimated head of an extinguisher whose author states no other, metres. */
 export const FIRE_EXTINGUISHER_HEAD: Readonly<AutoMovieArchetypeFireExtinguisher.IHead> = {

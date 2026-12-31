@@ -5,6 +5,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -20,9 +21,19 @@ const MODELS = {
   "PBS15-02-W": { rail: 0.08, railLength: 0.908, plateWidth: 0.13, plateHeight: 0.245, mass: 5.4 },
 } as const;
 
+const UNITS = {
+  setback: "m", spacing: "m", angle: "degrees", rearAngle: "degrees",
+  rail: "m", railHeight: "m", railLength: "m", plateWidth: "m", plateHeight: "m",
+  plateThickness: "m", coverThickness: "m", clampLength: "m", clampHeight: "m",
+  spikeLength: "m", spikeDiameter: "m", mass: "kg",
+} as const;
+type Dim = keyof typeof UNITS;
+
+const TILT = AutoMovieArchetypeDraw.limitRange<Dim>("degrees", 0, 90, "Footplate tilt from upright", { required: true });
+
 /** Declare starting blocks on a pinned rail with sliding front and rear clamp assemblies. */
 export function declareStartingBlockPart(input: {
-  readonly model?: "PBS-01" | "PBS15-02-W";
+  readonly model?: "PBS-01" | "PBS15-02-W" | "specimen";
   readonly frontFoot?: "left" | "right";
   readonly spikes?: number;
   readonly rail?: Measure;
@@ -44,7 +55,7 @@ export function declareStartingBlockPart(input: {
   readonly colors?: Readonly<Partial<Record<"rail" | "fitting" | "plate" | "cover", string>>>;
 } = {}): IAutoMoviePartAssembly {
   const model = input.model ?? "PBS-01";
-  const modelSize = MODELS[model];
+  const modelSize = model === "specimen" ? MODELS["PBS-01"] : MODELS[model];
   const rail = input.rail ?? modelSize.rail;
   const railLength = input.railLength ?? modelSize.railLength;
   const plateWidth = input.plateWidth ?? modelSize.plateWidth;
@@ -61,13 +72,68 @@ export function declareStartingBlockPart(input: {
   const spikeLength = input.spikeLength ?? 0.009;
   const spikeDiameter = input.spikeDiameter ?? 0.004;
   const massKg = input.massKg ?? modelSize.mass;
+  const fixed: Partial<Record<Dim, number>> = {};
+  const addNum = (key: Dim, value: Measure | undefined): void => {
+    if (typeof value === "number") fixed[key] = value;
+  };
+  addNum("rail", input.rail);
+  addNum("railLength", input.railLength);
+  addNum("railHeight", input.railHeight);
+  addNum("plateWidth", input.plateWidth);
+  addNum("plateHeight", input.plateHeight);
+  addNum("plateThickness", input.plateThickness);
+  addNum("coverThickness", input.coverThickness ?? 0.006);
+  addNum("clampLength", input.clampLength ?? 0.06);
+  addNum("clampHeight", input.clampHeight ?? 0.04);
+  addNum("setback", input.setback);
+  addNum("spacing", input.spacing);
+  addNum("angle", input.angle);
+  addNum("rearAngle", input.rearAngle);
+  addNum("spikeLength", input.spikeLength ?? 0.009);
+  addNum("spikeDiameter", input.spikeDiameter ?? 0.004);
+  addNum("mass", input.massKg);
+  const draw = AutoMovieArchetypeDraw.draw<Dim>({
+    family: "startingBlock",
+    units: UNITS,
+    fixed,
+    limits: {
+      spacing: AutoMovieArchetypeDraw.limitPositive("m", "The rear plate stands behind the front one."),
+      plateThickness: AutoMovieArchetypeDraw.limitPositive("m", "A plate has a thickness."),
+      railHeight: AutoMovieArchetypeDraw.limitPositive("m", "The rail has a height."),
+      angle: TILT,
+      rearAngle: TILT,
+      setback: AutoMovieArchetypeDraw.limitRange<Dim>("m", 0, null, "The front plate stands on the rail.", { required: true }),
+    },
+    laws: {
+      railHeight: AutoMovieArchetypeMeasure.product([0.5, { dimension: "rail" }]),
+      rearAngle: AutoMovieArchetypeMeasure.product([1, { dimension: "angle" }]),
+    },
+    choices: {
+      model: AutoMovieArchetypeDraw.choice<Dim>({
+        value: model,
+        options: {
+          "PBS-01": { figures: MODELS["PBS-01"] },
+          "PBS15-02-W": { figures: MODELS["PBS15-02-W"] },
+          specimen: {
+            limits: {
+              rail: AutoMovieArchetypeDraw.limitPositive("m", "The rail has a width."),
+              railLength: AutoMovieArchetypeDraw.limitPositive("m", "The rail has a length."),
+              plateWidth: AutoMovieArchetypeDraw.limitPositive("m", "The plates have a width."),
+              plateHeight: AutoMovieArchetypeDraw.limitPositive("m", "The plates have a height."),
+              mass: AutoMovieArchetypeDraw.limitPositive("kg", "Weigh the block."),
+            },
+          },
+        },
+      }),
+    },
+  });
   const colors = {
     rail: input.colors?.rail ?? "#8a8d91",
     fitting: input.colors?.fitting ?? "#5b5f64",
     plate: input.colors?.plate ?? "#2c2f33",
     cover: input.colors?.cover ?? "#a3342b",
   };
-  const metal = MATTER[model];
+  const metal = model === "specimen" ? "steel" : MATTER[model];
   const identity = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []);
   const slideAxis = AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "x", degrees: 90 }]);
   const halfRailH = AutoMovieArchetypeMeasure.product([0.5, railHeight]);
@@ -95,7 +161,7 @@ export function declareStartingBlockPart(input: {
 
   const blockFramePorts: Record<string, IAutoMoviePartPort> = {
     base: { frame: identity, accepts: "both" },
-    railMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, halfRailH, halfRailLen], []), accepts: "base" },
+    railMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, halfRailH, halfRailLen], []), accepts: "support" },
   };
   const uses: Record<string, IAutoMoviePartUse> = {
     rail: AutoMovieArchetypePart.use(railLeaf),
@@ -141,9 +207,9 @@ export function declareStartingBlockPart(input: {
 
     const clampFrame = AutoMovieArchetypePart.frame({
       base: { frame: clampPortFrame, accepts: "base" },
-      clampMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, clampY, clampZ], []), accepts: "base" },
-      plateMount: { frame: AutoMovieArchetypeLocalFrame.turns([x, railHeight, edgeZ], [{ axis: "x", degrees: negLean }]), accepts: "base" },
-      coverMount: { frame: AutoMovieArchetypeLocalFrame.turns([x, railHeight, edgeZ], [{ axis: "x", degrees: negLean }]), accepts: "base" },
+      clampMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, clampY, clampZ], []), accepts: "support" },
+      plateMount: { frame: AutoMovieArchetypeLocalFrame.turns([x, railHeight, edgeZ], [{ axis: "x", degrees: negLean }]), accepts: "support" },
+      coverMount: { frame: AutoMovieArchetypeLocalFrame.turns([x, railHeight, edgeZ], [{ axis: "x", degrees: negLean }]), accepts: "support" },
     });
     const clampLeaf = AutoMovieArchetypePart.leaf({
       element: {
@@ -260,7 +326,7 @@ export function declareStartingBlockPart(input: {
   });
   const spikeMount = AutoMovieArchetypePart.frame({
     base: { frame: identity, accepts: "both" },
-    tip: { frame: spikeFrame, accepts: "base" },
+    tip: { frame: spikeFrame, accepts: "support" },
   });
 
   const groups: IAutoMoviePartAssembly.IGroup[] = [{
@@ -291,6 +357,7 @@ export function declareStartingBlockPart(input: {
 
   return AutoMovieArchetypePart.assemble({
     base: "frame",
+    draw,
     uses,
     groups,
     joins,

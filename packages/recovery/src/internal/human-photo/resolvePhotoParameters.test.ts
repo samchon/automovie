@@ -162,6 +162,7 @@ describe("resolvePhotoParameters", (): void => {
     function createRealisticHuman(options?: {
       readonly failOnScaledStature?: boolean;
       readonly toldOnlyErrorWhenNoStature?: boolean;
+      readonly ageReasonFollowsStature?: boolean;
     }): autoMovieRecoveryHumanPhoto.AutoMovieRecoveryHumanPhoto.IHuman<ITestEstimate> {
       function evaluateAnatomy(
         input: IAutoMovieHumanParameters,
@@ -210,7 +211,10 @@ describe("resolvePhotoParameters", (): void => {
 
         // 2. Prior findings come after body and before head.
         if (prior !== undefined && prior.ageYears !== undefined && (prior.ageYears < 17 || prior.ageYears > 58)) {
-          warnings.push(makeFinding("$.prior.ageYears", prior.ageYears, "Age outside survey range.", "warning"));
+          const reason: string = options?.ageReasonFollowsStature && rawAnatomy["stature"] === undefined
+            ? "Age outside survey range without stature."
+            : "Age outside survey range.";
+          warnings.push(makeFinding("$.prior.ageYears", prior.ageYears, reason, "warning"));
         }
 
         // 3. Head findings come after body and prior.
@@ -397,6 +401,24 @@ describe("resolvePhotoParameters", (): void => {
       ]);
       // Reordered fields & ratios produce bit-for-bit identical output, assumed fields, and warnings.
       assert.deepEqual(validReordered, validCanonical);
+
+      // A warning at the assumed height replaces the one that the same site got
+      // without a height. A site that only the unscaled pass names keeps its own.
+      const followed: TestPreviewResult = entry.resolve(
+        { baseline: { head: baseHead }, measurement: relativeCanonical, prior },
+        createRealisticHuman({ ageReasonFollowsStature: true }),
+      );
+      assert.deepEqual(followed.warnings?.map(({ path, reason }) => [path, reason]), [
+        ["$.prior", "Survey prior applied without stature."],
+        ["$.prior.ageYears", "Age outside survey range."],
+      ]);
+      // With nothing at the assumed height, the shown parameters are the unscaled
+      // ones, and its warning stays beside the others.
+      const unscaledShown: TestPreviewResult = entry.resolve(
+        { baseline: { head: baseHead }, measurement: relativeCanonical, prior },
+        createRealisticHuman({ ageReasonFollowsStature: true, failOnScaledStature: true }),
+      );
+      assert.ok(unscaledShown.warnings?.some(({ reason }) => reason === "Age outside survey range without stature."));
 
       // 2. Invalid/repaired fields (partial product): alone vs combined & reordered inputs preserve exact Human order and no duplicates.
       const invalidHead: IAutoMovieHumanHeadIdentity = { ...baseHead, faceWidth: -10 };

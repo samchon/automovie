@@ -1,6 +1,7 @@
 import type { AutoMovieArchetypeGarmentPiece } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMovieGarmentSolid } from "@automovie/interface";
-import { declareCoat } from "../../internal/templates/garments/AutoMovieArchetypeCoat/garment-coat/declareCoat";
+import { declareCoatBlock } from "../../internal/templates/garments/AutoMovieArchetypeCoat/garment-coat/declareCoatBlock";
+import { declareCoatDraft } from "../../internal/templates/garments/AutoMovieArchetypeCoat/garment-coat/declareCoatDraft";
 import { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
 /**
@@ -165,8 +166,7 @@ export namespace AutoMovieArchetypeCoat {
     params: IParams<IAutoMovieGarmentDeclaration.Formula>,
     options?: AutoMovieArchetypeShirt.IBlockOptions,
   ): AutoMovieArchetypeGarmentPiece.IBlock {
-    const [cut, style] = declareCoat(params, options?.attachedWaist);
-    return AutoMovieArchetypeShirt.block(cut, options, style);
+    return declareCoatBlock(params, options);
   }
 
   /**
@@ -194,6 +194,6 @@ export namespace AutoMovieArchetypeCoat {
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams<IAutoMovieGarmentDeclaration.Formula>,
   ): IAutoMovieGarmentDeclaration {
-    return AutoMovieArchetypeShirt.draft(location, ...declareCoat(params));
+    return declareCoatDraft(location, params);
   }
 }

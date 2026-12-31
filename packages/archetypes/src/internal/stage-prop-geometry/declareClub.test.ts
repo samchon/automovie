@@ -4,9 +4,9 @@ import { test } from "vitest";
 import { SPORT_INPUTS } from "../../executable/cases/internal/SPORT_INPUTS";
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeBaseballBat } from "../../models/sport/equipment/AutoMovieArchetypeBaseballBat";
-import { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeBaseballBat } from "../models/sport/equipment/AutoMovieArchetypeBaseballBat";
+import { AutoMovieArchetypePracticeBaton } from "../models/weapons/AutoMovieArchetypePracticeBaton";
 
 test("reports the oversize barrel, a handle wider than its barrel and a massless baton", (): void => {
   for (const [declaration, field] of [

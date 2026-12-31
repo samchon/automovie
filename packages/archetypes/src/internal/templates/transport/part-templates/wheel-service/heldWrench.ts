@@ -16,7 +16,7 @@ import { partPort } from "../partPort";
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 
 /** A socket with a hexagonal recess and a bar that stands clear of the wheel face. */
-export function heldWrench(params: AutoMovieArchetypeWheelService.IPartParams): IAutoMoviePartAssembly {
+export function heldWrench(params: AutoMovieArchetypeWheelService.IPartParams = {}): IAutoMoviePartAssembly {
   const size = (name: Exclude<keyof AutoMovieArchetypeWheelService.ISizes, "jackRise">): Measure =>
     params[name] ?? WHEEL_SERVICE_SIZE[name];
   const minus = (left: Measure, right: Measure): Measure => ({ operator: "-", left, right });

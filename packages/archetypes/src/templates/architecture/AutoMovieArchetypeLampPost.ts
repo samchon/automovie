@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeLampPost {
   export type IInput = IPartParams;
 
   /** Declare a lamp post as a composable part exposing `post` and `light` sites. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareLampPostPart(params);
   }
 }

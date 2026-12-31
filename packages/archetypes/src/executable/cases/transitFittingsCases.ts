@@ -21,7 +21,7 @@ const carriage = (straps: number): ReturnType<IArchetypeCase["create"]> =>
   });
 
 /** The grips hang level under a rail that stands over the floor. */
-const hanging = (floor: string, straps: number, rail: number): IArchetypePromise[] => [
+const hanging = (floor: string, straps: number, rail: number, stopHousing: string): IArchetypePromise[] => [
   {
     name: "the last strap's grip bar hangs 250 mm under the rail",
     read: {
@@ -69,14 +69,14 @@ const hanging = (floor: string, straps: number, rail: number): IArchetypePromise
     read: {
       type: "distance",
       from: { site: "strapGrip1" },
-      to: { parts: ["strap-loop-1"], align: { y: "max" } },
+      to: { parts: ["strapPendulum1-crown"], align: { y: "max" } },
       along: "y",
     },
     least: 0.09,
   },
   {
     name: "the stop button stands off its housing",
-    read: { type: "gap", from: ["stop-button"], to: ["stop-housing"] },
+    read: { type: "gap", from: ["stopButton-cap"], to: [stopHousing] },
     least: 0.005,
   },
 ];
@@ -85,6 +85,9 @@ const hanging = (floor: string, straps: number, rail: number): IArchetypePromise
 const moved = (
   straps: number,
   end: "travel" | "reverse",
+  stopHousing: string,
+  stays: readonly string[],
+  roof: string,
 ): IArchetypePromise[] => [
   travelPromise("strapPendulum1", end),
   travelPromise("stopButton"),
@@ -92,8 +95,8 @@ const moved = (
     name: "the swung strap clears the rail's hangers and the next strap",
     read: {
       type: "gap",
-      from: ["strap-collar-1", "strap-band-1", "strap-loop-1"],
-      to: ["rail-stay-0", "rail-stay-1", "strap-loop-2", "roof"],
+      from: ["strapPendulum1-collar", "strapPendulum1-band", "strapPendulum1-bar"],
+      to: [...stays, "strapPendulum2-bar", roof],
     },
     least: 0.05,
   },
@@ -109,7 +112,7 @@ const moved = (
   },
   {
     name: "the pressed button does not reach its housing",
-    read: { type: "gap", from: ["stop-button"], to: ["stop-housing"] },
+    read: { type: "gap", from: ["stopButton-cap"], to: [stopHousing] },
     least: 0.001,
   },
 ];
@@ -119,7 +122,7 @@ export const transitFittingsCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-fittings": {
     create: () => bus(6),
     promises: [
-      ...hanging("deck", 6, TRANSIT_BUS.overhead.height),
+      ...hanging("deck", 6, TRANSIT_BUS.overhead.height, "stopHousing"),
       {
         name: "the fare reader's top is within a standing hand's reach",
         read: {
@@ -135,16 +138,16 @@ export const transitFittingsCases: Readonly<Record<string, IArchetypeCase>> = {
   "transit-bus-fittings-moved": {
     create: () => bus(6),
     state: travelEndState({ strapPendulum1: "travel", stopButton: "travel" }),
-    promises: moved(6, "travel"),
+    promises: moved(6, "travel", "stopHousing", ["stay[stay0]", "stay[stay1]"], "roof"),
   },
   "rail-carriage-fittings": {
     create: () => carriage(8),
-    promises: hanging("cabin-floor", 8, AutoMovieArchetypeRailCarriage.BUILD.overhead.height),
+    promises: hanging("body-floor", 8, AutoMovieArchetypeRailCarriage.BUILD.overhead.height, "body-stopHousing"),
   },
   "rail-carriage-fittings-moved": {
     create: () => carriage(8),
     state: travelEndState({ strapPendulum1: "reverse", stopButton: "travel" }),
-    promises: moved(8, "reverse"),
+    promises: moved(8, "reverse", "body-stopHousing", ["body-stay0", "body-stay1"], "body-roof"),
   },
   "transit-strap-past-its-swing": {
     create: () => bus(6),

@@ -79,6 +79,8 @@ export namespace AutoMovieArchetypeClimbingRope {
     readonly length?: PartMeasure;
     readonly diameter?: PartMeasure;
     readonly massKg?: PartMeasure;
+    /** What was measured of the whole rope's section; absent, the rope stays straight. */
+    readonly matter?: IAutoMovieModelLine.IMatter;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 

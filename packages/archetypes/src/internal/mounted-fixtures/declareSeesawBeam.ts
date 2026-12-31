@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
+import type { AutoMovieArchetypeSeesaw } from "../models/architecture/structure/AutoMovieArchetypeSeesaw";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

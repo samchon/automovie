@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCraftTool } from "../../../models/props/tool/AutoMovieArchetypeCraftTool";
+import type { AutoMovieArchetypeCraftTool } from "../../../internal/models/props/tool/AutoMovieArchetypeCraftTool";
 
 /** Craft tools of an author's own sizes throughout, metres and kilograms. */
 export const OWN_CRAFT_TOOL_INPUTS = {

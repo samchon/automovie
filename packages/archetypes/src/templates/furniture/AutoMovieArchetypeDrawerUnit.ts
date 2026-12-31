@@ -23,7 +23,7 @@ export namespace AutoMovieArchetypeDrawerUnit {
   } as const;
 
   /** Declare a chest or filing cabinet as a part whose sites carry {@link Affordance}. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareDrawerUnitPart(params);
   }
 }

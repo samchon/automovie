@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
+import type { AutoMovieArchetypeBugle } from "../models/music/AutoMovieArchetypeBugle";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { BUGLE_BUILD } from "../instrument-construction/BUGLE_BUILD";
 import type { IObjectPart } from "../object-parts/IObjectPart";

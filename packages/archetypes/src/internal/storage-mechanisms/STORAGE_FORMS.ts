@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import type { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 
 /** Boards of wood, a darker case than its front. */
 const WOODEN = {

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeDeck } from "../../../models/vehicles/water/AutoMovieArchetypeDeck";
+import { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
 import { product } from "../mechanism/product";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartSolid } from "../mechanism/IPartSolid";

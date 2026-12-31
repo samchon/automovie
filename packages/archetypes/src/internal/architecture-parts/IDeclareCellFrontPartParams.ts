@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
+import type { AutoMovieArchetypeCellFront } from "../models/architecture/building/AutoMovieArchetypeCellFront";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a barred prison cell front as a reusable part. */

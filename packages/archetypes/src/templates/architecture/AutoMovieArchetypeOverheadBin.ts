@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeOverheadBin {
   export type IInput = IPartParams;
 
   /** Declare an overhead luggage bin as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareOverheadBinPart(params);
   }
 }

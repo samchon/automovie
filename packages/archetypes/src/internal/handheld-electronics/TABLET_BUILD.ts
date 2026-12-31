@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
+import type { AutoMovieArchetypeTablet } from "../models/props/instrument/AutoMovieArchetypeTablet";
 
 /** The build of a tablet. The sizes are estimates that an author can state over. */
 export const TABLET_BUILD: AutoMovieArchetypeTablet.IBuild = {

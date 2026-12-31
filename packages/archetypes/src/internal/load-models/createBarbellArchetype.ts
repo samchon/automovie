@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
+import type { AutoMovieArchetypeBarbell } from "../models/gym/AutoMovieArchetypeBarbell";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { BARBELL_BANDS } from "./BARBELL_BANDS";

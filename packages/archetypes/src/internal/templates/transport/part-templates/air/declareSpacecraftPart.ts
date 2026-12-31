@@ -8,6 +8,7 @@ import { AutoMovieArchetypeContact } from "../../../../../primitives/physics/Aut
 import { AutoMovieArchetypeMatter } from "../../../../../primitives/physics/AutoMovieArchetypeMatter";
 import type { AutoMovieArchetypeSpacecraft } from "../../../../../templates/vehicles/AutoMovieArchetypeSpacecraft";
 import { SPACECRAFT_BANDS } from "../../vehicle-structures/SPACECRAFT_BANDS";
+import { SPACECRAFT_COLORS } from "../../vehicle-structures/SPACECRAFT_COLORS";
 import { SPACECRAFT_BUILD } from "../../vehicle-structures/SPACECRAFT_BUILD";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
@@ -29,7 +30,7 @@ const SIDES = [["port", 1], ["starboard", -1]] as const;
 export function declareSpacecraftPart(
   params: AutoMovieArchetypeSpacecraft.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const { walkway = true, engines = false, build: stated, drawings, ...sizes } = params;
+  const { walkway = true, engines = false, sizes: sizeMode, build: stated, colors, drawings, ...sizes } = params;
   const { walkwayLength, ...hull } = SPACECRAFT_BANDS;
   const build: AutoMovieArchetypeSpacecraft.IBuild = { ...SPACECRAFT_BUILD, ...stated };
 
@@ -37,6 +38,13 @@ export function declareSpacecraftPart(
   for (const [k, v] of Object.entries(sizes)) {
     if (v !== undefined) bindings[k] = v;
   }
+  const activeBands = { ...hull, ...(walkway ? { walkwayLength } : {}) };
+  const specimenLimits = Object.fromEntries(
+    Object.keys(activeBands).map((key) => [
+      key,
+      AutoMovieArchetypeDraw.limitRange("m", 0, null, `The specimen has a ${key}.`, { open: "minimum", required: true }),
+    ]),
+  );
   const draw = AutoMovieArchetypeDraw.draw<Dimension>({
     family: "spacecraft",
     units: {
@@ -49,7 +57,27 @@ export function declareSpacecraftPart(
       cheek: { type: "distance", offsets: ["noseRun", "taper"] },
       angle: { type: "inclination", rise: "taper", run: "noseRun" },
     },
-    bands: { ...hull, ...(walkway ? { walkwayLength } : {}) },
+    choices: {
+      sizes: AutoMovieArchetypeDraw.choice<Dimension, "published" | "specimen">({
+        value: sizeMode ?? "published",
+        options: {
+          published: { bands: activeBands },
+          specimen: { limits: specimenLimits },
+        },
+      }),
+    },
+    constraints: [
+      AutoMovieArchetypeDraw.constraint<Dimension>({
+        terms: { cabinHeight: 1, hatchHeight: -1 },
+        minimum: 0,
+        reason: "The hatch is no higher than the cabin.",
+      }),
+      AutoMovieArchetypeDraw.constraint<Dimension>({
+        terms: { width: 1, hatchWidth: -1 },
+        minimum: AutoMovieArchetypeMeasure.product<never>([2, build.skin]),
+        reason: "The hatch lies between the side walls.",
+      }),
+    ],
     unseeded: "midpoint",
   });
 
@@ -62,6 +90,7 @@ export function declareSpacecraftPart(
     },
     build,
     { walkway, engines },
+    { ...SPACECRAFT_COLORS, ...colors },
     drawings,
   );
   const portKeys = Object.keys(inner.ports ?? {});
@@ -81,6 +110,7 @@ function buildCraft(
   size: Readonly<Record<Dimension, E>>,
   build: AutoMovieArchetypeSpacecraft.IBuild,
   options: Readonly<{ walkway: boolean; engines: boolean }>,
+  colors: typeof SPACECRAFT_COLORS,
   drawings: AutoMovieArchetypeSpacecraft.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
   const { skin, nose: snout, hatch, handrail, grip, seat, console: desk, controls, engine } = build;
@@ -113,12 +143,21 @@ function buildCraft(
   const pubPorts: Record<string, IAutoMoviePartAssembly.IRef> = { base: AutoMovieArchetypePart.ref("body", "base") };
   const pubSites: Record<string, IAutoMoviePartAssembly.IRef> = {};
 
+  const paint = (member: string, key: string): string => {
+    if (member === "boardingHatch") return key === "leaf" ? colors.hatch : colors.glass;
+    if (member !== "body") return key === "stem" ? colors.deck : colors.glass;
+    if (key.includes("Handrail")) return colors.rails;
+    if (key.endsWith("Engine") || ["deck", "noseDeck", "walkway", "seatBase", "consoleBase"].includes(key))
+      return colors.deck;
+    if (["windscreen", "seatPan", "seatBack", "consoleTop"].includes(key)) return colors.glass;
+    return colors.hull;
+  };
   const addLeaf = (member: string, key: string, shape: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Shape, string>, matter: AutoMovieArchetypeMatter.Kind, frame: ReturnType<typeof idFrame>, extra?: Partial<AutoMovieArchetypeMatter.Matter>) => {
     const id = `${member}-${key}`;
     frames[member]![id] = AutoMovieArchetypeLocalFrame.port(frame, "support");
     uses[id] = AutoMovieArchetypePart.use(
       AutoMovieArchetypePart.leaf({
-        element: { ...AutoMovieArchetypeMatter.shared(matter), ...extra, shape },
+        element: { ...AutoMovieArchetypeMatter.shared(matter), color: paint(member, key), ...extra, shape },
         ports: { origin: AutoMovieArchetypeLocalFrame.port(idFrame(), "base") },
         ...(drawings?.[id] === undefined ? {} : { drawing: drawings[id] }),
       }),

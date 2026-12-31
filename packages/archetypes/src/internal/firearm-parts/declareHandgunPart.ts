@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { HANDGUN_DRESSES } from "../firearm-geometry/HANDGUN_DRESSES";
 import { HANDGUN_MODELS } from "../firearm-geometry/HANDGUN_MODELS";

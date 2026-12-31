@@ -132,6 +132,8 @@ export namespace AutoMovieArchetypeTree {
   /** The sizes of a tree that is one part. */
   export interface IPartParams {
     readonly kind?: Kind;
+    readonly source?: Source;
+    readonly species?: ISpecies;
     readonly height?: PartMeasure;
     readonly dbh?: PartMeasure;
     readonly crownBase?: PartMeasure;

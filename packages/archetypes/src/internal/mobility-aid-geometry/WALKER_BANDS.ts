@@ -1,6 +1,6 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { WALKER_SOURCE } from "./WALKER_SOURCE";
 
 /**

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../models/garment/AutoMovieArchetypeUnderwear";
 
 /**
  * The cuts a caller may name.

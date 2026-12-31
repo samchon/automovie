@@ -35,7 +35,7 @@ export namespace AutoMovieArchetypeStageBayonet {
   }
 
   /** Declare a socket bayonet standing over its socket with its mounting tube at the origin. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBayonetPart(params);
   }
 }

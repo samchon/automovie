@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeStartingBlock {
   export const CHOICES = { model: ["PBS-01", "PBS15-02-W"] as const } as const;
 
   export interface IPartParams {
-    readonly model?: Exclude<Model, "specimen">;
+    readonly model?: Model;
     readonly frontFoot?: "left" | "right";
     readonly spikes?: number;
     readonly rail?: IAutoMovieModelDeclaration.IExpression<string>;

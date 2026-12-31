@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
+import type { AutoMovieArchetypeFoldingKnife } from "../models/props/tool/AutoMovieArchetypeFoldingKnife";
 
 /** The outline of a folding knife's blade, estimated. */
 export const FOLDING_KNIFE_SHAPE: AutoMovieArchetypeFoldingKnife.IShape = {

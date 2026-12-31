@@ -1,6 +1,6 @@
 import type { IAutoMoviePartPort } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSleeve } from "../../models/gym/AutoMovieArchetypeSleeve";
+import type { AutoMovieArchetypeSleeve } from "../models/gym/AutoMovieArchetypeSleeve";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 

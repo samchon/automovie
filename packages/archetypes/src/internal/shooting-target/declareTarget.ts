@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovieArchetypeTarget";
+import type { AutoMovieArchetypeTarget } from "../models/sport/field/AutoMovieArchetypeTarget";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { quotient } from "../authored-measures/quotient";

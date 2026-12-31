@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import type { AutoMovieArchetypeClinicalMedical } from "../models/props/equipment/AutoMovieArchetypeClinicalMedical";
 
 /** Units of the clinical equipment measurements. */
 export const CLINICAL_UNITS: Readonly<

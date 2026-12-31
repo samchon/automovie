@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
+import type { AutoMovieArchetypeIroningSet } from "../models/props/household/AutoMovieArchetypeIroningSet";
 
 /** The unit of every iron and board measurement. */
 export const IRONING_SET_UNITS: Readonly<

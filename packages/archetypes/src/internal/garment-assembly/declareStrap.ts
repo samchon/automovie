@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 
 export function declareStrap(
   { start, end, free, ...params }: AutoMovieArchetypeGarment.IStrap,

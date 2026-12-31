@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeWall } from "../models/architecture/building/AutoMovieArchetypeWall";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

@@ -5,6 +5,7 @@ import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent"
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
@@ -196,4 +197,33 @@ test("keeps cello and bow valid across low and high detail while neckLength move
       label: `CelloBow ${screwTurn}`,
     });
   }
+});
+
+test("exposes cello and bow build defaults and enforces legacy fit constraints", () => {
+  assert.equal(AutoMovieArchetypeCello.BUILD.soundHole.across, 0.32);
+  assert.equal(AutoMovieArchetypeCello.BOW_BUILD.windingBore, 0.96);
+  refusePart(
+    AutoMovieArchetypeCello.part({ kind: "cello", waist: 0.3 }),
+    /The waist is narrower than the upper bout\./,
+  );
+  refusePart(
+    AutoMovieArchetypeCello.part({ kind: "cello", lowerBout: 0.3 }),
+    /The waist is narrower than the lower bout\./,
+  );
+  refusePart(
+    AutoMovieArchetypeCello.part({ kind: "cello", neckWidth: 0.024 }),
+    /Four strings fit over the neck\./,
+  );
+  refusePart(
+    AutoMovieArchetypeCello.part({ kind: "cello", stringSpacing: 0.02 }),
+    /The bridge stands between the sound holes\./,
+  );
+  refusePart(
+    AutoMovieArchetypeCello.part({ kind: "bow", frogLength: 0.3 }),
+    /The winding ahead of the frog ends before the tip's head\./,
+  );
+  refusePart(
+    AutoMovieArchetypeCello.part({ kind: "cello", ...{ hairDrop: 0.02 } /* an extra dimension from an inactive option must reach the compiler */ }),
+    /Only an option that is not chosen has this measurement\./,
+  );
 });

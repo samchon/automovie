@@ -56,7 +56,7 @@ export namespace AutoMovieArchetypeCannon {
   }
 
   /** Declare a cannon, mortar or swivel gun with its carriage, sites and controls. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareCannonPart(params);
   }
 }

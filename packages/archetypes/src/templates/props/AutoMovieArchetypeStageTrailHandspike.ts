@@ -100,7 +100,7 @@ export namespace AutoMovieArchetypeStageTrailHandspike {
   }
 
   /** Declare a trail handspike standing along `+Y` with `face` and `grip`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareStageTrailHandspikePart(params);
   }
 }

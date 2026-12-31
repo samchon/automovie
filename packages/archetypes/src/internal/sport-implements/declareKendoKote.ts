@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeKendoKote } from "../../models/sport/equipment/AutoMovieArchetypeKendoKote";
+import type { AutoMovieArchetypeKendoKote } from "../models/sport/equipment/AutoMovieArchetypeKendoKote";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

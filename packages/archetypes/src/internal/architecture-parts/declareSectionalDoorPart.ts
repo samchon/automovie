@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSectionalDoor } from "../../models/architecture/building/AutoMovieArchetypeSectionalDoor";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeSectionalDoor } from "../models/architecture/building/AutoMovieArchetypeSectionalDoor";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { SECTIONAL_DOOR_BUILD } from "../building-openings/SECTIONAL_DOOR_BUILD";
 import { SECTIONAL_DOOR_COLORS } from "../building-openings/SECTIONAL_DOOR_COLORS";

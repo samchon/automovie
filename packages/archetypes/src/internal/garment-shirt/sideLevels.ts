@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 
 /** What the figures of each level of a torso are named after the side, from the underarm down to the hem. */
 export function sideLevels(

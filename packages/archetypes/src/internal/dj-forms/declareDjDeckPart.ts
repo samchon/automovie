@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDjDeck } from "../../models/music/AutoMovieArchetypeDjDeck";
+import type { AutoMovieArchetypeDjDeck } from "../models/music/AutoMovieArchetypeDjDeck";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IDetailForm } from "../detail-forms/IDetailForm";

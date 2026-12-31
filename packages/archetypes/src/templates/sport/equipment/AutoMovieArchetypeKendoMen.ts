@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMovieRigMaterial } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMovieRigMaterial } from "@automovie/interface";
 
 import { declareKendoMenPart } from "../../../internal/templates/sport-equipment/declareKendoMenPart";
 
@@ -27,7 +27,7 @@ export namespace AutoMovieArchetypeKendoMen {
     readonly pressed?: IAutoMovieRigMaterial.IPressed;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareKendoMenPart(params);
   }
 }

@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeGrass } from "../models/nature/AutoMovieArchetypeGrass";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";

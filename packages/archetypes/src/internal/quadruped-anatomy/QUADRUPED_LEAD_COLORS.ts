@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
+import type { AutoMovieArchetypeQuadrupedLead } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
 
 /** Authored colors of a collar and a lead, which their author may replace. */
 export const QUADRUPED_LEAD_COLORS: Readonly<

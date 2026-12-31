@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShuttlecock } from "../../models/sport/ball/AutoMovieArchetypeShuttlecock";
+import type { AutoMovieArchetypeShuttlecock } from "../models/sport/ball/AutoMovieArchetypeShuttlecock";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";

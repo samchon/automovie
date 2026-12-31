@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
+import type { AutoMovieArchetypeCamel } from "../models/animals/wildlife/AutoMovieArchetypeCamel";
 
 /**
  * Estimated humps of a camel.

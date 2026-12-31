@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePlayingCard } from "../../models/props/equipment/AutoMovieArchetypePlayingCard";
+import type { AutoMovieArchetypePlayingCard } from "../models/props/equipment/AutoMovieArchetypePlayingCard";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { PLAYING_CARD } from "../handheld-accessories/PLAYING_CARD";

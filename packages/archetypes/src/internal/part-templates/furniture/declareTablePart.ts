@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeTable } from "../../../models/furniture/AutoMovieArchetypeTable";
+import { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";

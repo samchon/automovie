@@ -1,8 +1,8 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeBin } from "../models/architecture/structure/AutoMovieArchetypeBin";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { rectangleOutline } from "../device-parts/rectangleOutline";

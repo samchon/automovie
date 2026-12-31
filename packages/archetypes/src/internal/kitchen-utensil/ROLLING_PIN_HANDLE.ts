@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import type { AutoMovieArchetypeKitchenUtensil } from "../models/props/household/AutoMovieArchetypeKitchenUtensil";
 
 /** The turned handle of a rolling pin whose author states none; estimated. */
 export const ROLLING_PIN_HANDLE: readonly AutoMovieArchetypeKitchenUtensil.ITurning[] =

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { boxPiece } from "../object-parts/boxPiece";

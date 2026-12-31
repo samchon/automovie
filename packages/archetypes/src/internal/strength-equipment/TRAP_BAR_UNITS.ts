@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrapBar } from "../../models/gym/AutoMovieArchetypeTrapBar";
+import type { AutoMovieArchetypeTrapBar } from "../models/gym/AutoMovieArchetypeTrapBar";
 import { BAR_SLEEVE_UNITS } from "./BAR_SLEEVE_UNITS";
 
 /** The unit of each dimension of a trap bar. */

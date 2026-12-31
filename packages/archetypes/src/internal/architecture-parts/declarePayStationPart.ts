@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
+import type { AutoMovieArchetypePayStation } from "../models/architecture/structure/AutoMovieArchetypePayStation";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { PAY_STATION_BUILD } from "../cabinet-and-appliance/PAY_STATION_BUILD";

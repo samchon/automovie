@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelSource,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeLiddedCase } from "../models/props/container/AutoMovieArchetypeLiddedCase";
 
 /** Plywood accessory cases, by their inside size, board and weight. */
 const SOURCE: IAutoMovieModelSource = {

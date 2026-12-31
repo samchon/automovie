@@ -1,7 +1,7 @@
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import type { AutoMovieArchetypeTransitBus } from "../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import type { ITransitBusPlan } from "./ITransitBusPlan";
 
 /** Derives the places that several parts of a bus share from its build and its colors. */

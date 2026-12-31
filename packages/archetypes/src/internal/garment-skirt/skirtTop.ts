@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSkirt } from "../../models/garment/AutoMovieArchetypeSkirt";
+import type { AutoMovieArchetypeSkirt } from "../models/garment/AutoMovieArchetypeSkirt";
 import { skirtBlock } from "./skirtBlock";
 
 /**

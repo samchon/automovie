@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelEllipticArc,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
+import type { AutoMovieArchetypeSignPost } from "../models/architecture/structure/AutoMovieArchetypeSignPost";
 import { declaredSpan } from "../authored-measures/declaredSpan";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

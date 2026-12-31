@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeWheelModule } from "../../../models/vehicles/land/AutoMovieArchetypeWheelModule";
+import { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import type { IPartFixture } from "./IPartFixture";
 import type { IWheelFixture } from "./IWheelFixture";
 import { facing } from "./facing";

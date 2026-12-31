@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import type { AutoMovieArchetypeSword } from "../models/weapons/AutoMovieArchetypeSword";
 import { SWORD_MODELS } from "../blade-geometry/SWORD_MODELS";
 
 type Figures = Readonly<Record<"bladeLength" | "bladeWidth" | "hiltLength" | "mass", number>>;

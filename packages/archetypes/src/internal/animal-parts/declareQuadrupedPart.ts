@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { scaled } from "../authored-measures/scaled";
 import type { IBoneTree } from "../part-templates/IBoneTree";
 import { asPartUse } from "../part-templates/asPartUse";

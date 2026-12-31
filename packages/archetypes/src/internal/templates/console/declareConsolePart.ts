@@ -7,6 +7,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -22,12 +23,15 @@ const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0,
 const INCH = 0.0254;
 
 /** Declare a work surface on two end panels before a hollow steel equipment bay. */
+import { CONSOLE_SIZES } from "./CONSOLE_SIZES";
+
 export function declareConsolePart(
-  params: AutoMovieArchetypeConsole.IPartParams,
-  sizes: typeof AutoMovieArchetypeConsole.SIZES,
+  params: AutoMovieArchetypeConsole.IPartParams = {},
+  sizes: typeof CONSOLE_SIZES = CONSOLE_SIZES,
 ): IAutoMoviePartAssembly {
   const { size: name, mass = 85, drawings, ...stated } = params;
-  const width: Measure = stated.width ?? sizes[name ?? "60in"].width ?? 60 * INCH;
+  const catalogue = name !== undefined && name !== "specimen" ? name : undefined;
+  const width: Measure = stated.width ?? sizes[catalogue ?? "60in"].width ?? 60 * INCH;
   const height: Measure = stated.height ?? 29 * INCH;
   const depth: Measure = stated.depth ?? 34.625 * INCH;
   const reach: Measure = stated.reach ?? 20 * INCH;
@@ -117,8 +121,69 @@ export function declareConsolePart(
     length: width,
   }));
 
+  const consoleFixed: Partial<Record<"width" | "height" | "slab" | "depth" | "reach" | "sheet", number>> = {};
+  if (typeof stated.width === "number") consoleFixed.width = stated.width;
+  if (typeof height === "number") consoleFixed.height = height;
+  if (typeof slab === "number") consoleFixed.slab = slab;
+  if (typeof depth === "number") consoleFixed.depth = depth;
+  if (typeof reach === "number") consoleFixed.reach = reach;
+  if (typeof sheet === "number") consoleFixed.sheet = sheet;
+  const hasFitInputs =
+    typeof height === "number" &&
+    typeof slab === "number" &&
+    typeof depth === "number" &&
+    typeof reach === "number" &&
+    typeof sheet === "number";
+
   uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts, bodySites));
   return AutoMovieArchetypePart.assemble({
+    ...(hasFitInputs || catalogue !== undefined
+      ? {
+          draw: AutoMovieArchetypeDraw.draw<"width" | "height" | "slab" | "depth" | "reach" | "sheet">({
+            family: "console",
+            units: { width: "m", height: "m", slab: "m", depth: "m", reach: "m", sheet: "m" },
+            fixed: consoleFixed,
+            ...(catalogue === undefined
+              ? {}
+              : {
+                  choices: {
+                    size: {
+                      value: catalogue,
+                      options: Object.fromEntries(
+                        Object.entries(sizes).map(([key, entry]) => [
+                          key,
+                          {
+                            bands: {
+                              width: AutoMovieArchetypeDraw.value("m", entry.width!, {
+                                type: "estimate",
+                                reason: `Nominal ${key} console width.`,
+                              }),
+                            },
+                          },
+                        ]),
+                      ),
+                    },
+                  },
+                }),
+            ...(hasFitInputs
+              ? {
+                  constraints: [
+                    AutoMovieArchetypeDraw.constraint({
+                      terms: { height: 1, slab: -1 },
+                      minimum: 0,
+                      reason: "The end panels stand under the work surface.",
+                    }),
+                    AutoMovieArchetypeDraw.constraint({
+                      terms: { depth: 1, reach: -1, sheet: -2 },
+                      minimum: 0,
+                      reason: "The bay behind the work surface is hollow.",
+                    }),
+                  ],
+                }
+              : {}),
+          }),
+        }
+      : {}),
     base: "body",
     uses,
     joins,

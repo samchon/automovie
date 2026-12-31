@@ -124,10 +124,10 @@ export function measureValue(
       if (held) {
         ++elsewhere;
         walked.set(item, previous);
-        owners.set(owner, held.bytes);
-        // A view that was a whole answer has a charge of its own beside its buffer.
+        // A view that was a whole answer has a charge of its own, which holds its buffer.
         const prior = store.kept.get(previous);
         if (prior) includeKept(previous, prior, owners);
+        else owners.set(owner, held.bytes);
         // A matched list holds numbers alone and is frozen.
         if (isMutable(previous)) ++mutable;
         return previous;

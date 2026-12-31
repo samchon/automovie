@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { countLimit } from "../authored-measures/countLimit";

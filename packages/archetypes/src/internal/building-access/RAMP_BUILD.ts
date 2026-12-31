@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
+import type { AutoMovieArchetypeRamp } from "../models/architecture/structure/AutoMovieArchetypeRamp";
 
 /**
  * The build of a ramp: the landing and the level run of a rail are the least

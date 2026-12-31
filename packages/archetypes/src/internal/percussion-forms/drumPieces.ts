@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
+import type { AutoMovieArchetypeDrumKit } from "../models/music/AutoMovieArchetypeDrumKit";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";

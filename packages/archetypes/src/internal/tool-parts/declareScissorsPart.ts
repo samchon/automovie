@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
-import { AutoMovieArchetypeShear } from "../../models/props/tool/AutoMovieArchetypeShear";
+import type { AutoMovieArchetypeScissors } from "../models/props/tool/AutoMovieArchetypeScissors";
+import { AutoMovieArchetypeShear } from "../models/props/tool/AutoMovieArchetypeShear";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

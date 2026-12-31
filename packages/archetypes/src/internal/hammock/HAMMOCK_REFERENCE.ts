@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHammock } from "../../models/props/household/AutoMovieArchetypeHammock";
+import type { AutoMovieArchetypeHammock } from "../models/props/household/AutoMovieArchetypeHammock";
 
 /** The sizes are estimates that an author can state over. */
 export const HAMMOCK_REFERENCE: Readonly<

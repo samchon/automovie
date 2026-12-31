@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import type { IObjectPart } from "./IObjectPart";
 import { MATTER_DENSITIES } from "./MATTER_DENSITIES";
 import { MATTER_LOOKS } from "./MATTER_LOOKS";

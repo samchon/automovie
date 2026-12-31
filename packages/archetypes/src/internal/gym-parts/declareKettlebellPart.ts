@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
+import type { AutoMovieArchetypeKettlebell } from "../models/gym/AutoMovieArchetypeKettlebell";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";

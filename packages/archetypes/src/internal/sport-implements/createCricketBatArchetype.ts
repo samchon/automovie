@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
+import type { AutoMovieArchetypeCricketBat } from "../models/sport/equipment/AutoMovieArchetypeCricketBat";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { ruleLimit } from "../authored-measures/ruleLimit";

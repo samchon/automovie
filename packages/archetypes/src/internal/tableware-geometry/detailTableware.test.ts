@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
+import { AutoMovieArchetypeTableware } from "../models/props/household/AutoMovieArchetypeTableware";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 import { TABLEWARE_MODELS } from "./TABLEWARE_MODELS";
 import { TABLEWARE_REFERENCE } from "./TABLEWARE_REFERENCE";

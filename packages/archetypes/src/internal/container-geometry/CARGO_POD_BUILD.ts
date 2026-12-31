@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
+import type { AutoMovieArchetypeCargoPod } from "../models/props/container/AutoMovieArchetypeCargoPod";
 
 /** The build of a cargo pod, which is fictional and has no source. */
 export const CARGO_POD_BUILD: AutoMovieArchetypeCargoPod.IBuild = {

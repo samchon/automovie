@@ -153,7 +153,7 @@ export declare namespace IAutoMovieCompilerJobRequest {
 
   /**
    * `run`: the job failed. `result`: the request or its result is no valid one.
-   * `storage`: the store failed. `stale`: the session closed or its store changed.
+   * `storage`: the store failed. `stale`: the session closed, or its store or the entry changed.
    */
   export type FindingKind = "run" | "result" | "storage" | "stale";
 }

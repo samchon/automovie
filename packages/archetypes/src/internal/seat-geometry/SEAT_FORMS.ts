@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import type { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";
 
 /** A single wooden seat on legs, with nothing over or beside its pan. */
 const PLAIN = {

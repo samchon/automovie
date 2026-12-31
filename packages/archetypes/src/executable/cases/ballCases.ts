@@ -1,7 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { BOWLING_PIN_FIGURES } from "../../internal/ball-equipment/BOWLING_PIN_FIGURES";
 import { AutoMovieArchetypeBall } from "../../templates/sport/equipment/AutoMovieArchetypeBall";
-import { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
+import { AutoMovieArchetypeBowlingPin } from "../../templates/sport/equipment/AutoMovieArchetypeBowlingPin";
 import { AutoMovieArchetypeWaterPoloBall } from "../../templates/sport/equipment/AutoMovieArchetypeWaterPoloBall";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -17,8 +17,8 @@ import { asPartCase } from "./internal/asPartCase";
 const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 /** An author's own small pin for a children's lane. */
-const ownPin = (changes: Partial<AutoMovieArchetypeBowlingPin.ICreateParams>) =>
-  AutoMovieArchetypeBowlingPin.create({
+const ownPin = (changes: Partial<AutoMovieArchetypeBowlingPin.IPartParams>) =>
+  asPartCase("case", AutoMovieArchetypeBowlingPin.part({
     sizes: "specimen",
     height: 0.2,
     baseDiameter: 0.035,
@@ -27,16 +27,16 @@ const ownPin = (changes: Partial<AutoMovieArchetypeBowlingPin.ICreateParams>) =>
     neckDiameter: 0.028,
     neckHeight: 0.135,
     headDiameter: 0.036,
-    mass: 0.12,
+    massKg: 0.12,
     colors: { body: "#3b7dd8" },
     ...changes,
-  });
+  }), { seed: 3 });
 
 /** The balls, the pin and the puck the games strike. */
 export const ballCases: Readonly<Record<string, IArchetypeCase>> = {
   ...ballSpecimenCases,
   "ball-bowling-pin": {
-    create: () => AutoMovieArchetypeBowlingPin.create({ }, 3),
+    create: () => asPartCase("case", AutoMovieArchetypeBowlingPin.part({}), { seed: 3 }),
     promises: [
       {
         name: "the pin stands 15 in tall on its base",

@@ -1,6 +1,6 @@
 import type { IAutoMovieCountedGroup, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKitchenUtensil } from "../../models/props/household/AutoMovieArchetypeKitchenUtensil";
+import type { AutoMovieArchetypeKitchenUtensil } from "../models/props/household/AutoMovieArchetypeKitchenUtensil";
 import { countLimit } from "../authored-measures/countLimit";
 import { difference } from "../authored-measures/difference";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";

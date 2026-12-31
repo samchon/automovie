@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarmentStorage } from "../../../models/furniture/AutoMovieArchetypeGarmentStorage";
+import { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
 import { difference } from "../../authored-measures/difference";
 import { nonzero } from "../../authored-measures/nonzero";
 import type { IPartContact } from "../mechanism/IPartContact";

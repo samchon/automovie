@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { declareRelayBatonPart } from "../../../internal/templates/sport-equipment/declareRelayBatonPart";
 
@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeRelayBaton {
   }
 
   /** Declare a relay baton as one part that stands with its back end on `base`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareRelayBatonPart(params);
   }
 }

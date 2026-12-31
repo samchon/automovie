@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
+import type { AutoMovieArchetypeConsole } from "../models/furniture/AutoMovieArchetypeConsole";
 
 /** Authored colors of a console, which its author may replace. */
 export const CONSOLE_COLORS: Readonly<

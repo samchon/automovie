@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import type { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { dressModel } from "../detail-forms/dressModel";
 import { SEAT_FORMS } from "./SEAT_FORMS";

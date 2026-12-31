@@ -17,6 +17,7 @@ import { scheduleEdit } from "../edit-clock/scheduleEdit";
 import type { IShotReader } from "./IShotReader";
 import { ProductionReader } from "./ProductionReader";
 import { prepareFrameDependencies } from "./prepareFrameDependencies";
+import type { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 
 function makeShotBinding(props: {
   readonly id: string;
@@ -79,9 +80,11 @@ function makeShotBinding(props: {
 function makeReader(
   binding: IBinding,
   carriedImageIds?: ReadonlyMap<string, ReadonlySet<string>>,
+  screenTargets?: IShotReader["screenTargets"],
 ): IShotReader {
   return {
     binding,
+    ...(screenTargets && { screenTargets }),
     staged: {} as IShotReader["staged"],
     inputs: {} as IShotReader["inputs"],
     stage: null,
@@ -92,6 +95,17 @@ function makeReader(
     read: () => ({ success: false, value: null, errors: [] }),
     camera: () => ({ success: false, value: null, errors: [] }),
   };
+}
+
+/** Every shot that a practical screen can show, by its first bound occurrence. */
+function listTargets(
+  bindings: ReadonlyMap<string, IBinding>,
+): NonNullable<IShotReader["screenTargets"]> {
+  const targets = new Map<string, resolveShotScreenLayers.IShotDeclaration>();
+  for (const [entryId, { shot, range }] of bindings)
+    if (!targets.has(shot.id))
+      targets.set(shot.id, { entryId, duration: Number(range.end.n), layers: [] });
+  return targets;
 }
 
 function buildBound(props: {
@@ -175,7 +189,8 @@ describe("prepareFrameDependencies (#8001)", (): void => {
     const bound = buildBound({ entries, sequenceDep: dep });
     const schedule = scheduleEdit(bound.edit);
     assert.ok(schedule.success);
-    const plays = new Map([...bound.bindings].map(([id, b]) => [id, makeReader(b)] as const));
+    const targets = listTargets(bound.bindings);
+    const plays = new Map([...bound.bindings].map(([id, b]) => [id, makeReader(b, undefined, targets)] as const));
     const deps = new Map([...plays.keys()].map((id) => [id, [dep]] as const));
     const collect = () => {
       reads = 0;
@@ -308,7 +323,8 @@ describe("prepareFrameDependencies (#8001)", (): void => {
         { type: "play", id: "show", shot: source }, { type: "play", id: "first", shot: first },
         { type: "play", id: "other", shot: other },
       ], sequenceDep: dep });
-      const plays = new Map([...bound.bindings].map(([id, b]) => [id, makeReader(b)] as const));
+      const targets = listTargets(bound.bindings);
+      const plays = new Map([...bound.bindings].map(([id, b]) => [id, makeReader(b, undefined, targets)] as const));
       const deps = new Map([...plays.keys()].map((id) => [id, [dep]] as const));
       if (mode === "missing dependency") deps.delete("first");
       if (mode === "failed first") plays.delete("first");
@@ -365,10 +381,11 @@ describe("prepareFrameDependencies (#8001)", (): void => {
       assert.ok(laid.success);
       const schedule = scheduleEdit(laid.value);
       assert.ok(schedule.success);
+      const targets = listTargets(bindings);
       visits = 0;
       const spans = prepareFrameDependencies({ bound: { ...bound, sequence, edit: laid.value, bindings },
         schedule: schedule.value, events: [],
-        plays: new Map([...bindings].map(([id, b]) => [id, makeReader(b)] as const)),
+        plays: new Map([...bindings].map(([id, b]) => [id, makeReader(b, undefined, targets)] as const)),
         playDependencies: new Map([["overlay", [dep]], ["base", [dep]]]),
       });
       assert.equal(visits, 1);
@@ -526,6 +543,7 @@ describe("prepareFrameDependencies (#8001)", (): void => {
         makeReader(
           b1,
           new Map([["booth", new Set(["embedded-logo"])]]),
+          listTargets(bound.bindings),
         ),
       ],
       ["p2", makeReader(b2)],

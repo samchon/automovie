@@ -1,6 +1,6 @@
 import type { IAutoMovieModelChoice } from "@automovie/interface";
 
-import type { AutoMovieArchetypeNecktie } from "../../models/props/equipment/AutoMovieArchetypeNecktie";
+import type { AutoMovieArchetypeNecktie } from "../models/props/equipment/AutoMovieArchetypeNecktie";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { NECKTIE_UNITS } from "./NECKTIE_UNITS";
 

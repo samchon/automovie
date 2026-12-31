@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
+import type { AutoMovieArchetypeStageSling } from "../models/props/equipment/AutoMovieArchetypeStageSling";
 import { touching } from "../contact-surfaces/touching";
 import { cordOf } from "../yielding-parts/cordOf";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";

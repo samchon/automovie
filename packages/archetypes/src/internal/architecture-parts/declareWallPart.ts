@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
+import type { AutoMovieArchetypeWall } from "../models/architecture/building/AutoMovieArchetypeWall";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { slabForm } from "../detail-forms/slabForm";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";

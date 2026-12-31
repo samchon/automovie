@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
+import type { AutoMovieArchetypeStageSling } from "../models/props/equipment/AutoMovieArchetypeStageSling";
 
 /** Authored colors of a sling, which its author may replace. */
 export const STAGE_SLING_COLORS: Readonly<Record<AutoMovieArchetypeStageSling.Colored, string>> = {

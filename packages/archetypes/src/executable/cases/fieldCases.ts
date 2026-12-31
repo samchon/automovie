@@ -6,14 +6,14 @@ import { PUTTING_GREEN_HOLE } from "../../internal/field-and-court/PUTTING_GREEN
 import { TENNIS_NET_BANDS } from "../../internal/field-and-court/TENNIS_NET_BANDS";
 import { VOLLEYBALL_NET_CLASSES } from "../../internal/field-and-court/VOLLEYBALL_NET_CLASSES";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
-import { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
-import { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
-import { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
+import { AutoMovieArchetypeBasketballHoop } from "../../templates/sport/AutoMovieArchetypeBasketballHoop";
+import { AutoMovieArchetypeVolleyballNet } from "../../templates/sport/AutoMovieArchetypeVolleyballNet";
+import { AutoMovieArchetypeTennisNet } from "../../templates/sport/AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeFieldGoal } from "../../templates/sport/field/AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeIcePatch } from "../../templates/sport/field/AutoMovieArchetypeIcePatch";
 import { AutoMovieArchetypePoolEdge } from "../../templates/sport/field/AutoMovieArchetypePoolEdge";
 import { AutoMovieArchetypePuttingGreen } from "../../templates/sport/field/AutoMovieArchetypePuttingGreen";
-import { AutoMovieArchetypeStartingBlock } from "../../models/sport/field/AutoMovieArchetypeStartingBlock";
+import { AutoMovieArchetypeStartingBlock } from "../../templates/sport/field/AutoMovieArchetypeStartingBlock";
 import { AutoMovieArchetypeThrowingCircle } from "../../templates/sport/field/AutoMovieArchetypeThrowingCircle";
 import { AutoMovieArchetypeWaterPoloGoal } from "../../templates/sport/field/AutoMovieArchetypeWaterPoloGoal";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -38,9 +38,9 @@ const LEAN: number = AutoMovieGeometryMath.atan2(2 - 0.9, 2.44);
 
 /** A low block of its author's own sizes, its rear plate steeper. */
 const ownBlock = (
-  changes: Partial<AutoMovieArchetypeStartingBlock.IParams> = {},
+  changes: Partial<AutoMovieArchetypeStartingBlock.IPartParams> = {},
 ) =>
-  AutoMovieArchetypeStartingBlock.create({
+  asPartCase("case", AutoMovieArchetypeStartingBlock.part({
     model: "specimen",
     setback: 0.15,
     spacing: 0.3,
@@ -58,9 +58,9 @@ const ownBlock = (
     spikeLength: 0.012,
     spikeDiameter: 0.005,
     spikes: 3,
-    mass: 4,
+    massKg: 4,
     ...changes,
-  });
+  }), { seed: 1 });
 
 /** A practice circle for the shot with a wider sector and a deeper board. */
 const shotCircle = (
@@ -114,7 +114,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "Value outside The posts and the crossbar have a thickness.",
   },
   "field-basketball-hoop": {
-    create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBasketballHoop.part({ massKg: SPORT_INPUTS.basketballHoop.mass }), { seed: 1 }),
     promises: [
       {
         name: "the ring's clear opening faces up",
@@ -133,7 +133,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     [22.5, 67.5].map((hold): [string, IArchetypeCase] => [
       `field-basketball-hoop-held-at-${hold}`,
       {
-        create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, hold }, 1),
+        create: () => asPartCase("case", AutoMovieArchetypeBasketballHoop.part({ massKg: SPORT_INPUTS.basketballHoop.mass, hold }), { seed: 1 }),
         promises: (["leftRimGrip", "rightRimGrip"] as const).map((site) => ({
           name: `${site} lies ${hold} degrees round from the ring's front`,
           read: { type: "angle", from: { site, axis: "y" }, to: "z" },
@@ -212,11 +212,11 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "Value outside The rear net comes no farther forward at the ground than at the crossbar.",
   },
   "field-yard-hoop-on-its-pole": {
-    create: () => AutoMovieArchetypeBasketballHoop.create({
-      sizes: "specimen", width: 1.1, board: 0.7, thickness: 0.03, height: 2.4, ring: 0.42, bar: 0.016,
-      offset: 0.12, mass: 32, drop: 0.12, pole: { radius: 0.045, behind: 0.5 },
+    create: () => asPartCase("case", AutoMovieArchetypeBasketballHoop.part({
+      width: 1.1, board: 0.7, thickness: 0.03, height: 2.4, ring: 0.42, bar: 0.016,
+      offset: 0.12, massKg: 32, drop: 0.12, pole: { radius: 0.045, behind: 0.5 },
       basket: { loops: 8, length: 0.4, mouth: 0.3 },
-    }),
+    }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
@@ -231,11 +231,11 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-hoop-with-a-bare-ring": {
-    create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, basket: null }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBasketballHoop.part({ massKg: SPORT_INPUTS.basketballHoop.mass, basket: null }), { seed: 1 }),
     promises: [partReaches("ring", "y", "max", 3.05), MASS_PROMISE],
   },
   "field-hoop-pole-in-the-board": {
-    create: () => AutoMovieArchetypeBasketballHoop.create({ ...SPORT_INPUTS.basketballHoop, pole: { radius: 0.06, behind: 0.05 } }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeBasketballHoop.part({ massKg: SPORT_INPUTS.basketballHoop.mass, pole: { radius: 0.06, behind: 0.05 } }), { seed: 1 }),
     faults: true,
   },
   "field-pool-edge-deck": {
@@ -299,7 +299,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-tennis-net": {
-    create: () => AutoMovieArchetypeTennisNet.create({ ...SPORT_INPUTS.tennisNet }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeTennisNet.part({ massKg: SPORT_INPUTS.tennisNet.mass }), { seed: 1 }),
     promises: [
       {
         name: "the panels span the posts, 0.914 m outside the doubles court on each side",
@@ -320,10 +320,10 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-short-court-net": {
-    create: () => AutoMovieArchetypeTennisNet.create({
-      sizes: "specimen", width: 6, height: 0.8, post: 0.9, offset: 0.3, bar: 0.08, mass: 12, netDensity: 0.05,
+    create: () => asPartCase("case", AutoMovieArchetypeTennisNet.part({
+      width: 6, height: 0.8, post: 0.9, offset: 0.3, bar: 0.08, massKg: 12,
       build: { cord: 0.006, strap: 0.04, above: 0.01, tape: 0.05 },
-    }),
+    }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
@@ -334,11 +334,11 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-children-volleyball-net": {
-    create: () => AutoMovieArchetypeVolleyballNet.create({
-      sizes: "specimen", width: 6.4, height: 2, board: 0.8, offset: 0.4, post: 2.1, mass: 22,
-      netDensity: 0.05, postDiameter: 0.08, meshDepth: 0.004, antennaRadius: 0.005,
+    create: () => asPartCase("case", AutoMovieArchetypeVolleyballNet.part({
+      width: 6.4, height: 2, board: 0.8, offset: 0.4, post: 2.1, massKg: 22,
+      postDiameter: 0.08, meshDepth: 0.004, antennaRadius: 0.005,
       build: { side: 2.8, antenna: 0.6, band: 0.05 },
-    }),
+    }), { seed: 1 }),
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
@@ -351,14 +351,14 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-volleyball-net-of-a-class-and-own-sizes": {
-    create: () => AutoMovieArchetypeVolleyballNet.create({
-      ...SPORT_INPUTS.volleyballNet,
+    create: () => asPartCase("case", AutoMovieArchetypeVolleyballNet.part({
+      massKg: SPORT_INPUTS.volleyballNet.mass,
       sizes: "specimen", net: "men", width: 6.4, height: 2, board: 0.8, offset: 0.4, post: 2.1,
-    }),
+    }), { seed: 1 }),
     faults: true,
   },
   "field-volleyball-net-men": {
-    create: () => AutoMovieArchetypeVolleyballNet.create({ ...SPORT_INPUTS.volleyballNet, net: "men" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeVolleyballNet.part({ massKg: SPORT_INPUTS.volleyballNet.mass, net: "men" }), { seed: 1 }),
     promises: [
       {
         name: "the net's top is 2.43 m above the floor",
@@ -380,7 +380,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "field-starting-block": {
-    create: () => AutoMovieArchetypeStartingBlock.create({ ...SPORT_INPUTS.startingBlock }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeStartingBlock.part({ ...SPORT_INPUTS.startingBlock }), { seed: 1 }),
     promises: [
       {
         name: "the rail runs back from its front end at the origin",
@@ -409,7 +409,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["rail"], align: { x: "min" } },
-          to: { parts: ["frontPlate"], align: { x: "max" } },
+          to: { parts: ["frontClamp/plate"], align: { x: "max" } },
           along: "x",
         },
         equals: 0,
@@ -420,7 +420,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["rail"], align: { x: "max" } },
-          to: { parts: ["rearPlate"], align: { x: "min" } },
+          to: { parts: ["rearClamp/plate"], align: { x: "min" } },
           along: "x",
         },
         equals: 0,
@@ -431,7 +431,7 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["rail"], align: { y: "max" } },
-          to: { parts: ["frontPlate"], align: { y: "min" } },
+          to: { parts: ["frontClamp/plate"], align: { y: "min" } },
           along: "y",
         },
         equals: 0,
@@ -441,8 +441,8 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the rear foot plate is the spacing behind the front one",
         read: {
           type: "distance",
-          from: { parts: ["frontPlate"], align: { z: "min" } },
-          to: { parts: ["rearPlate"], align: { z: "min" } },
+          from: { parts: ["frontClamp/plate"], align: { z: "min" } },
+          to: { parts: ["rearClamp/plate"], align: { z: "min" } },
           along: "z",
         },
         equals: { read: { type: "dimension", id: "spacing" }, times: -1 },
@@ -487,25 +487,25 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
       spanPromise("x", "rail", ["rail"]),
       spanPromise("y", "railHeight", ["rail"]),
       spanPromise("z", "railLength", ["rail"]),
-      spanPromise("z", "clampLength", ["rearClamp"]),
-      spanPromise("y", "clampHeight", ["rearClamp"]),
-      spanPromise("x", "plateWidth", ["frontCover"]),
+      spanPromise("z", "clampLength", ["rearClamp/clamp"]),
+      spanPromise("y", "clampHeight", ["rearClamp/clamp"]),
+      spanPromise("x", "plateWidth", ["frontClamp/cover"]),
       facingPromise("front", "z", 30),
       facingPromise("rear", "z", 20),
-      partReaches("spike-1", "y", "min", -0.012),
-      partReaches("spike-3", "y", "max", 0),
-      partReaches("frontClamp", "z", "max", -0.15),
-      partReaches("rearClamp", "z", "max", -0.45),
-      partReaches("rearPlate", "y", "min", 0.045, 1e-6),
-      partReaches("rearPlate", "x", "min", 0.03, 1e-6),
+      partReaches("spike1", "y", "min", -0.012),
+      partReaches("spike3", "y", "max", 0),
+      partReaches("frontClamp/clamp", "z", "max", -0.15),
+      partReaches("rearClamp/clamp", "z", "max", -0.45),
+      partReaches("rearClamp/plate", "y", "min", 0.045, 1e-6),
+      partReaches("rearClamp/plate", "x", "min", 0.03, 1e-6),
     ],
   },
   "field-starting-block-left-foot-in-front": {
     create: () => ownBlock({ frontFoot: "left" }),
     promises: [
-      partReaches("frontPlate", "x", "min", 0.03, 1e-6),
-      partReaches("rearPlate", "x", "max", -0.03, 1e-6),
-      partReaches("frontClamp", "z", "max", -0.15),
+      partReaches("frontClamp/plate", "x", "min", 0.03, 1e-6),
+      partReaches("rearClamp/plate", "x", "max", -0.03, 1e-6),
+      partReaches("frontClamp/clamp", "z", "max", -0.15),
       facingPromise("front", "z", 30),
     ],
   },
@@ -513,16 +513,16 @@ export const fieldCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => ownBlock(),
     state: travelEndState({ frontSlide: "travel", rearSlide: "reverse" }),
     promises: [
-      partReaches("frontClamp", "z", "max", 0),
-      partReaches("rearClamp", "z", "min", -0.7),
+      partReaches("frontClamp/clamp", "z", "max", 0),
+      partReaches("rearClamp/clamp", "z", "min", -0.7),
     ],
   },
   "field-starting-block-plates-together": {
     create: () => ownBlock(),
     state: travelEndState({ frontSlide: "reverse", rearSlide: "travel" }),
     promises: [
-      partReaches("frontClamp", "z", "min", -0.325),
-      partReaches("rearClamp", "z", "max", -0.325),
+      partReaches("frontClamp/clamp", "z", "min", -0.325),
+      partReaches("rearClamp/clamp", "z", "max", -0.325),
     ],
   },
   ...faultyCases(ownBlock, {

@@ -124,6 +124,7 @@ export function declareBasketballHoopPart(
   const hold: M = input.hold ?? 45;
   const massKg: M = input.massKg ?? 40;
   const basket = input.basket === null ? null : { ...DEFAULT_BASKET, ...input.basket };
+  const mesh = input.mesh;
   const colors = { ...COLORS, ...input.colors };
   const boxDrawing = AutoMovieArchetypeFinish.eased({ edge: 0.05 });
   const rodDrawing = AutoMovieArchetypeFinish.turned({
@@ -249,7 +250,7 @@ export function declareBasketballHoopPart(
     leftRimGrip: gripSite(hold),
     rightRimGrip: gripSite(AutoMovieArchetypeMeasure.product([-1, hold])),
   };
-  if (basket !== null && input.hemLoops === true) {
+  if (basket !== null && (input.hemLoops === true || mesh !== undefined)) {
     for (let i = 0; i < basket.loops; ++i) {
       const deg: M = AutoMovieArchetypeMeasure.ratio(360 * i, basket.loops);
       sites[`loop${i}`] = {
@@ -271,7 +272,7 @@ export function declareBasketballHoopPart(
         limits: { hemLoops: AutoMovieArchetypeDraw.limitCount(0, "Hem loops require a basket.", 0) },
       }
     : { family: "basketballHoop", units: {} };
-  return standing({
+  const assembly = standing({
     base: "hoop", family: "basketballHoop", totalKg: massKg, draw, solids, sites,
     rig: {
       symmetries: [
@@ -279,4 +280,65 @@ export function declareBasketballHoopPart(
       ],
     },
   });
+  if (basket === null || mesh === undefined) return assembly;
+  const { "hoop/net": _oldNet, "hoop/strings": _oldStrings, ...restUses } = assembly.uses;
+  const { "hoop/net": _oldNetJoin, "hoop/strings": _oldStringsJoin, ...restJoins } = assembly.joins;
+  const clear = AutoMovieArchetypeMeasure.difference(1, AutoMovieArchetypeMeasure.ratio(basket.twine, basket.pitch));
+  const mouthR = basket.mouth / 2;
+  const netPorts: Record<string, IAutoMoviePartPort> = {
+    carry: { frame: place([0, 0, 0]), accepts: "support" },
+  };
+  const netJoins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+  for (let i = 0; i < basket.loops; ++i) {
+    const loopName = `loop${i}`;
+    const deg: M = AutoMovieArchetypeMeasure.ratio(360 * i, basket.loops);
+    netPorts[loopName] = {
+      frame: AutoMovieArchetypeLocalFrame.turns(
+        [
+          AutoMovieArchetypeMeasure.product([around, AutoMovieArchetypeMeasure.sin(deg)]),
+          0,
+          AutoMovieArchetypeMeasure.product([around, AutoMovieArchetypeMeasure.cos(deg)]),
+        ],
+        [{ axis: "y", degrees: deg }],
+      ),
+      accepts: "base",
+    };
+    netJoins[`net/${loopName}`] = AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("hoop", loopName),
+      AutoMovieArchetypePart.ref("net", loopName),
+    );
+  }
+  const netLeaf = AutoMovieArchetypePart.leaf({
+    element: {
+      material: "fabric", color: colors.net,
+      weight: { type: "measured", kg: mesh.mass },
+      shape: {
+        type: "tube",
+        stations: [
+          { y: -basket.length, inner: mouthR - basket.twine, outer: mouthR },
+          { y: 0, inner: AutoMovieArchetypeMeasure.difference(around, basket.twine), outer: around },
+        ],
+      },
+    },
+    ports: netPorts,
+    yields: {
+      type: "sheet",
+      along: "y",
+      fabric: mesh.fabric,
+      source: mesh.source,
+      open: AutoMovieArchetypeMeasure.product([clear, clear]),
+    },
+  });
+  return {
+    ...assembly,
+    uses: { ...restUses, net: AutoMovieArchetypePart.use(netLeaf), "hoop/strings": _oldStrings! },
+    joins: {
+      ...restJoins,
+      ...netJoins,
+      "net/strings": AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref("net", "carry"),
+        AutoMovieArchetypePart.ref("hoop/strings", "origin"),
+      ),
+    },
+  };
 }

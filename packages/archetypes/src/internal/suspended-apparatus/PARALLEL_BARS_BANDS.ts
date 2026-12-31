@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelSource,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeParallelBars } from "../models/gym/AutoMovieArchetypeParallelBars";
 
 /** The norm's measures with the tolerance each has. */
 const PARALLEL_BARS_FIG_SOURCE: IAutoMovieModelSource = {

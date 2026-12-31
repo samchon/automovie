@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
 import { stockOpaqueDepthMaterial } from "../camera-inspection/stockOpaqueDepthMaterial";
@@ -7,21 +9,27 @@ import { readVertexDeformations } from "../vertex-deformation/readVertexDeformat
 import { readClosedBox } from "./readClosedBox";
 
 /**
- * Name the targets one opaque closed box provably hides from this camera
+ * Name the targets that opaque closed boxes provably hide from this camera
  * (#9275). A target left out of the answer is drawn.
  *
  * An occluder is a drawn, rigid, stock opaque mesh that {@link readClosedBox}
- * reads as a box lying wholly between the near and far planes. A target is
- * hidden when all eight corners of its local box are farther than the farthest
- * occluder corner by more than the depth buffer can confuse, and each sight line
- * to them crosses the occluder shrunk by 1/256 of each extent. A box is convex,
- * so what holds at the corners holds for every point of the target.
+ * reads as a box lying wholly between the near and far planes, taken shrunk by
+ * 1/256 of each extent. It counts for a target only when every corner of the
+ * target's local box is farther than its farthest corner by more than the depth
+ * buffer can confuse. A box is convex, so what holds at the corners holds for
+ * every point of the target.
+ *
+ * One occluder hides a target when each sight line to the eight corners crosses
+ * it. Several hide it together when the screen rectangle around the target, cut
+ * to the view, divides into cells that each lie inside the outline of one of
+ * them. A cell is divided at most six times, and one that stays partly open
+ * leaves the target drawn, so no gap is ever taken for cover.
  *
  * Deforming, shadow-casting, depth-shifting or caller-certified targets are
  * never named, nor is anything under a reversed, oblique or scaled camera. Only
- * the eight occluders that look largest are tried, one at a time, so two walls
- * that hide a target together leave it drawn. The cost is O(M log M) for M
- * meshes and at most 64 sight lines a target.
+ * the eight occluders that look largest are tried. The cost is O(M log M) for M
+ * meshes, then at most 64 sight lines a target and, for a target they leave, the
+ * cells along the seams between occluders.
  *
  * The caller passes effectively visible meshes and applies the answer to the
  * beauty picture alone. Nothing of the scene or camera is changed.
@@ -46,13 +54,20 @@ export function certifyBoxOcclusion(
 
   for (const target of targets) {
     const corners: readonly ICorner[] | null = readTargetCorners(view, target);
+    if (corners === null) continue;
+    const before: readonly IOccluder[] = tried.filter(
+      (occluder: IOccluder): boolean =>
+        corners.every((corner: ICorner): boolean =>
+          isPast(view, occluder, corner),
+        ),
+    );
     if (
-      corners !== null &&
-      tried.some((occluder: IOccluder): boolean =>
+      before.some((occluder: IOccluder): boolean =>
         corners.every((corner: ICorner): boolean =>
           covers(view, occluder, corner),
         ),
-      )
+      ) ||
+      (before.length > 1 && coversTogether(view, before, corners))
     )
       hidden.add(target);
   }
@@ -66,6 +81,7 @@ interface IView {
   readonly eye: THREE.Vector3;
   readonly forward: THREE.Vector3;
   readonly inverse: THREE.Matrix4;
+  readonly projection: THREE.Matrix4;
 }
 
 interface ICorner {
@@ -79,11 +95,14 @@ interface IOccluder {
   readonly max: readonly number[];
   readonly depth: number;
   readonly size: number;
+  /** Convex screen outline, with the vertical screen axis stored as `z`. */
+  readonly outline: readonly IAutoMovieVector3[];
 }
 
 const OCCLUDERS: number = 8;
 const SHRINK: number = 1 / 256;
 const DEPTH_STEPS: number = 2 ** 24;
+const DIVISIONS: number = 6;
 
 function readView(camera: THREE.Camera): IView | null {
   if (
@@ -119,6 +138,7 @@ function readView(camera: THREE.Camera): IView | null {
     eye: new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld),
     forward: new THREE.Vector3(0, 0, -1).transformDirection(camera.matrixWorld),
     inverse: camera.matrixWorld.clone().invert(),
+    projection: camera.projectionMatrix,
   };
 }
 
@@ -185,12 +205,22 @@ function readOccluder(
   }
   const span: number = bounds.min.distanceToSquared(bounds.max);
   const extent: THREE.Vector3 = box.getSize(new THREE.Vector3());
+  const shrunk: THREE.Box3 = new THREE.Box3(
+    box.min.clone().addScaledVector(extent, SHRINK),
+    box.max.clone().addScaledVector(extent, -SHRINK),
+  );
   return {
     inverse: mesh.matrixWorld.clone().invert(),
-    min: box.min.clone().addScaledVector(extent, SHRINK).toArray(),
-    max: box.max.clone().addScaledVector(extent, -SHRINK).toArray(),
+    min: shrunk.min.toArray(),
+    max: shrunk.max.toArray(),
     depth,
     size: view.perspective ? span / (depth * depth) : span,
+    outline: AutoMovieGeometryMath.prepareConvexHull2D()(
+      readBoxCorners(shrunk).map(
+        (point: THREE.Vector3): IAutoMovieVector3 =>
+          readScreen(view, point.applyMatrix4(mesh.matrixWorld)),
+      ),
+    ),
   };
 }
 
@@ -229,14 +259,105 @@ function readTargetCorners(
   return corners;
 }
 
-function covers(view: IView, occluder: IOccluder, corner: ICorner): boolean {
+/** Whether the corner loses the depth test to every fragment of the occluder. */
+function isPast(view: IView, occluder: IOccluder, corner: ICorner): boolean {
   const z: number = corner.depth;
   const margin: number =
     (view.perspective
       ? (4 * z * z) / (view.near * DEPTH_STEPS)
       : (4 * (view.far - view.near)) / DEPTH_STEPS) +
     1e-5 * Math.abs(z);
-  if (!(z > occluder.depth + margin)) return false;
+  return z > occluder.depth + margin;
+}
+
+/** Whether occluders, each nearer than the target, cover its screen rectangle. */
+function coversTogether(
+  view: IView,
+  occluders: readonly IOccluder[],
+  corners: readonly ICorner[],
+): boolean {
+  let left: number = Infinity;
+  let right: number = -Infinity;
+  let bottom: number = Infinity;
+  let top: number = -Infinity;
+  for (const corner of corners) {
+    const screen: IAutoMovieVector3 = readScreen(view, corner.point.clone());
+    left = Math.min(left, screen.x);
+    right = Math.max(right, screen.x);
+    bottom = Math.min(bottom, screen.z);
+    top = Math.max(top, screen.z);
+  }
+  // What falls outside the view is never drawn and needs no cover.
+  left = Math.max(left, -1);
+  right = Math.min(right, 1);
+  bottom = Math.max(bottom, -1);
+  top = Math.min(top, 1);
+  return (
+    left <= right &&
+    bottom <= top &&
+    coversCell(occluders, left, right, bottom, top, DIVISIONS)
+  );
+}
+
+function coversCell(
+  occluders: readonly IOccluder[],
+  left: number,
+  right: number,
+  bottom: number,
+  top: number,
+  divisions: number,
+): boolean {
+  if (
+    occluders.some(
+      ({ outline }: IOccluder): boolean =>
+        isInside(outline, left, bottom) &&
+        isInside(outline, right, bottom) &&
+        isInside(outline, right, top) &&
+        isInside(outline, left, top),
+    )
+  )
+    return true;
+  if (divisions === 0) return false;
+  const x: number = (left + right) / 2;
+  const y: number = (bottom + top) / 2;
+  const next: number = divisions - 1;
+  return (
+    coversCell(occluders, left, x, bottom, y, next) &&
+    coversCell(occluders, x, right, bottom, y, next) &&
+    coversCell(occluders, left, x, y, top, next) &&
+    coversCell(occluders, x, right, y, top, next)
+  );
+}
+
+/** Whether a screen point lies in a convex outline of either winding. */
+function isInside(
+  outline: readonly IAutoMovieVector3[],
+  x: number,
+  y: number,
+): boolean {
+  if (outline.length < 3) return false;
+  let side: number = 0;
+  for (let at: number = 0; at < outline.length; ++at) {
+    const from: IAutoMovieVector3 = outline[at]!;
+    const to: IAutoMovieVector3 = outline[(at + 1) % outline.length]!;
+    const turn: number = Math.sign(
+      (to.x - from.x) * (y - from.z) - (to.z - from.z) * (x - from.x),
+    );
+    if (turn === 0) continue;
+    if (side !== 0 && turn !== side) return false;
+    side = turn;
+  }
+  return true;
+}
+
+/** Project a world point in front of the eye, destroying the given vector. */
+function readScreen(view: IView, point: THREE.Vector3): IAutoMovieVector3 {
+  point.applyMatrix4(view.inverse).applyMatrix4(view.projection);
+  return { x: point.x, y: 0, z: point.y };
+}
+
+function covers(view: IView, occluder: IOccluder, corner: ICorner): boolean {
+  const z: number = corner.depth;
   const from: THREE.Vector3 = (
     view.perspective
       ? view.eye.clone()

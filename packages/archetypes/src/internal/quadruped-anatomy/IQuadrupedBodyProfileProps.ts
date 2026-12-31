@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedEars } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEars";
+import type { AutoMovieArchetypeQuadrupedEars } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedEars";
 import type { IQuadrupedBodyProfileConstruction } from "./IQuadrupedBodyProfileConstruction";
 import type { IQuadrupedBodyProfileMeasures } from "./IQuadrupedBodyProfileMeasures";
 import type { IQuadrupedProportionsColors } from "./IQuadrupedProportionsColors";

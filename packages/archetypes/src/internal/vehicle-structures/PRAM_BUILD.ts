@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePram } from "../../models/vehicles/land/AutoMovieArchetypePram";
+import type { AutoMovieArchetypePram } from "../models/vehicles/land/AutoMovieArchetypePram";
 
 /** The build of a pram. The sizes are estimates that an author can state over. */
 export const PRAM_BUILD: Readonly<AutoMovieArchetypePram.IBuild> = {

@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCrib } from "../../models/furniture/AutoMovieArchetypeCrib";
+import type { AutoMovieArchetypeCrib } from "../models/furniture/AutoMovieArchetypeCrib";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";

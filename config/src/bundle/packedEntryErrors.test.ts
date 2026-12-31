@@ -7,7 +7,7 @@ import type { ISdkManifest } from "../internal/surface/ISdkManifest";
 import { findWorkspaceRoot } from "../internal/workspace/findWorkspaceRoot.ts";
 import { packedEntryErrors } from "./packedEntryErrors.ts";
 
-test("keeps the garment entry when subject entries go", (): void => {
+test("keeps only the two-layer root entry without legacy garment subpath", (): void => {
   const manifest: ISdkManifest = JSON.parse(readFileSync(
     join(findWorkspaceRoot(process.cwd()), "packages/archetypes/package.json"), "utf8",
   ));
@@ -18,17 +18,16 @@ test("keeps the garment entry when subject entries go", (): void => {
     types: "lib/index.d.ts",
     exports: {
       ".": { types: "./lib/index.d.ts", default: "./lib/index.mjs" },
-      "./garment": { types: "./lib/models/garment/index.d.ts", default: "./lib/models/garment/index.mjs" },
       "./package.json": "./package.json",
       "./AGENTS.md": "./AGENTS.md",
       "./.agents/skills/*.md": "./.agents/skills/*.md",
     },
   };
   assert.deepEqual(packedEntryErrors(manifest, packed), []);
-  const { "./garment": garment, ...remaining } = packed.exports;
+  const garment = { types: "./lib/models/garment/index.d.ts", default: "./lib/models/garment/index.mjs" };
   assert.deepEqual(packedEntryErrors(manifest, {
     ...packed,
-    exports: { ...remaining, "./vehicles": garment },
+    exports: { ...packed.exports, "./garment": garment, "./vehicles": garment },
   }), [
     "Packed export ./garment differs from publishConfig.exports",
     "Packed export ./vehicles differs from publishConfig.exports",

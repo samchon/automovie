@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
+import type { AutoMovieArchetypeRack } from "../models/gym/AutoMovieArchetypeRack";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";

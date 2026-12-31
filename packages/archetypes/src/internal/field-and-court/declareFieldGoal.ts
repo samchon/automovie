@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
+import type { AutoMovieArchetypeFieldGoal } from "../models/sport/field/AutoMovieArchetypeFieldGoal";
 import { touching } from "../contact-surfaces/touching";
 import { COURT_COLORS } from "./COURT_COLORS";
 import { declareGoalPocket } from "./declareGoalPocket";

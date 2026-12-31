@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLeverMachine } from "../../models/gym/AutoMovieArchetypeLeverMachine";
+import type { AutoMovieArchetypeLeverMachine } from "../models/gym/AutoMovieArchetypeLeverMachine";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";

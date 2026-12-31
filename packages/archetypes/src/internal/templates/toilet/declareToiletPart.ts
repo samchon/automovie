@@ -9,6 +9,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -27,7 +28,8 @@ const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0,
  * ring.
  */
 export function declareToiletPart(params: AutoMovieArchetypeToilet.IPartParams = {}): IAutoMoviePartAssembly {
-  const { mass = 38, open = 90, flush: own, drawings, ...stated } = params;
+  const { mass = 38, source, open = 90, flush: own, drawings, ...stated } = params;
+  const usePublished = (source ?? "published") === "published";
   const flush: AutoMovieArchetypeToilet.IFlush = {
     aside: own?.aside ?? 0.05,
     below: own?.below ?? 0.06,
@@ -49,7 +51,10 @@ export function declareToiletPart(params: AutoMovieArchetypeToilet.IPartParams =
   const ringThick: Measure = stated.ring ?? 0.025;
   const lidThick: Measure = stated.lid ?? 0.02;
   const wellDepth: Measure = stated.wellDepth ?? 0.2;
+  const floorWidth: Measure = stated.floorWidth ?? 0.12;
+  const floorDepth: Measure = stated.floorDepth ?? 0.16;
   const footWidth: Measure = stated.footWidth ?? 0.24;
+  const footDepth: Measure = stated.footDepth ?? 0.34;
 
   const outer: Measure = AutoMovieArchetypeMeasure.product([0.5, width]);
   const negOuter: Measure = AutoMovieArchetypeMeasure.product([-1, outer]);
@@ -272,8 +277,63 @@ export function declareToiletPart(params: AutoMovieArchetypeToilet.IPartParams =
   uses.lid = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(lidPorts, {}));
   uses.flush = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(flushPorts, { flushGrip: flushGripSite }));
 
+  const numeric: Record<string, number> = {};
+  for (const [k, v] of Object.entries({
+    length: usePublished || stated.length !== undefined ? length : undefined,
+    seat: usePublished || stated.seat !== undefined ? seatHeight : undefined,
+    seatDepth: usePublished || stated.seatDepth !== undefined ? seatDepth : undefined,
+    tankDepth: usePublished || stated.tankDepth !== undefined ? tankDepth : undefined,
+    tankTop: usePublished || stated.tankTop !== undefined ? tankTop : undefined,
+    tankWidth: usePublished || stated.tankWidth !== undefined ? tankWidth : undefined,
+    wallGap: usePublished || stated.wallGap !== undefined ? wallGap : undefined,
+    width, openingWidth, openingDepth, ring: ringThick, lid: lidThick,
+    wellDepth, floorWidth, floorDepth, footWidth, footDepth, mass,
+  })) {
+    if (typeof v === "number") numeric[k] = v;
+  }
+  const reqToilet = (key: string) =>
+    AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeToilet.Dimension>("m", 0, null, `The specimen has a ${key}.`, { open: "minimum", required: true as const });
+
   return AutoMovieArchetypePart.assemble({
     base: "body",
+    draw: AutoMovieArchetypeDraw.draw<AutoMovieArchetypeToilet.Dimension>({
+      family: "toilet",
+      units: {
+        length: "m", seat: "m", seatDepth: "m", tankDepth: "m", tankTop: "m",
+        tankWidth: "m", wallGap: "m", floorDepth: "m", floorWidth: "m",
+        footDepth: "m", footWidth: "m", lid: "m", mass: "kg",
+        openingDepth: "m", openingWidth: "m", ring: "m", wellDepth: "m", width: "m",
+      },
+      fixed: numeric,
+      choices: {
+        source: {
+          value: usePublished ? "published" : "specimen",
+          options: {
+            published: {},
+            specimen: {
+              limits: {
+                length: reqToilet("length"),
+                seat: reqToilet("seat"),
+                seatDepth: reqToilet("seatDepth"),
+                tankDepth: reqToilet("tankDepth"),
+                tankTop: reqToilet("tankTop"),
+                tankWidth: reqToilet("tankWidth"),
+                wallGap: reqToilet("wallGap"),
+              },
+            },
+          },
+        },
+      },
+      limits: {
+        mass: AutoMovieArchetypeDraw.limitPositive("kg", "The toilet has a mass."),
+      },
+      constraints: [
+        { terms: { width: 1, openingWidth: -1 }, minimum: 0, open: "minimum", reason: "The opening lies inside the seat ring." },
+        { terms: { seatDepth: 1, floorDepth: -1 }, minimum: 0, open: "minimum", reason: "The bowl's hollow lies inside its wall." },
+        { terms: { width: 1, floorWidth: -1 }, minimum: 0, open: "minimum", reason: "The bowl's hollow lies inside its wall." },
+        { terms: { seat: 1, ring: -1, wellDepth: -1 }, minimum: 0, open: "minimum", reason: "The bowl's floor lies above the room's." },
+      ],
+    }),
     uses,
     joins,
     ports,

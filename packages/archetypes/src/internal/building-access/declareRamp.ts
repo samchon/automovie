@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
+import type { AutoMovieArchetypeRamp } from "../models/architecture/structure/AutoMovieArchetypeRamp";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
+import type { AutoMovieArchetypeBanknote } from "../models/props/equipment/AutoMovieArchetypeBanknote";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";

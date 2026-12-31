@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
+import type { AutoMovieArchetypeWaterPoloGoal } from "../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
 import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";

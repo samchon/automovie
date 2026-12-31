@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWaterPoloGoal } from "../../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
+import type { AutoMovieArchetypeWaterPoloGoal } from "../models/sport/field/AutoMovieArchetypeWaterPoloGoal";
 import { scaled } from "../authored-measures/scaled";
 import { declareNetPanel } from "./declareNetPanel";
 import { netHem } from "./netHem";

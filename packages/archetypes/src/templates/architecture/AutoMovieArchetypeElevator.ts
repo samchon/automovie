@@ -33,7 +33,11 @@ export namespace AutoMovieArchetypeElevator {
     readonly to: "left" | "right";
   }
 
+  /** A riders' floor button, counted from 1 at the lowest floor. */
+  export type FloorButton = `floorButton${number}`;
+
   export type Affordance =
+    | FloorButton
     | Leaf
     | RearLeaf
     | "entrance"
@@ -82,15 +86,15 @@ export namespace AutoMovieArchetypeElevator {
   }
 
   /** Declare a passenger elevator car and doors as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareElevatorPart(params);
   }
 
   /** Declare the car, landing doors and call plate of one lift. */
   export function lift(
-    params: Omit<IPartParams, "id" | "detail"> = {},
+    params?: Omit<IPartParams, "id" | "detail">,
     _seed?: number,
   ): ILift {
-    return declareElevatorLift(params);
+    return declareElevatorLift(params, _seed);
   }
 }

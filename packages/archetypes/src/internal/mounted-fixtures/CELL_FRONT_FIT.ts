@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
+import type { AutoMovieArchetypeCellFront } from "../models/architecture/building/AutoMovieArchetypeCellFront";
 
 /** The end bars fit, the flats clear the ceiling and each row leaves space between members. */
 export const CELL_FRONT_FIT: readonly IAutoMovieModelConstraint<AutoMovieArchetypeCellFront.Dimension>[] = [

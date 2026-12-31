@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeShell } from "../../templates/mechanisms/AutoMovieArchetypeShell";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import type { IMountedPart } from "../templates/IMountedPart";
 import { asPartUse } from "../part-templates/asPartUse";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";

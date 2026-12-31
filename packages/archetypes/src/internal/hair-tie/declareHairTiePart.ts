@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHairTie } from "../../models/props/equipment/AutoMovieArchetypeHairTie";
+import type { AutoMovieArchetypeHairTie } from "../models/props/equipment/AutoMovieArchetypeHairTie";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import type { IObjectPart } from "../object-parts/IObjectPart";

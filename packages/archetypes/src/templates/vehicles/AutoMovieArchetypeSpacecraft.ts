@@ -305,6 +305,8 @@ export namespace AutoMovieArchetypeSpacecraft {
    * of the use, or takes the middle of its range.
    */
   export interface IPartParams {
+    /** Per-surface paint overrides for the hull and fittings. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     /** Hatch wall to windscreen in metres. */
     readonly length?: IAutoMovieModelDeclaration.IBind<number, string>;
 
@@ -323,6 +325,11 @@ export namespace AutoMovieArchetypeSpacecraft {
     /** Length of the walkway in metres. */
     readonly walkwayLength?: IAutoMovieModelDeclaration.IBind<number, string>;
 
+    /**
+     * `published` draws dimensions from {@link BANDS}; `specimen` requires the author's own.
+     */
+    readonly sizes?: "published" | "specimen";
+
     /** Whether the walkway stands behind the hatch. Default `true`. */
     readonly walkway?: boolean;
 
@@ -340,7 +347,7 @@ export namespace AutoMovieArchetypeSpacecraft {
    * Declare the spacecraft as a part whose controls, ports and sites carry the names of
    * {@link Affordance}. Its `base` port is on the cabin floor in the middle of the length.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareSpacecraftPart(params);
   }
 }

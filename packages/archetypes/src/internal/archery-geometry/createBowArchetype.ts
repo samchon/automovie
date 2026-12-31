@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeBow } from "../models/weapons/AutoMovieArchetypeBow";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { figureOptions } from "../authored-measures/figureOptions";
 import { limitWithin } from "../authored-measures/limitWithin";

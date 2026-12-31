@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRelayBaton } from "../../models/sport/equipment/AutoMovieArchetypeRelayBaton";
+import type { AutoMovieArchetypeRelayBaton } from "../models/sport/equipment/AutoMovieArchetypeRelayBaton";
 
 /**
  * What a relay baton measures where its author says nothing, metres: the

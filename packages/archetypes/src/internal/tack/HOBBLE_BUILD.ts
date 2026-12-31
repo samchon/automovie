@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHobble } from "../../models/animals/equid/AutoMovieArchetypeHobble";
+import type { AutoMovieArchetypeHobble } from "../models/animals/equid/AutoMovieArchetypeHobble";
 
 /**
  * A hobble's own sizes where the author states none: all of it is an estimate,

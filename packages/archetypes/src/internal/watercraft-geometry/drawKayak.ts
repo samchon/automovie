@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
+import type { AutoMovieArchetypeKayak } from "../models/vehicles/water/AutoMovieArchetypeKayak";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

@@ -7,8 +7,8 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeCrab } from "../models/animals/aquatic/AutoMovieArchetypeCrab";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchetypeBlock";
 import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
 import { scaled } from "../authored-measures/scaled";

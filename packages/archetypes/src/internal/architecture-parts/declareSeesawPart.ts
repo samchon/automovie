@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
+import type { AutoMovieArchetypeSeesaw } from "../models/architecture/structure/AutoMovieArchetypeSeesaw";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { SEESAW_FIT } from "../mounted-fixtures/SEESAW_FIT";

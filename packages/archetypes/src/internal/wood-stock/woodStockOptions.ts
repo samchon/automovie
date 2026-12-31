@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
+import type { AutoMovieArchetypeWoodStock } from "../models/props/tool/AutoMovieArchetypeWoodStock";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { WOOD_STOCK_UNITS } from "./WOOD_STOCK_UNITS";
 

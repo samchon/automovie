@@ -33,7 +33,14 @@ export namespace AutoMovieArchetypeCamera {
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
     /** The catalogue camera, `grIII` when absent. */
     readonly model?: Model;
+
+    /** `published` selects a catalogue model; `specimen` requires every dimension and mass. */
+    readonly sizes?: "published" | "specimen";
+
     readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole camera, kilograms (alias for `kg`). */
+    readonly mass?: PartMeasure;
 
     /** Mass of the whole camera, kilograms. */
     readonly kg?: number;

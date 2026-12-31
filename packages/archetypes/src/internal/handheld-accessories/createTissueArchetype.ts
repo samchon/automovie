@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
+import type { AutoMovieArchetypeTissue } from "../models/props/household/AutoMovieArchetypeTissue";
 import { touching } from "../contact-surfaces/touching";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";

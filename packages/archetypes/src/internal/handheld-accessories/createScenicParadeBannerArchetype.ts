@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
+import type { AutoMovieArchetypeScenicParadeBanner } from "../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { SCENIC_PARADE_BANNER_UNITS } from "./SCENIC_PARADE_BANNER_UNITS";
 import type { ScenicParadeBannerAffordance } from "./ScenicParadeBannerAffordance";

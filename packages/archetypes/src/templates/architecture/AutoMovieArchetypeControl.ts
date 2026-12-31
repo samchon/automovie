@@ -61,6 +61,7 @@ export namespace AutoMovieArchetypeControl {
   export const REFERENCE = CONTROL_REFERENCE;
 
   export interface IPartOptions {
+    readonly source?: Source;
     readonly mass?: Measure;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }

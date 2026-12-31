@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
+import { AutoMovieArchetypeJellyfish } from "../models/animals/aquatic/AutoMovieArchetypeJellyfish";
 import { assertDetailSelection } from "../test/archetypes/assertDetailSelection";
 
 test("draws the oral arms inside their original reach while the bell contracts", () => {

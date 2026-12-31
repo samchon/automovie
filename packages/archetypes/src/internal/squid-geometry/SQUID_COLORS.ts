@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
+import type { AutoMovieArchetypeSquid } from "../models/animals/aquatic/AutoMovieArchetypeSquid";
 
 /** Authored colors of the squid, which its author may replace. */
 export const SQUID_COLORS: Readonly<

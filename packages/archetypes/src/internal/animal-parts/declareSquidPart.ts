@@ -4,7 +4,7 @@ import type {
   IAutoMoviePartRef,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
+import type { AutoMovieArchetypeSquid } from "../models/animals/aquatic/AutoMovieArchetypeSquid";
 import { AutoMovieArchetypeChain } from "../../templates/mechanisms/AutoMovieArchetypeChain";
 import type { IAutoMovieArchetypeMounted } from "../../templates/mechanisms/IAutoMovieArchetypeMounted";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
@@ -19,7 +19,7 @@ import { SQUID_COLORS } from "../squid-geometry/SQUID_COLORS";
 import { AutoMovieArchetypeOutline } from "../../primitives/shapes/AutoMovieArchetypeOutline";
 import { AutoMovieArchetypePlate } from "../../primitives/shapes/AutoMovieArchetypePlate";
 import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import type { PartMeasure } from "./PartMeasure";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 

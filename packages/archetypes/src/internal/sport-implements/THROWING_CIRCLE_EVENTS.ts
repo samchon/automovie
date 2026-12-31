@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeThrowingCircle } from "../../models/sport/field/AutoMovieArchetypeThrowingCircle";
+import type { AutoMovieArchetypeThrowingCircle } from "../models/sport/field/AutoMovieArchetypeThrowingCircle";
 
 /** What the place of each throwing event is made of. */
 export const THROWING_CIRCLE_EVENTS: Readonly<

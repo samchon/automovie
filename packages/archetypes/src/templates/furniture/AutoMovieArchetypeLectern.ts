@@ -33,7 +33,7 @@ export namespace AutoMovieArchetypeLectern {
   };
 
   /** Declare a lectern as a part whose sites and ports carry the names of {@link Affordance}. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareLecternPart(params);
   }
 }

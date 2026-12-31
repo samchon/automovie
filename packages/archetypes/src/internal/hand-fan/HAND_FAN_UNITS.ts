@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
+import type { AutoMovieArchetypeHandFan } from "../models/props/equipment/AutoMovieArchetypeHandFan";
 
 /** Units of every hand fan measurement. */
 export const HAND_FAN_UNITS: Readonly<

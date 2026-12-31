@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
+import type { AutoMovieArchetypeUmbrella } from "../models/props/household/AutoMovieArchetypeUmbrella";
 import { scaled } from "../authored-measures/scaled";
 import { SURFACE_ROUGHNESS } from "../authored-measures/SURFACE_ROUGHNESS";
 import { authoredLimits } from "../authored-measures/authoredLimits";

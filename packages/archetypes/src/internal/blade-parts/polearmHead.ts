@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
+import type { AutoMovieArchetypePolearm } from "../models/weapons/AutoMovieArchetypePolearm";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { polearmHeadForms } from "../stage-prop-geometry/polearmHeadForms";

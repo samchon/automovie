@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
+import type { AutoMovieArchetypeKayak } from "../models/vehicles/water/AutoMovieArchetypeKayak";
 
 /**
  * A touring kayak's sizes that the read catalogue does not publish, metres and

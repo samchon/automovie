@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMicrowave } from "../../models/architecture/interior/AutoMovieArchetypeMicrowave";
+import type { AutoMovieArchetypeMicrowave } from "../models/architecture/interior/AutoMovieArchetypeMicrowave";
 
 /**
  * The build of a microwave, its handle and keys among it, an estimate. The

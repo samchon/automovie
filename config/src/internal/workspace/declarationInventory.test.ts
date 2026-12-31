@@ -224,8 +224,8 @@ test("gives each former call one outcome in one package", () => {
   const retired = entries.find((row) => row.target === null)!;
   assert.ok(check(entries.map((row) => row === retired ? { ...row, reason: "" } : row))
     .includes(key(retired) + ": missing reason"));
-  // The vehicle's published factory resolves its former target.
-  const factory = entries.find((row) => nameOf(row) === "AutoMovieArchetypeCoasterCar.create")!;
+  // The vehicle's published factory resolves its replacement target.
+  const factory = entries.find((row) => nameOf(row) === "AutoMovieArchetypeCoasterCar.part")!;
   assert.ok(factory);
   assert.equal(names.has(key(factory)), true);
   assert.deepEqual(names.get(key(factory)), ["archetypes"]);

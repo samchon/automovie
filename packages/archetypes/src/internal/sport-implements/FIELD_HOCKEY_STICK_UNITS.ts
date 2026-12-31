@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFieldHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
+import type { AutoMovieArchetypeFieldHockeyStick } from "../models/sport/equipment/AutoMovieArchetypeFieldHockeyStick";
 
 /** The unit of each size of a field hockey stick. */
 export const FIELD_HOCKEY_STICK_UNITS: Readonly<

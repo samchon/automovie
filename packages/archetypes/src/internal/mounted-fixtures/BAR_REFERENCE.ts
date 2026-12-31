@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
+import type { AutoMovieArchetypeBar } from "../models/architecture/structure/AutoMovieArchetypeBar";
 
 /**
  * What holds a bar where its author says nothing, metres: a grab bar's gap to

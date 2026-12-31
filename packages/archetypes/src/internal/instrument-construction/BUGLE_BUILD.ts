@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
+import type { AutoMovieArchetypeBugle } from "../models/music/AutoMovieArchetypeBugle";
 
 /** The build of a bugle. The sizes are estimates that an author can state over. */
 export const BUGLE_BUILD: AutoMovieArchetypeBugle.IBuild = {

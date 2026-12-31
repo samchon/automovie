@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
+import type { AutoMovieArchetypeLandingMat } from "../models/sport/equipment/AutoMovieArchetypeLandingMat";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { withReference } from "../authored-measures/withReference";

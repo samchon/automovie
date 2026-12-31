@@ -2,12 +2,12 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
-import { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
-import { AutoMovieArchetypeHarp } from "../../models/music/AutoMovieArchetypeHarp";
-import { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
-import { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
-import { AutoMovieArchetypeViolinBow } from "../../models/music/AutoMovieArchetypeViolinBow";
+import { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
+import { AutoMovieArchetypeGuitar } from "../models/music/AutoMovieArchetypeGuitar";
+import { AutoMovieArchetypeHarp } from "../models/music/AutoMovieArchetypeHarp";
+import { AutoMovieArchetypeInstrumentAccessory } from "../models/music/AutoMovieArchetypeInstrumentAccessory";
+import { AutoMovieArchetypeViolin } from "../models/music/AutoMovieArchetypeViolin";
+import { AutoMovieArchetypeViolinBow } from "../models/music/AutoMovieArchetypeViolinBow";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 type Options = Parameters<Parameters<typeof assertDetailNear>[0]>[0];

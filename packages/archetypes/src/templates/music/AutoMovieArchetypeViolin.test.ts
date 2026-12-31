@@ -63,3 +63,24 @@ test("a different scale moves the octave and the end of the fingerboard", () =>
     assert.ok(Math.abs(site("fiddle", "string1Bow").at[0] + 0.158) < 1e-9);
     assert.ok(Math.abs(weigh("fiddle").mass - 0.49) <= 1e-9);
   }));
+
+test("violin carries a hollow rib and two sound-hole openings on the belly alone", () => {
+  const depth = 0.034;
+  const part = AutoMovieArchetypeViolin.part({
+    rib: 0.9 * depth,
+    waist: 0.11,
+    build: { plate: 0.05, soundHole: { across: 0.32, width: 0.04, length: 0.17 } },
+    kg: 0.45,
+  });
+  for (const [key, count, factor] of [
+    ["body", 1, 0.9],
+    ["back", 0, 0.05],
+    ["belly", 2, 0.05],
+  ] as const) {
+    const leaf = part.uses[key]?.part;
+    assert.ok(leaf?.type === "leaf" && leaf.element.shape.type === "extrusion", key);
+    assert.equal(leaf.element.shape.holes?.length ?? 0, count, key);
+    assert.equal(typeof leaf.element.shape.depth, "number", key);
+    assert.ok(Math.abs((leaf.element.shape.depth as number) - factor * depth) < 1e-9, key);
+  }
+});

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLoad } from "../../models/furniture/AutoMovieArchetypeLoad";
+import type { AutoMovieArchetypeLoad } from "../models/furniture/AutoMovieArchetypeLoad";
 import { createCrateLoad } from "./createCrateLoad";
 import { createSackLoad } from "./createSackLoad";
 

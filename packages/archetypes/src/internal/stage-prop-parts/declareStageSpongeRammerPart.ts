@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageSpongeRammer } from "../../models/props/equipment/AutoMovieArchetypeStageSpongeRammer";
+import type { AutoMovieArchetypeStageSpongeRammer } from "../models/props/equipment/AutoMovieArchetypeStageSpongeRammer";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { FIELD_IMPLEMENTS_ASH } from "../hand-tool-geometry/FIELD_IMPLEMENTS_ASH";
 import { FIELD_IMPLEMENTS_HEAD_WOODS } from "../hand-tool-geometry/FIELD_IMPLEMENTS_HEAD_WOODS";

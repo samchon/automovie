@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
+import type { AutoMovieArchetypeDesktopKeyboard } from "../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
 import { DESKTOP_KEYBOARD_BUILD } from "./DESKTOP_KEYBOARD_BUILD";
 import { DESKTOP_KEYBOARD_COLORS } from "./DESKTOP_KEYBOARD_COLORS";
 import type { IKeyField } from "./IKeyField";

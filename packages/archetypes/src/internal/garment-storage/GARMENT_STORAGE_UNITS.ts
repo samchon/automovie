@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
+import type { AutoMovieArchetypeGarmentStorage } from "../models/furniture/AutoMovieArchetypeGarmentStorage";
 
 /** Units of the garment storage measurements. */
 export const GARMENT_STORAGE_UNITS: Readonly<

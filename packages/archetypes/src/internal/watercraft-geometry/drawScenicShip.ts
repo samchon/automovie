@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import type { IShipForm } from "./IShipForm";
 import { SCENIC_SHIP_FORMS } from "./SCENIC_SHIP_FORMS";

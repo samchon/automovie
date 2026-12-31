@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
+import type { AutoMovieArchetypeAtm } from "../models/architecture/structure/AutoMovieArchetypeAtm";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { declaredSpan } from "../authored-measures/declaredSpan";
 import { authoredLimit } from "../authored-measures/authoredLimit";

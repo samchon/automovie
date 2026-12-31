@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieArchetypeBoxingGlove";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeBoxingGlove } from "../models/gym/AutoMovieArchetypeBoxingGlove";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { turnedForm } from "../detail-forms/turnedForm";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
 
 /** A closed bag carried by one handle on its top. */
 const PLAIN = {

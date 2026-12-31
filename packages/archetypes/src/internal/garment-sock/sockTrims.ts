@@ -5,8 +5,8 @@ import type {
   IAutoMovieGarmentSeam,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSock } from "../../models/garment/AutoMovieArchetypeSock";
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeSock } from "../models/garment/AutoMovieArchetypeSock";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 import { garmentDifference } from "../garment-pattern/garmentDifference";
 
 /** Cut a separate cuff and sew each reinforcement all round to its own half. */

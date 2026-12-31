@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
+import type { AutoMovieArchetypeBollard } from "../models/architecture/structure/AutoMovieArchetypeBollard";
 import { touching } from "../contact-surfaces/touching";
 import { STREET_COLORS } from "./STREET_COLORS";
 import type { StreetFixtureDimension } from "./StreetFixtureDimension";

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import type { AutoMovieArchetypeAccessoryWearable } from "../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
 
 /** Units of every belt measurement. */
 export const ACCESSORY_UNITS: Readonly<

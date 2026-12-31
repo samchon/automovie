@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
+import type { AutoMovieArchetypeSpectacles } from "../models/props/equipment/AutoMovieArchetypeSpectacles";
 
 /** Authored colors of a pair of spectacles, which its author may replace. */
 export const SPECTACLES_COLORS: Readonly<

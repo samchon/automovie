@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import type { AutoMovieArchetypePackingTools } from "../models/props/tool/AutoMovieArchetypePackingTools";
 
 /** One layout of each packing tool. The sizes are estimates that an author can state over. */
 export const PACKING_TOOLS_REFERENCE: Readonly<{

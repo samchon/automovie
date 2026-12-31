@@ -26,3 +26,13 @@ test("Mirror preserves symbolic measures, faulty values, colors and mirrored use
   const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypeMirror.part({ kind: "cheval" }), { mirror: "x" });
   assert.equal(mirrored.mirror, "x");
 });
+
+test("Mirror specimen mode requires authored sizes and rejects an explicit wall size", () => {
+  const wall = AutoMovieArchetypeMirror.part({ kind: "wall", source: "specimen", size: "24x36", width: 0.6 });
+  assert.equal(wall.draw?.choices?.source.value, "specimen");
+  assert.equal(wall.draw?.fixed?.height, undefined);
+  assert.equal(wall.draw?.choices?.source.options.specimen.choices?.size?.value, "24x36");
+  const cheval = AutoMovieArchetypeMirror.part({ kind: "cheval", source: "specimen", width: 0.5 });
+  assert.equal(cheval.draw?.choices?.source.value, "specimen");
+  assert.equal(cheval.draw?.fixed?.depth, undefined);
+});

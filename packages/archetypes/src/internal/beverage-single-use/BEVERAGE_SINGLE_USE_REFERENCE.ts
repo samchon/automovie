@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/container/AutoMovieArchetypeBeverageSingleUse";
+import type { AutoMovieArchetypeBeverageSingleUse } from "../models/props/container/AutoMovieArchetypeBeverageSingleUse";
 
 /**
  * One layout of each kind for display and for callers without a measured

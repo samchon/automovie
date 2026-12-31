@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeStylus {
    * holds for the published sizes, and any other pen weighs by its matter unless `kg`
    * states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareStylusPart(params);
   }
 
@@ -30,11 +30,17 @@ export namespace AutoMovieArchetypeStylus {
   /** The pen and what differs from it. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Where length, diameter and mass come from: `published` (default) or `specimen`. */
+    readonly sizes?: "published" | "specimen";
+
     /** The read pen, `surfacePen` when absent. */
     readonly model?: Model;
 
     /** Mass of the whole pen, kilograms. */
     readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

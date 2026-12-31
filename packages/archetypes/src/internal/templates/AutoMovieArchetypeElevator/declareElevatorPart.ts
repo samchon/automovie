@@ -127,6 +127,8 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
   const callButton: M = params.callButton ?? r.callButton;
   const callTravel: M = params.callTravel ?? r.callTravel;
   const buttonGap: M = params.buttonGap ?? r.buttonGap;
+  const panelPlate: M = params.panelPlate ?? r.panelPlate;
+  const panelMargin: M = params.panelMargin ?? r.panelMargin;
   const mass: M = params.mass ?? r.mass;
 
   const outerW: M = sum([width, mul([2, wall])]);
@@ -269,12 +271,103 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
   joins.call = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("car", "call"), AutoMovieArchetypePart.ref("call", "press"), [0, callTravel]);
   controls.call = { joint: "call" };
 
+  // Riders' floor button panel on the inner face of the +X front return
+  const groups: IAutoMoviePartAssembly.IGroup[] = [];
+  if (params.panel !== undefined) {
+    const p = params.panel;
+    const panelX: M = sum([sum([halfDoor, aside]), mul([0.5, leftRetW])]);
+    const panelZ: M = diff(diff(returnDepth, depth), mul([0.5, panelPlate]));
+    const panelY: M = sum([p.lowest, mul([AutoMovieArchetypeMeasure.difference({ dimension: "{floor}" }, 1), p.pitch])]);
+    const btnZ: M = diff(diff(returnDepth, depth), sum([panelPlate, p.travel]));
+    const plateW: M = sum([p.button, mul([2, panelMargin])]);
+    const btnHole: M = sum([p.button, mul([2, buttonGap])]);
+    const btnSite = AutoMovieArchetypeContact.pad({
+      width: p.button,
+      depth: p.button,
+      frame: place([0, 0, mul([-0.5, panelPlate])], [0, 0, -1], [1, 0, 0]),
+    });
+    const btnId = "floorButton{floor}";
+    const plateId = "car-panel-{floor}";
+    const btnKeyId = "car-key-{floor}";
+    groups.push({
+      count: { name: "floors", value: p.floors, least: 1, reason: "A floor panel has at least one button." },
+      index: "floor",
+      first: 1,
+      each: {
+        uses: {
+          [plateId]: AutoMovieArchetypePart.use(
+            steelLeaf(
+              {
+                type: "extrusion",
+                outer: AutoMovieArchetypeOutline.rectangle({ width: plateW, height: p.pitch }),
+                holes: [AutoMovieArchetypeOutline.rectangle({ width: btnHole, height: btnHole })],
+                depth: panelPlate,
+              },
+              colors.plates,
+              0.04,
+            ),
+          ),
+          [btnKeyId]: AutoMovieArchetypePart.use(
+            AutoMovieArchetypePart.leaf({
+              element: { shape: { type: "box", width: p.button, height: p.button, depth: panelPlate }, material: "steel", color: colors.buttons, weight: { type: "allocated", share: 0.01 } },
+              ports: { press: { frame: place([0, 0, mul([-0.5, panelPlate])], [0, 0, 1], [1, 0, 0]), accepts: "base" }, [btnId]: { frame: btnSite.frame, accepts: "support" } },
+              sites: { [btnId]: btnSite },
+              drawing: KEY_DRAWING,
+            }),
+          ),
+        },
+        childPorts: {
+          car: {
+            [`solid-${plateId}`]: { frame: place([panelX, panelY, panelZ]), accepts: "support" },
+            [`mount-${btnId}`]: { frame: place([panelX, panelY, btnZ], [0, 0, 1], [1, 0, 0]), accepts: "support" },
+          },
+        },
+        joins: {
+          [plateId]: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", `solid-${plateId}`), AutoMovieArchetypePart.ref(plateId, "origin")),
+          [btnId]: AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("car", `mount-${btnId}`), AutoMovieArchetypePart.ref(btnKeyId, "press"), [0, p.travel]),
+        },
+        controls: { [btnId]: { joint: btnId } },
+        ports: { [btnId]: AutoMovieArchetypePart.ref(btnKeyId, btnId) },
+        sites: { [btnId]: AutoMovieArchetypePart.ref(btnKeyId, btnId) },
+      },
+    });
+  }
+
   uses.car = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, bodySites));
 
   const numeric: Record<string, number> = {};
-  for (const [k, v] of Object.entries({ width, depth, returnDepth, door, height, doorHeight, callHeight, frame, leafGap, stationWidth, stationHeight, stationDepth, callButton, callTravel, buttonGap, mass })) {
+  for (const [k, v] of Object.entries({ width, depth, returnDepth, door, height, doorHeight, callHeight, frame, leafGap, stationWidth, stationHeight, stationDepth, callButton, callTravel, buttonGap, panelPlate, panelMargin, mass })) {
     if (typeof v === "number") numeric[k] = v;
   }
+
+  const constraints = [
+    AutoMovieArchetypeDraw.constraint<Dimension>({
+      terms: { height: 1, doorHeight: -1 },
+      minimum: 0,
+      open: "minimum",
+      reason: "A header closes the car over the door.",
+    }),
+    ...(typeof aside === "number"
+      ? [
+          AutoMovieArchetypeDraw.constraint<Dimension>({
+            terms: { width: 0.5, door: -0.5 },
+            minimum: Math.abs(aside),
+            open: "minimum",
+            reason: "A front return stands on each side of the door.",
+          }),
+        ]
+      : []),
+    ...(typeof leafT === "number"
+      ? [
+          AutoMovieArchetypeDraw.constraint<Dimension>({
+            terms: { depth: 1, returnDepth: -1 },
+            minimum: leafT,
+            open: "minimum",
+            reason: "The leaves slide in front of the front returns.",
+          }),
+        ]
+      : []),
+  ];
 
   return AutoMovieArchetypePart.assemble({
     base: "car",
@@ -283,6 +376,7 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
       units: ELEVATOR_UNITS,
       bands: ELEVATOR_BANDS,
       fixed: numeric,
+      constraints,
       limits: {
         width: AutoMovieArchetypeDraw.limitPositive("m", "Elevator car width."),
         depth: AutoMovieArchetypeDraw.limitPositive("m", "Elevator car depth."),
@@ -292,6 +386,7 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
         mass: AutoMovieArchetypeDraw.limitPositive("kg", "The empty elevator car mass."),
       },
     }),
+    ...(groups.length === 0 ? {} : { groups }),
     uses,
     joins,
     controls,

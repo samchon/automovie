@@ -1,6 +1,6 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { STATIONERY_MAP_SOURCE } from "./STATIONERY_MAP_SOURCE";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import type { StationeryDrawKind } from "./StationeryDrawKind";

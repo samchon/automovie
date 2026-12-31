@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
+import type { AutoMovieArchetypeBox } from "../models/props/container/AutoMovieArchetypeBox";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

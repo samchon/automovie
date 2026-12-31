@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
+import type { AutoMovieArchetypeDrawbridge } from "../models/architecture/structure/AutoMovieArchetypeDrawbridge";
 
 /**
  * One bridge before a gate, for a cart or two people abreast. The sizes are

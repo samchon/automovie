@@ -6,6 +6,7 @@
 } from "@automovie/interface";
 
 import { declareRobotArmPart } from "../../internal/templates/robot-arm/declareRobotArmPart";
+import { ROBOT_ARM_CONSTANTS } from "../../internal/templates/robot-arm/ROBOT_ARM_CONSTANTS";
 
 /** Declares an industrial arm with a two-finger gripper. */
 export namespace AutoMovieArchetypeRobotArm {
@@ -40,40 +41,13 @@ export namespace AutoMovieArchetypeRobotArm {
   export type Colored = "links" | "joints" | "fingers";
 
   /** The authored colours, as `#rrggbb`. */
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    links: "#e0861f",
-    joints: "#2f3338",
-    fingers: "#b9bcc2",
-  };
+  export const COLORS: Readonly<Record<Colored, string>> = ROBOT_ARM_CONSTANTS.colors;
 
   /** Units of every measurement. */
-  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
-    shoulderHeight: "m", baseDiameter: "m", upperArm: "m", forearm: "m", hand: "m",
-    armDiameter: "m", fingerLength: "m", fingerThickness: "m", jaw: "m",
-    plateThickness: "m", columnDiameter: "m", jointDiameter: "m", forearmDiameter: "m",
-    handDiameter: "m", wristLength: "m", gripperHeight: "m", fingerWidth: "m",
-    waistTurn: "degrees", shoulderTurn: "degrees", elbowTurn: "degrees",
-    wristTurn: "degrees", rollTurn: "degrees", mass: "kg",
-  };
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = ROBOT_ARM_CONSTANTS.units;
 
   /** One layout; its sizes are estimates that an author can state over. */
-  export const REFERENCE: IMeasures = {
-    shoulderHeight: 0.45,
-    baseDiameter: 0.36,
-    upperArm: 0.6,
-    forearm: 0.55,
-    hand: 0.14,
-    armDiameter: 0.12,
-    fingerLength: 0.08,
-    fingerThickness: 0.015,
-    jaw: 0.09,
-    waistTurn: 170,
-    shoulderTurn: 100,
-    elbowTurn: 130,
-    wristTurn: 110,
-    rollTurn: 180,
-    mass: 65,
-  };
+  export const REFERENCE: IMeasures = ROBOT_ARM_CONSTANTS.reference;
 
   /** Sizes and making over {@link REFERENCE}, plus colours and drawings. */
   export interface IPartParams
@@ -87,7 +61,7 @@ export namespace AutoMovieArchetypeRobotArm {
   }
 
   /** Declare an industrial robot arm as a reusable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareRobotArmPart(params, { colors: COLORS, reference: REFERENCE, units: UNITS });
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRobotArmPart(params);
   }
 }

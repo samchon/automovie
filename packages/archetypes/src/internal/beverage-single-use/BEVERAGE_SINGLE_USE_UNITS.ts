@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/container/AutoMovieArchetypeBeverageSingleUse";
+import type { AutoMovieArchetypeBeverageSingleUse } from "../models/props/container/AutoMovieArchetypeBeverageSingleUse";
 
 /** Units of the takeaway cup and beverage can measurements. */
 export const BEVERAGE_SINGLE_USE_UNITS: Readonly<

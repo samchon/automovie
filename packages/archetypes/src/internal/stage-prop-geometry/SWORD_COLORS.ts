@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import type { AutoMovieArchetypeSword } from "../models/weapons/AutoMovieArchetypeSword";
 
 const STEEL = {
   blade: "#c9ccd1",

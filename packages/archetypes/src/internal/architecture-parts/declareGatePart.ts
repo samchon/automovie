@@ -4,9 +4,9 @@ import type {
   IAutoMoviePartFrameFacing,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
+import type { AutoMovieArchetypeGate } from "../models/architecture/building/AutoMovieArchetypeGate";
 import { AutoMovieArchetypeContact } from "../../primitives/physics/AutoMovieArchetypeContact";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { GATE_BANDS } from "../building-openings/GATE_BANDS";

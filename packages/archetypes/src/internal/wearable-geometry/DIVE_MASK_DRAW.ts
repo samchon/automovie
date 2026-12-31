@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDiveMask } from "../../models/props/equipment/AutoMovieArchetypeDiveMask";
+import type { AutoMovieArchetypeDiveMask } from "../models/props/equipment/AutoMovieArchetypeDiveMask";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { DIVE_MASK_UNITS } from "./DIVE_MASK_UNITS";
 

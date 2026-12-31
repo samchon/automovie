@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { separateModelDrawings } from "../../internal/test/archetypes/separateModelDrawings";
-import { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
-import { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
-import { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
-import { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
-import { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
-import { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
-import { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
+import { AutoMovieArchetypeBag } from "../../internal/models/props/container/AutoMovieArchetypeBag";
+import { AutoMovieArchetypeCargoPod } from "../../internal/models/props/container/AutoMovieArchetypeCargoPod";
+import { AutoMovieArchetypePlankCoffer } from "../../internal/models/props/container/AutoMovieArchetypePlankCoffer";
+import { AutoMovieArchetypeScenicBasket } from "../../internal/models/props/container/AutoMovieArchetypeScenicBasket";
+import { AutoMovieArchetypeClinicalMedical } from "../../internal/models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import { AutoMovieArchetypeFaceMask } from "../../internal/models/props/equipment/AutoMovieArchetypeFaceMask";
+import { AutoMovieArchetypeCookingPot } from "../../internal/models/props/household/AutoMovieArchetypeCookingPot";
 
 const OWN = "#010203";
 const SIZE = { width: 0.9, height: 0.55, depth: 0.6, mass: 9 };

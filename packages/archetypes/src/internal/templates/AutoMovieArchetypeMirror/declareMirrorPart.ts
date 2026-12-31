@@ -68,6 +68,7 @@ export function declareMirrorPart(params: AutoMovieArchetypeMirror.IPartParams):
 }
 
 function wallMirror(params: AutoMovieArchetypeMirror.IWallPartParams): IAutoMoviePartAssembly {
+  const usePublished = (params.source ?? "published") === "published";
   const chosen = MIRROR_SIZES.wall[params.size ?? "24x36"];
   const colors = { ...MIRROR_COLORS.wall, ...params.colors };
   const width: M = params.width ?? chosen.width;
@@ -91,9 +92,19 @@ function wallMirror(params: AutoMovieArchetypeMirror.IWallPartParams): IAutoMovi
   });
 
   const numeric: Record<string, number> = {};
-  for (const [k, v] of Object.entries({ width, height, bottom, frame, offset, glass, mass })) {
+  for (const [k, v] of Object.entries({
+    width: usePublished || params.width !== undefined ? width : undefined,
+    height: usePublished || params.height !== undefined ? height : undefined,
+    bottom,
+    frame: usePublished || params.frame !== undefined ? frame : undefined,
+    offset: usePublished || params.offset !== undefined ? offset : undefined,
+    glass,
+    mass,
+  })) {
     if (typeof v === "number") numeric[k] = v;
   }
+  const reqMirror = (key: string) =>
+    AutoMovieArchetypeDraw.limitRange<Dimension>("m", 0, null, `The specimen has a ${key}.`, { open: "minimum", required: true as const });
   const constraints: readonly IAutoMovieModelConstraint<Dimension>[] = [
     { terms: { width: 1, frame: -2 }, minimum: 0, open: "minimum", reason: "The frame leaves a glass to look into." },
     { terms: { height: 1, frame: -2 }, minimum: 0, open: "minimum", reason: "The frame leaves a glass to look into." },
@@ -107,6 +118,25 @@ function wallMirror(params: AutoMovieArchetypeMirror.IWallPartParams): IAutoMovi
       family: "mirror",
       units: MIRROR_UNITS,
       fixed: numeric,
+      choices: {
+        source: {
+          value: usePublished ? "published" : "specimen",
+          options: {
+            published: {},
+            specimen: {
+              limits: {
+                width: reqMirror("width"),
+                height: reqMirror("height"),
+                frame: reqMirror("frame"),
+                offset: reqMirror("offset"),
+              },
+              ...(params.size !== undefined
+                ? { choices: { size: { value: params.size, options: { none: {} } } } }
+                : {}),
+            },
+          },
+        },
+      },
       limits: {
         width: AutoMovieArchetypeDraw.limitPositive("m", "The frame has a width."),
         height: AutoMovieArchetypeDraw.limitPositive("m", "The frame has a height."),
@@ -165,6 +195,7 @@ function wallMirror(params: AutoMovieArchetypeMirror.IWallPartParams): IAutoMovi
 }
 
 function chevalMirror(params: AutoMovieArchetypeMirror.IChevalPartParams): IAutoMoviePartAssembly {
+  const usePublished = (params.source ?? "published") === "published";
   const build = { ...MIRROR_BUILD, ...params.build };
   const colors = { ...MIRROR_COLORS.cheval, ...params.colors };
   const width: M = params.width ?? MIRROR_BANDS.cheval.width!.value;
@@ -279,9 +310,16 @@ function chevalMirror(params: AutoMovieArchetypeMirror.IChevalPartParams): IAuto
       : AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("frame", "panel"), AutoMovieArchetypePart.ref(panelKey, "pivot"), [mul([-1, tilt]), tilt]);
 
   const numeric: Record<string, number> = {};
-  for (const [k, v] of Object.entries({ width, height, depth, panel, foot, post: params.post, pivot: params.pivot, glass, mass, tilt })) {
+  for (const [k, v] of Object.entries({
+    width: usePublished || params.width !== undefined ? width : undefined,
+    height: usePublished || params.height !== undefined ? height : undefined,
+    depth: usePublished || params.depth !== undefined ? depth : undefined,
+    panel, foot, post: params.post, pivot: params.pivot, glass, mass, tilt,
+  })) {
     if (typeof v === "number") numeric[k] = v;
   }
+  const reqCheval = (key: string) =>
+    AutoMovieArchetypeDraw.limitRange<Dimension>("m", 0, null, `The specimen has a ${key}.`, { open: "minimum", required: true as const });
   const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
     width: AutoMovieArchetypeDraw.limitPositive("m", "The stand has a width."),
     height: AutoMovieArchetypeDraw.limitPositive("m", "The stand has a height."),
@@ -318,6 +356,21 @@ function chevalMirror(params: AutoMovieArchetypeMirror.IChevalPartParams): IAuto
       family: "mirror",
       units: MIRROR_UNITS,
       fixed: numeric,
+      choices: {
+        source: {
+          value: usePublished ? "published" : "specimen",
+          options: {
+            published: {},
+            specimen: {
+              limits: {
+                width: reqCheval("width"),
+                height: reqCheval("height"),
+                depth: reqCheval("depth"),
+              },
+            },
+          },
+        },
+      },
       limits,
       constraints,
     }),

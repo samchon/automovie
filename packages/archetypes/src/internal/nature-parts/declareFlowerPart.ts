@@ -17,7 +17,7 @@ import { FLOWER_COLORS } from "../plant-geometry/FLOWER_COLORS";
 import { FLOWER_LAWS } from "../plant-geometry/FLOWER_LAWS";
 import { FLOWER_UNITS } from "../plant-geometry/FLOWER_UNITS";
 import { FLOWER_PROPORTIONS } from "../plant-geometry/FLOWER_PROPORTIONS";
-import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
+import type { AutoMovieArchetypeFlower } from "../models/nature/AutoMovieArchetypeFlower";
 import { kiteOutline } from "./kiteOutline";
 
 /** Links that follow the bow of the stem, of which the first stands on the ground hinge. */

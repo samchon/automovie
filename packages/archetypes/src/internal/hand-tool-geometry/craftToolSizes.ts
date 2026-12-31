@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import type { AutoMovieArchetypeCraftTool } from "../models/props/tool/AutoMovieArchetypeCraftTool";
 
 /** The sizes of the parts one craft tool has. */
 export function craftToolSizes(

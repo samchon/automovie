@@ -4,8 +4,8 @@ import type {
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
-import type { AutoMovieArchetypeSock } from "../../models/garment/AutoMovieArchetypeSock";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeSock } from "../models/garment/AutoMovieArchetypeSock";
 import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { segmentsLimit } from "../garment-pattern/segmentsLimit";

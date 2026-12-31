@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeClayWorkpiece } from "../../models/props/household/AutoMovieArchetypeClayWorkpiece";
+import type { AutoMovieArchetypeClayWorkpiece } from "../models/props/household/AutoMovieArchetypeClayWorkpiece";
 
 /**
  * One lump of clay through its stages. The sizes are estimates that an author

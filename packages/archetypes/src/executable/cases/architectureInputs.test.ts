@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeFamilies } from "../../models/AutoMovieArchetypeFamilies";
+import { AutoMovieArchetypeFamilies } from "../../internal/models/AutoMovieArchetypeFamilies";
 import { BUILDING_INPUTS } from "./internal/BUILDING_INPUTS";
 import { MOUNTED_FIXTURE_INPUTS } from "./internal/MOUNTED_FIXTURE_INPUTS";
 import { OBSTACLE_INPUTS } from "./internal/OBSTACLE_INPUTS";

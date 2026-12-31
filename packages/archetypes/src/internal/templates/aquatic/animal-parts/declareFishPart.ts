@@ -27,9 +27,11 @@ import { declareSegmentChainPart } from "./declareSegmentChainPart";
  *
  * The reference supplies only the sections and fin sizes the author omits.
  */
+import { FISH_REFERENCE } from "./FISH_REFERENCE";
+
 export function declareFishPart(
-  input: AutoMovieArchetypeFish.IPartParams,
-  reference: typeof AutoMovieArchetypeFish.REFERENCE,
+  input: AutoMovieArchetypeFish.IPartParams = {},
+  reference: typeof FISH_REFERENCE = FISH_REFERENCE,
 ): IAutoMoviePartAssembly {
   const length = input.length ?? 0.25;
   const peduncle = input.peduncle ?? reference.peduncle;
@@ -40,6 +42,7 @@ export function declareFishPart(
   const finThickness = input.finThickness ?? reference.finThickness;
   const bend = input.bend ?? 28;
   const finBeat = input.finBeat ?? 35;
+  const specimenWithoutMass: boolean = input.sizes === "specimen" && input.massKg === undefined;
   const massKg = input.massKg ?? 0.22;
   const material: string = input.material ?? "scale";
 
@@ -58,7 +61,9 @@ export function declareFishPart(
         widths: [scaled(0.5, a.width), scaled(0.5, b.width)] as const,
         // Local Y points towards the tail and local Z points up.
         mounts: {
-          ...(i === (count === 1 ? 0 : 1) ? {
+          ...(i === (input.dorsal !== undefined
+            ? (input.dorsal >= 1 && input.dorsal < count ? input.dorsal - 1 : -1)
+            : count === 1 ? 0 : 1) ? {
             dorsalMount: partPort([0, segLen, scaled(0.5, b.depth)], "support", PART_FRAMES.Y_TO_POS_Z),
           } : {}),
           ...(i === 0 ? {
@@ -72,7 +77,7 @@ export function declareFishPart(
       };
     }),
     bend,
-    totalKg: scaled(0.8, massKg),
+    ...(specimenWithoutMass ? {} : { totalKg: scaled(0.8, massKg) }),
     material,
     color: FISH_COLORS.flanks,
   });
@@ -190,7 +195,7 @@ export function declareFishPart(
     },
     controls,
     sites,
-    totalKg: massKg,
+    ...(specimenWithoutMass ? {} : { totalKg: massKg }),
     rig: {
       symmetries: [
         declareMirrorSymmetry(

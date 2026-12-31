@@ -9,19 +9,19 @@ import { describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
-import { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
-import { AutoMovieArchetypeKitchenSink } from "../../models/architecture/interior/AutoMovieArchetypeKitchenSink";
-import { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
-import { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/AutoMovieArchetypeWashbasin";
-import { AutoMovieArchetypeBeverageSingleUse } from "../../models/props/container/AutoMovieArchetypeBeverageSingleUse";
-import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
-import { AutoMovieArchetypeFeedingBottle } from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
-import { AutoMovieArchetypeWateringCan } from "../../models/props/container/AutoMovieArchetypeWateringCan";
-import { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
+import { AutoMovieArchetypeBarrel } from "../../internal/models/furniture/AutoMovieArchetypeBarrel";
+import { AutoMovieArchetypeFloorCushion } from "../../internal/models/furniture/AutoMovieArchetypeFloorCushion";
+import { AutoMovieArchetypeKitchenSink } from "../../templates/architecture/AutoMovieArchetypeKitchenSink";
+import { AutoMovieArchetypeShower } from "../../templates/architecture/AutoMovieArchetypeShower";
+import { AutoMovieArchetypeWashbasin } from "../../templates/architecture/AutoMovieArchetypeWashbasin";
+import { AutoMovieArchetypeBeverageSingleUse } from "../../internal/models/props/container/AutoMovieArchetypeBeverageSingleUse";
+import { AutoMovieArchetypeDrinkware } from "../../internal/models/props/container/AutoMovieArchetypeDrinkware";
+import { AutoMovieArchetypeFeedingBottle } from "../../internal/models/props/container/AutoMovieArchetypeFeedingBottle";
+import { AutoMovieArchetypeWateringCan } from "../../internal/models/props/container/AutoMovieArchetypeWateringCan";
+import { AutoMovieArchetypeBarHospitality } from "../../internal/models/props/household/AutoMovieArchetypeBarHospitality";
 import { AutoMovieArchetypeCompactMirror } from "../../templates/props/AutoMovieArchetypeCompactMirror";
 import { AutoMovieArchetypeMakeupItem } from "../../templates/props/AutoMovieArchetypeMakeupItem";
-import { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import { AutoMovieArchetypePetBowl } from "../../internal/models/props/household/AutoMovieArchetypePetBowl";
 import { SANITARY_INPUTS } from "./internal/SANITARY_INPUTS";
 import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 
@@ -193,31 +193,31 @@ describe("what runs out", () => {
         kind: "foodBag", ...AutoMovieArchetypePetBowl.REFERENCE.foodBag, stream: falling,
       })],
     ["the spout of a kitchen sink", 1,
-      AutoMovieArchetypeKitchenSink.create({ ...SANITARY_INPUTS.kitchenSink, stream }, 6)],
+      partModel(AutoMovieArchetypeKitchenSink.part({ ...SANITARY_INPUTS.kitchenSink, stream }))],
     ["the spout of a washbasin", 1,
-      AutoMovieArchetypeWashbasin.create({ ...SANITARY_INPUTS.washbasin, stream }, 6)],
+      partModel(AutoMovieArchetypeWashbasin.part({ ...SANITARY_INPUTS.washbasin, stream }))],
     ["the holes of a shower head", 6,
-      AutoMovieArchetypeShower.create({
+      partModel(AutoMovieArchetypeShower.part({
         ...SANITARY_INPUTS.shower, build: { threads: 6, ring: 0.65 }, stream,
-      }, 6)],
+      }))],
   ] as const)
     test(`${name} share the whole flow of one channel`, () => {
       const out = outputs(declaration).filter(({ to }) => to.type === "stream");
       assert.equal(out.length, count);
       assert.ok(out.every(({ channel }) => channel === "pouring"));
       near(out.reduce((flow, { factor = 1 }) => flow + factor, 0), falling.flow);
-      assert.deepEqual(
-        declaration.rig?.channels?.filter(({ id }) => id === "pouring").length,
-        1,
-      );
+      const channels = "root" in declaration
+        ? declaration.root.part.type === "assembly" && declaration.root.part.controls?.pouring !== undefined ? 1 : 0
+        : declaration.rig?.channels?.filter(({ id }) => id === "pouring").length ?? 0;
+      assert.equal(channels, 1);
     });
 });
 
 test("binds the flow to each declared shower outlet and rejects fractional thread counts", () => {
   const stream = { flow: 0.00014, speed: 1.3, falls: 0.24, color: "#5a3a20" };
-  const head = (threads: number) => AutoMovieArchetypeShower.create({
+  const head = (threads: number) => partModel(AutoMovieArchetypeShower.part({
     ...SANITARY_INPUTS.shower, build: { threads, ring: 0.6 }, stream,
-  }, 6);
+  }));
   for (const threads of [1, 7]) {
     const jets = outputs(head(threads));
     assert.equal(jets.length, threads);
@@ -247,9 +247,9 @@ test("binds the flow to each declared shower outlet and rejects fractional threa
 test("the holes of a shower head stand on one ring under it and let the water straight down", () => {
   const { shower } = SANITARY_INPUTS;
   const ring = 0.65;
-  const { model } = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(AutoMovieArchetypeShower.create({
+  const { model } = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(partModel(AutoMovieArchetypeShower.part({
     ...shower, build: { threads: 6, ring }, stream: { flow: 0.00006, speed: 0.5, falls: 0.2, color: "#5a3a20" },
-  }, 6)));
+  }))));
   const place = (part: string) => {
     const transform = model.parts.find(({ id }) => id === part)?.transform;
     assert.ok(transform, part);

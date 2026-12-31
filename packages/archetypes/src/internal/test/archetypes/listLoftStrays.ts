@@ -2,6 +2,8 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDrawing,
   IAutoMovieModelElement,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -31,14 +33,17 @@ const BOX: Part["shape"] = { type: "box", width: 1, height: 1, depth: 1 };
  * Two sections whose knots are all corners give straight walls, so each end of such a body has
  * exactly the stated outline. The compiler reads the expressions of both.
  */
-export function listLoftStrays(declaration: IAutoMovieModelDeclaration): string[] {
+export function listLoftStrays(declaration: IAutoMovieModelDeclaration | IAutoMoviePartUse): string[] {
+  const found: { part: string; form: Form }[] = [];
+  if ("part" in declaration) collectPartDrawings(declaration.part, "", found);
+  else for (const { part, form, when } of separateModelDrawings(declaration).drawings) {
+    if (!when) found.push({ part: typeof part === "string" ? part : part.path.join("/"), form });
+  }
   const probes: Map<string, IProbe> = new Map();
-  for (const { part, form, when } of separateModelDrawings(declaration).drawings) {
-    // A drawing that another choice shows has no dimensions here.
-    if (when) continue;
+  for (const { part, form } of found) {
     for (const loft of loftsOf(form))
       for (const loop of loft.loops) {
-        const id = `${typeof part === "string" ? part : part.path.join("/")} ${loft.name}.${loop.name}`;
+        const id = `${part} ${loft.name}.${loop.name}`;
         probes.set(JSON.stringify([loft.axis, loop]), { id, axis: loft.axis, loop });
       }
   }
@@ -60,7 +65,7 @@ export function listLoftStrays(declaration: IAutoMovieModelDeclaration): string[
     ];
   });
   const { model, reader } = prepareArchetype({
-    type: "model", id: "probes", location: declaration.location, name: "probes", draw: declaration.draw,
+    type: "model", id: "probes", location: declaration.location, name: "probes", draw: declaration.draw ?? { family: "probes", units: {} },
     parts: drawings.map(([id]) => ({ id, shape: BOX, drawn: true })),
     connections: drawings.map(([id]) => ({ parent: { part: null }, child: { part: id } })),
     drawings: drawings.map(([part, form]) => ({ part, form })),
@@ -80,6 +85,39 @@ export function listLoftStrays(declaration: IAutoMovieModelDeclaration): string[
     const stray = strayRow(stated, rowsOf(`probe${index}`, axis));
     return stray === undefined ? [] : [`${id} ${stray}`];
   });
+}
+
+function collectPartDrawings(
+  part: IAutoMoviePartUse["part"],
+  prefix: string,
+  out: { part: string; form: Form }[],
+): void {
+  if (part.type === "leaf") {
+    if (part.drawing !== undefined) out.push({ part: prefix, form: part.drawing });
+    return;
+  }
+  if (part.type !== "assembly") return;
+  for (const [name, use] of Object.entries(part.uses))
+    collectPartDrawings(use.part, prefix ? `${prefix}/${name}` : name, out);
+  const visitBody = (body: IAutoMoviePartAssembly.IGroupBody | undefined): void => {
+    if (body === undefined) return;
+    if (body.childDrawings)
+      for (const [name, form] of Object.entries(body.childDrawings))
+        out.push({ part: prefix ? `${prefix}/${name}` : name, form });
+    for (const [name, use] of Object.entries(body.uses ?? {}))
+      collectPartDrawings(use.part, prefix ? `${prefix}/${name}` : name, out);
+    for (const group of body.groups ?? []) visitGroup(group);
+  };
+  const visitGroup = (group: IAutoMoviePartAssembly.IGroup): void => {
+    for (const body of [
+      group.each, group.atFirst, group.atSecond, group.afterFirst, group.beforeLast, group.atLast,
+      group.empty, group.even, group.odd, group.evenCount, group.oddCount,
+      group.firstHalf, group.atMiddle, group.lastHalf, group.whenReflected,
+      ...(group.cycle ?? []),
+      ...(group.sections ?? []).flatMap((section) => section.each),
+    ]) visitBody(body);
+  };
+  for (const group of part.groups ?? []) visitGroup(group);
 }
 
 function loftsOf(form: Form): Loft[] {

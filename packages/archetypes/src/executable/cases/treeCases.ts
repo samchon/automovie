@@ -1,6 +1,7 @@
 import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import { AutoMovieArchetypeTree } from "../../templates/nature/AutoMovieArchetypeTree";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 import { faultyCases } from "./internal/faultyCases";
 
 /** Breast height, where a trunk's diameter is taken: 4.5 ft, in metres. */
@@ -9,7 +10,7 @@ const BREAST_HEIGHT: number = 4.5 * AutoMovieArchetypeUnits.FOOT;
 /** A tree on the ground with its trunk's face offered at breast height. */
 function treeOf(kind: AutoMovieArchetypeTree.IParams["kind"]): IArchetypeCase {
   return {
-    create: () => AutoMovieArchetypeTree.create({ kind }, 0),
+    create: () => asPartCase("case", AutoMovieArchetypeTree.part({ kind }), { seed: 0 }),
     promises: [
       {
         name: "the tree stands on the ground",
@@ -49,7 +50,7 @@ const birch = (changes: {
   dryStem?: number;
   source?: AutoMovieArchetypeTree.Source;
 }) =>
-  AutoMovieArchetypeTree.create({
+  asPartCase("case", AutoMovieArchetypeTree.part({
     kind: "whiteOak",
     source: changes.source ?? "specimen",
     height: 9,
@@ -66,12 +67,13 @@ const birch = (changes: {
       leaf: { length: 0.05, width: 0.04 },
       colors: { bark: "#e8e4dc", leaf: "#86a34b" },
     },
-  });
+  }));
 
 /** An oak with one branch, its seat this far out. */
 const seated = (changes: { seatOut?: number; branchHeight?: number }) =>
-  AutoMovieArchetypeTree.create(
-    {
+  asPartCase(
+    "case",
+    AutoMovieArchetypeTree.part({
       kind: "whiteOak",
       branches: 1,
       branchHeight: changes.branchHeight ?? 2,
@@ -81,8 +83,8 @@ const seated = (changes: { seatOut?: number; branchHeight?: number }) =>
       divergence: 137.5,
       seatOut: changes.seatOut ?? 0.45,
       rupture: 57e6,
-    },
-    0,
+    }),
+    { seed: 0 },
   );
 
 /** The oak and the fir, an own tree, and a branch count that is not a count. */
@@ -143,17 +145,21 @@ export const treeCases: Readonly<Record<string, IArchetypeCase>> = {
   "tree-douglas-fir": treeOf("douglasFir"),
   "tree-half-a-branch": {
     create: () =>
-      AutoMovieArchetypeTree.create({
-        kind: "whiteOak",
-        branches: 0.5,
-        branchHeight: 2,
-        branchGap: 0.75,
-        branchLength: 2,
-        branchDiameter: 0.14,
-        divergence: 137.5,
-        seatOut: 0.45,
-        rupture: 57e6,
-      }, 0),
+      asPartCase(
+        "case",
+        AutoMovieArchetypeTree.part({
+          kind: "whiteOak",
+          branches: 0.5,
+          branchHeight: 2,
+          branchGap: 0.75,
+          branchLength: 2,
+          branchDiameter: 0.14,
+          divergence: 137.5,
+          seatOut: 0.45,
+          rupture: 57e6,
+        }),
+        { seed: 0 },
+      ),
     faults: "Lower branches are counted.",
   },
 };

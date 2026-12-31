@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeBird } from "../models/animals/wildlife/AutoMovieArchetypeBird";
 import { assertJointContact } from "../test/archetypes/assertJointContact";
 import { measureArchetypeJoin } from "../test/archetypes/measureArchetypeJoin";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";

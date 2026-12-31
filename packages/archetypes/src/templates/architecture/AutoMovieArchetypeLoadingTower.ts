@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeLoadingTower {
   export type IInput = IPartParams;
 
   /** Declare a wheeled timber loading tower as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareLoadingTowerPart(params);
   }
 }

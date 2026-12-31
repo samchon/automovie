@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import type { AutoMovieArchetypeRopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
+import type { AutoMovieArchetypeRopeStanchions } from "../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

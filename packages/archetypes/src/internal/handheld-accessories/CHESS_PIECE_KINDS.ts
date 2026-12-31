@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
+import type { AutoMovieArchetypeChessPiece } from "../models/props/equipment/AutoMovieArchetypeChessPiece";
 import { kindsOf } from "../authored-measures/kindsOf";
 
 /** The six admitted piece kinds in descending model height. */

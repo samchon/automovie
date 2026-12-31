@@ -1,6 +1,6 @@
 import type { IAutoMovieModelLaw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
+import type { AutoMovieArchetypeFish } from "../models/animals/aquatic/AutoMovieArchetypeFish";
 
 /**
  * Mass of a rainbow trout by its total length: `0.00933 * L ^ 3.03` grams with `L` in

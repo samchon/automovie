@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSaloonDoor } from "../../models/architecture/building/AutoMovieArchetypeSaloonDoor";
+import type { AutoMovieArchetypeSaloonDoor } from "../models/architecture/building/AutoMovieArchetypeSaloonDoor";
 
 /**
  * The build of a pair of saloon doors; the room round the leaves is an

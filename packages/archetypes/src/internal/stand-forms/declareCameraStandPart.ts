@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
+import type { AutoMovieArchetypeCameraStand } from "../models/props/equipment/AutoMovieArchetypeCameraStand";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
 import { authoredLimits } from "../authored-measures/authoredLimits";

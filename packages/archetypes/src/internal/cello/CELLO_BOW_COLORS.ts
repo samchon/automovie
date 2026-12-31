@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import type { AutoMovieArchetypeCello } from "../models/music/AutoMovieArchetypeCello";
 
 /** Authored colors of a cello bow; none was matched to a product. */
 export const CELLO_BOW_COLORS: Readonly<

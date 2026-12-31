@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypeGate {
   export type IInput = IPartParams;
 
   /** Declare a tripod turnstile or two-cabinet speed gate as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareGatePart(params);
   }
 }

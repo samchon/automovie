@@ -8,7 +8,7 @@ import { inspectArchetypeModel } from "../../executable/cases/internal/inspectAr
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import { AutoMovieArchetypeProjectile } from "../models/weapons/AutoMovieArchetypeProjectile";
 
 type ArrowParams = Extract<
   AutoMovieArchetypeProjectile.IParams,

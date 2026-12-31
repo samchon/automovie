@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
+import type { AutoMovieArchetypeCrab } from "../models/animals/aquatic/AutoMovieArchetypeCrab";
 import { scaled } from "../authored-measures/scaled";
 import type { IJointedBuild } from "../jointed-legs/IJointedBuild";
 

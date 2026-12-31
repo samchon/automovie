@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
+import type { AutoMovieArchetypeStageWeaponProp } from "../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { IStagePoleBladePropBlade } from "./IStagePoleBladePropBlade";

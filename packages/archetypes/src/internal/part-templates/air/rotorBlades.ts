@@ -1,4 +1,4 @@
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { IPartJoint } from "../mechanism/IPartJoint";
 import type { PartMeasure } from "../mechanism/PartMeasure";

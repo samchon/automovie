@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSculptingStand } from "../../models/props/household/AutoMovieArchetypeSculptingStand";
+import type { AutoMovieArchetypeSculptingStand } from "../models/props/household/AutoMovieArchetypeSculptingStand";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";

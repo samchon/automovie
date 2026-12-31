@@ -28,4 +28,6 @@ test("fire ring accepts modelled sizes and reports faulty dimensions", () => {
   assertNear(product.weight.mass, 17, "specimen mass");
   const faulty = readPartProducts(compiler, AutoMovieArchetypeFireRing.part({ diameter: -0.8 }));
   assert.ok(faulty.errors.length > 0, "negative diameter reports a finding");
+  const thick = readPartProducts(compiler, AutoMovieArchetypeFireRing.part({ diameter: 1.2, height: 0.35, wall: 0.61, plates: 6, massKg: 60 }));
+  assert.ok(thick.errors.length > 0, "wall thicker than radius reports a finding");
 });

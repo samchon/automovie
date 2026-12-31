@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypePayStation {
   export type IInput = IPartParams;
 
   /** Declare a parking pay station as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declarePayStationPart(params);
   }
 }

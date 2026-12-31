@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeCrosstie {
   export type IInput = IPartParams;
 
   /** Declare a timber railway crosstie as a reusable part exposing `top` and `edge` sites. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareCrosstiePart(params);
   }
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
+import type { AutoMovieArchetypeStageAtlatl } from "../models/props/equipment/AutoMovieArchetypeStageAtlatl";
 import { ATLATL_SPUR } from "./ATLATL_SPUR";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareStageAtlatl } from "./declareStageAtlatl";

@@ -30,3 +30,36 @@ test("weighs a bottle of another size with its teat inside its own mass", () =>
       assert.ok(weigh("light").mass < 0.08);
     },
   ));
+
+test("subtracts milk mass from barrel and rejects excess milk", () => {
+  const half = AutoMovieArchetypeFeedingBottle.part({
+    height: 0.24,
+    diameter: 0.07,
+    teatLength: 0.04,
+    teatDiameter: 0.03,
+    kg: 0.2,
+    teatMass: 0.015,
+    milk: { mass: 0.12, level: 0.5 },
+  });
+  readObjects({ half }, ({ weigh }) => {
+    assert.ok(Math.abs(weigh("half").mass - 0.08) <= 1e-9);
+  });
+  assert.throws(
+    () =>
+      readObjects(
+        {
+          bad: AutoMovieArchetypeFeedingBottle.part({
+            height: 0.24,
+            diameter: 0.07,
+            teatLength: 0.04,
+            teatDiameter: 0.03,
+            kg: 0.2,
+            teatMass: 0.015,
+            milk: { mass: 0.3, level: 0.5 },
+          }),
+        },
+        ({ weigh }) => weigh("bad"),
+      ),
+    /positive barrel mass/,
+  );
+});

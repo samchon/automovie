@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
+import type { AutoMovieArchetypePell } from "../models/weapons/AutoMovieArchetypePell";
 
 /** What holds a pell up where its author says nothing, metres; all estimates. */
 export const PELL_REFERENCE = {

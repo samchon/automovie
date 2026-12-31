@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareSnowboardPart } from "../../../internal/templates/sport-equipment/declareSnowboardPart";
 
 /** A snowboard with its bindings: a waisted deck, two pads, highbacks and straps. */
@@ -18,5 +18,5 @@ export namespace AutoMovieArchetypeSnowboard {
     readonly goofy?: boolean;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly { return declareSnowboardPart(params); }
+  export function part(params?: IPartParams): IAutoMoviePartAssembly { return declareSnowboardPart(params); }
 }

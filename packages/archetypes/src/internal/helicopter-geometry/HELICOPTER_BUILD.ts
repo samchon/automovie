@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import type { AutoMovieArchetypeHelicopter } from "../models/vehicles/air/AutoMovieArchetypeHelicopter";
 
 /**
  * The build of a light helicopter with two rows of two seats.

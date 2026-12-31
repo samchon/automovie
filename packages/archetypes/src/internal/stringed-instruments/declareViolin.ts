@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
+import type { AutoMovieArchetypeViolin } from "../models/music/AutoMovieArchetypeViolin";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

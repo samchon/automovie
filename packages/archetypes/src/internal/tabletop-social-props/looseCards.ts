@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilerCollection } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 
 /** A loose deck has no enclosing model on which to report a rejected count. */

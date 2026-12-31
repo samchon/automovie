@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentWay } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDrawbridge } from "../../models/architecture/structure/AutoMovieArchetypeDrawbridge";
+import type { AutoMovieArchetypeDrawbridge } from "../models/architecture/structure/AutoMovieArchetypeDrawbridge";
 
 /** The middle line of the lowered leaf, which its joint opens and closes. */
 export function declareDrawbridgeWay(

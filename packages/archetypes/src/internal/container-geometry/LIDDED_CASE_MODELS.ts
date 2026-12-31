@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
+import type { AutoMovieArchetypeLiddedCase } from "../models/props/container/AutoMovieArchetypeLiddedCase";
 
 /** Each maker's case with its board, outer sizes and empty mass, metres and kilograms. */
 export const LIDDED_CASE_MODELS = {

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
+import type { AutoMovieArchetypeLadder } from "../models/architecture/structure/AutoMovieArchetypeLadder";
 import { touching } from "../contact-surfaces/touching";
 import { LADDER_COLOR } from "./LADDER_COLOR";
 

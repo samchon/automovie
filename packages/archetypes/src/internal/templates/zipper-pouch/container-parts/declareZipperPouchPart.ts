@@ -34,7 +34,7 @@ const SIDES = [
  * Each lip starts opening when the trailing face of the slider has passed it.
  */
 export function declareZipperPouchPart(
-  params: AutoMovieArchetypeZipperPouch.IPartParams,
+  params: AutoMovieArchetypeZipperPouch.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { kg, sheet, fixed, ...own } = params;
   const stated = Object.fromEntries(

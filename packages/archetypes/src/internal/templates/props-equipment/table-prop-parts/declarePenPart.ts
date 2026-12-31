@@ -1,5 +1,11 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelConstraint,
+  IAutoMovieModelLimit,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 import type { AutoMovieArchetypePen } from "../../../../templates/props/AutoMovieArchetypePen";
 import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
@@ -15,10 +21,12 @@ import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { forwarded } from "../part-templates/mechanism/forwarded";
 import { PROP_DRESSES } from "../prop-detail/PROP_DRESSES";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
+type PenDim = "length" | "thickness" | "pointLength" | "tipDiameter" | "pinch" | "clickLength" | "clickDiameter" | "clickTravel";
 
 const { less, times } = MEASURE;
 
@@ -26,7 +34,7 @@ const { less, times } = MEASURE;
 const POINT = { pointLength: 0.012, tipDiameter: 0.001, pinch: 0.03 } as const;
 
 /**
- * Density of a barrel with its refill and the air in it, kg/m쨀. With it the reference pen has
+ * Density of a barrel with its refill and the air in it, kg/m³. With it the reference pen has
  * its mass.
  */
 const FILLED: number = 789;
@@ -48,7 +56,8 @@ export function declarePenPart(
   const { length } = size;
   const radius: Measure = times(0.5, size.thickness);
   const pointLength: Measure = params.pointLength ?? POINT.pointLength;
-  const ball: Measure = times(0.5, params.tipDiameter ?? POINT.tipDiameter);
+  const tipDiameter: Measure = params.tipDiameter ?? POINT.tipDiameter;
+  const ball: Measure = times(0.5, tipDiameter);
   const pinch: Measure = params.pinch ?? POINT.pinch;
   const barrel: Measure = less(length, pointLength);
   const colors = { ...PEN_COLORS, ...params.colors };
@@ -129,6 +138,12 @@ export function declarePenPart(
       at: [0, radius, out],
       turn: OBJECT_TURNS.Y_TO_POS_Z,
     };
+    sites["clickButton"] = {
+      at: [0, radius, out],
+      turn: OBJECT_TURNS.Y_TO_NEG_Z,
+      surface: { type: "round", radius: sunk },
+      matter: "steel",
+    };
     sites["clickButtonPad"] = {
       at: [0, radius, out],
       turn: OBJECT_TURNS.Y_TO_NEG_Z,
@@ -137,5 +152,86 @@ export function declarePenPart(
       on: "clickButton",
     };
   }
-  return declareObjectPart({ kg, pieces: dressPieces(pieces, PEN_DRESS), moves, sites });
+  const pen = declareObjectPart({ kg, pieces: dressPieces(pieces, PEN_DRESS), moves, sites });
+  const units: Partial<Record<PenDim, AutoMovieModelUnit>> = {
+    length: "m",
+    thickness: "m",
+    pointLength: "m",
+    tipDiameter: "m",
+    pinch: "m",
+    ...(clickButton !== undefined
+      ? { clickLength: "m" as const, clickDiameter: "m" as const, clickTravel: "m" as const }
+      : {}),
+  };
+  const limits: Partial<Record<PenDim, IAutoMovieModelLimit<PenDim>>> = {
+    pinch: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "The point ends before the grip." },
+    pointLength: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "The point ends before the grip." },
+    tipDiameter: { minimum: 0, maximum: null, open: "minimum", unit: "m", source: "The point narrows from the barrel." },
+  };
+  const constraints: IAutoMovieModelConstraint<PenDim>[] = [
+    {
+      terms: { pinch: 1, pointLength: -1 },
+      minimum: 0,
+      open: "minimum",
+      reason: "The point ends before the grip.",
+    },
+    {
+      terms: { length: 1, pinch: -1 },
+      minimum: 0,
+      open: "minimum",
+      reason: "The grip sits on the barrel behind the tip.",
+    },
+    {
+      terms: { thickness: 1, tipDiameter: -1 },
+      minimum: 0,
+      open: "minimum",
+      reason: "The point narrows from the barrel.",
+    },
+    ...(clickButton !== undefined
+      ? [
+          {
+            terms: { thickness: 1, clickDiameter: -1 },
+            minimum: 0,
+            open: "minimum" as const,
+            reason: "The click button fits in the barrel.",
+          },
+          {
+            terms: { clickLength: 1, clickTravel: -1 },
+            minimum: 0,
+            reason: "The click button travels within its length.",
+          },
+        ]
+      : []),
+  ];
+  const bindings: Partial<Record<PenDim, Measure>> = {
+    length,
+    thickness: size.thickness,
+    pointLength,
+    tipDiameter,
+    pinch,
+    ...(clickButton !== undefined
+      ? {
+          clickLength: clickButton.length,
+          clickDiameter: clickButton.diameter,
+          clickTravel: clickButton.travel,
+        }
+      : {}),
+  };
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: {
+      drawn: AutoMovieArchetypePart.use(pen, {
+        draw: {
+          family: "pen",
+          units,
+          limits,
+          constraints,
+          unseeded: "midpoint",
+        },
+        bindings,
+      }),
+    },
+    joins: {},
+    ...forwarded("drawn", pen),
+  });
 }

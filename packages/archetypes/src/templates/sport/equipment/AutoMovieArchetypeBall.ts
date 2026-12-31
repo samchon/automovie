@@ -90,10 +90,13 @@ export namespace AutoMovieArchetypeBall {
     bowling: { mass: 16 * AutoMovieArchetypeUnits.POUND },
   };
   export interface IPartSizes {
+    readonly sizes?: "published" | "specimen";
+    readonly form?: IForm;
     readonly diameter?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly circumference?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly length?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly massKg?: IAutoMovieModelDeclaration.IExpression<string>;
+    readonly rebound?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly material?: string;
     readonly color?: string;
     readonly wall?: IAutoMovieModelDeclaration.IExpression<string>;

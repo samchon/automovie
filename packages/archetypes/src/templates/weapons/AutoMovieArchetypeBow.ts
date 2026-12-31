@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
+import { BOW_COLORS } from "../../internal/templates/weapons/BOW_COLORS";
+import { BOW_CROSSBOW } from "../../internal/templates/weapons/BOW_CROSSBOW";
+import { BOW_HAND_SPECS } from "../../internal/templates/weapons/BOW_HAND_SPECS";
+import { BOW_REFERENCE } from "../../internal/templates/weapons/BOW_REFERENCE";
 import { declareBowPart } from "../../internal/templates/weapons/declareBowPart";
 
 /** A hand bow or spanning crossbow with limbs, string and trigger. */
@@ -11,15 +15,8 @@ export namespace AutoMovieArchetypeBow {
   export type Dimension =
     | "length" | "depth" | "brace" | "draw" | "nockHeight" | "mass" | "triggerTravel" | "riserLength";
   export type Colored = "riser" | "limbs" | "stock" | "steel" | "nock" | "string";
-  export const COLORS: Readonly<Record<Colored, string>> = {
-    riser: "#8a5a2b", limbs: "#a8743f", stock: "#7a5230", steel: "#55595f",
-    nock: "#c9a227", string: "#e8e1cf",
-  };
-  export const HAND_BOWS = {
-    longbow: { name: "longbow", brace: 0.16, riser: null, surface: "wood", drawLength: 0.71, string: 0.002 },
-    recurve: { name: "recurve", brace: 0.22, riser: 1.8, surface: "wood", drawLength: 0.71, string: 0.002 },
-    horseBow: { name: "horse bow", brace: 0.17, riser: 1.6, surface: "wood", drawLength: 0.71, string: 0.002 },
-  } as const;
+  export const COLORS: Readonly<Record<Colored, string>> = BOW_COLORS;
+  export const HAND_BOWS = BOW_HAND_SPECS;
   export const DRAW_LENGTH = { longbow: 0.71, recurve: 0.71, horseBow: 0.71, crossbow: 0.24 } as const;
   export const UNITS = {
     length: "m", depth: "m", brace: "m", draw: "N", nockHeight: "m", mass: "kg",
@@ -37,19 +34,9 @@ export namespace AutoMovieArchetypeBow {
     readonly stirrupReach: number; readonly thickness: number; readonly caseRadius: number;
     readonly caseHeight: number; readonly crankGrip: number; readonly crankGripRadius: number;
   }
-  export const CROSSBOW: Readonly<ICrossbow> = {
-    stock: 0.9144, fore: 0.08255, nut: 0.3556, rest: 0.1524, travel: 0.1397, turns: 30,
-    handle: 0.2286, axle: 0.1778, trigger: 0.20955, triggerDiameter: 0.009525, release: 0.5,
-    string: 0.0015, stirrup: 0.041275, stirrupWidth: 0.12, stirrupReach: 0.1,
-    thickness: 0.0127, caseRadius: 0.05, caseHeight: 0.03, crankGrip: 0.1, crankGripRadius: 0.012,
-  };
+  export const CROSSBOW: Readonly<ICrossbow> = BOW_CROSSBOW;
   export const CHOICES = { kind: KINDS } as const;
-  export const REFERENCE = {
-    longbow: { nockHeight: 0.012 },
-    recurve: { depth: 0.03, mass: 1.8, draw: 160 },
-    horseBow: { depth: 0.025, nockHeight: 0.012, riserLength: 0.25 },
-    crossbow: { triggerTravel: 0.01, spanning: "cranequin" },
-  } as const;
+  export const REFERENCE = BOW_REFERENCE;
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
   export interface IPartParams {
     readonly kind?: Kind;
@@ -58,13 +45,19 @@ export namespace AutoMovieArchetypeBow {
     readonly drawTravel?: PartMeasure;
     readonly triggerTravel?: PartMeasure;
     readonly limbFlex?: PartMeasure;
+    /** Resting distance of the string ahead of the grip along `+Z`, metres. */
+    readonly brace?: PartMeasure;
     readonly kg?: PartMeasure;
     readonly material?: string;
+    /** Explicit weight rule for the riser or stock. */
+    readonly partWeight?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string>;
     readonly totalKg?: number;
+    /** Color overrides over {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** Declare a stage bow or crossbow with its string, grips and controls. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBowPart(params);
   }
 }

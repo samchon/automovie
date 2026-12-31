@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShear } from "../../models/props/tool/AutoMovieArchetypeShear";
+import type { AutoMovieArchetypeShear } from "../models/props/tool/AutoMovieArchetypeShear";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

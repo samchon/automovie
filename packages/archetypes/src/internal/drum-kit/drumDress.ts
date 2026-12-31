@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
+import type { AutoMovieArchetypeDrumKit } from "../models/music/AutoMovieArchetypeDrumKit";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";

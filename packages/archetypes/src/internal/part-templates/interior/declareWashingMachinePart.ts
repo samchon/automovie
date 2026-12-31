@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeWashingMachine } from "../../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
+import { AutoMovieArchetypeWashingMachine } from "../../models/architecture/interior/AutoMovieArchetypeWashingMachine";
 import { DRUM_SIDES } from "../../cabinet-and-appliance/DRUM_SIDES";
 import { drumLaws } from "../../cabinet-and-appliance/drumLaws";
 import { declareDrawnPart } from "../mechanism/declareDrawnPart";

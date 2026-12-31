@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMovieRigMaterial } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMovieRigMaterial } from "@automovie/interface";
 
 import { declareKendoDoPart } from "../../../internal/templates/sport-equipment/declareKendoDoPart";
 
@@ -18,7 +18,7 @@ export namespace AutoMovieArchetypeKendoDo {
     readonly pressed?: IAutoMovieRigMaterial.IPressed;
     readonly colors?: Readonly<Partial<Record<"plate" | "pad", string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareKendoDoPart(params);
   }
 }

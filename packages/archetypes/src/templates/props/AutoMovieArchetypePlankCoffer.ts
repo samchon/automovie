@@ -107,6 +107,12 @@ export namespace AutoMovieArchetypePlankCoffer {
     /** How far the lid opens, degrees; that of {@link BUILD} when absent. */
     readonly opening?: PartMeasure;
 
+    /** What the coffer is made to, over {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** What differs from {@link COLORS}. */
+    readonly colors?: Readonly<Partial<IColors>>;
+
     /**
      * Another lid. Its port `base` comes to the middle of the hinge line, its axes as those of
      * the shut coffer, and it has the sites `grip` and `top`.

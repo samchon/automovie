@@ -10,7 +10,7 @@ import { AutoMovieArchetypeCueTable } from "../../templates/sport/AutoMovieArche
 import { AutoMovieArchetypePadelCourt } from "../../templates/sport/AutoMovieArchetypePadelCourt";
 import { AutoMovieArchetypeSquashCourt } from "../../templates/sport/AutoMovieArchetypeSquashCourt";
 import { AutoMovieArchetypeTableTennisTable } from "../../templates/sport/AutoMovieArchetypeTableTennisTable";
-import { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
+import { AutoMovieArchetypeVolleyballNet } from "../../templates/sport/AutoMovieArchetypeVolleyballNet";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
@@ -405,7 +405,7 @@ export const courtCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   }),
   "court-volleyball-net": {
-    create: () => AutoMovieArchetypeVolleyballNet.create({ ...SPORT_INPUTS.volleyballNet, net: "men" }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeVolleyballNet.part({ massKg: SPORT_INPUTS.volleyballNet.mass, net: "men" }), { seed: 1 }),
     promises: [
       {
         name: "the men's net top stands the FIVB's 2.43 m above the floor",

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
+import type { AutoMovieArchetypeScenicBasket } from "../models/props/container/AutoMovieArchetypeScenicBasket";
 
 /** The build of each basket. The sizes are estimates that an author can state over. */
 export const SCENIC_BASKET_BUILDS: AutoMovieArchetypeScenicBasket.IBuilds = {

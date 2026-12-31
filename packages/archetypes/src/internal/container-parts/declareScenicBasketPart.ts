@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
+import type { AutoMovieArchetypeScenicBasket } from "../models/props/container/AutoMovieArchetypeScenicBasket";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { SCENIC_BASKET_BUILDS } from "../container-geometry/SCENIC_BASKET_BUILDS";

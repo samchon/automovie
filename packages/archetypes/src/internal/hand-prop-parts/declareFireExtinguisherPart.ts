@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
+import type { AutoMovieArchetypeFireExtinguisher } from "../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";

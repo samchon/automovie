@@ -20,7 +20,7 @@ export namespace AutoMovieArchetypeFireExtinguisher {
    * stays locked until the pin has left the web. A unit's mass holds for the unit's sizes, and
    * any other extinguisher weighs by its matter unless `kg` states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareFireExtinguisherPart(params);
   }
 

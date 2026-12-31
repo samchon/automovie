@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 
 /** Each read pole series' length, metres, and its rating, kilograms, where read. */
 export const VAULTING_POLE_SERIES = {

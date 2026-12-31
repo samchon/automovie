@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
+import type { AutoMovieArchetypeZipperPouch } from "../models/props/container/AutoMovieArchetypeZipperPouch";
 
 /**
  * Size of a pouch whose author states no other. The opening, the height and the

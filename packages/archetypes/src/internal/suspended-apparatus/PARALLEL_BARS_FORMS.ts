@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
+import type { AutoMovieArchetypeParallelBars } from "../models/gym/AutoMovieArchetypeParallelBars";
 import type { IParallelBarsForm } from "./IParallelBarsForm";
 
 /** The form of each kind of bars. The section of the rails follows from their sizes. */

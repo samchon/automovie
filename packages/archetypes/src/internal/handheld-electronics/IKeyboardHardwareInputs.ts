@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDesktopKeyboard } from "../../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
+import type { AutoMovieArchetypeDesktopKeyboard } from "../models/props/instrument/AutoMovieArchetypeDesktopKeyboard";
 
 /** What the draw of a keyboard or a laptop reads from its parameters. */
 export interface IKeyboardHardwareInputs

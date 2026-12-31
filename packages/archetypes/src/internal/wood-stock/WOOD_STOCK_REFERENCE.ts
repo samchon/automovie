@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWoodStock } from "../../models/props/tool/AutoMovieArchetypeWoodStock";
+import type { AutoMovieArchetypeWoodStock } from "../models/props/tool/AutoMovieArchetypeWoodStock";
 
 /** One layout of the board and one of the sawhorse. The sizes are estimates that an author can state over. */
 export const WOOD_STOCK_REFERENCE: Readonly<{

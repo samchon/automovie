@@ -41,13 +41,28 @@ test("Escalator way follows the run direction between authored anchors", () => {
 test("Escalator declares its run channel and uses half railDiameter for rails and grips", () => {
   const assembly = AutoMovieArchetypeEscalator.part({ railDiameter: 0.1 });
   assert.deepEqual(assembly.rig?.channels, [{ id: "run", unit: "m", range: null, rest: 0 }]);
-  const body = assembly.uses.body?.part;
-  assert.ok(body && body.type === "leaf");
-  const leftGrip = body.sites?.leftHandrail?.surface;
-  const rightGrip = body.sites?.rightHandrail?.surface;
+  const truss = assembly.uses.truss?.part;
+  assert.ok(truss && truss.type === "frame");
+  const leftGrip = truss.sites?.leftHandrail?.surface;
+  const rightGrip = truss.sites?.rightHandrail?.surface;
   assert.ok(leftGrip && leftGrip.type === "span");
   assert.ok(rightGrip && rightGrip.type === "span");
   assert.deepEqual(leftGrip.radius, { operator: "*", left: 0.5, right: 0.1 });
   assert.deepEqual(rightGrip.radius, { operator: "*", left: 0.5, right: 0.1 });
   assert.ok(JSON.stringify(assembly.uses.leftRail?.part).includes('{"operator":"*","left":0.5,"right":0.1}'));
+});
+
+test("Escalator exposes EN 115-1 transition choices in rated mode and custom transition laws", () => {
+  const rated = AutoMovieArchetypeEscalator.part({ rise: 6, incline: 35, speed: 0.5 });
+  assert.ok(rated.draw?.choices && "incline" in rated.draw.choices);
+  assert.ok(rated.draw?.laws && "tangentRise" in rated.draw.laws);
+  const custom = AutoMovieArchetypeEscalator.part({
+    rise: 4,
+    incline: 32,
+    transition: { level: 3, lowerRadius: 0.9, upperRadius: 1.2 },
+  });
+  assert.equal(custom.draw?.choices, undefined);
+  assert.equal(custom.draw?.fixed?.level, 3);
+  assert.equal(custom.draw?.fixed?.lowerRadius, 0.9);
+  assert.equal(custom.draw?.fixed?.upperRadius, 1.2);
 });

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import type { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";
 import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";

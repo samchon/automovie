@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeKerb } from "../../models/architecture/structure/AutoMovieArchetypeKerb";
+import type { AutoMovieArchetypeKerb } from "../models/architecture/structure/AutoMovieArchetypeKerb";
 import { KERB_COLOR } from "./KERB_COLOR";
 
 /** What each named block is by its traits. */

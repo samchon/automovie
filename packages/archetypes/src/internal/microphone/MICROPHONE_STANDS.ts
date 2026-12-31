@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../models/music/AutoMovieArchetypeMicrophone";
 
 /** The form of each floor stand as its maker sells it. */
 export const MICROPHONE_STANDS: Readonly<

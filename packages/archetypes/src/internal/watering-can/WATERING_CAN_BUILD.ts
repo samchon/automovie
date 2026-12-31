@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWateringCan } from "../../models/props/container/AutoMovieArchetypeWateringCan";
+import type { AutoMovieArchetypeWateringCan } from "../models/props/container/AutoMovieArchetypeWateringCan";
 
 /** The face of a can's rose and its holes. The sizes are estimates that an author can state over. */
 export const WATERING_CAN_BUILD: AutoMovieArchetypeWateringCan.IBuild = {

@@ -84,3 +84,32 @@ test("holds contents and pours a stream over the pitcher lip", () => {
   assert.ok("pouring" in (part.controls ?? {}), "exposes pouring channel control");
   assertObjectPart(part, { kg: 0.68, size: [undefined, 0.17, undefined] });
 });
+
+test("supports specimen build overrides, rejects conflicting makers and handle loop below table", () => {
+  const jug = AutoMovieArchetypePourVessel.part({
+    kind: "pitcher",
+    sizes: "specimen",
+    height: 0.3,
+    diameter: 0.18,
+    kg: 2.1,
+    build: { base: 0.7, loop: 0.1, spout: { reach: 0.5, shoulder: 0.4 } },
+  });
+  assert.ok(jug.uses.drawn);
+  readObjects({ jug }, ({ site, weigh }) => {
+    assertTriple(site("jug", "lip").at, [0, 0.3, 0.135], "specimen spout");
+    assert.ok(Math.abs(weigh("jug").mass - 2.1) <= 1e-9);
+  });
+  assert.throws(() =>
+    readObjects(
+      { conflict: AutoMovieArchetypePourVessel.part({ kind: "pitcher", height: 0.17, kg: 0.9 }) },
+      ({ weigh }) => weigh("conflict"),
+    ),
+  );
+  assert.throws(() =>
+    readObjects(
+      { low: AutoMovieArchetypePourVessel.part({ kind: "cup", sizes: "specimen", height: 0.04, diameter: 0.09, kg: 0.12 }) },
+      ({ weigh }) => weigh("low"),
+    ),
+    /table/,
+  );
+});

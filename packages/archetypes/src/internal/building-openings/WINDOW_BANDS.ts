@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
+import type { AutoMovieArchetypeWindow } from "../models/architecture/building/AutoMovieArchetypeWindow";
 import { WINDOW_HANDLE } from "./WINDOW_HANDLE";
 
 export const WINDOW_BANDS: Readonly<

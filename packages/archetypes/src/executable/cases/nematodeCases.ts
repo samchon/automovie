@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeNematode } from "../../models/animals/wildlife/AutoMovieArchetypeNematode";
+import { AutoMovieArchetypeNematode } from "../../templates/animals/AutoMovieArchetypeNematode";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -6,12 +6,14 @@ import { spanPromise } from "./internal/spanPromise";
 
 const REFERENCE = AutoMovieArchetypeNematode.REFERENCE;
 const nematode = (
-  changes: Partial<
-    Omit<AutoMovieArchetypeNematode.IParams, "location" | "id">
-  > = {},
+  changes: AutoMovieArchetypeNematode.IPartParams = {},
 ) =>
-  AutoMovieArchetypeNematode.create({
-    ...REFERENCE,
+  AutoMovieArchetypeNematode.part({
+    length: REFERENCE.length,
+    diameter: REFERENCE.diameter,
+    massKg: REFERENCE.mass,
+    taper: AutoMovieArchetypeNematode.BUILD.taper,
+    bend: AutoMovieArchetypeNematode.BUILD.bend,
     ...changes,
   });
 
@@ -78,7 +80,8 @@ export const nematodeCases: Readonly<Record<string, IArchetypeCase>> = {
   "nematode-of-20-links": {
     create: () =>
       nematode({
-        build: { taper: Array.from({ length: 20 }, () => 1), bend: 40 },
+        taper: Array.from({ length: 20 }, () => 1),
+        bend: 40,
       }),
     promises: [MASS_PROMISE, RESTING_PROMISE, spanPromise("z", "length")],
   },

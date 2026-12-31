@@ -103,13 +103,59 @@ export namespace AutoMovieArchetypeWindInstrument {
     },
   } as const satisfies Readonly<Record<Kind, Readonly<Partial<Record<Dimension, number>>>>>;
 
+  /** Flute build overrides. */
+  export interface IFluteBuild {
+    readonly bore?: number;
+    readonly ring?: Readonly<Partial<{ width: number; length: number; head: number; foot: number; crown: number }>>;
+    readonly lip?: Readonly<Partial<{ at: number; width: number; height: number; hole: number; depth: number }>>;
+    readonly keys?: Readonly<Partial<typeof BUILD.flute.keys>>;
+    readonly thumb?: Readonly<Partial<{ at: number; width: number; rod: readonly [number, number] }>>;
+    readonly pad?: Readonly<Partial<{ thickness: number; depth: number; rim: number }>>;
+    readonly rods?: Readonly<Partial<{ left: readonly [number, number]; right: readonly [number, number] }>>;
+    readonly posts?: Readonly<Partial<{ over: number; up: number; beside: number }>>;
+  }
+  /** Saxophone build overrides. */
+  export interface ISaxophoneBuild {
+    readonly bore?: number;
+    readonly bell?: readonly Readonly<{ along: number; open: number }>[];
+    readonly brace?: Readonly<Partial<{ at: number; width: number }>>;
+    readonly neck?: Readonly<Partial<{ bend: number; collar: Readonly<Partial<{ width: number; length: number; over: number }>> }>>;
+    readonly mouthpiece?: Readonly<Partial<{ length: number; shoulder: number; width: number; tip: number }>>;
+    readonly strap?: Readonly<Partial<{ at: number; radius: number; wire: number }>>;
+    readonly keys?: Readonly<Partial<typeof BUILD.saxophone.keys>>;
+  }
+  /** Trumpet build overrides. */
+  export interface ITrumpetBuild {
+    readonly bore?: number;
+    readonly bend?: number;
+    readonly slide?: number;
+    readonly draw?: number;
+    readonly rear?: number;
+    readonly bell?: readonly Readonly<{ along: number; open: number }>[];
+    readonly mouthpiece?: Readonly<Partial<typeof BUILD.trumpet.mouthpiece>>;
+    readonly hook?: Readonly<Partial<typeof BUILD.trumpet.hook>>;
+    readonly valve?: Readonly<Partial<{
+      bore: number;
+      cap: Readonly<Partial<typeof BUILD.trumpet.valve.cap>>;
+      piston: number;
+      stem: number;
+      button: Readonly<Partial<typeof BUILD.trumpet.valve.button>>;
+    }>>;
+  }
+  /** Per-kind build parameter overrides. */
+  export interface IBuild {
+    readonly flute?: Readonly<IFluteBuild>;
+    readonly saxophone?: Readonly<ISaxophoneBuild>;
+    readonly trumpet?: Readonly<ITrumpetBuild>;
+  }
+
   /** Choices. */
   export const CHOICES = { kind: ["flute", "saxophone", "trumpet"] as const } as const;
   /** Part parameters. */
   export type IPartParams<Own extends Kind = Kind> = {
     readonly [K in Own]: Readonly<Partial<Record<Exclude<keyof (typeof REFERENCE)[K], "mass">, PartMeasure>>> & {
       readonly kind: K;
-      readonly build?: Readonly<Record<string, unknown>>;
+      readonly build?: Readonly<IBuild>;
       readonly kg?: number;
     };
   }[Own];

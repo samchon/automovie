@@ -39,7 +39,7 @@ export function declareSegmentChainPart(input: {
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }[];
   readonly bend: PartMeasure;
-  readonly totalKg: PartMeasure;
+  readonly totalKg?: PartMeasure;
   readonly material: string;
   readonly color?: string;
 }): IAutoMoviePartAssembly {
@@ -153,6 +153,6 @@ export function declareSegmentChainPart(input: {
     },
     controls,
     sites,
-    totalKg: input.totalKg,
+    ...(input.totalKg === undefined ? {} : { totalKg: input.totalKg }),
   });
 }

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 
 /**
  * The sizes a lift has until its author states others, metres.

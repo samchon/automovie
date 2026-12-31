@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
+import type { AutoMovieArchetypeHairClip } from "../models/props/equipment/AutoMovieArchetypeHairClip";
 import { quotient } from "../authored-measures/quotient";
 
 /** The builds of the hair fasteners. The sizes are estimates that an author can state over. */

@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelRepeat,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
+import type { AutoMovieArchetypeBunkBed } from "../models/furniture/AutoMovieArchetypeBunkBed";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";

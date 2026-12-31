@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
+import type { AutoMovieArchetypeSled } from "../models/gym/AutoMovieArchetypeSled";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { quantity } from "../authored-measures/quantity";

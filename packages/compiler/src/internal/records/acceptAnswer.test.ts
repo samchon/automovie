@@ -1232,7 +1232,9 @@ test("partial answer keeps apart what an edit splits and together what it joins,
       assert.equal(pair[0] === pair[1], one);
       for (const data of pair) assert.deepEqual(data, make());
       const record = [...db.store.records.values()].find(({ key }) => key.input === edit)!;
-      const held = [...record.owners.answer.keys()].filter((owner) => owner instanceof ArrayBuffer);
+      const value = record.answer!.value as object;
+      assert.ok(record.owners.answer.has(value));
+      const held = [...db.store.kept.get(value)!.owners.keys()].filter((owner) => owner instanceof ArrayBuffer);
       assert.equal(held.length, one ? 1 : 2);
     }
     db.close();
@@ -1299,11 +1301,14 @@ test("partial answer that is a view keeps its charge and its content key when on
     const [first, next] = [ask(0), ask(1)];
     assert.equal(next.held, first.held);
     assert.deepEqual([first.noted, next.noted], [0, 1]);
-    assert.deepEqual(buffersOf(db), [{ bytes: 8192, references: 2 }]);
+    // Both records hold the view, and the view alone holds its buffer.
+    assert.equal(store.charges.get(next.held)!.references, 2);
+    assert.deepEqual(buffersOf(db), [{ bytes: 8192, references: 1 }]);
     // The value does not hold what only its warnings hold.
     assert.deepEqual([...store.kept.get(next.held)!.owners.values()].sort((a, b) => a - b), [8, 8192]);
     releaseRecord(store, first.record);
     assert.ok(store.kept.has(next.held));
+    assert.equal(store.charges.get(next.held)!.references, 1);
     assert.deepEqual(buffersOf(db), [{ bytes: 8192, references: 1 }]);
     const changed = ask(2);
     assert.notEqual(changed.held, next.held);
@@ -1438,10 +1443,10 @@ test("an answer is frozen in the walk that measures it, and what a child froze i
     return [first, later];
   };
   for (const count of [8, 16]) {
-    // One look each: whether the row is frozen, its names, and whether anything hides beside them.
-    assert.deepEqual(work(count, false), [3 * count, 0]);
-    // The rows that hold a buffer are looked through for each answer that has to lend copies of them.
-    assert.ok(work(count, true)[1]! > 0);
+    // One look tells whether the row is frozen, and one lists all its names, with those that hide.
+    assert.deepEqual(work(count, false), [2 * count, 0]);
+    // A row with a buffer is copied in the same walk. Each later answer lends copies of what is kept.
+    assert.deepEqual(work(count, true), [2 * count, 0]);
   }
 });
 

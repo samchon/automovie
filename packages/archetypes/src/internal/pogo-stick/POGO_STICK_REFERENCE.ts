@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePogoStick } from "../../models/sport/equipment/AutoMovieArchetypePogoStick";
+import type { AutoMovieArchetypePogoStick } from "../models/sport/equipment/AutoMovieArchetypePogoStick";
 
 /** The sizes are estimates that an author can state over. */
 export const POGO_STICK_REFERENCE: Readonly<

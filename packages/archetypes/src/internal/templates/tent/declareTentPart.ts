@@ -498,6 +498,18 @@ export function declareTentPart(
     uses: {
       drawn: AutoMovieArchetypePart.use(innerAssembly, {
         bindings: {
+          width,
+          ridge,
+          cabinWidth,
+          cabinLength,
+          innerHeight,
+          innerRoofAtDoor: AutoMovieArchetypeMeasure.difference(
+            cabinCentre,
+            AutoMovieArchetypeMeasure.product([
+              AutoMovieArchetypeMeasure.ratio(innerWidth, cabinWidth),
+              AutoMovieArchetypeMeasure.difference(cabinCentre, cabinWall),
+            ]),
+          ),
           roofRun: half(width),
           roofRise: AutoMovieArchetypeMeasure.difference(centre, wall),
           poleRadius: pole,
@@ -509,10 +521,40 @@ export function declareTentPart(
           hipDrop: drop,
           sideInset: half(AutoMovieArchetypeMeasure.difference(width, endWidth)),
         },
-        draw: AutoMovieArchetypeDraw.draw({
+        draw: AutoMovieArchetypeDraw.draw<
+          keyof typeof TENT_RIDGE.units
+          | "width"
+          | "ridge"
+          | "cabinWidth"
+          | "cabinLength"
+          | "innerHeight"
+          | "innerRoofAtDoor"
+          | "roofLength"
+          | "innerRun"
+          | "innerRise"
+          | "innerLength"
+          | "innerPitch"
+          | "pegOffset"
+          | "lineRise"
+          | "lineLength"
+          | "lineLean"
+          | "hipRun"
+          | "hipDrop"
+          | "hipLength"
+          | "hipPitch"
+          | "sideInset"
+          | "sideLength"
+          | "sideLean"
+        >({
           family: "tentPanels",
           units: {
             ...TENT_RIDGE.units,
+            width: "m",
+            ridge: "m",
+            cabinWidth: "m",
+            cabinLength: "m",
+            innerHeight: "m",
+            innerRoofAtDoor: "m",
             roofLength: "m",
             innerRun: "m",
             innerRise: "m",
@@ -530,6 +572,24 @@ export function declareTentPart(
             sideLength: "m",
             sideLean: "degrees",
           },
+          constraints: [
+            AutoMovieArchetypeDraw.constraint({
+              terms: { ridge: 1, cabinLength: -1 },
+              minimum: 0,
+              reason: "The inner tent enters the vestibule cloth.",
+            }),
+            AutoMovieArchetypeDraw.constraint({
+              terms: { innerRoofAtDoor: 1, innerHeight: -1 },
+              minimum: 0,
+              reason: "The inner doorway crosses itself through the roof.",
+            }),
+            AutoMovieArchetypeDraw.constraint({
+              terms: { width: 1, cabinWidth: -1 },
+              minimum: 0,
+              open: "minimum",
+              reason: "The inner tent stands between the outer tent's side walls.",
+            }),
+          ],
           laws: {
             ...TENT_RIDGE.laws,
             roofLength: { type: "distance", offsets: ["roofRun", "roofRise"] },

@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandkerchief } from "../../models/props/household/AutoMovieArchetypeHandkerchief";
+import type { AutoMovieArchetypeHandkerchief } from "../models/props/household/AutoMovieArchetypeHandkerchief";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quotient } from "../authored-measures/quotient";
 import { sum } from "../authored-measures/sum";

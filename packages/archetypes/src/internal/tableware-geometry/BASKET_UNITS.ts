@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
+import type { AutoMovieArchetypeCarryBasket } from "../models/props/container/AutoMovieArchetypeCarryBasket";
 import { TRAY_UNITS } from "./TRAY_UNITS";
 
 /** The unit of each size of a carry basket: a tray's and those of its bar. */

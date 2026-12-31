@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypePell {
   export type IPartParams = IStandPartParams | IGroundPartParams;
 
   /** Declare a pell with its target and top places. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declarePellPart(params);
   }
 }

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
 
 /**
  * A wheeled suitcase's pull heights above the floor, metres.

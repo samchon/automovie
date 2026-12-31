@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
+import type { AutoMovieArchetypeFloorCushion } from "../models/furniture/AutoMovieArchetypeFloorCushion";
 
 import { BEAN_BAG_PROFILE } from "./BEAN_BAG_PROFILE";
 

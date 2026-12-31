@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
+import type { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
 
 type Dimension = AutoMovieArchetypeTable.Dimension;
 

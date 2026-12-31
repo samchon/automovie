@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareIceHockeyStickPart } from "../../../internal/templates/sport-equipment/declareIceHockeyStickPart";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeIceHockeyStick {
     readonly hand?: "left" | "right";
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareIceHockeyStickPart(params);
   }
 }

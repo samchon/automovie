@@ -27,3 +27,14 @@ test("Control preserves symbolic measures, faulty values, colors and mirrored us
   const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypeControl.part({ kind: "lever" }), { mirror: "x" });
   assert.equal(mirrored.mirror, "x");
 });
+
+test("Control specimen mode omits model defaults, rejects lever on specimen, and defaults dial reverse to zero", () => {
+  const lever = AutoMovieArchetypeControl.part({ kind: "lever", source: "specimen", lever: "100", length: 0.2 });
+  assert.equal(lever.draw?.choices?.source.value, "specimen");
+  assert.equal(lever.draw?.fixed?.knob, undefined);
+  assert.equal(lever.draw?.choices?.source.options.specimen.choices?.lever?.value, "100");
+  const dial = AutoMovieArchetypeControl.part({ kind: "dial", source: "specimen", head: 0.06 });
+  assert.equal(dial.draw?.choices?.source.value, "specimen");
+  assert.equal(dial.draw?.fixed?.proud, undefined);
+  assert.equal(dial.draw?.fixed?.reverse, 0);
+});

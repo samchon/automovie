@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
+import type { AutoMovieArchetypeRoundabout } from "../models/architecture/structure/AutoMovieArchetypeRoundabout";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { authoredDraw } from "../device-parts/authoredDraw";

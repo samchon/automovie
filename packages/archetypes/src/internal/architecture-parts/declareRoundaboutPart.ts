@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRoundabout } from "../../models/architecture/structure/AutoMovieArchetypeRoundabout";
+import type { AutoMovieArchetypeRoundabout } from "../models/architecture/structure/AutoMovieArchetypeRoundabout";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { authoredLimits } from "../authored-measures/authoredLimits";

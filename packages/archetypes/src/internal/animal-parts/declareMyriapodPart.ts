@@ -3,7 +3,7 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
+import type { AutoMovieArchetypeMyriapod } from "../models/animals/wildlife/AutoMovieArchetypeMyriapod";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { sum } from "../authored-measures/sum";
 import { MEASURE } from "../authored-measures/MEASURE";
@@ -12,7 +12,7 @@ import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { MYRIAPOD_COLORS } from "../myriapod-geometry/MYRIAPOD_COLORS";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchetypeBlock";
 import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
 import type { PartMeasure } from "./PartMeasure";

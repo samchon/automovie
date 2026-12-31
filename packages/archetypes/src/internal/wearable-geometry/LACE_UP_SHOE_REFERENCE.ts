@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
+import type { AutoMovieArchetypeLaceUpShoe } from "../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
 
 /** Estimated heights, thicknesses and eyelets where the author states none, metres. */
 export const LACE_UP_SHOE_REFERENCE: AutoMovieArchetypeLaceUpShoe.IReference = {

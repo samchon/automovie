@@ -7,7 +7,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { difference } from "../authored-measures/difference";
 import type { IBoneTree } from "./IBoneTree";
 import { asPartUse } from "./asPartUse";

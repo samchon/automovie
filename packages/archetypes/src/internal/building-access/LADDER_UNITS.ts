@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
+import type { AutoMovieArchetypeLadder } from "../models/architecture/structure/AutoMovieArchetypeLadder";
 
 /**
  * A count for `rungs`, metres for rung lengths, and kilograms per rung for

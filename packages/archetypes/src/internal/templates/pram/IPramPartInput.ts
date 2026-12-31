@@ -8,6 +8,7 @@ import type { PramDimension } from "./PramDimension";
 
 export interface IPramPartInput
   extends Readonly<Partial<Record<PramDimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+  readonly size?: "published" | "specimen";
   readonly spokes?: number;
   readonly frontWheels?: "swivel" | "fixed";
   readonly hood?: Readonly<IPramHood>;

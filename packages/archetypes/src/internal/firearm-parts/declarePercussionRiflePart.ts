@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
+import type { AutoMovieArchetypeStagePercussionRifle } from "../models/weapons/AutoMovieArchetypeStagePercussionRifle";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IPercussionLockSizes } from "../firearm-geometry/IPercussionLockSizes";
 import { PERCUSSION_LOCK_SIZES } from "../firearm-geometry/PERCUSSION_LOCK_SIZES";

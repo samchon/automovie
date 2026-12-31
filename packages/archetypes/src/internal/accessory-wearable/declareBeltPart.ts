@@ -5,7 +5,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import type { AutoMovieArchetypeAccessoryWearable } from "../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { MEASURE } from "../authored-measures/MEASURE";

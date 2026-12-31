@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { revolverCylinder } from "../firearm-geometry/revolverCylinder";
 import type { IObjectPart } from "../object-parts/IObjectPart";

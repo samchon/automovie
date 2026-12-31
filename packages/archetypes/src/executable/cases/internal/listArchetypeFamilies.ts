@@ -44,7 +44,7 @@ import { MOTORCYCLE_INPUTS } from "./MOTORCYCLE_INPUTS";
 import { OBSTACLE_INPUTS } from "./OBSTACLE_INPUTS";
 import { STREET_INPUTS } from "./STREET_INPUTS";
 import { WATERCRAFT_INPUTS } from "./WATERCRAFT_INPUTS";
-import { AutoMovieArchetypeFamilies } from "../../../models/AutoMovieArchetypeFamilies";
+import { AutoMovieArchetypeFamilies } from "../../../internal/models/AutoMovieArchetypeFamilies";
 import type { IArchetypeFamily } from "./IArchetypeFamily";
 import { isArchetypeFamily } from "./isArchetypeFamily";
 

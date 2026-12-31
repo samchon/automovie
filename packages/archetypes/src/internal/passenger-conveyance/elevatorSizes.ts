@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 import { pickSizes } from "../authored-measures/pickSizes";
 import { ELEVATOR_UNITS } from "./ELEVATOR_UNITS";
 

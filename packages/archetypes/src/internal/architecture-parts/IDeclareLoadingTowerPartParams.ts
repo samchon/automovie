@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
+import type { AutoMovieArchetypeLoadingTower } from "../models/architecture/structure/AutoMovieArchetypeLoadingTower";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a wheeled timber loading tower as a reusable part. */

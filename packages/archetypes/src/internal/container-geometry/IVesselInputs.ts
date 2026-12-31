@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilerLocation } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
 import type { VESSEL_MODELS } from "./VESSEL_MODELS";
 
 /** What every vessel's declaration takes: its sizes and whose they are. */

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeNematode } from "../../models/animals/wildlife/AutoMovieArchetypeNematode";
+import type { AutoMovieArchetypeNematode } from "../models/animals/wildlife/AutoMovieArchetypeNematode";
 
 /** A roundworm's build. Every value is an estimate that an author can state over. */
 export const NEMATODE_BUILD: AutoMovieArchetypeNematode.IBuild = {

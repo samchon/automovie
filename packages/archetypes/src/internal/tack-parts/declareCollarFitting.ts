@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
+import type { AutoMovieArchetypeQuadrupedLead } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
 import type { IQuadrupedFigure } from "../animal-parts/IQuadrupedFigure";
 import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
 import { MEASURE } from "../authored-measures/MEASURE";

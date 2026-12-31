@@ -36,7 +36,7 @@ export namespace AutoMovieArchetypeStageMatchlock {
   }
 
   /** Declare a matchlock gun with its pan, serpentine, match and trigger places. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareMatchlockPart(params);
   }
 }

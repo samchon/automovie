@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
+import type { AutoMovieArchetypeJellyfish } from "../models/animals/aquatic/AutoMovieArchetypeJellyfish";
 
 /** Authored colors of the jellyfish, which its author may replace. */
 export const JELLYFISH_COLORS: Readonly<

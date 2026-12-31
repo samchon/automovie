@@ -62,7 +62,7 @@ export namespace AutoMovieArchetypeHandgun {
   }
 
   /** Declare a handgun with its frame parts, sites and controls. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareHandgunPart(params);
   }
 }

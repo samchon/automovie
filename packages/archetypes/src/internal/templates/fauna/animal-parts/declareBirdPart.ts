@@ -16,6 +16,7 @@ import { AutoMovieArchetypeBlock } from "../../../../primitives/shapes/AutoMovie
 import { AutoMovieArchetypeOutline } from "../../../../primitives/shapes/AutoMovieArchetypeOutline";
 import { AutoMovieArchetypePlate } from "../../../../primitives/shapes/AutoMovieArchetypePlate";
 import { AutoMovieArchetypeTurned } from "../../../../primitives/shapes/AutoMovieArchetypeTurned";
+import { declareBirdBuildPart } from "./declareBirdBuildPart";
 import { declareLimbChainPart } from "./declareLimbChainPart";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 
@@ -27,6 +28,9 @@ import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 export function declareBirdPart(
   input: AutoMovieArchetypeBird.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  if (input.build !== undefined) {
+    return declareBirdBuildPart({ ...input, build: input.build });
+  }
   const length = input.length ?? 0.33;
   const span = input.span ?? 0.65;
   const massKg = input.massKg ?? 0.35;

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeHelicopter } from "../../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { HELICOPTER_SIDES } from "../../helicopter-geometry/HELICOPTER_SIDES";
 import { mainBladeMirror } from "../../helicopter-geometry/mainBladeMirror";
 import type { IPartContact } from "../mechanism/IPartContact";

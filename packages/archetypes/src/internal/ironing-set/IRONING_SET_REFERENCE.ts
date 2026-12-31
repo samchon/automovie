@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeIroningSet } from "../../models/props/household/AutoMovieArchetypeIroningSet";
+import type { AutoMovieArchetypeIroningSet } from "../models/props/household/AutoMovieArchetypeIroningSet";
 
 /**
  * One iron and one board. The sizes are estimates that an author can state

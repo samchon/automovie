@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
 import { chooseGroupDrawings } from "../profile-loft/chooseGroupDrawings";
 import type { IDetailForm } from "./IDetailForm";
 import { dressHasForm } from "./dressHasForm";

@@ -4,7 +4,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
+import { AutoMovieArchetypeCrowdBarrier } from "../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

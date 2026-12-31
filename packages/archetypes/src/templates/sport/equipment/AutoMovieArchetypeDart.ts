@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareDartPart } from "../../../internal/templates/sport-equipment/declareDartPart";
 
@@ -30,7 +30,7 @@ export namespace AutoMovieArchetypeDart {
     readonly build?: Partial<IBuild>;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareDartPart(params);
   }
 }

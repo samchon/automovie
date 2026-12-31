@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
+import type { AutoMovieArchetypeLighter } from "../models/props/household/AutoMovieArchetypeLighter";
 
 /** The estimated top of a pocket lighter; the read models give the body only. */
 export const LIGHTER_BUILD: Readonly<AutoMovieArchetypeLighter.IBuild> = {

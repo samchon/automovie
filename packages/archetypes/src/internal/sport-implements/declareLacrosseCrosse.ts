@@ -5,7 +5,7 @@ import type {
   IAutoMovieCountedGroup,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLacrosseCrosse } from "../../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
+import type { AutoMovieArchetypeLacrosseCrosse } from "../models/sport/equipment/AutoMovieArchetypeLacrosseCrosse";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { quotient } from "../authored-measures/quotient";

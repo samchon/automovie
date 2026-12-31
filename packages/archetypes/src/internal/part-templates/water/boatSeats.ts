@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBoat } from "../../../models/vehicles/water/AutoMovieArchetypeBoat";
+import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMovieArchetypeBoat";
 import type { IBoatForm } from "../../watercraft-geometry/IBoatForm";
 import { product } from "../mechanism/product";
 import type { PartMeasure } from "../mechanism/PartMeasure";

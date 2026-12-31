@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVolleyballNet } from "../../models/sport/court/AutoMovieArchetypeVolleyballNet";
+import type { AutoMovieArchetypeVolleyballNet } from "../models/sport/court/AutoMovieArchetypeVolleyballNet";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { VOLLEYBALL_NET_BANDS } from "./VOLLEYBALL_NET_BANDS";

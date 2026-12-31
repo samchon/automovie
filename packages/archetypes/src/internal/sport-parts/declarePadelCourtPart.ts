@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovieArchetypePadelCourt";
+import type { AutoMovieArchetypePadelCourt } from "../models/sport/court/AutoMovieArchetypePadelCourt";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { squareNet } from "../contact-surfaces/squareNet";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

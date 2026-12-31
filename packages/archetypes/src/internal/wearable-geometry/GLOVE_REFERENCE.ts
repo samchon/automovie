@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeGlove } from "../models/sport/equipment/AutoMovieArchetypeGlove";
 
 type Row = Readonly<Partial<Record<AutoMovieArchetypeGlove.Dimension, number>>>;
 

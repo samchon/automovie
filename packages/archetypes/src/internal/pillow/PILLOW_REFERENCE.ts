@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
+import type { AutoMovieArchetypePillow } from "../models/props/household/AutoMovieArchetypePillow";
 
 /** One layout of each kind of pillow. The sizes are estimates that an author can state over. */
 export const PILLOW_REFERENCE: Readonly<

@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeTrafficCone } from "../models/architecture/structure/AutoMovieArchetypeTrafficCone";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 
 /**
  * The two retroreflective bands of a cone of 28 to 36 in, from the tip down:

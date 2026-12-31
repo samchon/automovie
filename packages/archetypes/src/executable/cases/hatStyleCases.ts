@@ -1,5 +1,4 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import * as LegacyHat from "../../models/props/equipment/AutoMovieArchetypeHat";
 import { AutoMovieArchetypeHat } from "../../templates/props/AutoMovieArchetypeHat";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
@@ -17,7 +16,7 @@ const CAP = { depth: 0.176, height: 0.11, thickness: 0.003, visorLength: 0.07, k
 const BEANIE = { depth: 0.176, height: 0.19, thickness: 0.004, cuffHeight: 0.05, kg: 0.08 };
 
 const brimHat = (changes: Partial<typeof BRIM_HAT & Pick<typeof CAP, "visorLength">> = {}) =>
-  LegacyHat.AutoMovieArchetypeHat.create({ style: "brimHat", ...BRIM_HAT, ...changes });
+  AutoMovieArchetypeHat.part({ style: "brimHat", ...BRIM_HAT, ...changes });
 
 const cap = (changes: Partial<typeof CAP> = {}) =>
   AutoMovieArchetypeHat.part({ style: "baseballCap", ...CAP, ...changes });
@@ -29,7 +28,7 @@ const beanie = (changes: Partial<typeof BEANIE> = {}) =>
 const sunHat = (
   changes: Partial<typeof BRIM_HAT & { sizes: "published" | "specimen" }> = {},
 ) =>
-  LegacyHat.AutoMovieArchetypeHat.create({
+  AutoMovieArchetypeHat.part({
     style: "brimHat",
     sizes: "specimen",
     width: 0.5,

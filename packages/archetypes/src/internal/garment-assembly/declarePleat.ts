@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 
 export function declarePleat(
   { id, ridge, valley, angle = 180, ...fold }: AutoMovieArchetypeGarment.IPleat,

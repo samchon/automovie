@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
+import type { AutoMovieArchetypeRailCarriage } from "../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 
 /** Authored colors of a rail carriage, which its author may replace. */
 export const RAIL_CARRIAGE_COLORS: Readonly<Record<AutoMovieArchetypeRailCarriage.Colored, string>> = {

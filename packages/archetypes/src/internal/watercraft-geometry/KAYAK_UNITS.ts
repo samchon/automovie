@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKayak } from "../../models/vehicles/water/AutoMovieArchetypeKayak";
+import type { AutoMovieArchetypeKayak } from "../models/vehicles/water/AutoMovieArchetypeKayak";
 
 /** Units of the kayak's dimensions. */
 export const KAYAK_UNITS: Readonly<

@@ -12,7 +12,7 @@ import { PART_FRAMES } from "./PART_FRAMES";
 import { partPort } from "./partPort";
 
 /** The opposed wheel mounts on a steerable or fixed beam. */
-export function runnerAxle(params: AutoMovieArchetypeWheelModule.IPairedAxleParams): IAutoMoviePartAssembly {
+export function runnerAxle(params: AutoMovieArchetypeWheelModule.IPairedAxleParams = {}): IAutoMoviePartAssembly {
   const track = params.track ?? 1.0;
   const carrierWidth = params.carrierWidth ?? 2.0;
   const carrierHeight = params.carrierHeight ?? 0.02;

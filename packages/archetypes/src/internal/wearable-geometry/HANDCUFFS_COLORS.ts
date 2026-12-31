@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
+import type { AutoMovieArchetypeHandcuffs } from "../models/props/equipment/AutoMovieArchetypeHandcuffs";
 
 /** Authored colors of a pair of handcuffs, which its author may replace. */
 export const HANDCUFFS_COLORS: Readonly<

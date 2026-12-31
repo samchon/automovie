@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
+import type { AutoMovieArchetypeRamp } from "../models/architecture/structure/AutoMovieArchetypeRamp";
 import { AutoMovieArchetypeContact } from "../../primitives/physics/AutoMovieArchetypeContact";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { authoredLimit } from "../authored-measures/authoredLimit";

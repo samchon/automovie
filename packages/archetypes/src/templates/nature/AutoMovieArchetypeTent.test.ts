@@ -53,7 +53,16 @@ test("tent declares hollow structure, bounds, door passages, mirror symmetry and
   }
 });
 
-test("tent reports faulty dimensions", () => {
+test("tent reports faulty dimensions and inner-cabin clearance constraints", () => {
   const faulty = readPartProducts(compiler, AutoMovieArchetypeTent.part({ width: -4 }));
   assert.ok(faulty.errors.length > 0, "negative width reports a finding");
+  const base = {
+    width: 3, ridge: 2, centre: 1.8, wall: 0.9, base: 4, endWidth: 1.2, door: 1, doorWidth: 1,
+    cabinWidth: 2.7, cabinLength: 1.9, cabinCentre: 1.65, cabinWall: 0.8,
+    innerWidth: 0.8, innerHeight: 1.3, canvas: 0.001, massKg: 15,
+  };
+  for (const override of [{ cabinLength: 3 }, { innerHeight: 1.5 }, { cabinWidth: 3 }]) {
+    const bad = readPartProducts(compiler, AutoMovieArchetypeTent.part({ ...base, ...override }));
+    assert.ok(bad.errors.length > 0, `expected fault for ${JSON.stringify(override)}`);
+  }
 });

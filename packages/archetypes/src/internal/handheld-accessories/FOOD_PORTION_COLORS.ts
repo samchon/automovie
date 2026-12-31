@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFoodPortion } from "../../models/props/household/AutoMovieArchetypeFoodPortion";
+import type { AutoMovieArchetypeFoodPortion } from "../models/props/household/AutoMovieArchetypeFoodPortion";
 
 /** The colour of each kind where its author states none. */
 export const FOOD_PORTION_COLORS: Readonly<

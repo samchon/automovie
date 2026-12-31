@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHobble } from "../../models/animals/equid/AutoMovieArchetypeHobble";
+import type { AutoMovieArchetypeHobble } from "../models/animals/equid/AutoMovieArchetypeHobble";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -9,7 +9,7 @@ import { partPort } from "../part-templates/partPort";
 import { dressOf } from "../sport-parts/dressOf";
 import { HOBBLE_COLORS } from "../tack/HOBBLE_COLORS";
 import { TACK_DRESSES } from "../tack/TACK_DRESSES";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeTurned } from "../../primitives/shapes/AutoMovieArchetypeTurned";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 

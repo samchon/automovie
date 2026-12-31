@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHarp } from "../../models/music/AutoMovieArchetypeHarp";
+import type { AutoMovieArchetypeHarp } from "../models/music/AutoMovieArchetypeHarp";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

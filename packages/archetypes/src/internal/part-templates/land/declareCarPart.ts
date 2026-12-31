@@ -3,7 +3,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCar } from "../../../models/vehicles/land/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { sum } from "../../authored-measures/sum";
 import { MEASURE } from "../../authored-measures/MEASURE";
 import { sidesAlike } from "../../contact-surfaces/sidesAlike";

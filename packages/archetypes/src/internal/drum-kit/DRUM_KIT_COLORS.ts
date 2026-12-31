@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
+import type { AutoMovieArchetypeDrumKit } from "../models/music/AutoMovieArchetypeDrumKit";
 
 /** Authored colors of a kit; none was matched to a product. */
 export const DRUM_KIT_COLORS: Readonly<

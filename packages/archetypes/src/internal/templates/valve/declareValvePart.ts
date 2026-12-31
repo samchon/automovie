@@ -296,17 +296,40 @@ export function declareValvePart(
 
   const numeric: Record<string, number> = {};
   for (const [key, value] of Object.entries({
-    bore, height, wheel, pipeLength, pipeWall, bodyDiameter, bodyLength, gateThickness,
+    bore: usePublished || input.bore !== undefined ? bore : undefined,
+    height: usePublished || input.height !== undefined ? height : undefined,
+    wheel: usePublished || input.wheel !== undefined ? wheel : undefined,
+    pipeLength, pipeWall, bodyDiameter, bodyLength, gateThickness,
     stemLead, bonnetDiameter, bonnetHeight, stemDiameter, rimDiameter, spokeDiameter,
     mass: massKg, spokes: spokeCount,
   })) if (typeof value === "number") numeric[key] = value;
   const lengthLimit = AutoMovieArchetypeDraw.limitPositive<Dimension>("m", "The valve has a size.");
+  const specimenLimit = (reason: string) =>
+    AutoMovieArchetypeDraw.limitRange<Dimension>("m", 0, null, reason, { open: "minimum", required: true as const });
   return AutoMovieArchetypePart.assemble({
     base: "body",
     draw: AutoMovieArchetypeDraw.draw<Dimension>({
       family: "valve",
       units: UNITS,
       fixed: numeric,
+      choices: {
+        source: {
+          value: usePublished ? "published" : "specimen",
+          options: {
+            published: {},
+            specimen: {
+              limits: {
+                bore: specimenLimit("The specimen has a bore."),
+                height: specimenLimit("The specimen has a height."),
+                wheel: specimenLimit("The specimen has a wheel."),
+              },
+              ...(input.model !== undefined
+                ? { choices: { model: { value: input.model, options: { none: {} } } } }
+                : {}),
+            },
+          },
+        },
+      },
       limits: {
         spokes: AutoMovieArchetypeDraw.limitCount<Dimension>(1, "A spoke holds the rim of the wheel.", MOST_COPIES),
         bore: lengthLimit,

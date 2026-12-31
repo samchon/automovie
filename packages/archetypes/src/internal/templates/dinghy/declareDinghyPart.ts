@@ -78,9 +78,9 @@ export function declareDinghyPart(params: IDinghyPartInput = {}): IAutoMoviePart
   const mastDiameter = s("mastDiameter");
   const boomDiameter = s("boomDiameter");
   const boomSwing = s("boomSwing");
-  const jibClewAhead = s("jibClewAhead");
-  const jibClewHeight = s("jibClewHeight");
-  const jibSwing = s("jibSwing");
+  const jibClewAhead = jib === "fitted" ? AutoMovieArchetypeMeasure.quantity("jibClewAhead") : s("jibClewAhead");
+  const jibClewHeight = jib === "fitted" ? AutoMovieArchetypeMeasure.quantity("jibClewHeight") : s("jibClewHeight");
+  const jibSwing = jib === "fitted" ? AutoMovieArchetypeMeasure.quantity("jibSwing") : s("jibSwing");
   const boardChord = s("boardChord");
   const boardThickness = s("boardThickness");
   const boardDepth = s("boardDepth");
@@ -445,8 +445,22 @@ export function declareDinghyPart(params: IDinghyPartInput = {}): IAutoMoviePart
           units: {
             sheetRise: "m", sheetRun: "m", sheetReach: "m",
             sailArea: "m2", sailFoot: "m", sailLuff: "m",
-            ...(jib === "fitted" ? { stayBack: "m", stayUp: "m", stayLean: "degrees" } as const : {}),
+            ...(jib === "fitted"
+              ? {
+                  stayBack: "m", stayUp: "m", stayLean: "degrees",
+                  jibClewAhead: "m", jibClewHeight: "m", jibSwing: "degrees",
+                } as const
+              : {}),
           },
+          ...(jib === "fitted"
+            ? {
+                limits: {
+                  jibClewAhead: AutoMovieArchetypeDraw.limitPositive("m", "The jib clew lies ahead of the mast."),
+                  jibClewHeight: AutoMovieArchetypeDraw.limitPositive("m", "The jib clew stands above the waterline."),
+                  jibSwing: AutoMovieArchetypeDraw.limitPositive("degrees", "The jib swings about the forestay."),
+                },
+              }
+            : {}),
           laws: {
             sheetReach: { type: "distance", offsets: ["sheetRise", "sheetRun"] },
             sailLuff: { operator: "/", left: prod(2, AutoMovieArchetypeMeasure.quantity("sailArea")), right: AutoMovieArchetypeMeasure.quantity("sailFoot") },
@@ -458,7 +472,15 @@ export function declareDinghyPart(params: IDinghyPartInput = {}): IAutoMoviePart
           sheetRun: shRun,
           sailArea: mainArea,
           sailFoot: boom,
-          ...(jib === "fitted" ? { stayBack: diff(mastAhead, foot[2]), stayUp: diff(hounds[1], foot[1]) } : {}),
+          ...(jib === "fitted"
+            ? {
+                stayBack: diff(mastAhead, foot[2]),
+                stayUp: diff(hounds[1], foot[1]),
+                jibClewAhead: params.jibClewAhead ?? DINGHY_REFERENCE.jibClewAhead!,
+                jibClewHeight: params.jibClewHeight ?? DINGHY_REFERENCE.jibClewHeight!,
+                jibSwing: params.jibSwing ?? DINGHY_REFERENCE.jibSwing!,
+              }
+            : {}),
         },
       }),
     },

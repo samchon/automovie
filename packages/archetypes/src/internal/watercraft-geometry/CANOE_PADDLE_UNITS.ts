@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
+import type { AutoMovieArchetypeCanoePaddle } from "../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
 
 /** Each dimension's unit. */
 export const CANOE_PADDLE_UNITS: Readonly<

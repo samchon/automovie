@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
+import type { AutoMovieArchetypeStageFootwear } from "../models/props/equipment/AutoMovieArchetypeStageFootwear";
 
 const EVERY = {
   // Ahead of the heel wall's inner face: the wear socket and the heel

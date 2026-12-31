@@ -1,7 +1,7 @@
 import type { AutoMovieModelUnit, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeValve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeValve } from "../models/architecture/structure/AutoMovieArchetypeValve";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { authoredLimit } from "../authored-measures/authoredLimit";

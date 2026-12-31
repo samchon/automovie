@@ -137,7 +137,7 @@ export namespace AutoMovieArchetypePalette {
    *
    * @param params The kind and what differs from its reference sizes.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declarePalettePart(params);
   }
 }

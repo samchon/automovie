@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFoodPortion } from "../../models/props/household/AutoMovieArchetypeFoodPortion";
+import type { AutoMovieArchetypeFoodPortion } from "../models/props/household/AutoMovieArchetypeFoodPortion";
 import { scaled } from "../authored-measures/scaled";
 import { FOOD_PORTION_COLORS } from "../handheld-accessories/FOOD_PORTION_COLORS";
 import { FOOD_PORTION_SIZES } from "../handheld-accessories/FOOD_PORTION_SIZES";

@@ -110,7 +110,7 @@ export namespace AutoMovieArchetypeTap {
    * {@link Affordance}, with the site `leverGrip` on the lever. Its `base` port is in the middle
    * of its foot on the counter.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareTapPart(params);
   }
 }

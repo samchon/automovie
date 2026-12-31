@@ -5,7 +5,7 @@ import type {
   IAutoMovieCountedGroup,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWeaponRack } from "../../models/weapons/AutoMovieArchetypeWeaponRack";
+import type { AutoMovieArchetypeWeaponRack } from "../models/weapons/AutoMovieArchetypeWeaponRack";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

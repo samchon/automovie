@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 
 /** Reference cell opening in metres and mass per upright in kilograms. */
 export const CELL_FRONT_REFERENCE = {

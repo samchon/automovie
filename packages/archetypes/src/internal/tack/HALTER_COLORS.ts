@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHalter } from "../../models/animals/equid/AutoMovieArchetypeHalter";
+import type { AutoMovieArchetypeHalter } from "../models/animals/equid/AutoMovieArchetypeHalter";
 
 /** Authored colors of a halter, which its author may replace. */
 export const HALTER_COLORS: Readonly<

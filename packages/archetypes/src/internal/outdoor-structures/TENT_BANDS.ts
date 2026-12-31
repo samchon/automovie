@@ -1,8 +1,8 @@
 import type { IAutoMovieModelBand, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { scaled } from "../authored-measures/scaled";
-import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import type { AutoMovieArchetypeTent } from "../models/nature/AutoMovieArchetypeTent";
 import { noted } from "../authored-measures/noted";
 import { TENT_DRAWING } from "./TENT_DRAWING";
 import { TENT_UNHCR } from "./TENT_UNHCR";

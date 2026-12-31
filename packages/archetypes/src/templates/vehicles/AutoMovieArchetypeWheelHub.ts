@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypeWheelHub {
   export type IPartParams = AutoMovieArchetypeWheelService.IPartParams;
 
   /** The same hub as a part, whose ports `mount` and `fastenerMount` turn with `spin`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareServiceHubPart(params);
   }
 }

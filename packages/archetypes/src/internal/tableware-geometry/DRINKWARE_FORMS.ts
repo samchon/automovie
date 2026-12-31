@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
+import type { AutoMovieArchetypeDrinkware } from "../models/props/container/AutoMovieArchetypeDrinkware";
 
 /** A glazed vessel with a loop, served below its rim. */
 const CERAMIC = {

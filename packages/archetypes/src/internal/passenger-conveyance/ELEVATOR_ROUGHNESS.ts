@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 
 /**
  * The finish of what has a colour of its own: a car of brushed sheet steel on a rubber

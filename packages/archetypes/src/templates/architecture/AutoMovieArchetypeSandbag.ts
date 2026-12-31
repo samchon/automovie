@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeSandbag {
   export interface IPartParams extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
     readonly colors?: Readonly<Partial<Record<"bag", string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareSandbagPart(params);
   }
 }

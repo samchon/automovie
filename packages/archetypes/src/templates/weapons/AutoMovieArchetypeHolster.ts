@@ -65,7 +65,7 @@ export namespace AutoMovieArchetypeHolster {
   }
 
   /** Declare a weapon carrier with its belt, opening and numbered slot places. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareHolsterPart(params);
   }
 }

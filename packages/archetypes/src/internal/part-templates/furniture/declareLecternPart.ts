@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeLectern } from "../../../models/furniture/AutoMovieArchetypeLectern";
+import { AutoMovieArchetypeLectern } from "../../models/furniture/AutoMovieArchetypeLectern";
 import { LECTERN_DRAW } from "../../table-geometry/LECTERN_DRAW";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";

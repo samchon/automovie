@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
+import type { AutoMovieArchetypeFloorHazardPatch } from "../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";

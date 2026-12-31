@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeMirror } from "../../../models/architecture/interior/AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeMirror } from "../../models/architecture/interior/AutoMovieArchetypeMirror";
 import { authoredLimits } from "../../authored-measures/authoredLimits";
 import { MIRROR_WALL_FIT } from "../../mounted-fixtures/MIRROR_WALL_FIT";
 import { standingMirrorFit } from "../../mounted-fixtures/standingMirrorFit";

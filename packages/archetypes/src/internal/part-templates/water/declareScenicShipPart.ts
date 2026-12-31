@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeScenicShip } from "../../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { quantity } from "../../authored-measures/quantity";
 import { sum } from "../../authored-measures/sum";
 import { SCENIC_SHIP_FORMS } from "../../watercraft-geometry/SCENIC_SHIP_FORMS";

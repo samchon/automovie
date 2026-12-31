@@ -33,8 +33,6 @@ export namespace ArchetypeRegistry {
     reference?: Record<string, unknown> | (() => Record<string, unknown>);
     /** Concrete factories exposed by a dispatcher. */
     producers: Readonly<Record<string, IFactory>>;
-    /** Selector translation for legacy dispatcher variants. */
-    producerVariants?: Readonly<Record<string, string>>;
   }
 
   /** A producer's selector: the first parameter that it chooses by name. Its example states the others. */
@@ -50,7 +48,6 @@ export namespace ArchetypeRegistry {
     CHOICES?: Readonly<Record<string, readonly string[]>>;
     REFERENCE?: IFactory["reference"];
     PRODUCERS?: Readonly<Record<string, unknown>>;
-    PRODUCER_VARIANTS?: Readonly<Record<string, string>>;
   }
 
   /** One family of actual package factories. */
@@ -253,9 +250,6 @@ export namespace ArchetypeRegistry {
         ? {}
         : { reference: metadata.REFERENCE }),
       producers,
-      ...(metadata.PRODUCER_VARIANTS === undefined
-        ? {}
-        : { producerVariants: metadata.PRODUCER_VARIANTS }),
     };
   }
 
@@ -306,14 +300,10 @@ export namespace ArchetypeRegistry {
       ? partReference
       : Reflect.get(owner, "REFERENCE");
     const producers: unknown = Reflect.get(owner, "PRODUCERS");
-    const producerVariants: unknown = Reflect.get(owner, "PRODUCER_VARIANTS");
     return {
       ...(isChoices(choices) ? { CHOICES: choices } : {}),
       ...(isReference(reference) ? { REFERENCE: reference } : {}),
       ...(isRecord(producers) ? { PRODUCERS: producers } : {}),
-      ...(isStringRecord(producerVariants)
-        ? { PRODUCER_VARIANTS: producerVariants }
-        : {}),
     };
   }
 
@@ -326,16 +316,6 @@ export namespace ArchetypeRegistry {
   function isChoices(value: unknown): value is Readonly<Record<string, readonly string[]>> {
     return isRecord(value) && Object.values(value).every((names: unknown): boolean =>
       Array.isArray(names) && names.every((item: unknown): boolean => typeof item === "string"));
-  }
-
-  /** Whether a value maps string keys to string values. */
-  function isStringRecord(
-    value: unknown,
-  ): value is Readonly<Record<string, string>> {
-    return (
-      isRecord(value) &&
-      Object.values(value).every((item: unknown) => typeof item === "string")
-    );
   }
 
   /** Whether a value can be used as the parameters of a producer's example. */

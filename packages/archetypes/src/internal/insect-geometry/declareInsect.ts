@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
+import type { AutoMovieArchetypeInsect } from "../models/animals/wildlife/AutoMovieArchetypeInsect";
 import { ANIMAL_DETAILS } from "../animal-detail/ANIMAL_DETAILS";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

@@ -466,7 +466,7 @@ export namespace AutoMovieArchetypeTransitBus {
    * expose their published sites and controls. Each doorway publishes the meeting edges as
    * `<id>DoorMark` and `<id>DoorFollowerMark`. They coincide at rest and separate along Z.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareTransitBusPart(params);
   }
 }

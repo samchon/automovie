@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBookcase } from "../../models/furniture/AutoMovieArchetypeBookcase";
-import { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
+import type { AutoMovieArchetypeBookcase } from "../models/furniture/AutoMovieArchetypeBookcase";
+import { AutoMovieArchetypeStorage } from "../models/furniture/AutoMovieArchetypeStorage";
 
 /** An open bookcase on a base board, whose shelves share the height above it. */
 export function createBookcaseArchetype(

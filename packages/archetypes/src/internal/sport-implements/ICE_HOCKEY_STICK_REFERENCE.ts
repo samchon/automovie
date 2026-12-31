@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeIceHockeyStick } from "../../models/sport/equipment/AutoMovieArchetypeIceHockeyStick";
+import type { AutoMovieArchetypeIceHockeyStick } from "../models/sport/equipment/AutoMovieArchetypeIceHockeyStick";
 
 /**
  * What an ice hockey stick measures where its author says nothing.

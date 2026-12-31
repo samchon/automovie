@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicParadeBanner } from "../../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
+import type { AutoMovieArchetypeScenicParadeBanner } from "../models/props/equipment/AutoMovieArchetypeScenicParadeBanner";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { SCENIC_PARADE_BANNER_COLORS } from "../handheld-accessories/SCENIC_PARADE_BANNER_COLORS";
 import { SCENIC_POLE_DRESS } from "../handheld-accessories/SCENIC_POLE_DRESS";

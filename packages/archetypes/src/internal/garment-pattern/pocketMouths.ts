@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentLimit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import type { AutoMovieArchetypeTrousers } from "../models/garment/AutoMovieArchetypeTrousers";
 import { CHARLIE_POCKETS } from "./CHARLIE_POCKETS";
 import { garmentLimits } from "./garmentLimits";
 import { slitLimits } from "./slitLimits";

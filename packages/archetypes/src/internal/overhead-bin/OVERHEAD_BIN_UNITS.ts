@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeOverheadBin } from "../../models/architecture/interior/AutoMovieArchetypeOverheadBin";
+import type { AutoMovieArchetypeOverheadBin } from "../models/architecture/interior/AutoMovieArchetypeOverheadBin";
 
 /** Metres for every bin length, degrees for its door, kilograms for its mass. */
 export const OVERHEAD_BIN_UNITS: Readonly<

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeIcePatch } from "../../models/sport/field/AutoMovieArchetypeIcePatch";
+import type { AutoMovieArchetypeIcePatch } from "../models/sport/field/AutoMovieArchetypeIcePatch";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { declareIcePatch } from "./declareIcePatch";
 

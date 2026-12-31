@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGolfTee } from "../../models/sport/equipment/AutoMovieArchetypeGolfTee";
+import type { AutoMovieArchetypeGolfTee } from "../models/sport/equipment/AutoMovieArchetypeGolfTee";
 
 /**
  * What a turned wooden tee measures below its cup where its author says

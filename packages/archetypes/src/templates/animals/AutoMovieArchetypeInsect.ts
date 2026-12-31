@@ -166,6 +166,10 @@ export namespace AutoMovieArchetypeInsect {
     readonly legPairs?: number;
     /** Body and legs, chitin by default. Wings retain their own material. */
     readonly material?: string;
+    /** Custom body, leg and wing build overriding {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     /** Optional replacement for the thorax drawing. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

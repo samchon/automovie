@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import type { AutoMovieArchetypeTent } from "../models/nature/AutoMovieArchetypeTent";
 
 /** Authored colors of a tent, which its author may replace. */
 export const TENT_COLORS: Readonly<

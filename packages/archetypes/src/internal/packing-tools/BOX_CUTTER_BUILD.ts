@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePackingTools } from "../../models/props/tool/AutoMovieArchetypePackingTools";
+import type { AutoMovieArchetypePackingTools } from "../models/props/tool/AutoMovieArchetypePackingTools";
 
 /** The making of a box cutter. The sizes are estimates that an author can state over. */
 export const BOX_CUTTER_BUILD: AutoMovieArchetypePackingTools.IBoxCutterBuild = {

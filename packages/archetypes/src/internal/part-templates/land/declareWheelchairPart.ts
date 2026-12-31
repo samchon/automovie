@@ -6,7 +6,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWheelchair } from "../../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { difference } from "../../authored-measures/difference";
 import { scaled } from "../../authored-measures/scaled";
 import { WHEELCHAIR_COLORS } from "../../wheeled-carriages/WHEELCHAIR_COLORS";

@@ -106,7 +106,7 @@ export namespace AutoMovieArchetypeShoppingTrolley {
   }
 
   /** Declare a shopping trolley as a part with rolling castors, push-bar grips and basket floor. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareShoppingTrolleyPart(params);
   }
 }

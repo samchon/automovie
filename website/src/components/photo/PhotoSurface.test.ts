@@ -18,5 +18,5 @@ test("surface comparison stops before construction and suppresses a late finding
   setTimeout(() => edit.abort(new Error("edited")), 0);
   await assert.rejects(old, /edited/u);
   const result = await reader.compare(input, new AbortController().signal);
-  assert.equal(result, "error $: This source was released. Open a fresh session or pin the current source.");
+  assert.equal(result, "error $: The session closed or its compiler bundle changed. Open a fresh compiler session.");
 });

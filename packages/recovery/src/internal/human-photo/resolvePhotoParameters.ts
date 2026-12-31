@@ -71,9 +71,19 @@ export function resolvePhotoParameters<Estimate>(
     toldErrors,
     scaledErrors,
   );
+  // The shown parameters stand at the assumed height. What Human then warns of at
+  // a site replaces what it warned there without any height.
+  const scaledWarnings: readonly IAutoMovieAdmissionError<"human">[] =
+    scaled.warnings ?? [];
   const warnings: IAutoMovieAdmissionError<"human">[] = mergeFindings(
-    told.warnings ?? [],
-    scaled.warnings ?? [],
+    (told.warnings ?? []).filter(
+      (entry: IAutoMovieAdmissionError<"human">): boolean =>
+        scaled.value === null ||
+        !scaledWarnings.some((other: IAutoMovieAdmissionError<"human">): boolean =>
+          sameSite(entry, other),
+        ),
+    ),
+    scaledWarnings,
   );
   const beside = warnings.length > 0 ? { warnings } : {};
   if (scaled.value === null)
@@ -107,15 +117,20 @@ function isPriorFinding(finding: IAutoMovieAdmissionError<"human">): boolean {
   );
 }
 
+function sameSite(
+  a: IAutoMovieAdmissionError<"human">,
+  b: IAutoMovieAdmissionError<"human">,
+): boolean {
+  return a.domain === b.domain && a.kind === b.kind && a.path === b.path;
+}
+
 function sameFinding(
   a: IAutoMovieAdmissionError<"human">,
   b: IAutoMovieAdmissionError<"human">,
 ): boolean {
   return (
-    a.domain === b.domain &&
-    a.kind === b.kind &&
+    sameSite(a, b) &&
     a.severity === b.severity &&
-    a.path === b.path &&
     a.expected === b.expected &&
     a.reason === b.reason &&
     a.fix === b.fix &&

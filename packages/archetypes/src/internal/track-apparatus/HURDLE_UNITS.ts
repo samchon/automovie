@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
+import type { AutoMovieArchetypeHurdle } from "../models/sport/field/AutoMovieArchetypeHurdle";
 
 /** Each hurdle dimension's unit. */
 export const HURDLE_UNITS: Readonly<

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/AutoMovieArchetypeTurnstile";
+import type { AutoMovieArchetypeTurnstile } from "../models/architecture/interior/AutoMovieArchetypeTurnstile";
 import type { ITurnstileAssembly } from "./ITurnstileAssembly";
 
 /** What bars the passage, with all that follows from it for the whole gate. */

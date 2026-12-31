@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
+import type { AutoMovieArchetypeMakeupItem } from "../models/props/household/AutoMovieArchetypeMakeupItem";
 
 /** Units of the makeup item measurements. */
 export const MAKEUP_ITEM_UNITS: Readonly<

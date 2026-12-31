@@ -6,7 +6,9 @@ import type { AutoMovieArchetypeFrog } from "../../../../templates/animals/AutoM
 import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { FROG_BUILD } from "../frog-geometry/FROG_BUILD";
 import { FROG_COLORS } from "../frog-geometry/FROG_COLORS";
+import { declareJointedBuildPart } from "../jointed-legs/declareJointedBuildPart";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
@@ -25,6 +27,17 @@ export function declareFrogPart(
   const length = input.length ?? 0.08;
   const massKg = input.massKg ?? 0.05;
   const material: string = input.material ?? "skin";
+
+  if (input.build !== undefined) {
+    return declareJointedBuildPart({
+      build: { ...FROG_BUILD, ...input.build },
+      size: length,
+      massKg,
+      material,
+      colors: { ...FROG_COLORS, ...input.colors },
+      ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+    });
+  }
 
   const bodyR = scaled(0.28, length);
   const standH = scaled(0.32, length);

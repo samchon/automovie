@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import type { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 
 /**
  * The cited slot count of the 1841 Ordnance Manual infantry cartridge box: two

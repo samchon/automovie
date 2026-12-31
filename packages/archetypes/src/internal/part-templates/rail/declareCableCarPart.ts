@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeCableCar } from "../../../models/vehicles/rail/AutoMovieArchetypeCableCar";
+import { AutoMovieArchetypeCableCar } from "../../models/vehicles/rail/AutoMovieArchetypeCableCar";
 import { CABLE_CAR_ENDS } from "../../cable-car/CABLE_CAR_ENDS";
 import { sidesAlike } from "../../contact-surfaces/sidesAlike";
 import { product } from "../mechanism/product";

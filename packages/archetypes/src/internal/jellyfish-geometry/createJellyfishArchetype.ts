@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
+import type { AutoMovieArchetypeJellyfish } from "../models/animals/aquatic/AutoMovieArchetypeJellyfish";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";

@@ -6,11 +6,8 @@ import { SKI_REFERENCE } from "../../internal/sport-implements/SKI_REFERENCE";
 import { SNOWBOARD_REFERENCE } from "../../internal/sport-implements/SNOWBOARD_REFERENCE";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
 import { AutoMovieArchetypeIceSkate } from "../../templates/sport/equipment/AutoMovieArchetypeIceSkate";
-import * as LegacyRunnerSled from "../../models/sport/equipment/AutoMovieArchetypeRunnerSled";
 import { AutoMovieArchetypeRunnerSled } from "../../templates/sport/equipment/AutoMovieArchetypeRunnerSled";
-import * as LegacySkateboard from "../../models/sport/equipment/AutoMovieArchetypeSkateboard";
 import { AutoMovieArchetypeSkateboard } from "../../templates/sport/equipment/AutoMovieArchetypeSkateboard";
-import * as LegacySki from "../../models/sport/equipment/AutoMovieArchetypeSki";
 import { AutoMovieArchetypeSki } from "../../templates/sport/equipment/AutoMovieArchetypeSki";
 import { AutoMovieArchetypeSnowboard } from "../../templates/sport/equipment/AutoMovieArchetypeSnowboard";
 import { AutoMovieArchetypeSurfboard } from "../../templates/sport/equipment/AutoMovieArchetypeSurfboard";
@@ -106,14 +103,14 @@ const iceSkate = (changes: Partial<AutoMovieArchetypeIceSkate.IPartParams> = {})
 
 /** An author's own small sled for a child. */
 const runnerSled = (
-  changes: Partial<LegacyRunnerSled.AutoMovieArchetypeRunnerSled.IParams> = {},
+  changes: Partial<AutoMovieArchetypeRunnerSled.IPartParams> = {},
 ) =>
-  LegacyRunnerSled.AutoMovieArchetypeRunnerSled.create({
+  asPartCase("case", AutoMovieArchetypeRunnerSled.part({
     model: "specimen",
     length: 0.9,
     width: 0.4,
     height: 0.14,
-    mass: 4,
+    massKg: 4,
     barDepth: 0.04,
     deckThickness: 0.015,
     inset: 0.06,
@@ -125,18 +122,18 @@ const runnerSled = (
     kneeInset: 0.1,
     steer: 8,
     ...changes,
-  });
+  }), { seed: 1 });
 
 /** An author's own board on tall wheels that just clear the leaned deck. */
 const skateboard = (
-  changes: Partial<LegacySkateboard.AutoMovieArchetypeSkateboard.IParams> = {},
+  changes: Partial<AutoMovieArchetypeSkateboard.IPartParams> = {},
 ) =>
-  LegacySkateboard.AutoMovieArchetypeSkateboard.create({
+  asPartCase("case", AutoMovieArchetypeSkateboard.part({
     model: "specimen",
     width: 0.24,
     length: 0.76,
     wheelbase: 0.36,
-    mass: 2.6,
+    massKg: 2.6,
     tread: 0.04,
     baseplate: 0.07,
     thickness: 0.013,
@@ -150,15 +147,15 @@ const skateboard = (
     lean: 20,
     pivot: 40,
     ...changes,
-  });
+  }), { seed: 1 });
 
 /** An author's own short, soft-tipped ski. */
-const ski = (changes: Partial<LegacySki.AutoMovieArchetypeSki.IParams> = {}) =>
-  LegacySki.AutoMovieArchetypeSki.create({
+const ski = (changes: Partial<AutoMovieArchetypeSki.IPartParams> = {}) =>
+  asPartCase("case", AutoMovieArchetypeSki.part({
     size: "specimen",
     length: 1.2,
     thickness: 0.02,
-    mass: 1.1,
+    massKg: 1.1,
     tip: 0.11,
     waist: 0.075,
     tail: 0.1,
@@ -170,7 +167,7 @@ const ski = (changes: Partial<LegacySki.AutoMovieArchetypeSki.IParams> = {}) =>
     camber: 0.004,
     soleLength: 0.26,
     ...changes,
-  });
+  }), { seed: 1 });
 
 /** An author's own narrow board for a rider who leads with the right foot. */
 const snowboard = (
@@ -466,7 +463,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["wheel-front-left"], align: { y: "min" } },
+          to: { parts: ["wheel_front_left"], align: { y: "min" } },
           along: "y",
         },
         equals: 0,
@@ -476,14 +473,14 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the axles are the read 15 in wheelbase apart",
         read: {
           type: "distance",
-          from: { parts: ["wheel-front-left"] },
-          to: { parts: ["wheel-back-left"] },
+          from: { parts: ["wheel_front_left"] },
+          to: { parts: ["wheel_back_left"] },
           along: "z",
         },
         equals: 15 * INCH,
         within: 1e-9,
       },
-      spanPromise("z", "length", ["deck", "nose-kick", "tail-kick"]),
+      spanPromise("z", "length", ["deck"]),
       MASS_PROMISE,
     ],
   },
@@ -492,13 +489,13 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
-      spanPromise("z", "length", ["deck", "nose-kick", "tail-kick"]),
+      spanPromise("z", "length", ["deck"]),
       spanPromise("x", "width", ["deck"]),
       {
         name: "the wheels stand flush with the deck's sides",
         read: {
           type: "extent",
-          parts: ["wheel-front-left", "wheel-front-right"],
+          parts: ["wheel_front_left", "wheel_front_right"],
           along: "x",
         },
         equals: { read: { type: "dimension", id: "width" } },
@@ -575,7 +572,7 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["wheel-front-left"], align: { y: "min" } },
+          to: { parts: ["wheel_front_left"], align: { y: "min" } },
           along: "y",
         },
         equals: 0,
@@ -598,11 +595,11 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
     "gliding-skateboard-wheel-in-the-deck": [
       { wheel: 0.14 },
-      "wheel-front-left enters",
+      "wheel_front_left enters",
     ],
     "gliding-skateboard-wheel-that-bites-the-leaned-deck": [
       { truck: 0.06 },
-      "wheel-front-left enters",
+      "wheel_front_left enters",
     ],
     "gliding-skateboard-foot-off-the-tail": [
       { pop: 0.08 },
@@ -674,12 +671,12 @@ export const glidingCases: Readonly<Record<string, IArchetypeCase>> = {
       ...placedAt("rightEdge", { x: 0.0375 }),
       {
         name: "the boot's sole fits between the toe and the heel piece",
-        read: { type: "gap", from: ["toe-piece"], to: ["heel-piece"] },
+        read: { type: "gap", from: ["toePiece"], to: ["heelPiece"] },
         equals: 0.26,
         within: 1e-6,
       },
-      spanPromise("z", "bindingLength", ["toe-piece"]),
-      spanPromise("x", "bindingWidth", ["heel-piece"]),
+      spanPromise("z", "bindingLength", ["toePiece"]),
+      spanPromise("x", "bindingWidth", ["heelPiece"]),
     ],
   },
   ...faultyCases(ski, {

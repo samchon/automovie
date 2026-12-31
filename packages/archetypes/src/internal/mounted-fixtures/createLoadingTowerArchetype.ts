@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLoadingTower } from "../../models/architecture/structure/AutoMovieArchetypeLoadingTower";
+import type { AutoMovieArchetypeLoadingTower } from "../models/architecture/structure/AutoMovieArchetypeLoadingTower";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { authoredDraw } from "../device-parts/authoredDraw";

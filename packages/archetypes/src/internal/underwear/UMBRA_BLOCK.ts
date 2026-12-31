@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../models/garment/AutoMovieArchetypeUnderwear";
 
 /**
  * What a cut leaves of the proportions of briefs.

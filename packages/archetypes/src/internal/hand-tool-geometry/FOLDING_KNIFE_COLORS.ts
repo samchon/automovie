@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFoldingKnife } from "../../models/props/tool/AutoMovieArchetypeFoldingKnife";
+import type { AutoMovieArchetypeFoldingKnife } from "../models/props/tool/AutoMovieArchetypeFoldingKnife";
 
 /** Authored colors of a folding knife, which its author may replace. */
 export const FOLDING_KNIFE_COLORS: Readonly<

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { declareEquidPart } from "../../internal/templates/fauna/animal-parts/declareEquidPart";
+import { declareMulePart } from "../../internal/templates/fauna/animal-parts/declareMulePart";
 import { HORSE_BODY } from "../../internal/templates/fauna/quadruped-anatomy/HORSE_BODY";
 import { MULE_RECIPE_ARCHETYPE } from "../../internal/templates/fauna/quadruped-anatomy/MULE_RECIPE_ARCHETYPE";
 import { MULE_RECIPE_MEASURES } from "../../internal/templates/fauna/quadruped-anatomy/MULE_RECIPE_MEASURES";
@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypeMule {
    * {@link REFERENCE} where its author states none. Its ears are then 0.24 m long, an
    * estimate.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareEquidPart({ ...params, earLength: params?.earLength ?? 0.24 }, REFERENCE);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareMulePart(params);
   }
 }

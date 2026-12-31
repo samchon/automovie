@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
 import { test } from "vitest";
 
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { crowned } from "../detail-forms/crowned";
 import { dressModel } from "../detail-forms/dressModel";

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
+import type { AutoMovieArchetypeViolin } from "../models/music/AutoMovieArchetypeViolin";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { VIOLIN_SIZES } from "../instrument-construction/VIOLIN_SIZES";

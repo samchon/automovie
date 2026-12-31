@@ -6,7 +6,7 @@ import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { FIRE_RING_BANDS } from "../outdoor-structures/FIRE_RING_BANDS";
 import { FIRE_RING_COLORS } from "../outdoor-structures/FIRE_RING_COLORS";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
-import type { AutoMovieArchetypeFireRing } from "../../models/nature/AutoMovieArchetypeFireRing";
+import type { AutoMovieArchetypeFireRing } from "../models/nature/AutoMovieArchetypeFireRing";
 
 /** A steel band round a fire, one wall whether it is round or of flat plates. */
 export function declareFireRingPart(

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
+import type { AutoMovieArchetypeRetailCheckout } from "../models/furniture/AutoMovieArchetypeRetailCheckout";
 import { createBarcodeScannerArchetype } from "./createBarcodeScannerArchetype";
 import { createCheckoutCounterArchetype } from "./createCheckoutCounterArchetype";
 

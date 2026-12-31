@@ -27,7 +27,7 @@ const ROWS: number = 1;
 
 /** A round can with a covered top, a rising spout that ends in a rose, and two handles. */
 export function declareWateringCanPart(
-  params: AutoMovieArchetypeWateringCan.IPartParams,
+  params: AutoMovieArchetypeWateringCan.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const matter: IObjectPart.Matter = params.matter ?? "plastic";
   const { size, kg } = ownSizes(WATERING_CAN_REFERENCE, params, [params.matter, params.build]);

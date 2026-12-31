@@ -72,6 +72,12 @@ export namespace AutoMovieArchetypeBowl {
     /** Thickness of the wall and the floor, metres; that of {@link BUILD} when absent. */
     readonly wall?: PartMeasure;
 
+    /** Thickness of the floor, metres; `wall` when absent. */
+    readonly floor?: PartMeasure;
+
+    /** Foot diameter as a share of the rim diameter; that of {@link BUILD} when absent. */
+    readonly foot?: PartMeasure;
+
     /** What it is made of; ceramic when absent. */
     readonly matter?: IObjectPart.Matter;
 

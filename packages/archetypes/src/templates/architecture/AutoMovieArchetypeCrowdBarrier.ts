@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeCrowdBarrier {
   export type IInput = IPartParams;
 
   /** Declare a steel crowd barrier as a reusable part exposing the `rail` grip site. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareCrowdBarrierPart(params);
   }
 }

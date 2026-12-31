@@ -8,7 +8,7 @@ import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
+import type { AutoMovieArchetypeZipperPouch } from "../models/props/container/AutoMovieArchetypeZipperPouch";
 import { ZIPPER_POUCH_LIPS } from "../handheld-accessories/ZIPPER_POUCH_LIPS";
 import { ZIPPER_POUCH_SIZE } from "../handheld-accessories/ZIPPER_POUCH_SIZE";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";

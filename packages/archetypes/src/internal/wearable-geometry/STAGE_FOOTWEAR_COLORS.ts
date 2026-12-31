@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageFootwear } from "../../models/props/equipment/AutoMovieArchetypeStageFootwear";
+import type { AutoMovieArchetypeStageFootwear } from "../models/props/equipment/AutoMovieArchetypeStageFootwear";
 
 /** Authored colors of a piece of stage footwear, which its author may replace. */
 export const STAGE_FOOTWEAR_COLORS: Readonly<

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAxillaryCrutch } from "../../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
+import type { AutoMovieArchetypeAxillaryCrutch } from "../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
 
 /** The rails support the pad and straddle the full handgrip. */
 export const AXILLARY_CRUTCH_FITS: readonly IAutoMovieModelConstraint<AutoMovieArchetypeAxillaryCrutch.Dimension>[] = [

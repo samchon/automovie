@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelRelation,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
+import type { AutoMovieArchetypeHurdle } from "../models/sport/field/AutoMovieArchetypeHurdle";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

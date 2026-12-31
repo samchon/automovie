@@ -13,7 +13,7 @@ import { inspectArchetypeModel } from "../../executable/cases/internal/inspectAr
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
-import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 
 function build(declaration: IAutoMovieModelDeclaration) {
   const publication = requireArchetypeFixture(archetypeFamilyCompiler.model.compile(declaration));

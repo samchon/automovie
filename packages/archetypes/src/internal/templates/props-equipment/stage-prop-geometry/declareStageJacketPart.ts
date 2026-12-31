@@ -19,7 +19,7 @@ const { plus, less, times } = MEASURE;
 
 /** An open-front short-sleeve stage jacket centred on its upper back origin, `+Y` up and `+Z` front. */
 export function declareStageJacketPart(
-  params: AutoMovieArchetypeStageJacket.IPartParams,
+  params: AutoMovieArchetypeStageJacket.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes(
     {

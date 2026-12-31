@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
+import type { AutoMovieArchetypeStageCasing } from "../models/weapons/AutoMovieArchetypeStageCasing";
 
 /** Each casing dimension's unit. */
 export const STAGE_CASING_UNITS: Readonly<

@@ -9,6 +9,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -168,6 +169,7 @@ export function declareStoragePart(
 ): IAutoMoviePartAssembly {
   const { kind = "bookcase", form: own, model, mass, drawers, shelves, drawings, ...stated } =
     params;
+  const catalogue = model !== undefined && model !== "specimen" ? model : undefined;
   const form: AutoMovieArchetypeStorage.IForm = own ?? STORAGE_FORMS[kind];
   const like: AutoMovieArchetypeStorage.Kind = own === undefined ? kind : alike(own);
   const listed: Partial<Record<string, Readonly<Record<string, object>>>> = STORAGE_MODELS;
@@ -186,7 +188,7 @@ export function declareStoragePart(
       ...STORAGE_REFERENCE.bookcase,
       ...STORAGE_REFERENCE[like],
       ...figures,
-      ...options[model ?? standard[like]],
+      ...options[catalogue ?? standard[like]],
     },
     stated,
   );
@@ -390,17 +392,195 @@ export function declareStoragePart(
       )
     : undefined;
 
-  const draw = model === undefined
+  const storageCount = form.front === "drawers"
+    ? (drawers ?? form.drawers)
+    : (form.shelves === "hat" ? 1 : (shelves ?? form.shelves));
+  const storageKeys: Dimension[] = [
+    "width",
+    "panel",
+    ...(form.front === "open" ? [] : (["depth", "leaf", "pullLength", "pullDiameter"] as Dimension[])),
+    ...(form.front === "drawers"
+      ? (["height", "boxRoom", "wall", "slideHeight", "slideSpace", "slideMember", "slideLength", "travel", ...(raised ? (["plinth"] as Dimension[]) : [])] as Dimension[])
+      : form.shelves === "hat"
+        ? (["height", "shelfHeight", ...(raised ? (["plinth"] as Dimension[]) : [])] as Dimension[])
+        : (["height", ...(raised ? (["plinth"] as Dimension[]) : [])] as Dimension[])),
+  ];
+  const uniqueKeys = [...new Set(storageKeys)];
+  const storageFixed: Partial<Record<Dimension, number>> = {};
+  for (const key of uniqueKeys) {
+    const val = key === "slideLength"
+      ? (stated.slideLength ??
+          (typeof size.travel === "number" &&
+           typeof size.depth === "number" &&
+           typeof size.leaf === "number" &&
+           typeof size.panel === "number" &&
+           typeof size.rearGap === "number"
+            ? Math.min(size.travel, size.depth - size.leaf - size.panel - size.rearGap)
+            : undefined))
+      : size[key];
+    if (typeof val === "number") storageFixed[key] = val;
+  }
+  const hasFitInputs = Object.keys(storageFixed).length === uniqueKeys.length;
+  const storageUnits = Object.fromEntries(uniqueKeys.map((key) => [key, "m" as const])) as Record<Dimension, "m">;
+  const storageConstraints = [
+    AutoMovieArchetypeDraw.constraint<Dimension>({
+      terms: { width: 1, panel: -2 },
+      minimum: 0,
+      reason: "The sides leave room between them.",
+    }),
+    ...(form.front === "open"
+      ? []
+      : [
+          AutoMovieArchetypeDraw.constraint<Dimension>({
+            terms: { depth: 1, panel: -1, leaf: -1 },
+            minimum: 0,
+            reason: "The back and the front leave room between them.",
+          }),
+          AutoMovieArchetypeDraw.constraint<Dimension>({
+            terms: { pullLength: 1, pullDiameter: -2 },
+            minimum: 0,
+            reason: "A pull's two feet stand apart.",
+          }),
+        ]),
+    ...(form.front === "drawers"
+      ? [
+          AutoMovieArchetypeDraw.constraint<Dimension>({
+            terms: { height: 1, ...(raised ? { plinth: -1 } : {}), boxRoom: -2 * storageCount, wall: -storageCount },
+            minimum: 0,
+            reason: "Each drawer has walls above its bottom.",
+          }),
+          AutoMovieArchetypeDraw.constraint<Dimension>({
+            terms: { height: 1, ...(raised ? { plinth: -1 } : {}), slideHeight: -storageCount },
+            minimum: 0,
+            reason: "The slides of one drawer end below the next.",
+          }),
+          AutoMovieArchetypeDraw.constraint<Dimension>({
+            terms: { slideSpace: 1, slideMember: -3 },
+            minimum: 0,
+            reason: "Three slide members lie side by side beside a drawer.",
+          }),
+          AutoMovieArchetypeDraw.constraint<Dimension>({
+            terms: { slideLength: 1, travel: -0.5 },
+            minimum: 0,
+            reason: "The middle member keeps hold of the drawer and the case.",
+          }),
+          AutoMovieArchetypeDraw.constraint<Dimension>({
+            terms: { depth: 1, leaf: -1, panel: -1, slideLength: -1 },
+            minimum: 0,
+            reason: "The slides end before the back.",
+          }),
+        ]
+      : form.shelves === "hat"
+        ? [
+            AutoMovieArchetypeDraw.constraint<Dimension>({
+              terms: { height: 1, shelfHeight: -1, panel: -1 },
+              minimum: 0,
+              reason: "The hat shelf stands under the roof.",
+            }),
+            AutoMovieArchetypeDraw.constraint<Dimension>({
+              terms: raised
+                ? { shelfHeight: 1, panel: -1, plinth: -1 }
+                : { shelfHeight: 1, panel: -2 },
+              minimum: 0,
+              reason: "The hat shelf stands over the bottom.",
+            }),
+          ]
+        : [
+            AutoMovieArchetypeDraw.constraint<Dimension>({
+              terms: raised
+                ? { height: 1, plinth: -1, panel: -(storageCount + 1) }
+                : { height: 1, panel: -(storageCount + 2) },
+              minimum: 0,
+              reason: "Every shelf has room above it.",
+            }),
+          ]),
+  ];
+
+  const STORAGE_KIND_KEYS: Readonly<Record<AutoMovieArchetypeStorage.Kind, readonly Dimension[]>> = {
+    wardrobe: ["width", "height", "depth", "panel", "leaf", "pullHeight", "pullInset", "pullLength", "pullDiameter", "pullClearance", "swing"],
+    locker: ["width", "height", "depth", "panel", "leaf", "legs", "legWidth", "shelfHeight", "pullHeight", "pullInset", "pullLength", "pullDiameter", "pullClearance", "swing"],
+    chest: ["width", "height", "depth", "panel", "leaf", "plinth", "pullInset", "pullLength", "pullDiameter", "pullClearance", "travel", "slideLength", "slideSpace", "slideHeight", "slideMember", "wall", "reveal", "boxRoom", "rearGap"],
+    filingCabinet: ["width", "height", "depth", "panel", "leaf", "plinth", "pullInset", "pullLength", "pullDiameter", "pullClearance", "travel", "slideLength", "slideSpace", "slideHeight", "slideMember", "wall", "reveal", "boxRoom", "rearGap"],
+    bookcase: ["width", "height", "depth", "panel", "plinth"],
+  };
+  const allStorageDims = [...new Set(Object.values(STORAGE_KIND_KEYS).flat())];
+  const foreignStorage: Partial<Record<Dimension, number>> = {};
+  if (own === undefined) {
+    const ownKeys = new Set<string>(STORAGE_KIND_KEYS[kind]);
+    for (const [key, value] of Object.entries(stated)) {
+      if (typeof value === "number" && !ownKeys.has(key) && allStorageDims.includes(key as Dimension)) {
+        foreignStorage[key as Dimension] = value;
+      }
+    }
+  }
+  const modelOptions = Object.fromEntries(
+    Object.entries(options).map(([key, entry]) => {
+      const bands = Object.fromEntries(
+        Object.entries(entry as Readonly<Record<string, number>>).flatMap(([dim, val]) =>
+          dim === "swing"
+            ? [[dim, AutoMovieArchetypeDraw.value("degrees", val, { type: "estimate", reason: `Nominal ${key} hinge angle.` })]]
+            : dim === "travel" || dim === "width" || dim === "depth"
+              ? [[dim, AutoMovieArchetypeDraw.value("m", val, { type: "estimate", reason: `Nominal ${key} ${dim}.` })]]
+              : [],
+        ),
+      );
+      return [key, Object.keys(bands).length === 0 ? {} : { bands }];
+    }),
+  );
+  const catalogueFixed: Partial<Record<Dimension, number>> = {};
+  if (catalogue !== undefined) {
+    for (const dim of ["swing", "travel", "width", "depth"] as const) {
+      if (typeof stated[dim] === "number") catalogueFixed[dim] = stated[dim];
+    }
+  }
+  const mergedFixed: Partial<Record<Dimension, number>> = {
+    ...(hasFitInputs ? storageFixed : {}),
+    ...catalogueFixed,
+    ...foreignStorage,
+  };
+  const mergedUnits = Object.fromEntries(
+    [...new Set([...uniqueKeys, ...(Object.keys(mergedFixed) as Dimension[])])].map((k) => [
+      k,
+      (k === "swing" ? "degrees" : "m") as "degrees" | "m",
+    ]),
+  ) as Record<Dimension, "degrees" | "m">;
+  const hasKindChoice = Object.keys(foreignStorage).length > 0;
+  const draw = catalogue === undefined && !hasFitInputs && !hasKindChoice
     ? undefined
     : {
         family: like,
-        units: {},
-        choices: {
-          model: {
-            value: model,
-            options: Object.fromEntries(Object.keys(options).map((key) => [key, {}])),
-          },
-        },
+        units: hasFitInputs ? { ...mergedUnits, ...storageUnits } : mergedUnits,
+        ...(Object.keys(mergedFixed).length === 0 ? {} : { fixed: mergedFixed }),
+        ...(hasFitInputs ? { constraints: storageConstraints } : {}),
+        ...(catalogue === undefined && !hasKindChoice
+          ? {}
+          : {
+              choices: {
+                ...(catalogue === undefined
+                  ? {}
+                  : { model: { value: catalogue, options: modelOptions } }),
+                ...(hasKindChoice
+                  ? {
+                      kind: {
+                        value: kind,
+                        options: Object.fromEntries(
+                          (Object.keys(STORAGE_KIND_KEYS) as AutoMovieArchetypeStorage.Kind[]).map((k) => [
+                            k,
+                            {
+                              limits: Object.fromEntries(
+                                STORAGE_KIND_KEYS[k].map((dim) => [
+                                  dim,
+                                  AutoMovieArchetypeDraw.limitRange(dim === "swing" ? "degrees" : "m", 0, null, `A ${k} has a ${dim}.`, { open: "minimum" /* absent dimensions stay optional */ }),
+                                ]),
+                              ),
+                            },
+                          ]),
+                        ),
+                      },
+                    }
+                  : {}),
+              },
+            }),
       };
 
   return AutoMovieArchetypePart.assemble({

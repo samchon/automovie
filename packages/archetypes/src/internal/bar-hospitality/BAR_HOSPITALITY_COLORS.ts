@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
+import type { AutoMovieArchetypeBarHospitality } from "../models/props/household/AutoMovieArchetypeBarHospitality";
 
 const TAMPER = { tamperFace: "#d8d8da", tamperKnob: "#24272c" } as const;
 

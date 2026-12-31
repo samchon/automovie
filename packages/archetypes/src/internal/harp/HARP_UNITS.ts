@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHarp } from "../../models/music/AutoMovieArchetypeHarp";
+import type { AutoMovieArchetypeHarp } from "../models/music/AutoMovieArchetypeHarp";
 
 /** Units of the measurements. */
 export const HARP_UNITS: Readonly<

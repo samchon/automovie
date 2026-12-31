@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLectern } from "../../models/furniture/AutoMovieArchetypeLectern";
+import type { AutoMovieArchetypeLectern } from "../models/furniture/AutoMovieArchetypeLectern";
 import { withReference } from "../authored-measures/withReference";
 import { dressModel } from "../detail-forms/dressModel";
 import { LECTERN_DRAW } from "./LECTERN_DRAW";

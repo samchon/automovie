@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeFood } from "../models/props/household/AutoMovieArchetypeFood";
 
 /**
  * Foods, each with its own width and mass.

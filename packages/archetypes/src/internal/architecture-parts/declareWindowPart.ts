@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
+import type { AutoMovieArchetypeWindow } from "../models/architecture/building/AutoMovieArchetypeWindow";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { WINDOW_BANDS } from "../building-openings/WINDOW_BANDS";
 import { WINDOW_BUILD } from "../building-openings/WINDOW_BUILD";

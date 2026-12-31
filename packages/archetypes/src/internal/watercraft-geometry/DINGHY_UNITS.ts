@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDinghy } from "../../models/vehicles/water/AutoMovieArchetypeDinghy";
+import type { AutoMovieArchetypeDinghy } from "../models/vehicles/water/AutoMovieArchetypeDinghy";
 
 /** The unit of each dimension of the dinghy. */
 export const DINGHY_UNITS: Readonly<

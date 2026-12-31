@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
+import type { AutoMovieArchetypeStageAtlatl } from "../models/props/equipment/AutoMovieArchetypeStageAtlatl";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { ATLATL_SPUR } from "../hand-tool-geometry/ATLATL_SPUR";

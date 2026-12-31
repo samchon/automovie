@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWheelbarrow } from "../../../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
+import type { AutoMovieArchetypeWheelbarrow } from "../../models/vehicles/land/AutoMovieArchetypeWheelbarrow";
 import { CART_BANDS } from "../../wheeled-carriages/CART_BANDS";
 import { CART_BARROW_CONSTRAINTS } from "../../wheeled-carriages/CART_BARROW_CONSTRAINTS";
 import { CART_COLORS } from "../../wheeled-carriages/CART_COLORS";

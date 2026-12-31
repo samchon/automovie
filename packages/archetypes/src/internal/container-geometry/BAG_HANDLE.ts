@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBag } from "../../models/props/container/AutoMovieArchetypeBag";
+import type { AutoMovieArchetypeBag } from "../models/props/container/AutoMovieArchetypeBag";
 
 /**
  * The length and clearance of a carrying handle, metres, for a suitcase, a

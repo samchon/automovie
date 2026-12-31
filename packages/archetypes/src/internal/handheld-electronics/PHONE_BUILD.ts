@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
+import type { AutoMovieArchetypePhone } from "../models/props/instrument/AutoMovieArchetypePhone";
 
 /** The build of a phone. The sizes are estimates that an author can state over. */
 export const PHONE_BUILD: AutoMovieArchetypePhone.IBuild = {

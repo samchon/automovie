@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
+import type { AutoMovieArchetypeStageBayonet } from "../models/weapons/AutoMovieArchetypeStageBayonet";
 import { carvedForm } from "../detail-forms/carvedForm";
 import { dressModel } from "../detail-forms/dressModel";
 import { LONG_GUN_BUILD } from "../firearm-geometry/LONG_GUN_BUILD";

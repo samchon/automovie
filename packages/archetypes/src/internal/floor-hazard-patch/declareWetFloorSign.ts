@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFloorHazardPatch } from "../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
+import type { AutoMovieArchetypeFloorHazardPatch } from "../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";

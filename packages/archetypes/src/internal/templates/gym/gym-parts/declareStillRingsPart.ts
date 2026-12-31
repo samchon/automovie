@@ -1,5 +1,6 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMoviePartAssembly, IAutoMoviePartUse } from "@automovie/interface";
 
+import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeStillRings } from "../../../../templates/gym/AutoMovieArchetypeStillRings";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE } from "../authored-measures/MEASURE";
@@ -57,8 +58,10 @@ export function declareStillRingsPart(
     ringKg = 0.3,
     strapKg = 0.15,
     cableKg = 0.3,
+    webbing,
     ...size
   } = { ...STILL_RINGS_REFERENCE, ...input };
+  const slack: boolean = webbing !== undefined;
   const colors = { ...SUSPENDED_COLORS.stillRings, ...input.colors };
   const dress = (piece: string) => dressOf(SUSPENDED_DRESSES.stillRings, piece);
   const steel = { material: "steel", weight: { type: "allocated" } } as const;
@@ -137,53 +140,110 @@ export function declareStillRingsPart(
     joints[`${name}Twist`] = move(`${name}Swaying`, `${name}Ring`, PART_FRAMES.IDENTITY, 180);
     bodies[`${name}Swinging`] = {};
     bodies[`${name}Swaying`] = {};
-    bodies[`${name}Ring`] = {
-      solids: {
-        cable: {
-          material: "steel",
-          color: colors.cables,
-          weight: { type: "measured", kg: cableKg },
-          shape: roundRod(MEASURE.less(pivot, strapTop), MEASURE.times(0.5, size.cable)),
-          at: [x, strapTop, 0],
-          drawing: dress(`${name}-cable`),
-        },
-        strap: {
-          material: "fabric",
-          color: colors.straps,
-          weight: { type: "measured", kg: strapKg },
-          shape: { type: "box", width: strapWidth, height: strapLength, depth: size.strapThickness },
-          at: [x, MEASURE.plus(strapFoot, MEASURE.times(0.5, strapLength)), 0],
-          drawing: dress(`${name}-strap`),
-        },
-        ring: {
-          material: "wood",
-          color: colors.rings,
-          weight: { type: "measured", kg: ringKg },
-          shape: {
-            type: "torus",
-            radius,
-            tube,
-            sides: 8,
-            segments: SECTIONS,
-            // The first section lies level at the bottom, where a hand holds it.
-            arc: { from: MEASURE.less(270, MEASURE.over(180, SECTIONS)), to: MEASURE.less(630, MEASURE.over(180, SECTIONS)) },
-            radii: "face",
+    if (slack) {
+      bodies[`${name}Twisted`] = {};
+      joints[`${name}Twist`] = move(`${name}Swaying`, `${name}Twisted`, PART_FRAMES.IDENTITY, 180);
+      joints[`${name}Lift`] = {
+        type: "slide",
+        parent: `${name}Twisted`,
+        child: `${name}Ring`,
+        at: hung,
+        turn: PART_FRAMES.IDENTITY,
+        range: [0, strapLength],
+      };
+      bodies[`${name}Twisted`] = {
+        solids: {
+          cable: {
+            material: "steel",
+            color: colors.cables,
+            weight: { type: "measured", kg: cableKg },
+            shape: roundRod(MEASURE.less(pivot, strapTop), MEASURE.times(0.5, size.cable)),
+            at: [x, strapTop, 0],
+            drawing: dress(`${name}-cable`),
           },
-          at: [x, middle, 0],
-          turn: PART_FRAMES.Y_TO_NEG_Z,
-          drawing: dress(`${name}-ring`),
         },
-      },
-      sites: {
-        [`${name}Grip`]: {
-          at: [x, MEASURE.less(innerHeight, tube), 0],
-          surface: { type: "span", length: MEASURE.times(SECTION, radius), radius: tube },
-          holds: { turnX: { type: "open" } },
+        sites: {
+          [`${name}StrapTop`]: { at: [x, strapTop, 0], surface: { type: "point" } },
         },
-      },
-    };
+      };
+      bodies[`${name}Ring`] = {
+        solids: {
+          ring: {
+            material: "wood",
+            color: colors.rings,
+            weight: { type: "measured", kg: ringKg },
+            shape: {
+              type: "torus",
+              radius,
+              tube,
+              sides: 8,
+              segments: SECTIONS,
+              arc: { from: MEASURE.less(270, MEASURE.over(180, SECTIONS)), to: MEASURE.less(630, MEASURE.over(180, SECTIONS)) },
+              radii: "face",
+            },
+            at: [x, middle, 0],
+            turn: PART_FRAMES.Y_TO_NEG_Z,
+            drawing: dress(`${name}-ring`),
+          },
+        },
+        sites: {
+          [`${name}Grip`]: {
+            at: [x, MEASURE.less(innerHeight, tube), 0],
+            surface: { type: "span", length: MEASURE.times(SECTION, radius), radius: tube },
+            holds: { turnX: { type: "open" } },
+          },
+          [`${name}StrapFoot`]: { at: [x, strapFoot, 0], surface: { type: "point" } },
+        },
+      };
+    } else {
+      bodies[`${name}Ring`] = {
+        solids: {
+          cable: {
+            material: "steel",
+            color: colors.cables,
+            weight: { type: "measured", kg: cableKg },
+            shape: roundRod(MEASURE.less(pivot, strapTop), MEASURE.times(0.5, size.cable)),
+            at: [x, strapTop, 0],
+            drawing: dress(`${name}-cable`),
+          },
+          strap: {
+            material: "fabric",
+            color: colors.straps,
+            weight: { type: "measured", kg: strapKg },
+            shape: { type: "box", width: strapWidth, height: strapLength, depth: size.strapThickness },
+            at: [x, MEASURE.plus(strapFoot, MEASURE.times(0.5, strapLength)), 0],
+            drawing: dress(`${name}-strap`),
+          },
+          ring: {
+            material: "wood",
+            color: colors.rings,
+            weight: { type: "measured", kg: ringKg },
+            shape: {
+              type: "torus",
+              radius,
+              tube,
+              sides: 8,
+              segments: SECTIONS,
+              // The first section lies level at the bottom, where a hand holds it.
+              arc: { from: MEASURE.less(270, MEASURE.over(180, SECTIONS)), to: MEASURE.less(630, MEASURE.over(180, SECTIONS)) },
+              radii: "face",
+            },
+            at: [x, middle, 0],
+            turn: PART_FRAMES.Y_TO_NEG_Z,
+            drawing: dress(`${name}-ring`),
+          },
+        },
+        sites: {
+          [`${name}Grip`]: {
+            at: [x, MEASURE.less(innerHeight, tube), 0],
+            surface: { type: "span", length: MEASURE.times(SECTION, radius), radius: tube },
+            holds: { turnX: { type: "open" } },
+          },
+        },
+      };
+    }
   }
-  return declareStandingBodies({
+  const assembly = declareStandingBodies({
     base: "frame",
     bodies: { frame: { solids: frame }, ...bodies },
     joints,
@@ -191,10 +251,47 @@ export function declareStillRingsPart(
     rig: {
       symmetries: [
         declareMirrorSymmetry(
-          ["Grip", "Pivot", "Sway", "Twist"].map((of) => [`left${of}`, `right${of}`] as const),
+          [
+            ...["Grip", "Pivot", "Sway", "Twist"].map((of) => [`left${of}`, `right${of}`] as const),
+            ...(slack ? ([["leftLift", "rightLift"], ["leftStrapTop", "rightStrapTop"], ["leftStrapFoot", "rightStrapFoot"]] as const) : []),
+          ],
           SIDES.flatMap(({ name }) => [`${name}Sway`, `${name}Twist`]),
         ),
       ],
     },
   });
+  if (webbing === undefined) return assembly;
+  const uses: Record<string, IAutoMoviePartUse> = { ...assembly.uses };
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = { ...assembly.joins };
+  for (const { name, side } of SIDES) {
+    const x: Measure = MEASURE.times(MEASURE.times(0.5, side), spacing);
+    const strapLeaf = AutoMovieArchetypePart.leaf({
+      element: {
+        material: "fabric",
+        color: colors.straps,
+        weight: { type: "measured", kg: strapKg },
+        shape: {
+          type: "path",
+          points: [{ x, y: strapFoot, z: 0 }, { x, y: strapTop, z: 0 }],
+          section: { width: strapWidth, thickness: size.strapThickness, across: { x: 1, y: 0, z: 0 } },
+        },
+      },
+      ports: {
+        top: { frame: { type: "turns", xyz: [x, strapTop, 0], turns: [] }, accepts: "base" },
+        foot: { frame: { type: "turns", xyz: [x, strapFoot, 0], turns: [] }, accepts: "base" },
+      },
+      yields: { type: "cord", matter: webbing },
+    });
+    const key = `${name}-strap`;
+    uses[key] = AutoMovieArchetypePart.use(strapLeaf);
+    joins[`${name}StrapTop`] = AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref(`${name}Twisted`, `${name}StrapTop`),
+      AutoMovieArchetypePart.ref(key, "top"),
+    );
+    joins[`${name}StrapFoot`] = AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref(`${name}Ring`, `${name}StrapFoot`),
+      AutoMovieArchetypePart.ref(key, "foot"),
+    );
+  }
+  return { ...assembly, uses, joins };
 }

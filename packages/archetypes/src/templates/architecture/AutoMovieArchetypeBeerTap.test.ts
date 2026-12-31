@@ -35,3 +35,11 @@ test("BeerTap uses half studWidth as mouth radius and matches left/right head fa
   assert.equal(assembly.joins.leftOnHead?.from.name, "right");
   assert.equal(assembly.joins.rightOnHead?.from.name, "left");
 });
+
+test("BeerTap specimen mode switches off published bands and omits unauthored published sizes", () => {
+  const specimen = AutoMovieArchetypeBeerTap.part({ source: "specimen", height: 0.4 });
+  assert.equal(specimen.draw?.choices?.source.value, "specimen");
+  assert.equal(specimen.draw?.bands, undefined);
+  assert.equal(specimen.draw?.fixed?.height, 0.4);
+  assert.equal(specimen.draw?.fixed?.columnDiameter, undefined);
+});

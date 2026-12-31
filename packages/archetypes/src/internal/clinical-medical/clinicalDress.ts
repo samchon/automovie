@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import type { AutoMovieArchetypeClinicalMedical } from "../models/props/equipment/AutoMovieArchetypeClinicalMedical";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { carvedForm } from "../detail-forms/carvedForm";

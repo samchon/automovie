@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
+import type { AutoMovieArchetypeGate } from "../models/architecture/building/AutoMovieArchetypeGate";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a turnstile or speed gate as a reusable part. */

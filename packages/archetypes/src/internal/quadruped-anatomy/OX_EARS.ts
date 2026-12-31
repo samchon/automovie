@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
+import type { AutoMovieArchetypeOx } from "../models/animals/domestic/AutoMovieArchetypeOx";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 import { OX_CONSTRUCTION } from "./OX_CONSTRUCTION";
 

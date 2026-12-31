@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { heldWrench } from "../../internal/templates/transport/part-templates/wheel-service/heldWrench";
 import { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
 /** The socket wrench that turns a wheel's fastener. */
@@ -14,6 +15,6 @@ export namespace AutoMovieArchetypeLugWrench {
 
   /** The HeldTool preset whose port `drive` joins the `drive` of a fastener. */
   export function part(params?: IPartParams): IAutoMoviePartAssembly {
-    return AutoMovieArchetypeWheelService.partWrench(params);
+    return heldWrench(params);
   }
 }

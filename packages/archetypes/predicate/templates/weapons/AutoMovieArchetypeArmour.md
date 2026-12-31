@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`bone` maps the authored armour `kind` and optional `side` (defaulting to `"left"`) to the bone name string using conditional branches (`"head"` for helmets, `"chest"` for `cuirass`/`mail`, and `${side}Hand`/`${side}Forearm`/`${side}Shin` for limb pieces). It declares no geometry, performs no numeric, fit, mass or clearance calculation, imports no helper, and stores no state.
+`bone` delegates directly to `src/internal/templates/weapons/armourBone.ts#armourBone`, mapping the authored armour `kind` and optional `side` (defaulting to `"left"`) to the bone name string using conditional branches (`"head"` for helmets, `"chest"` for `cuirass`/`mail`, and `${side}Hand`/`${side}Forearm`/`${side}Shin` for limb pieces). It declares no geometry, performs no numeric, fit, mass or clearance calculation, and stores no state.
 
 - satisfied: true
 

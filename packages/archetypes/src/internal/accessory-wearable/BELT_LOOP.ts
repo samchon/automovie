@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import type { AutoMovieArchetypeAccessoryWearable } from "../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
 
 /** The keeper of a belt, an estimate. */
 export const BELT_LOOP: AutoMovieArchetypeAccessoryWearable.ILoop = {

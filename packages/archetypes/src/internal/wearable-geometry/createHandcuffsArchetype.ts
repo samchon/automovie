@@ -7,7 +7,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandcuffs } from "../../models/props/equipment/AutoMovieArchetypeHandcuffs";
+import type { AutoMovieArchetypeHandcuffs } from "../models/props/equipment/AutoMovieArchetypeHandcuffs";
 import { quotient } from "../authored-measures/quotient";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { authoredLimit } from "../authored-measures/authoredLimit";

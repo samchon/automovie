@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
 import { FIREARM_FLINTLOCK } from "./FIREARM_FLINTLOCK";
 import { HANDGUN_ACTIONS_HAMMER } from "./HANDGUN_ACTIONS_HAMMER";
 

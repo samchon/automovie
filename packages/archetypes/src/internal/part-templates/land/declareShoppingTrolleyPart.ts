@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShoppingTrolley } from "../../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
+import type { AutoMovieArchetypeShoppingTrolley } from "../../models/vehicles/land/AutoMovieArchetypeShoppingTrolley";
 import { figureOptions } from "../../authored-measures/figureOptions";
 import { CART_COLORS } from "../../wheeled-carriages/CART_COLORS";
 import { CART_MODELS } from "../../wheeled-carriages/CART_MODELS";

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCarryBasket } from "../../models/props/container/AutoMovieArchetypeCarryBasket";
+import type { AutoMovieArchetypeCarryBasket } from "../models/props/container/AutoMovieArchetypeCarryBasket";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";

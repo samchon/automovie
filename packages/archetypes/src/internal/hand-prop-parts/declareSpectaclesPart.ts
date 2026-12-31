@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSpectacles } from "../../models/props/equipment/AutoMovieArchetypeSpectacles";
+import type { AutoMovieArchetypeSpectacles } from "../models/props/equipment/AutoMovieArchetypeSpectacles";
 import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { chamferedSection } from "../authored-measures/chamferedSection";

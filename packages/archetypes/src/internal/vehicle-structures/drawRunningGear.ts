@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { scaled } from "../authored-measures/scaled";
 import { roundSection } from "../container-geometry/roundSection";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";

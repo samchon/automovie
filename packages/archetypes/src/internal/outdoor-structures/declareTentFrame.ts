@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import type { AutoMovieArchetypeTent } from "../models/nature/AutoMovieArchetypeTent";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

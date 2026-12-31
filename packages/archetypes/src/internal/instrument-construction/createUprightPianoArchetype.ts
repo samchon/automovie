@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
+import type { AutoMovieArchetypeUprightPiano } from "../models/music/AutoMovieArchetypeUprightPiano";
 import { dressModel } from "../detail-forms/dressModel";
 import { UPRIGHT_PIANO_BUILD } from "../keyboard-mechanisms/UPRIGHT_PIANO_BUILD";
 import { UPRIGHT_PIANO_DRESS } from "../keyboard-mechanisms/UPRIGHT_PIANO_DRESS";

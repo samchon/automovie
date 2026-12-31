@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
+import type { AutoMovieArchetypeDeer } from "../models/animals/wildlife/AutoMovieArchetypeDeer";
 import { DEER_ANTLERS } from "./DEER_ANTLERS";
 import { DEER_CONSTRUCTION } from "./DEER_CONSTRUCTION";
 

@@ -22,7 +22,7 @@ const { plus, less, times } = MEASURE;
 
 /** A flat Basketmaker spear-thrower standing along `+Y` with its spur near the top. */
 export function declareStageAtlatlPart(
-  params: AutoMovieArchetypeStageAtlatl.IPartParams,
+  params: AutoMovieArchetypeStageAtlatl.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes(
     {

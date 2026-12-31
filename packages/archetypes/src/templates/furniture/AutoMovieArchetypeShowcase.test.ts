@@ -48,3 +48,15 @@ test("shares the height of a showcase among its shelves", (): void => {
   });
   refusePart(AutoMovieArchetypeShowcase.part({ post: 24 * INCH }), /positive/);
 });
+
+test("exposes showcase fit constraints and omits the catalogue choice for specimen", (): void => {
+  const custom = AutoMovieArchetypeShowcase.part({ model: "specimen", length: 1.5, shelfDepth: 0.5 });
+  assert.equal(custom.draw?.constraints?.length, 6);
+  const body = custom.uses.body!;
+  assert.equal(body.draw, undefined);
+  refusePart(custom, /The shelves end before the panes\./);
+  refusePart(
+    AutoMovieArchetypeShowcase.part({ trackGap: 0.02 }),
+    /The two panes slide side by side within the posts\./,
+  );
+});

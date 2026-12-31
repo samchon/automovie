@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import type { AutoMovieArchetypeClinicalMedical } from "../models/props/equipment/AutoMovieArchetypeClinicalMedical";
 
 /** Authored colors of the equipment; no product was matched. */
 export const CLINICAL_COLORS: AutoMovieArchetypeClinicalMedical.IColors = {

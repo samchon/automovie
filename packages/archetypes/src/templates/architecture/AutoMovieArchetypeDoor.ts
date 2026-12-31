@@ -150,7 +150,7 @@ export namespace AutoMovieArchetypeDoor {
   export type IInput = IPartParams;
 
   /** Declare a framed hinged or sliding door as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareDoorPart(params);
   }
 }

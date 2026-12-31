@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
+import type { AutoMovieArchetypeAccessoryWearable } from "../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
 
 /** The tongue of a belt, an estimate. */
 export const BELT_TONGUE: AutoMovieArchetypeAccessoryWearable.ITongue = {

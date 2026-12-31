@@ -7,6 +7,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -14,14 +15,13 @@ import { AutoMovieArchetypeBandRoll } from "../../../primitives/physics/AutoMovi
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
-import { INCH } from "./INCH";
 import type { IPramBuild } from "./IPramBuild";
 import type { IPramPartInput } from "./IPramPartInput";
-import { POUND } from "./POUND";
+import { PRAM_BANDS } from "./PRAM_BANDS";
 import { PRAM_BUILD } from "./PRAM_BUILD";
 import { PRAM_COLORS } from "./PRAM_COLORS";
 import { PRAM_REFERENCE } from "./PRAM_REFERENCE";
-import { PRAM_WHEEL } from "./PRAM_WHEEL";
+import { PRAM_UNITS } from "./PRAM_UNITS";
 import type { PramColored } from "./PramColored";
 import type { PramDimension } from "./PramDimension";
 
@@ -43,13 +43,7 @@ const DEFAULT_HOOD_CLOTH = 0.004;
 
 const SIDES = [["Left", 1], ["Right", -1]] as const;
 
-const PRAM_ESTIMATES: Readonly<Record<PramDimension, number>> = {
-  length: 36.6 * INCH,
-  width: 23.6 * INCH,
-  handleHeight: 41.3 * INCH,
-  frontWheelDiameter: 2 * PRAM_WHEEL.front,
-  rearWheelDiameter: 2 * PRAM_WHEEL.rear,
-  mass: (22.9 * POUND + 27.8 * POUND) / 2,
+const PRAM_REF_DEFAULTS: Readonly<Partial<Record<PramDimension, number>>> = {
   ...PRAM_REFERENCE,
   wheelWidth: 0.03,
   wall: 0.02,
@@ -59,29 +53,130 @@ const PRAM_ESTIMATES: Readonly<Record<PramDimension, number>> = {
   castorTrail: 0.03,
 };
 
-const half = (v: E): E => AutoMovieArchetypeMeasure.product([0.5, v]);
-
-const prod = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.product(vs);
-
-const sum = (...vs: [E, E, ...E[]]): E => AutoMovieArchetypeMeasure.sum(vs);
-
+const sum = (...t: readonly E[]): E =>
+  t.length === 0 ? 0 : t.length === 1 ? t[0]! : AutoMovieArchetypeMeasure.sum([t[0]!, t[1]!, ...t.slice(2)]);
 const diff = (a: E, b: E): E => AutoMovieArchetypeMeasure.difference(a, b);
-
-const neg = (v: E): E => AutoMovieArchetypeMeasure.product([-1, v]);
-
+const prod = (...f: readonly E[]): E =>
+  f.length === 0 ? 1 : f.length === 1 ? f[0]! : AutoMovieArchetypeMeasure.product([f[0]!, f[1]!, ...f.slice(2)]);
+const half = (v: E): E => prod(0.5, v);
+const neg = (v: E): E => prod(-1, v);
 const ratio = (a: E, b: E): E => AutoMovieArchetypeMeasure.ratio(a, b);
-
-const idFrame = (xyz: Pt = [0, 0, 0]): IAutoMoviePartPort["frame"] => AutoMovieArchetypeLocalFrame.turns(xyz, []);
-
+const idFrame = (xyz: Pt = [0, 0, 0]): IAutoMoviePartPort["frame"] =>
+  AutoMovieArchetypeLocalFrame.turns(xyz, []);
 const anchor = (xyz: Pt) => ({ part: null, offset: { x: xyz[0], y: xyz[1], z: xyz[2] } });
+
+const q = (name: PramDimension): E => AutoMovieArchetypeMeasure.quantity<PramDimension>(name);
+
+const POSITIVE_LENGTH_SOURCE = "Pram bassinet or push-bar measurement in metres.";
 
 /** Declare a pram on four spoked wheels with bassinet, push bar, optional swivel casters, hood and brake. */
 export function declarePramPart(params: IPramPartInput = {}): IAutoMoviePartAssembly {
-  const { frontWheels = "swivel", hood, brake, build, spokes = 8, colors: colorPatch, drawings } = params;
+  const { frontWheels = "swivel", hood, brake, build, spokes = 8, size, colors: colorPatch, drawings } = params;
   const colors: Readonly<Record<PramColored, string>> = { ...PRAM_COLORS, ...colorPatch };
   const form: IPramBuild = { ...PRAM_BUILD, ...build };
   const free = frontWheels === "swivel";
-  const s = (name: PramDimension): E => params[name] ?? PRAM_ESTIMATES[name];
+  const isSpecimen = size === "specimen";
+  const s = (name: PramDimension): E => q(name);
+
+  const bindings: Record<string, IAutoMovieModelDeclaration.IBind<number, string>> = {};
+  for (const [key, value] of Object.entries(PRAM_REF_DEFAULTS)) {
+    if (value !== undefined) bindings[key] = value;
+  }
+  for (const key of Object.keys(PRAM_UNITS) as PramDimension[]) {
+    const value = params[key];
+    if (value !== undefined) bindings[key] = value;
+  }
+
+  const specimenLimits = Object.fromEntries(
+    Object.keys(PRAM_BANDS).map((key) => [
+      key,
+      AutoMovieArchetypeDraw.limitRange<PramDimension>(
+        PRAM_UNITS[key as PramDimension],
+        0,
+        null,
+        "Supply the required measurement.",
+        { open: "minimum", required: true },
+      ),
+    ]),
+  );
+
+  const draw = AutoMovieArchetypeDraw.draw<PramDimension>({
+    family: "pram",
+    units: PRAM_UNITS,
+    choices: {
+      size: AutoMovieArchetypeDraw.choice<PramDimension, "published" | "specimen">({
+        value: isSpecimen ? "specimen" : "published",
+        options: {
+          published: { bands: PRAM_BANDS },
+          specimen: { limits: specimenLimits },
+        },
+      }),
+    },
+    limits: {
+      wheelWidth: AutoMovieArchetypeDraw.limitPositive<PramDimension>("m", "Measure a wheel's thickness with its tyre."),
+      clearance: AutoMovieArchetypeDraw.limitPositive<PramDimension>("m", "Bassinet clearance above rear wheels."),
+      depth: AutoMovieArchetypeDraw.limitPositive<PramDimension>("m", "Bassinet depth."),
+      floor: AutoMovieArchetypeDraw.limitRange<PramDimension>(
+        "m",
+        0,
+        "depth",
+        "Bassinet floor height inside depth.",
+        { open: "both", required: true },
+      ),
+      reach: AutoMovieArchetypeDraw.limitRange<PramDimension>(
+        "m",
+        0,
+        "length",
+        "Push-bar reach behind the bassinet.",
+        { open: "both", required: true },
+      ),
+      grip: AutoMovieArchetypeDraw.limitPositive<PramDimension>("m", "Push-bar diameter."),
+      wall: AutoMovieArchetypeDraw.limitPositive<PramDimension>("m", POSITIVE_LENGTH_SOURCE),
+      tyreDepth: AutoMovieArchetypeDraw.limitPositive<PramDimension>("m", POSITIVE_LENGTH_SOURCE),
+      wheelRim: AutoMovieArchetypeDraw.limitPositive<PramDimension>("m", POSITIVE_LENGTH_SOURCE),
+      spokeDiameter: AutoMovieArchetypeDraw.limitPositive<PramDimension>("m", POSITIVE_LENGTH_SOURCE),
+      castorTrail: AutoMovieArchetypeDraw.limitPositive<PramDimension>("m", POSITIVE_LENGTH_SOURCE),
+    },
+    constraints: [
+      AutoMovieArchetypeDraw.constraint<PramDimension>({
+        terms: { length: 1, reach: -1, frontWheelDiameter: -0.5, grip: -0.5, wall: -2 },
+        minimum: 0,
+        reason: "Bassinet interior must leave positive length ahead of the push bar.",
+      }),
+      AutoMovieArchetypeDraw.constraint<PramDimension>({
+        terms: { width: 1, wheelWidth: -2, wall: -2 },
+        minimum: 0,
+        reason: "The bassinet's interior lies between the wheels.",
+      }),
+      AutoMovieArchetypeDraw.constraint<PramDimension>({
+        terms: { width: 1, wheelWidth: -2, grip: -1 },
+        minimum: AutoMovieArchetypeMeasure.product<never>([2, form.beside]),
+        reason: "The push bar runs from one of its rods to the other.",
+      }),
+      AutoMovieArchetypeDraw.constraint<PramDimension>({
+        terms: { reach: 1, grip: 0.5, rearWheelDiameter: -0.5 },
+        minimum: 0,
+        reason: "The rear wheels stand under the push bar's reach.",
+      }),
+      ...(["frontWheelDiameter", "rearWheelDiameter"] as const).map((wheel) =>
+        AutoMovieArchetypeDraw.constraint<PramDimension>({
+          terms: { [wheel]: 0.5, tyreDepth: -1, wheelRim: -1, grip: -0.5 },
+          minimum: form.hub,
+          reason: "A wheel's spokes reach from its hub to its rim.",
+        }),
+      ),
+      ...(free
+        ? [
+            AutoMovieArchetypeDraw.constraint<PramDimension>({
+              terms: { rearWheelDiameter: 1, clearance: 1, frontWheelDiameter: -1, grip: -2 },
+              minimum: form.beside,
+              reason: "The front wheels turn about their pins under the bassinet.",
+            }),
+          ]
+        : []),
+    ],
+    ...(isSpecimen ? {} : { unseeded: "midpoint" as const }),
+  });
 
   const length = s("length");
   const width = s("width");
@@ -384,7 +479,7 @@ export function declarePramPart(params: IPramPartInput = {}): IAutoMoviePartAsse
     uses[owner] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(ports, frameSites[owner]));
   }
 
-  return AutoMovieArchetypePart.assemble({
+  const inner = AutoMovieArchetypePart.assemble({
     base: "body",
     uses,
     joins,
@@ -408,5 +503,16 @@ export function declarePramPart(params: IPramPartInput = {}): IAutoMoviePartAsse
       ],
     },
     totalKg: mass,
+  });
+  const portKeys = Object.keys(inner.ports ?? {});
+  const siteKeys = Object.keys(inner.sites ?? {});
+  const ctrlKeys = Object.keys(inner.controls ?? {});
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: { drawn: AutoMovieArchetypePart.use(inner, { draw, bindings }) },
+    joins: {},
+    ports: Object.fromEntries(portKeys.map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+    sites: Object.fromEntries(siteKeys.map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+    controls: Object.fromEntries(ctrlKeys.map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
   });
 }

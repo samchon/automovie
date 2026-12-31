@@ -23,7 +23,7 @@ import { AutoMovieArchetypeCleaning } from "../../templates/props/AutoMovieArche
 import { AutoMovieArchetypeHandkerchief } from "../../templates/props/AutoMovieArchetypeHandkerchief";
 import { AutoMovieArchetypeTissue } from "../../templates/props/household/AutoMovieArchetypeTissue";
 import { AutoMovieArchetypeTissueBox } from "../../templates/props/household/AutoMovieArchetypeTissueBox";
-import { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
+import { AutoMovieArchetypeWatch } from "../../internal/models/props/instrument/AutoMovieArchetypeWatch";
 import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { CONTAINER_INPUTS } from "./internal/CONTAINER_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";

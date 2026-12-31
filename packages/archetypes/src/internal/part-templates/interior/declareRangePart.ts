@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeRange } from "../../../models/architecture/interior/AutoMovieArchetypeRange";
+import { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovieArchetypeTarget";
+import type { AutoMovieArchetypeTarget } from "../models/sport/field/AutoMovieArchetypeTarget";
 import { quotient } from "../authored-measures/quotient";
 
 /** Metres of the dartboard's scoring rings, over the radius of the outermost. */

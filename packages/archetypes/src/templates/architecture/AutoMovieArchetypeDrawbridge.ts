@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypeDrawbridge {
   }
 
   /** Hinged timber drawbridge deck with heel, toe and corner contacts. */
-  export function part(input: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(input?: IPartParams): IAutoMoviePartAssembly {
     return declareDrawbridgePart(input);
   }
 

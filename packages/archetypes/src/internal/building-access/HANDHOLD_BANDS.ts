@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandhold } from "../../models/architecture/structure/AutoMovieArchetypeHandhold";
+import type { AutoMovieArchetypeHandhold } from "../models/architecture/structure/AutoMovieArchetypeHandhold";
 import { HANDHOLD_SHARED } from "./HANDHOLD_SHARED";
 
 /** The band of each free dimension, by kind. */

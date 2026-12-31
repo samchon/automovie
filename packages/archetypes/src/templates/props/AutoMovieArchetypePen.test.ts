@@ -52,3 +52,17 @@ test("weighs a pen of the reference size by its filled barrel", () =>
     const { mass } = weigh("same");
     assert.ok(Math.abs(mass - 0.007) <= 7e-5, `${mass} kg`);
   }));
+
+test("exposes stationary clickButton site and rejects invalid point or button geometry", () => {
+  readObjects({ pen: AutoMovieArchetypePen.part({ clickButton: BUTTON }) }, ({ site }) => {
+    assertTriple(site("pen", "clickButton").at, [0, 0.0045, -0.008], "stationary clickButton");
+  });
+  for (const params of [
+    { pointLength: 0.02, pinch: 0.01 },
+    { pinch: 0.2 },
+    { tipDiameter: 0.02 },
+    { clickButton: { ...BUTTON, diameter: 0.012 } },
+  ]) {
+    assert.throws(() => readObjects({ bad: AutoMovieArchetypePen.part(params) }, ({ weigh }) => weigh("bad")));
+  }
+});

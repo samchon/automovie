@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declarePoloMalletPart } from "../../../internal/templates/sport-equipment/declarePoloMalletPart";
 
 /** The mallet a polo player strikes the ball with from the saddle. */
@@ -13,5 +13,5 @@ export namespace AutoMovieArchetypePoloMallet {
     readonly whip?: { readonly length: IAutoMovieModelDeclaration.IExpression<string>; readonly turn: IAutoMovieModelDeclaration.IExpression<string>; readonly links?: number };
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly { return declarePoloMalletPart(params); }
+  export function part(params?: IPartParams): IAutoMoviePartAssembly { return declarePoloMalletPart(params); }
 }

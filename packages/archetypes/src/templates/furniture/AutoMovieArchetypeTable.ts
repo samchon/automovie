@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -221,13 +221,13 @@ export namespace AutoMovieArchetypeTable {
     > {
     readonly kind?: Kind;
     readonly form?: Readonly<IForm>;
-    readonly size?: Exclude<Size, "specimen">;
+    readonly size?: Size;
     readonly mass?: number;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
 
   /** Declare a table as a part whose sites and ports carry the names of {@link Affordance}. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareTablePart(params);
   }
 }

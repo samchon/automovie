@@ -9,7 +9,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/AutoMovieArchetypeTurnstile";
+import type { AutoMovieArchetypeTurnstile } from "../models/architecture/interior/AutoMovieArchetypeTurnstile";
 
 /** One group of a gate's parts with what places, moves and bounds them. */
 export interface ITurnstileAssembly {

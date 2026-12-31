@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
+import type { AutoMovieArchetypeInstrumentAccessory } from "../models/music/AutoMovieArchetypeInstrumentAccessory";
 import { createGuitarStrap } from "./createGuitarStrap";
 import { createPlectrum } from "./createPlectrum";
 import { createSaxophoneStrap } from "./createSaxophoneStrap";

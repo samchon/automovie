@@ -30,13 +30,15 @@ export function declareBathtubPart(params: AutoMovieArchetypeBathtub.IPartParams
   const b = BATHTUB_BANDS;
   const val = (x: { readonly value?: number; readonly minimum?: number; readonly maximum?: number } | undefined, fallback: number): number => (x && "value" in x && typeof x.value === "number" ? x.value : fallback);
   const color = params.colors?.body ?? BATHTUB_COLORS.body;
-  const length: M = params.length ?? val(b.length, 1.524);
-  const width: M = params.width ?? val(b.width, 0.762);
-  const rim: M = params.rim ?? val(b.rim, 0.362);
-  const wellDepth: M = params.wellDepth ?? BATHTUB_REFERENCE.wellDepth;
-  const wellLength: M = params.wellLength ?? val(b.wellLength, 1.14);
-  const wellWidth: M = params.wellWidth ?? val(b.wellWidth, 0.508);
-  const mass: M = params.mass ?? val(b.mass, 150);
+  const specimen = params.source === "specimen";
+  const length: M = params.length ?? (specimen ? { dimension: "length" } : val(b.length, 1.524));
+  const width: M = params.width ?? (specimen ? { dimension: "width" } : val(b.width, 0.762));
+  const rim: M = params.rim ?? (specimen ? { dimension: "rim" } : val(b.rim, 0.362));
+  const wellDepth: M = params.wellDepth ?? (specimen ? { dimension: "wellDepth" } : BATHTUB_REFERENCE.wellDepth);
+  const wellLength: M = params.wellLength ?? (specimen ? { dimension: "wellLength" } : val(b.wellLength, 1.14));
+  const wellWidth: M = params.wellWidth ?? (specimen ? { dimension: "wellWidth" } : val(b.wellWidth, 0.508));
+  const waterDepth: M | undefined = params.waterDepth;
+  const mass: M = params.mass ?? (specimen ? { dimension: "mass" } : val(b.mass, 150));
 
   const halfL: M = mul([0.5, length]);
   const wellHalfL: M = mul([0.5, wellLength]);
@@ -63,7 +65,7 @@ export function declareBathtubPart(params: AutoMovieArchetypeBathtub.IPartParams
     });
 
   const numeric: Record<string, number> = {};
-  for (const [k, v] of Object.entries({ length, width, rim, wellDepth, wellLength, wellWidth, mass })) {
+  for (const [k, v] of Object.entries({ length, width, rim, wellDepth, wellLength, wellWidth, waterDepth, mass })) {
     if (typeof v === "number") numeric[k] = v;
   }
   void halfL;
@@ -73,16 +75,28 @@ export function declareBathtubPart(params: AutoMovieArchetypeBathtub.IPartParams
     draw: AutoMovieArchetypeDraw.draw<AutoMovieArchetypeBathtub.Dimension>({
       family: "bathtub",
       units: BATHTUB_UNITS,
-      bands: BATHTUB_BANDS,
+      ...(specimen ? {} : { bands: BATHTUB_BANDS }),
       fixed: numeric,
+      constraints: [
+        AutoMovieArchetypeDraw.constraint({
+          terms: { length: 1, wellLength: -1 },
+          minimum: 0,
+          reason: "The well lies inside the bath.",
+        }),
+        AutoMovieArchetypeDraw.constraint({
+          terms: { width: 1, wellWidth: -1 },
+          minimum: 0,
+          reason: "The well lies inside the bath.",
+        }),
+      ],
       limits: {
-        length: AutoMovieArchetypeDraw.limitPositive("m", "Bath length."),
-        width: AutoMovieArchetypeDraw.limitPositive("m", "Bath width."),
-        rim: AutoMovieArchetypeDraw.limitPositive("m", "Bath rim height."),
-        wellDepth: AutoMovieArchetypeDraw.limitPositive("m", "Bath well depth."),
-        wellLength: AutoMovieArchetypeDraw.limitRange("m", 0, "length", "Bath well length."),
-        wellWidth: AutoMovieArchetypeDraw.limitRange("m", 0, "width", "Bath well width."),
-        mass: AutoMovieArchetypeDraw.limitPositive("kg", "Bath mass."),
+        length: AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeBathtub.Dimension>("m", 0, null, "Bath length.", { open: "minimum", ...(specimen ? { required: true as const } : {}) }),
+        width: AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeBathtub.Dimension>("m", 0, null, "Bath width.", { open: "minimum", ...(specimen ? { required: true as const } : {}) }),
+        rim: AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeBathtub.Dimension>("m", 0, null, "Bath rim height.", { open: "minimum", ...(specimen ? { required: true as const } : {}) }),
+        wellDepth: AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeBathtub.Dimension>("m", 0, null, "Bath well depth.", { open: "minimum", ...(specimen ? { required: true as const } : {}) }),
+        wellLength: AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeBathtub.Dimension>("m", 0, "length", "The well lies inside the bath.", { open: "minimum", ...(specimen ? { required: true as const } : {}) }),
+        wellWidth: AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeBathtub.Dimension>("m", 0, "width", "The well lies inside the bath.", { open: "minimum", ...(specimen ? { required: true as const } : {}) }),
+        mass: AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeBathtub.Dimension>("kg", 0, null, "Bath mass.", { open: "minimum", ...(specimen ? { required: true as const } : {}) }),
       },
     }),
     uses: {

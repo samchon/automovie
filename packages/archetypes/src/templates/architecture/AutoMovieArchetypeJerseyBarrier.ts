@@ -28,7 +28,7 @@ export namespace AutoMovieArchetypeJerseyBarrier {
   export type IInput = IPartParams;
 
   /** Declare a concrete Jersey barrier as a reusable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareJerseyBarrierPart(params);
   }
 }

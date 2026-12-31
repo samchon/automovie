@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declarePogoStickPart } from "../../../internal/templates/sport-equipment/declarePogoStickPart";
 /** A pogo stick. */
 export namespace AutoMovieArchetypePogoStick {
@@ -10,5 +10,5 @@ export namespace AutoMovieArchetypePogoStick {
   export interface IPartParams extends Readonly<Partial<Record<Exclude<Dimension, "mass"> | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly colors?: Readonly<Partial<Record<"barrel" | "grips" | "shaft" | "foot", string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly { return declarePogoStickPart(params); }
+  export function part(params?: IPartParams): IAutoMoviePartAssembly { return declarePogoStickPart(params); }
 }

@@ -1,4 +1,3 @@
-import { STORAGE_REFERENCE } from "../../internal/storage-mechanisms/STORAGE_REFERENCE";
 import { FURNITURE_INPUTS } from "./internal/FURNITURE_INPUTS";
 import { LOAD_INPUTS } from "./internal/LOAD_INPUTS";
 import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
@@ -472,7 +471,7 @@ export const furnitureCases: Readonly<Record<string, IArchetypeCase>> = {
         (k: number): IArchetypePromise => ({
           name: `drawer ${k} comes out by the 23 1/2 in filing length (HON 510)`,
           read: { type: "size", site: `drawer${k}`, of: "travel" },
-          equals: STORAGE_REFERENCE.filingCabinet.travel!,
+          equals: AutoMovieArchetypeStorage.REFERENCE.filingCabinet.travel!,
           within: 1e-3,
         }),
       ),

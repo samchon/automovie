@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGarmentStorage } from "../../models/furniture/AutoMovieArchetypeGarmentStorage";
+import type { AutoMovieArchetypeGarmentStorage } from "../models/furniture/AutoMovieArchetypeGarmentStorage";
 
 /**
  * The build of a clothes hanger, an estimate. At the sizes of the reference an arm falls 29

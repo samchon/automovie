@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBin } from "../../models/architecture/structure/AutoMovieArchetypeBin";
+import type { AutoMovieArchetypeBin } from "../models/architecture/structure/AutoMovieArchetypeBin";
 import { declareDumpster } from "./declareDumpster";
 import { declareWheeledBin } from "./declareWheeledBin";
 import { drawDumpster } from "./drawDumpster";

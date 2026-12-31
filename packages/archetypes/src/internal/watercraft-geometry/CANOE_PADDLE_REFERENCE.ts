@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
+import type { AutoMovieArchetypeCanoePaddle } from "../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
 
 /**
  * A wooden canoe paddle's sizes that the read maker does not publish, metres,

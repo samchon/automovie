@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSnorkel } from "../../models/props/equipment/AutoMovieArchetypeSnorkel";
+import type { AutoMovieArchetypeSnorkel } from "../models/props/equipment/AutoMovieArchetypeSnorkel";
 
 /**
  * An estimated mouthpiece, half as wide as the tube; no snorkel was measured.

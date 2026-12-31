@@ -4,7 +4,7 @@ import type {
   IAutoMovieRigRange,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IDeclareQuadrupedBodyProps } from "./IDeclareQuadrupedBodyProps";
 import { QUADRUPED_BONE_JOINTS } from "./QUADRUPED_BONE_JOINTS";

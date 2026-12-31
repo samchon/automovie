@@ -1,5 +1,11 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieModelConstraint,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeHat } from "../../../../templates/props/AutoMovieArchetypeHat";
 import { quotient } from "../authored-measures/quotient";
@@ -11,8 +17,12 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ellipsePoints } from "../object-parts/ellipsePoints";
 import { ownSizes } from "../object-parts/ownSizes";
 import { placedPort } from "../object-parts/placedPort";
+import { WORN_PROP_DRAW_BANDS } from "../wearable-geometry/WORN_PROP_DRAW_BANDS";
+import { WORN_PROP_DRAW_UNITS } from "../wearable-geometry/WORN_PROP_DRAW_UNITS";
+import type { WornPropDrawDimension } from "../wearable-geometry/WornPropDrawDimension";
 import { HAT_BUILD } from "./HAT_BUILD";
 import { HAT_COLORS } from "./HAT_COLORS";
+import { HAT_STYLES } from "./HAT_STYLES";
 import { visorPinch } from "./visorPinch";
 
 type Measure = IObjectPart.Measure;
@@ -74,7 +84,7 @@ function declareBrimHatPart(
       thickness: reference.thickness,
       mass: reference.mass,
     },
-    params,
+    { ...params, ...(params.kg === undefined && typeof params.mass === "number" ? { kg: params.mass } : {}) },
     [params.depth, params.width, params.build],
   );
   const build = { ...HAT_BUILD.brimHat, ...params.build };
@@ -92,7 +102,7 @@ function declareBrimHatPart(
   const lip: Measure = times(0.5, thickness);
   const round = (y: Measure, radius: Measure) => ({ y, radius, segments: 32 });
 
-  return declareObjectPart({
+  const assembly = declareObjectPart({
     kg,
     pieces: {
       brim: {
@@ -146,6 +156,93 @@ function declareBrimHatPart(
       ...seatSites(height, thickness, depth, inside, build.taper),
     },
   });
+  const fixed: Partial<Record<WornPropDrawDimension, number>> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (key in WORN_PROP_DRAW_UNITS && typeof value === "number") {
+      fixed[key as WornPropDrawDimension] = value;
+    }
+  }
+  const hasNumericHead = typeof params.headRound === "number" || typeof params.depth === "number";
+  const hasNumericBrim = typeof params.brim === "number" || typeof params.width === "number";
+  const hasNumericHeight = typeof params.height === "number" && typeof params.thickness === "number";
+  const byBrim = params.width === undefined && (params.brim !== undefined || params.sizes === "published");
+  const across = (factor: IAutoMovieModelDeclaration.IExpression<never>): Partial<Record<WornPropDrawDimension, IAutoMovieModelDeclaration.IExpression<never>>> =>
+    typeof params.depth === "number" && typeof params.headRound !== "number"
+      ? { depth: factor }
+      : { headRound: scaled<never>(factor, quotient<never>(1, Math.PI)) };
+  const bands = params.sizes === "published" ? WORN_PROP_DRAW_BANDS.hat : {};
+  const constraints: IAutoMovieModelConstraint<WornPropDrawDimension>[] = [];
+  if (params.sizes === "published") {
+    if (typeof params.depth === "number" && typeof params.headRound !== "number" && bands.headRound && !("value" in bands.headRound)) {
+      constraints.push({
+        terms: { depth: Math.PI },
+        ...(typeof bands.headRound.minimum === "number" ? { minimum: bands.headRound.minimum } : {}),
+        ...(typeof bands.headRound.maximum === "number" ? { maximum: bands.headRound.maximum } : {}),
+        reason: bands.headRound.source,
+      });
+    }
+    if (!byBrim && hasNumericBrim && hasNumericHead && bands.brim && !("value" in bands.brim)) {
+      constraints.push({
+        terms: { width: 0.5, ...across(-0.5) },
+        ...(typeof bands.brim.minimum === "number" ? { minimum: bands.brim.minimum } : {}),
+        ...(typeof bands.brim.maximum === "number" ? { maximum: bands.brim.maximum } : {}),
+        reason: bands.brim.source,
+      });
+    }
+  }
+  if (hasNumericBrim && (byBrim || hasNumericHead)) {
+    constraints.push({
+      terms: byBrim ? { brim: 2 } : { width: 1, ...across(-1) },
+      minimum: scaled<never>(2, build.pinch),
+      reason: "Leave a pinch on each side of the brim.",
+    });
+  }
+  if (hasNumericHeight) {
+    constraints.push({
+      terms: { height: 1, thickness: -2 },
+      minimum: 0,
+      reason: "The crown wall lies between brim and top.",
+    });
+  }
+  if (hasNumericHead && typeof params.thickness === "number") {
+    constraints.push({
+      terms: { ...across({ operator: "min", left: 1, right: build.taper }), thickness: -2 },
+      minimum: 0,
+      reason: "The crown wall leaves room for a head.",
+    });
+  }
+  const ownKeys: readonly WornPropDrawDimension[] = [
+    "width", "depth", "height", "headRound", "brim", "thickness", "mass",
+  ];
+  const lackingLimits: Partial<Record<WornPropDrawDimension, IAutoMovieModelLimit<WornPropDrawDimension>>> = {};
+  for (const key of Object.keys(WORN_PROP_DRAW_UNITS) as WornPropDrawDimension[]) {
+    if (!ownKeys.includes(key)) {
+      lackingLimits[key] = AutoMovieArchetypeDraw.limitRange<WornPropDrawDimension>(
+        WORN_PROP_DRAW_UNITS[key],
+        0,
+        null,
+        "A brimHat has no such size.",
+        { open: "minimum", required: true },
+      );
+    }
+  }
+  const styleChoice = {
+    value: "brimHat",
+    options: Object.fromEntries(
+      HAT_STYLES.map((name) => [name, name === "brimHat" ? {} : { limits: lackingLimits }]),
+    ),
+  };
+  return {
+    ...assembly,
+    draw: AutoMovieArchetypeDraw.draw({
+      family: "hat",
+      units: WORN_PROP_DRAW_UNITS,
+      fixed,
+      bands,
+      choices: { style: styleChoice },
+      constraints,
+    }),
+  };
 }
 
 function declareBaseballCapPart(

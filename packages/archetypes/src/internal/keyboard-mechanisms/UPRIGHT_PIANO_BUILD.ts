@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
+import type { AutoMovieArchetypeUprightPiano } from "../models/music/AutoMovieArchetypeUprightPiano";
 
 /**
  * How an upright piano is built that states nothing else. The 88 keys run from

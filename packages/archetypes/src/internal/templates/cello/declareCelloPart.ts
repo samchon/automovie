@@ -10,6 +10,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -30,12 +31,56 @@ const STEEL = AutoMovieArchetypeMatter.weighed("steel");
 const WOOD = AutoMovieArchetypeMatter.weighed("wood");
 const FABRIC = AutoMovieArchetypeMatter.weighed("fabric");
 
+const CELLO_KIND_KEYS: Readonly<Record<AutoMovieArchetypeCello.Kind, readonly Exclude<AutoMovieArchetypeCello.Dimension, "mass">[]>> = {
+  cello: ["bodyLength", "lowerBout", "waist", "upperBout", "bodyDepth", "bodyStop", "neckLength", "neckWidth", "endpinLength", "boardLength", "projection", "bridgeHeight", "stringSpacing"],
+  bow: ["length", "stickDiameter", "hairDrop", "frogLength"],
+};
+
+function withCelloKindCheck(
+  params: AutoMovieArchetypeCello.IPartParams,
+  assembly: IAutoMoviePartAssembly,
+): IAutoMoviePartAssembly {
+  const own = new Set<string>(CELLO_KIND_KEYS[params.kind]);
+  const foreign: Record<string, number> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (typeof value === "number" && key !== "kg" && !own.has(key) && (CELLO_KIND_KEYS.cello.includes(key as never) || CELLO_KIND_KEYS.bow.includes(key as never))) {
+      foreign[key] = value;
+    }
+  }
+  if (Object.keys(foreign).length === 0) return assembly;
+  const units = Object.fromEntries([...CELLO_KIND_KEYS.cello, ...CELLO_KIND_KEYS.bow].map((k) => [k, "m" as const]));
+  const options = Object.fromEntries(
+    (["cello", "bow"] as const).map((kind) => [
+      kind,
+      {
+        limits: Object.fromEntries(
+          CELLO_KIND_KEYS[kind].map((dim) => [
+            dim,
+            AutoMovieArchetypeDraw.limitRange("m", 0, null, `A ${kind} has a ${dim}.`, { open: "minimum" /* absent dimensions stay optional */ }),
+          ]),
+        ),
+      },
+    ]),
+  );
+  const prev = assembly.draw;
+  return {
+    ...assembly,
+    draw: AutoMovieArchetypeDraw.draw<string>({
+      family: prev?.family ?? "cello",
+      units: { ...units, ...prev?.units },
+      fixed: { ...prev?.fixed, ...foreign },
+      choices: { ...prev?.choices, kind: { value: params.kind, options } },
+      ...(prev?.constraints === undefined ? {} : { constraints: prev.constraints }),
+    }),
+  };
+}
+
 /** Declare a seated cello standing on its endpin, or a cello bow lying along `X`. */
 export function declareCelloPart(
   params: AutoMovieArchetypeCello.IPartParams = { kind: "cello" },
 ): IAutoMoviePartAssembly {
-  if (params.kind === "bow") return declareCelloBow(params);
-  return declareSeatedCello(params);
+  const assembly = params.kind === "bow" ? declareCelloBow(params) : declareSeatedCello(params);
+  return withCelloKindCheck(params, assembly);
 }
 
 const DEFAULT_OUTLINE: AutoMovieArchetypeCello.IOutline = {
@@ -191,6 +236,8 @@ function declareSeatedCello(params: AutoMovieArchetypeCello.ICelloPartParams): I
   add("frame", "belly", SPRUCE, { type: "extrusion", outer: bowedRing(1), holes: [opening(1), opening(-1)], depth: plate }, AutoMovieArchetypeLocalFrame.quaternion([0, pinLength, bellyPlateZ], [0, 0, 0, 1]), 450);
   add("frame", "neck", MAPLE, { type: "box", width: neckWidth, height: neckLength, depth: neckD }, AutoMovieArchetypeLocalFrame.quaternion([0, sum(bodyTopY, half(neckLength)), sub(bellyZ, half(neckD))], [0, 0, 0, 1]), 700);
   add("frame", "fingerboard", EBONY, { type: "box", width: neckWidth, height: boardLength, depth: boardT }, AutoMovieArchetypeLocalFrame.quaternion([0, sub(nutY, half(boardLength)), sum(bellyZ, half(boardT))], [0, 0, 0, 1]), 1100);
+  const nutLen = mul(0.15, neckWidth);
+  add("frame", "nut", EBONY, { type: "box", width: neckWidth, height: nutLen, depth: boardT }, AutoMovieArchetypeLocalFrame.quaternion([0, sum(nutY, half(nutLen)), sum(bellyZ, half(boardT))], [0, 0, 0, 1]), 1100);
   add("frame", "bridge", MAPLE, { type: "box", width: mul(4, spacing), height: mul(0.06, bridgeHeight), depth: bridgeHeight }, AutoMovieArchetypeLocalFrame.quaternion([0, bridgeY, sum(bellyZ, half(bridgeHeight))], [0, 0, 0, 1]), 700);
   add("frame", "endButton", EBONY, { type: "tube", stations: [{ y: mul(-0.015, bodyLength), outer: spacing, inner: mul(0.21, spacing) }, { y: mul(0.015, bodyLength), outer: spacing, inner: mul(0.21, spacing) }] }, AutoMovieArchetypeLocalFrame.quaternion([0, screwAtY, 0], [0, 0, 0, 1]), 1100);
 
@@ -224,7 +271,7 @@ function declareSeatedCello(params: AutoMovieArchetypeCello.ICelloPartParams): I
     const sh = shares[i]!;
     const side = i < 2 ? 1 : -1;
     const atBridge: Point = [mul(sh, spacing), bridgeY, sum(bellyZ, bridgeHeight, strR)];
-    const atNut: Point = [mul(0.65 * sh, spacing), nutY, sum(bellyZ, boardT, strR)];
+    const atNut: Point = [mul(0.65 * sh, spacing), nutY, sum(bellyZ, boardT, mul(0.05, bridgeHeight), strR)];
     addStrut("frame", id, strR, atBridge, atNut, STEEL, 7850);
     const mid: Point = [half(sum(atBridge[0], atNut[0])), half(sum(atBridge[1], atNut[1])), half(sum(atBridge[2], atNut[2]))];
     addSite("frame", id, AutoMovieArchetypeContact.grip({ frame: AutoMovieArchetypeLocalFrame.facing(mid, [0, 0, 1], [0, 1, 0]), length: scaleLen, radius: strR, material: "steel" }));
@@ -243,8 +290,56 @@ function declareSeatedCello(params: AutoMovieArchetypeCello.ICelloPartParams): I
     addStrut(peg, peg, mul(0.08, neckWidth), [mul(-0.6 * side, neckWidth), py, bellyZ], [mul(1.2 * side, neckWidth), py, bellyZ], EBONY, 1100);
   }
 
+  const celloFixed: Partial<Record<"upperBout" | "lowerBout" | "waist" | "neckWidth" | "stringSpacing", number>> = {};
+  if (typeof upperBout === "number") celloFixed.upperBout = upperBout;
+  if (typeof lowerBout === "number") celloFixed.lowerBout = lowerBout;
+  if (typeof waist === "number") celloFixed.waist = waist;
+  if (typeof neckWidth === "number") celloFixed.neckWidth = neckWidth;
+  if (typeof spacing === "number") celloFixed.stringSpacing = spacing;
+  const upperEnd = outline.upperEnd ?? 35;
+  const lowerEnd = outline.lowerEnd ?? 45;
   for (const [n, f] of Object.entries(frames)) uses[n] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(f.ports, f.sites));
   return AutoMovieArchetypePart.assemble({
+    ...(Object.keys(celloFixed).length === 5
+      ? {
+          draw: AutoMovieArchetypeDraw.draw<"upperBout" | "lowerBout" | "waist" | "neckWidth" | "stringSpacing">({
+            family: "cello",
+            units: { upperBout: "m", lowerBout: "m", waist: "m", neckWidth: "m", stringSpacing: "m" },
+            fixed: celloFixed,
+            constraints: [
+              AutoMovieArchetypeDraw.constraint({
+                terms: {
+                  upperBout: AutoMovieArchetypeMeasure.ratio(AutoMovieArchetypeMeasure.cos(upperEnd), 2),
+                  waist: -outline.waist[outline.waist.length - 1]!.wide,
+                },
+                minimum: 0,
+                reason: "The waist is narrower than the upper bout.",
+              }),
+              AutoMovieArchetypeDraw.constraint({
+                terms: {
+                  lowerBout: AutoMovieArchetypeMeasure.ratio(AutoMovieArchetypeMeasure.cos(lowerEnd), 2),
+                  waist: -outline.waist[0]!.wide,
+                },
+                minimum: 0,
+                reason: "The waist is narrower than the lower bout.",
+              }),
+              AutoMovieArchetypeDraw.constraint({
+                terms: { neckWidth: 1, stringSpacing: -3 * 0.65 - 0.16 },
+                minimum: 0,
+                reason: "Four strings fit over the neck.",
+              }),
+              AutoMovieArchetypeDraw.constraint({
+                terms: {
+                  waist: soundHole.across - 0.5 * soundHole.width,
+                  stringSpacing: -0.5 * 7.5,
+                },
+                minimum: 0,
+                reason: "The bridge stands between the sound holes.",
+              }),
+            ],
+          }),
+        }
+      : {}),
     base: "frame",
     uses,
     joins,
@@ -303,7 +398,27 @@ function declareCelloBow(params: AutoMovieArchetypeCello.IBowPartParams): IAutoM
   const tipSite: Site = AutoMovieArchetypeContact.point({ frame: AutoMovieArchetypeLocalFrame.facing([front, mul(0.5, headH), 0], [1, 0, 0], [0, 0, 1]), material: "wood" });
   const screwFrame = AutoMovieArchetypeLocalFrame.facing([back, axisY, 0], [-1, 0, 0], [0, 1, 0]);
 
+  const bowFixed: Partial<Record<"length" | "frogLength" | "stickDiameter", number>> = {};
+  if (typeof length === "number") bowFixed.length = length;
+  if (typeof frogLen === "number") bowFixed.frogLength = frogLen;
+  if (typeof stickD === "number") bowFixed.stickDiameter = stickD;
   return AutoMovieArchetypePart.assemble({
+    ...(Object.keys(bowFixed).length === 3
+      ? {
+          draw: AutoMovieArchetypeDraw.draw<"length" | "frogLength" | "stickDiameter">({
+            family: "cello",
+            units: { length: "m", frogLength: "m", stickDiameter: "m" },
+            fixed: bowFixed,
+            constraints: [
+              AutoMovieArchetypeDraw.constraint({
+                terms: { length: 1, frogLength: -(1 + screwLen + windingLen), stickDiameter: -head },
+                minimum: 0,
+                reason: "The winding ahead of the frog ends before the tip's head.",
+              }),
+            ],
+          }),
+        }
+      : {}),
     base: "body",
     uses: {
       body: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({

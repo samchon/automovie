@@ -389,7 +389,7 @@ export namespace AutoMovieArchetypeWheelchair {
    * `footplateHingeLeft` and `footplateHingeRight`, and optional removable armrests slide out on
    * `leftArmRelease` and `rightArmRelease`.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareWheelchairPart(params);
   }
 }

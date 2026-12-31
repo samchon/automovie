@@ -269,6 +269,7 @@ export namespace AutoMovieArchetypeHat {
     readonly height?: PartMeasure;
     readonly thickness?: PartMeasure;
     readonly depth?: PartMeasure;
+    readonly mass?: PartMeasure;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly kg?: number;
   }
@@ -277,6 +278,7 @@ export namespace AutoMovieArchetypeHat {
   export type IPartParams =
     | (IPartShared & {
         readonly style?: "brimHat";
+        readonly sizes?: "published" | "specimen";
         readonly headRound?: PartMeasure;
         readonly brim?: PartMeasure;
         readonly width?: PartMeasure;

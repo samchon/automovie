@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
+import type { AutoMovieArchetypeMattress } from "../models/furniture/AutoMovieArchetypeMattress";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { bentByShare } from "../bending-parts/bentByShare";

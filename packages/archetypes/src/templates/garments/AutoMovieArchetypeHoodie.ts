@@ -1,7 +1,8 @@
 import type { AutoMovieArchetypeGarmentPiece } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
 import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMovieGarmentSolid } from "@automovie/interface";
 import { HUEY_HOOD } from "../../internal/templates/garments/AutoMovieArchetypeHoodie/garment-hoodie/HUEY_HOOD";
-import { declareHoodie } from "../../internal/templates/garments/AutoMovieArchetypeHoodie/garment-hoodie/declareHoodie";
+import { declareHoodieBlock } from "../../internal/templates/garments/AutoMovieArchetypeHoodie/garment-hoodie/declareHoodieBlock";
+import { declareHoodieDraft } from "../../internal/templates/garments/AutoMovieArchetypeHoodie/garment-hoodie/declareHoodieDraft";
 import { AutoMovieArchetypeShirt } from "./AutoMovieArchetypeShirt";
 
 /**
@@ -115,8 +116,7 @@ export namespace AutoMovieArchetypeHoodie {
     params: IParams<IAutoMovieGarmentDeclaration.Formula>,
     options?: AutoMovieArchetypeShirt.IBlockOptions,
   ): AutoMovieArchetypeGarmentPiece.IBlock {
-    const [cut, style] = declareHoodie(params, options?.attachedWaist);
-    return AutoMovieArchetypeShirt.block(cut, options, style);
+    return declareHoodieBlock(params, options);
   }
 
   /**
@@ -136,6 +136,6 @@ export namespace AutoMovieArchetypeHoodie {
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams<IAutoMovieGarmentDeclaration.Formula>,
   ): IAutoMovieGarmentDeclaration {
-    return AutoMovieArchetypeShirt.draft(location, ...declareHoodie(params));
+    return declareHoodieDraft(location, params);
   }
 }

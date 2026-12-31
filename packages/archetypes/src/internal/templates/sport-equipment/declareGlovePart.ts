@@ -7,6 +7,7 @@
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -76,6 +77,42 @@ const GLOVE_REF = {
   },
 } as const;
 
+const GLOVE_OBR_SOURCE =
+  "Official Baseball Rules 2024 (https://www.baseball.ca/uploads/files/2024%20Rules/2024%20MLB%20Official%20Rules%20-%20EN.pdf)";
+
+const GLOVE_UNITS = {
+  length: "m", width: "m", thickness: "m", mass: "kg",
+  middleLength: "m", ringLength: "m", littleLength: "m",
+  thumbLength: "m", thumbWidth: "m", heelLength: "m", fingerRoot: "m",
+  tipLength: "m", tipShare: "", corner: "m", leather: "m",
+  webTop: "m", webBottom: "m", webDepth: "m", webThickness: "m", webGap: "m",
+  strapWidth: "m", backOpening: "m", pocketWidth: "m", pocketLength: "m",
+  foldAngle: "degrees",
+} as const;
+type GloveDim = keyof typeof GLOVE_UNITS;
+
+const FINGERS = ["middleLength", "ringLength", "littleLength"] as const;
+
+const GLOVE_RULES: Readonly<Record<"fielder" | "catcher", Readonly<Partial<Record<GloveDim, { readonly greatest: number; readonly source: string }>>>>> = {
+  fielder: {
+    length: { greatest: 13 * INCH, source: `${GLOVE_OBR_SOURCE}, 3.06: a finger's tip to the heel not more than 13 in` },
+    width: { greatest: 7.75 * INCH, source: `${GLOVE_OBR_SOURCE}, 3.06: across the fingers' base not more than 7 3/4 in` },
+    middleLength: { greatest: 11.75 * INCH, source: `${GLOVE_OBR_SOURCE}, Appendix 4 (K): the second finger 11 3/4 in` },
+    ringLength: { greatest: 10.75 * INCH, source: `${GLOVE_OBR_SOURCE}, Appendix 4 (L): the third finger 10 3/4 in` },
+    littleLength: { greatest: 9 * INCH, source: `${GLOVE_OBR_SOURCE}, Appendix 4 (M): the fourth finger 9 in` },
+    thumbLength: { greatest: 7.75 * INCH, source: `${GLOVE_OBR_SOURCE}, Appendix 4 (I): the thumb 7 3/4 in` },
+    webTop: { greatest: 4.5 * INCH, source: `${GLOVE_OBR_SOURCE}, 3.06: the crotch not more than 4 1/2 in at the top` },
+    webBottom: { greatest: 3.5 * INCH, source: `${GLOVE_OBR_SOURCE}, Appendix 4 (D): the web's bottom opening 3 1/2 in` },
+    webDepth: { greatest: 5.75 * INCH, source: `${GLOVE_OBR_SOURCE}, 3.06: the crotch not more than 5 3/4 in deep` },
+  },
+  catcher: {
+    length: { greatest: 15.5 * INCH, source: `${GLOVE_OBR_SOURCE}, 3.04: top to bottom not more than 15 1/2 in` },
+    webTop: { greatest: 6 * INCH, source: `${GLOVE_OBR_SOURCE}, 3.04: thumb and fingers not more than 6 in apart at the top` },
+    webBottom: { greatest: 4 * INCH, source: `${GLOVE_OBR_SOURCE}, 3.04: not more than 4 in apart at the crotch's base` },
+    webDepth: { greatest: 6 * INCH, source: `${GLOVE_OBR_SOURCE}, 3.04: the web not more than 6 in from top to crotch` },
+  },
+};
+
 interface IStall {
   readonly id: string;
   readonly length: "length" | "middleLength" | "ringLength" | "littleLength";
@@ -88,12 +125,13 @@ const DEFAULT_STALLS: Readonly<Record<"fielder" | "catcher", readonly IStall[]>>
     { id: "ring", length: "ringLength" },
     { id: "little", length: "littleLength" },
   ],
-  catcher: [{ id: "mitt", length: "length" }],
+  catcher: [{ id: "fingers", length: "length" }],
 };
 
 /** Declare a baseball fielder's glove or catcher's mitt with finger stalls, web straps and hinged thumb. */
 export function declareGlovePart(input: {
   readonly kind?: "fielder" | "catcher";
+  readonly rules?: "official" | "free";
   readonly hand?: "left" | "right";
   readonly stalls?: readonly IStall[];
   readonly webStraps?: number;
@@ -125,6 +163,7 @@ export function declareGlovePart(input: {
   readonly colors?: Readonly<Partial<Record<"leather" | "web", string>>>;
 } = {}): IAutoMoviePartAssembly {
   const kind = input.kind ?? "fielder";
+  const rules = input.rules ?? "official";
   const ref = GLOVE_REF[kind];
   const stalls = input.stalls ?? DEFAULT_STALLS[kind];
   const side: 1 | -1 = input.hand === "right" ? -1 : 1;
@@ -153,6 +192,88 @@ export function declareGlovePart(input: {
   const pocketLength = input.pocketLength ?? AutoMovieArchetypeMeasure.product([1 / 3, length]);
   const foldAngle = input.foldAngle ?? ref.foldAngle;
 
+  const wornLengths = new Set<GloveDim>(stalls.map(({ length: key }) => key));
+  const absentLengths = FINGERS.filter((key) => !wornLengths.has(key));
+  const fixed: Partial<Record<GloveDim, number>> = {};
+  const addNum = (key: GloveDim, value: M | undefined): void => {
+    if (typeof value === "number") fixed[key] = value;
+  };
+  for (const key of Object.keys(GLOVE_UNITS) as GloveDim[]) {
+    if (key === "mass") {
+      addNum("mass", input.massKg ?? ref.mass);
+    } else if (key === "width") {
+      addNum("width", input.width);
+    } else if (key === "pocketWidth" || key === "pocketLength") {
+      addNum(key, input[key]);
+    } else if (key === "middleLength" || key === "ringLength" || key === "littleLength") {
+      addNum(key, input[key] ?? (wornLengths.has(key) ? ref[key] : undefined));
+    } else {
+      addNum(key, input[key] ?? ref[key]);
+    }
+  }
+  const boundedLimits: Partial<Record<GloveDim, ReturnType<typeof AutoMovieArchetypeDraw.limitRange<GloveDim>>>> = {};
+  if (rules === "official") {
+    for (const [key, rule] of Object.entries(GLOVE_RULES[kind])) {
+      boundedLimits[key as GloveDim] = AutoMovieArchetypeDraw.limitRange<GloveDim>(
+        "m",
+        0,
+        rule.greatest,
+        rule.source,
+        { open: "minimum", required: true },
+      );
+    }
+  }
+  const absentLimits: Partial<Record<GloveDim, ReturnType<typeof AutoMovieArchetypeDraw.limitPositive<GloveDim>>>> = {};
+  for (const key of absentLengths) {
+    absentLimits[key] = AutoMovieArchetypeDraw.limitPositive<GloveDim>("m", "Another glove has this finger.");
+  }
+  const draw = AutoMovieArchetypeDraw.draw<GloveDim>({
+    family: "glove",
+    units: GLOVE_UNITS,
+    fixed,
+    laws: {
+      pocketWidth: AutoMovieArchetypeMeasure.product([0.5, { dimension: "width" }]),
+      pocketLength: AutoMovieArchetypeMeasure.product([1 / 3, { dimension: "length" }]),
+    },
+    limits: {
+      pocketWidth: AutoMovieArchetypeDraw.limitPositive("m", "The pocket has a width."),
+      pocketLength: AutoMovieArchetypeDraw.limitPositive("m", "The pocket has a length."),
+      ...Object.fromEntries([...wornLengths].map((key) => [key, AutoMovieArchetypeDraw.limitPositive("m", "The finger has a length.")])),
+      thickness: AutoMovieArchetypeDraw.limitPositive("m", "Measure the closed glove on its back."),
+      mass: AutoMovieArchetypeDraw.limitPositive("kg", "Weigh the finished item in kilograms."),
+      width: AutoMovieArchetypeDraw.limitPositive("m", "Measure across the mitt. OBR 3.04 limits circumference, which does not determine width."),
+      tipShare: AutoMovieArchetypeDraw.limitRange<GloveDim>("", 0, 1, "A stall's end is at most as large as its root.", { open: "minimum", required: true }),
+      foldAngle: AutoMovieArchetypeDraw.limitRange<GloveDim>("degrees", 0, 180, "A glove folded by 180 degrees is shut.", { open: "minimum", required: true }),
+      ...boundedLimits,
+    },
+    constraints: [
+      ...[...wornLengths].map((finger) =>
+        AutoMovieArchetypeDraw.constraint<GloveDim>({
+          terms: { [finger]: 1, fingerRoot: -1, tipLength: -1 },
+          minimum: 0,
+          reason: "A finger reaches past the palm by more than its tip.",
+        }),
+      ),
+      AutoMovieArchetypeDraw.constraint<GloveDim>({ terms: { thumbLength: 1, heelLength: -1, tipLength: -1, webDepth: -1 }, minimum: 0, reason: "The web is sewn to the thumb below its tip." }),
+      AutoMovieArchetypeDraw.constraint<GloveDim>({ terms: { fingerRoot: 1, heelLength: -1 }, minimum: 0, reason: "The crotch lies below the fingers' roots." }),
+      AutoMovieArchetypeDraw.constraint<GloveDim>({ terms: { fingerRoot: 1, strapWidth: -1, backOpening: -1 }, minimum: 0, reason: "The back begins past the strap and its opening." }),
+      AutoMovieArchetypeDraw.constraint<GloveDim>({ terms: { thickness: 0.25, leather: -1, corner: -1 }, minimum: 0, reason: "A layer holds two leathers and the room between them." }),
+      AutoMovieArchetypeDraw.constraint<GloveDim>({ terms: { thumbWidth: 0.5, leather: -1, corner: -1 }, minimum: 0, reason: "The thumb's stall is hollow." }),
+      AutoMovieArchetypeDraw.constraint<GloveDim>({ terms: { width: 0.5 / stalls.length, leather: -1, corner: -1 }, minimum: 0, reason: "A finger's stall is hollow." }),
+      AutoMovieArchetypeDraw.constraint<GloveDim>({ terms: { leather: 1, webThickness: -1 }, minimum: 0, reason: "The web is sewn into the leather's own thickness." }),
+    ],
+    choices: {
+      kind: AutoMovieArchetypeDraw.choice<GloveDim>({ value: kind, options: { fielder: {}, catcher: {} } }),
+      stalls: AutoMovieArchetypeDraw.choice<GloveDim>({
+        value: "worn",
+        options: {
+          worn: {},
+          absent: { limits: absentLimits },
+        },
+      }),
+    },
+  });
+
   const layer = AutoMovieArchetypeMeasure.product([0.5, thickness]);
   const edge = AutoMovieArchetypeMeasure.product([0.5, width]);
   const middle = AutoMovieArchetypeMeasure.product([0.5, layer]);
@@ -177,7 +298,7 @@ export function declareGlovePart(input: {
   const palmUses: Record<string, IAutoMoviePartUse> = {};
   const palmJoins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
   const addPalm = (name: string, leaf: IAutoMoviePartLeaf, at: Pt, turns: readonly AutoMovieArchetypeLocalFrame.Turn[] = []) => {
-    palmPorts[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns(at, turns), accepts: "base" };
+    palmPorts[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns(at, turns), accepts: "support" };
     palmUses[name] = AutoMovieArchetypePart.use(leaf);
     palmJoins[name] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("palmFrame", `${name}Mount`), AutoMovieArchetypePart.ref(name, "base"));
   };
@@ -258,7 +379,7 @@ export function declareGlovePart(input: {
   const thumbUses: Record<string, IAutoMoviePartUse> = {};
   const thumbJoins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
   const addThumb = (name: string, leaf: IAutoMoviePartLeaf, at: Pt, turns: AutoMovieArchetypeLocalFrame.Turn[] = []) => {
-    thumbPorts[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns(at, turns), accepts: "base" };
+    thumbPorts[`${name}Mount`] = { frame: AutoMovieArchetypeLocalFrame.turns(at, turns), accepts: "support" };
     thumbUses[name] = AutoMovieArchetypePart.use(leaf);
     thumbJoins[name] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("thumbFrame", `${name}Mount`), AutoMovieArchetypePart.ref(name, "base"));
   };
@@ -317,7 +438,7 @@ export function declareGlovePart(input: {
     },
     ports: { base: { frame: identity, accepts: "both" } },
   });
-  thumbPorts.webOrigin = { frame: identity, accepts: "base" };
+  thumbPorts.webOrigin = { frame: identity, accepts: "support" };
   thumbUses.thumbFrame = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(thumbPorts));
 
   const thumbAssembly = AutoMovieArchetypePart.assemble({
@@ -337,6 +458,7 @@ export function declareGlovePart(input: {
 
   return AutoMovieArchetypePart.assemble({
     base: "palm",
+    draw,
     uses: {
       palm: AutoMovieArchetypePart.use(palmAssembly),
       thumbSide: AutoMovieArchetypePart.use(thumbAssembly),

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import type { AutoMovieArchetypeBicycle } from "../models/vehicles/land/AutoMovieArchetypeBicycle";
 
 /** Authored colors of a bicycle, which its author may replace. */
 export const BICYCLE_COLORS: Readonly<

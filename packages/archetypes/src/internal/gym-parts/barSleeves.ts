@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSleeve } from "../../models/gym/AutoMovieArchetypeSleeve";
+import { AutoMovieArchetypeSleeve } from "../models/gym/AutoMovieArchetypeSleeve";
 
 /**
  * The two equal sleeves of a bar, each with its own plates.

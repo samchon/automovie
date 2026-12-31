@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
+import type { AutoMovieArchetypeRetailCheckout } from "../models/furniture/AutoMovieArchetypeRetailCheckout";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { RETAIL_CHECKOUT_UNITS } from "./RETAIL_CHECKOUT_UNITS";
 

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHarp } from "../../models/music/AutoMovieArchetypeHarp";
+import type { AutoMovieArchetypeHarp } from "../models/music/AutoMovieArchetypeHarp";
 
 /** The sizes are estimates that an author can state over. */
 export const HARP_REFERENCE: Readonly<

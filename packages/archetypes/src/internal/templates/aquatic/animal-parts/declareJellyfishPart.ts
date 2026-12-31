@@ -18,6 +18,7 @@ import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypeTurned } from "../../../../primitives/shapes/AutoMovieArchetypeTurned";
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
+import { declareJellyfishBuildPart } from "./declareJellyfishBuildPart";
 import type { PartMeasure } from "./PartMeasure";
 
 /**
@@ -27,6 +28,9 @@ import type { PartMeasure } from "./PartMeasure";
 export function declareJellyfishPart(
   input: AutoMovieArchetypeJellyfish.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  if (input.build !== undefined) {
+    return declareJellyfishBuildPart({ ...input, build: input.build });
+  }
   const bellDiameter = input.bellDiameter ?? 0.2;
   const bellHeight = input.bellHeight ?? 0.12;
   const bellWall = input.bellWall ?? 0.012;
@@ -44,7 +48,7 @@ export function declareJellyfishPart(
   const armRadius = scaled(0.55, bellWall);
 
   const rim = difference(bellRadius, scaled(0.5, bellWall));
-  const inward = scaled(JELLYFISH_BUILD.pulse, rim);
+  const inward = scaled(input.pulse ?? JELLYFISH_BUILD.pulse, rim);
   const closedRadius = difference(bellRadius, inward);
   const closedRim = difference(rim, inward);
   const closedHeight = scaled(JELLYFISH_BUILD.rise, bellHeight);

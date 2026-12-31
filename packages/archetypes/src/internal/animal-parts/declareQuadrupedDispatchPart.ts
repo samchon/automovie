@@ -1,16 +1,16 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { QUADRUPED_KINDS } from "../quadruped-anatomy/QUADRUPED_KINDS";
-import { AutoMovieArchetypeCat } from "../../models/animals/domestic/AutoMovieArchetypeCat";
-import { AutoMovieArchetypeDog } from "../../models/animals/domestic/AutoMovieArchetypeDog";
-import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
-import { AutoMovieArchetypeDonkey } from "../../models/animals/domestic/AutoMovieArchetypeDonkey";
-import { AutoMovieArchetypeMule } from "../../models/animals/domestic/AutoMovieArchetypeMule";
-import type { AutoMovieArchetypeQuadruped } from "../../models/animals/domestic/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypePony } from "../../models/animals/equid/AutoMovieArchetypePony";
-import { AutoMovieArchetypeCamel } from "../../models/animals/wildlife/AutoMovieArchetypeCamel";
-import { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
+import { AutoMovieArchetypeCat } from "../models/animals/domestic/AutoMovieArchetypeCat";
+import { AutoMovieArchetypeDog } from "../models/animals/domestic/AutoMovieArchetypeDog";
+import { AutoMovieArchetypeOx } from "../models/animals/domestic/AutoMovieArchetypeOx";
+import { AutoMovieArchetypeDonkey } from "../models/animals/domestic/AutoMovieArchetypeDonkey";
+import { AutoMovieArchetypeMule } from "../models/animals/domestic/AutoMovieArchetypeMule";
+import type { AutoMovieArchetypeQuadruped } from "../models/animals/domestic/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeHorse } from "../models/animals/equid/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypePony } from "../models/animals/equid/AutoMovieArchetypePony";
+import { AutoMovieArchetypeCamel } from "../models/animals/wildlife/AutoMovieArchetypeCamel";
+import { AutoMovieArchetypeDeer } from "../models/animals/wildlife/AutoMovieArchetypeDeer";
 import { unregisteredAnimalPart } from "./unregisteredAnimalPart";
 
 /** A four-legged animal of the kind its author names, by that kind's own declaration. */

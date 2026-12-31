@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovieArchetypeTarget";
+import type { AutoMovieArchetypeTarget } from "../models/sport/field/AutoMovieArchetypeTarget";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { TARGET_FORMS } from "./TARGET_FORMS";

@@ -1,9 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeBookcase } from "../../../models/furniture/AutoMovieArchetypeBookcase";
-import { AutoMovieArchetypeDrawerUnit } from "../../../models/furniture/AutoMovieArchetypeDrawerUnit";
-import { AutoMovieArchetypeHingedCabinet } from "../../../models/furniture/AutoMovieArchetypeHingedCabinet";
-import { AutoMovieArchetypeStorage } from "../../../models/furniture/AutoMovieArchetypeStorage";
+import { AutoMovieArchetypeBookcase } from "../../models/furniture/AutoMovieArchetypeBookcase";
+import { AutoMovieArchetypeDrawerUnit } from "../../models/furniture/AutoMovieArchetypeDrawerUnit";
+import { AutoMovieArchetypeHingedCabinet } from "../../models/furniture/AutoMovieArchetypeHingedCabinet";
+import { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import { STORAGE_MODELS } from "../../storage-mechanisms/STORAGE_MODELS";
 import type { IPartContact } from "../mechanism/IPartContact";

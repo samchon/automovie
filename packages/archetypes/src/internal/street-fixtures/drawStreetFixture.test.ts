@@ -3,7 +3,7 @@ import { test } from "vitest";
 
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireStatedFaults } from "../../executable/cases/internal/requireStatedFaults";
-import { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
+import { AutoMovieArchetypeBollard } from "../models/architecture/structure/AutoMovieArchetypeBollard";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 
 const bollard = (height: number) =>

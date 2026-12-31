@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
-import { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeWeaponLoop } from "../models/weapons/AutoMovieArchetypeWeaponLoop";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 type Options = AutoMovieArchetypeDetail.IOptions;

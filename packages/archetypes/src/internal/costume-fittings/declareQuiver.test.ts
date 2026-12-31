@@ -5,7 +5,7 @@ import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
+import { AutoMovieArchetypeHolster } from "../models/weapons/AutoMovieArchetypeHolster";
 
 describe("a quiver", (): void => {
   test("opens the socket at the mouth, stands the arrows on the bottom and hangs belt and strap from the back", (): void => {

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoubleScull } from "../../models/vehicles/water/AutoMovieArchetypeDoubleScull";
+import type { AutoMovieArchetypeDoubleScull } from "../models/vehicles/water/AutoMovieArchetypeDoubleScull";
 
 /** Units of the double scull's dimensions. */
 export const DOUBLE_SCULL_UNITS: Readonly<

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCargoPod } from "../../models/props/container/AutoMovieArchetypeCargoPod";
+import type { AutoMovieArchetypeCargoPod } from "../models/props/container/AutoMovieArchetypeCargoPod";
 
 /** Authored colors of a cargo pod, which is fictional. */
 export const CARGO_POD_COLORS: Readonly<Record<AutoMovieArchetypeCargoPod.Colored, string>> = {

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBanknote } from "../../models/props/equipment/AutoMovieArchetypeBanknote";
+import type { AutoMovieArchetypeBanknote } from "../models/props/equipment/AutoMovieArchetypeBanknote";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { BANKNOTE } from "../handheld-accessories/BANKNOTE";

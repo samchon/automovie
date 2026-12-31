@@ -35,7 +35,7 @@ import { AutoMovieArchetypeWheelModule } from "../../../templates/vehicles/AutoM
 import { AutoMovieArchetypeWindow } from "../../../templates/architecture/AutoMovieArchetypeWindow";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeGurney } from "../../../templates/furniture/AutoMovieArchetypeGurney";
-import * as OriginalPiano from "../../../models/music/AutoMovieArchetypeUprightPiano";
+import * as OriginalPiano from "../../../internal/models/music/AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeUprightPiano } from "../../../templates/music/AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeRickshaw } from "../../../templates/vehicles/AutoMovieArchetypeRickshaw";
 import type { IArchetypeMigrationFixture } from "../IArchetypeMigrationFixture";

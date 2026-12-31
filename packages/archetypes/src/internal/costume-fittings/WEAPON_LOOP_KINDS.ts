@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
+import type { AutoMovieArchetypeWeaponLoop } from "../models/weapons/AutoMovieArchetypeWeaponLoop";
 import { kindsOf } from "../authored-measures/kindsOf";
 
 /** Every kind, for a caller that reads one at run time. */

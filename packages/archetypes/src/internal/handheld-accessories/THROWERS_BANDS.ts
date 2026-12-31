@@ -1,8 +1,8 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
-import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeStageAtlatl } from "../models/props/equipment/AutoMovieArchetypeStageAtlatl";
+import type { AutoMovieArchetypeStageSling } from "../models/props/equipment/AutoMovieArchetypeStageSling";
 import { noted } from "../authored-measures/noted";
 import { THROWERS_BASKETMAKER_SOURCE } from "./THROWERS_BASKETMAKER_SOURCE";
 import { THROWERS_FINNEY_SOURCE } from "./THROWERS_FINNEY_SOURCE";

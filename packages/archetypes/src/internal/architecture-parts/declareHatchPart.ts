@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
+import type { AutoMovieArchetypeHatch } from "../models/architecture/building/AutoMovieArchetypeHatch";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { HATCH_BANDS } from "../building-openings/HATCH_BANDS";
 import { HATCH_COLOR } from "../building-openings/HATCH_COLOR";

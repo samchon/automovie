@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeClipboard {
    * holds for the catalogue sizes, and any other clipboard weighs by its matter unless `kg`
    * states it.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareClipboardPart(params);
   }
 

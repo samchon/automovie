@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
+import type { AutoMovieArchetypeLadder } from "../models/architecture/structure/AutoMovieArchetypeLadder";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a fixed or leaning ladder as a reusable part. */

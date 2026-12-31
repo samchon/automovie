@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeZipperPouch } from "../../models/props/container/AutoMovieArchetypeZipperPouch";
+import type { AutoMovieArchetypeZipperPouch } from "../models/props/container/AutoMovieArchetypeZipperPouch";
 import { quotient } from "../authored-measures/quotient";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";

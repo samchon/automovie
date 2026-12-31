@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMovieModelYieldSheet,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
@@ -67,15 +68,22 @@ export namespace AutoMovieArchetypeVolleyballNet {
     antennaRadius: 0.005,
   } as const;
 
+  /** Measured netting that hangs limp from the top tape and bottom hem corners. */
+  export interface IMesh extends Pick<IAutoMovieModelYieldSheet, "fabric" | "source"> {
+    readonly weight: number;
+  }
+
   /** A volleyball net as one part, metres and kilograms. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, Measure>>> {
+    readonly sizes?: "published" | "specimen";
     readonly net?: Net;
     readonly massKg?: Measure;
     readonly postDiameter?: Measure;
     readonly meshDepth?: Measure;
     readonly antennaRadius?: Measure;
     readonly build?: Partial<IBuild>;
+    readonly mesh?: IMesh;
     readonly hemEdges?: boolean;
     readonly colors?: Readonly<Partial<Record<"post" | "net" | "band" | "antenna", string>>>;
   }

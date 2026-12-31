@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 
 /** What decides the yoke and the pack frame on one animal. */
 export interface IDeclareQuadrupedEquipmentProps {

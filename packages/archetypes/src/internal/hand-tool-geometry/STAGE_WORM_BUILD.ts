@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
+import type { AutoMovieArchetypeStageWorm } from "../models/props/equipment/AutoMovieArchetypeStageWorm";
 
 /**
  * How a worm is made where its author states nothing: estimated.

@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
+import type { AutoMovieArchetypeGuitar } from "../models/music/AutoMovieArchetypeGuitar";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

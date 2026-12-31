@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeVacuumCleaner } from "../../models/props/household/AutoMovieArchetypeVacuumCleaner";
+import type { AutoMovieArchetypeVacuumCleaner } from "../models/props/household/AutoMovieArchetypeVacuumCleaner";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { chamferedSection } from "../authored-measures/chamferedSection";

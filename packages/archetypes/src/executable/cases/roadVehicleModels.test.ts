@@ -1,5 +1,4 @@
 import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { drawnPoints } from "../../internal/test/archetypes/drawnPoints";
 import { MOTORCYCLE_INPUTS } from "./internal/MOTORCYCLE_INPUTS";
 import { BICYCLE_INPUTS } from "./internal/BICYCLE_INPUTS";
 import { AutoMovieCompiler } from "@automovie/compiler";
@@ -13,7 +12,6 @@ import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetyp
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeBicycle } from "../../templates/vehicles/AutoMovieArchetypeBicycle";
 import { AutoMovieArchetypeCar } from "../../templates/vehicles/AutoMovieArchetypeCar";
-import * as OriginalCar from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import { AutoMovieArchetypeMotorcycle } from "../../templates/vehicles/AutoMovieArchetypeMotorcycle";
 import { AutoMovieArchetypeDoubleScull } from "../../templates/vehicles/AutoMovieArchetypeDoubleScull";
 import { explainArchetypeFaults } from "./internal/explainArchetypeFaults";
@@ -271,18 +269,16 @@ describe("a car", (): void => {
 
   for (const detail of ["low", "high"] as const)
     test(`a right-hand-drive Transit keeps its ${detail} grips on the moving leaves`, () => {
-      const model = OriginalCar.AutoMovieArchetypeCar.create({
-        ...CAR_INPUTS.van, kind: "van", drive: "right", model: "transitL1", tyre: "r16c", detail,
-      }, 7);
-      const built = prepareArchetype(model, { tables: ["mesh", "extent", "gap"] });
-      const { reader, publication } = built;
+      const car = requireArchetypeFixture(compiler.model.compile(asPartCase("case", AutoMovieArchetypeCar.part({
+        ...CAR_INPUTS.van, kind: "van", drive: "right", model: "transitL1", tyre: "r16c",
+      }), { seed: 7, detail })));
+      const reader = requireArchetypeFixture(compiler.model.prepare(car, { tables: ["mesh", "extent", "gap"], sites: [] }));
       near(archetypeExtent(reader, "x").size, 2.032, "shut width");
-      const points = drawnPoints(model, built);
       for (const piece of ["door-handle-sliding", "door-skin-sliding"]) {
-        const outside = Math.max(...points(piece).map(({ x }) => x));
+        const outside = archetypeExtent(reader, "x", [piece]).high;
         near(outside, 1.016, piece);
       }
-      const way = siteOf(publication, "slidingDoor").travel!;
+      const way = siteOf(car, "slidingDoor").travel!;
       for (const travel of [0, way / 2, way]) {
         const state = { slidingDoor: [travel] };
         const grip = "door-handle-sliding";
@@ -332,17 +328,19 @@ describe("a car", (): void => {
     // The edge leans by 45 degrees, 0.3976 m from the arch's middle at the outer sheet and 0.4076 m at the
     // frame. Under the stock belt of 0.921 m the pocket's lower rear corner lies at 0.4217 m. A belt 10 mm
     // lower takes 7.1 mm from that and still leaves metal, one 41 mm lower takes 29 mm and leaves none.
-    const under = (beltHeight: number) => OriginalCar.AutoMovieArchetypeCar.create({
+    const under = (beltHeight: number) => asPartCase("case", AutoMovieArchetypeCar.part({
       ...CAR_INPUTS.hatchback, kind: "hatchback", model: "civicSport", beltHeight,
-    }, 7);
+    }), { seed: 7 });
     requireArchetypeFixture(compiler.model.compile(under(0.911)));
-    const car = under(0.88);
-    const faults = requireDrawnFaults(compiler.model.compile(car));
-    assert.deepEqual(faults.map(({ segments: [, index, ...field] }) => {
-      const part = car.parts[Number(index)]!;
-      return ["id" in part && part.id, ...field];
-    }), ["left", "right"].flatMap((side) => ["skin", "frame"].map((sheet) =>
-      [`door-${sheet}-rear-${side}`, "shape", "holes"])));
+    const faults = requireDrawnFaults(compiler.model.compile(under(0.88)));
+    assert.deepEqual(
+      faults.map(({ segments }) => {
+        const doorId = [...segments].reverse().find((s): s is string => typeof s === "string" && s.startsWith("door-"));
+        return [doorId, ...segments.slice(-2)];
+      }),
+      ["left", "right"].flatMap((side) => ["skin", "frame"].map((sheet) =>
+        [`door-${sheet}-rear-${side}`, "shape", "holes"])),
+    );
   });
 
   test("lets no caller's change to a part list reach another pose", (): void => {

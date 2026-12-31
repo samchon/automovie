@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
+import type { AutoMovieArchetypeFrog } from "../models/animals/wildlife/AutoMovieArchetypeFrog";
 import type { IJointedBuild } from "../jointed-legs/IJointedBuild";
 
 /** A joint that only flexes. */

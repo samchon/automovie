@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
+import type { AutoMovieArchetypeConsole } from "../models/furniture/AutoMovieArchetypeConsole";
 
 /** How the surface and the bay fit in the console's sizes. */
 export const CONSOLE_FITS: readonly IAutoMovieModelConstraint<AutoMovieArchetypeConsole.Dimension>[] =

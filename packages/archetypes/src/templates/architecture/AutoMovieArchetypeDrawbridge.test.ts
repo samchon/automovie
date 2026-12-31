@@ -37,3 +37,8 @@ test("Drawbridge way joins authored ends over the leaf with default name and joi
   const faulty = AutoMovieArchetypeDrawbridge.way({ from: ["a"], to: ["b"], height: -1 });
   assert.equal(faulty.height, -1, "invalid height is not repaired");
 });
+
+test("Drawbridge declares a plank-gap constraint keeping planks non-overlapping", () => {
+  const bridge = AutoMovieArchetypeDrawbridge.part({ length: 4.25, pin: 0.25, build: { planks: 8, joint: 0.5 } });
+  assert.ok(bridge.draw?.constraints?.some(({ reason }) => typeof reason === "string" && reason.includes("plank gap")));
+});

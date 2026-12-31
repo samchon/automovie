@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCameraStand } from "../../models/props/equipment/AutoMovieArchetypeCameraStand";
+import type { AutoMovieArchetypeCameraStand } from "../models/props/equipment/AutoMovieArchetypeCameraStand";
 
 /** The build of a camera stand. The sizes are estimates that an author can state over. */
 export const CAMERA_STAND_BUILD: AutoMovieArchetypeCameraStand.IBuild = {

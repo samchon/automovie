@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
+import type { AutoMovieArchetypeWindow } from "../models/architecture/building/AutoMovieArchetypeWindow";
 
 /**
  * The side of the opening that each kind's two sashes share, over which one slides, or

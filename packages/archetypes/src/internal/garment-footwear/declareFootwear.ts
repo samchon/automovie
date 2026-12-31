@@ -3,8 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFootwear } from "../../models/garment/AutoMovieArchetypeFootwear";
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeFootwear } from "../models/garment/AutoMovieArchetypeFootwear";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 
 /** On the right quarter X runs back from the toe, on the left it runs forward. */

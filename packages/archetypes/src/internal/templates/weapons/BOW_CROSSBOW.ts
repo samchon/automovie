@@ -1,0 +1,23 @@
+/** Sporting crossbow dimensions and cranequin ratios. */
+export const BOW_CROSSBOW = {
+  stock: 0.9144,
+  fore: 0.08255,
+  nut: 0.3556,
+  rest: 0.1524,
+  travel: 0.1397,
+  turns: 30,
+  handle: 0.2286,
+  axle: 0.1778,
+  trigger: 0.20955,
+  triggerDiameter: 0.009525,
+  release: 0.5,
+  string: 0.0015,
+  stirrup: 0.041275,
+  stirrupWidth: 0.12,
+  stirrupReach: 0.1,
+  thickness: 0.0127,
+  caseRadius: 0.05,
+  caseHeight: 0.03,
+  crankGrip: 0.1,
+  crankGripRadius: 0.012,
+} as const;

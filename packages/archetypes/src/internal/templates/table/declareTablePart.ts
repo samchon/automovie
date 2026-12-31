@@ -52,12 +52,13 @@ const SIZES: Readonly<Partial<Record<AutoMovieArchetypeTable.Kind, Readonly<Reco
 /** Declare a top at its height and the legs, pedestals or hollow base that carry it. */
 export function declareTablePart(params: AutoMovieArchetypeTable.IPartParams = {}): IAutoMoviePartAssembly {
   const { kind = "dining", form, size: name, mass, drawings, ...stated } = params;
+  const catalogue = name !== undefined && name !== "specimen" ? name : undefined;
   const support = form?.support ?? FORMS[kind];
   const like: AutoMovieArchetypeTable.Kind = form === undefined ? kind : ALIKE[support];
   const { mass: usual, ...ref } = REFERENCE[like];
   const listed = SIZES[like] ?? { only: {} };
   const standard = like === "serviceCounter" ? "length36" : like === "pupilDesk" ? "height25" : "only";
-  const figures = listed[name ?? standard] ?? listed[standard] ?? {};
+  const figures = listed[catalogue ?? standard] ?? listed[standard] ?? {};
   const merged = { ...ref, ...figures } as Record<Dimension, Measure>;
   for (const key of Object.keys(stated) as Dimension[]) {
     const val = stated[key];
@@ -211,28 +212,166 @@ export function declareTablePart(params: AutoMovieArchetypeTable.IPartParams = {
     }
   }
 
-  const drawn = like === "serviceCounter"
-    ? AutoMovieArchetypeDraw.draw({ family: like, units: {}, choices: { size: AutoMovieArchetypeDraw.choice<string, "length30" | "length36" | "length50">({
-        value: name as "length30" | "length36" | "length50",
-        options: { length30: {}, length36: {}, length50: {} },
-      }) } })
-    : AutoMovieArchetypeDraw.draw({ family: like, units: {}, choices: { size: AutoMovieArchetypeDraw.choice<string, "height19" | "height20" | "height21" | "height22" | "height23" | "height24" | "height25" | "height26" | "height27" | "height28" | "height29" | "height30" | "height31">({
-        value: name as "height19" | "height20" | "height21" | "height22" | "height23" | "height24" | "height25" | "height26" | "height27" | "height28" | "height29" | "height30" | "height31",
-        options: {
-          height19: {}, height20: {}, height21: {}, height22: {}, height23: {},
-          height24: {}, height25: {}, height26: {}, height27: {}, height28: {},
-          height29: {}, height30: {}, height31: {},
-        },
-      }) } });
+  uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts, bodySites));
 
-  uses.body = AutoMovieArchetypePart.use(
-    AutoMovieArchetypePart.frame(bodyPorts, bodySites),
-    name === undefined ? undefined : {
-      draw: drawn,
-    },
-  );
+  const TABLE_KIND_KEYS: Readonly<Record<AutoMovieArchetypeTable.Kind, readonly Dimension[]>> = {
+    dining: ["height", "length", "depth", "top", "perchDepth", "leg", "legInset", "gripInset", "gripOffset"],
+    desk: ["height", "length", "depth", "top", "perchDepth", "leg", "legInset", "gripInset", "gripOffset"],
+    coffee: ["height", "length", "depth", "top", "perchDepth", "leg", "legInset", "gripInset", "gripOffset"],
+    workbench: ["height", "length", "depth", "top", "perchDepth", "leg", "legInset", "gripInset", "gripOffset"],
+    pupilDesk: ["height", "length", "depth", "top", "perchDepth", "leg", "legInset", "gripInset", "gripOffset"],
+    counter: ["height", "length", "depth", "top", "perchDepth", "knee", "panel"],
+    bar: ["height", "length", "depth", "top", "perchDepth", "knee", "panel"],
+    serviceCounter: ["height", "length", "depth", "top", "perchDepth", "knee", "panel"],
+    altar: ["height", "length", "depth", "top", "perchDepth", "pedestalWidth", "pedestalDepth", "pedestalInset", "panel", "gripInset", "gripOffset"],
+  };
+  const foreignTable: Partial<Record<Dimension, number>> = {};
+  if (form === undefined) {
+    const own = new Set<string>(TABLE_KIND_KEYS[kind]);
+    for (const [key, value] of Object.entries(stated)) {
+      if (typeof value === "number" && !own.has(key) && key in REFERENCE.dining || (typeof value === "number" && !own.has(key) && Object.values(TABLE_KIND_KEYS).some((list) => list.includes(key as Dimension)))) {
+        foreignTable[key as Dimension] = value;
+      }
+    }
+  }
+  const sizeChoice = catalogue === undefined
+    ? undefined
+    : like === "serviceCounter"
+      ? AutoMovieArchetypeDraw.choice<Dimension, "length30" | "length36" | "length50">({
+          value: catalogue as "length30" | "length36" | "length50",
+          options: {
+            length30: { bands: { length: AutoMovieArchetypeDraw.value("m", 30 * INCH, { type: "estimate", reason: "Nominal 30 in service counter length." }) } },
+            length36: { bands: { length: AutoMovieArchetypeDraw.value("m", 36 * INCH, { type: "estimate", reason: "Nominal 36 in service counter length." }) } },
+            length50: { bands: { length: AutoMovieArchetypeDraw.value("m", 50 * INCH, { type: "estimate", reason: "Nominal 50 in service counter length." }) } },
+          },
+        })
+      : AutoMovieArchetypeDraw.choice<Dimension, "height19" | "height20" | "height21" | "height22" | "height23" | "height24" | "height25" | "height26" | "height27" | "height28" | "height29" | "height30" | "height31">({
+          value: catalogue as "height19" | "height20" | "height21" | "height22" | "height23" | "height24" | "height25" | "height26" | "height27" | "height28" | "height29" | "height30" | "height31",
+          options: Object.fromEntries(
+            Array.from({ length: 13 }, (_, i) => [
+              `height${19 + i}`,
+              { bands: { height: AutoMovieArchetypeDraw.value("m", (19 + i) * INCH, { type: "estimate", reason: `Nominal ${19 + i} in pupil desk height.` }) } },
+            ]),
+          ) as Record<"height19" | "height20" | "height21" | "height22" | "height23" | "height24" | "height25" | "height26" | "height27" | "height28" | "height29" | "height30" | "height31", { bands: { height: ReturnType<typeof AutoMovieArchetypeDraw.value> } }>,
+        });
+  const kindChoice = Object.keys(foreignTable).length === 0
+    ? undefined
+    : {
+        value: kind,
+        options: Object.fromEntries(
+          (Object.keys(TABLE_KIND_KEYS) as AutoMovieArchetypeTable.Kind[]).map((k) => [
+            k,
+            {
+              limits: Object.fromEntries(
+                TABLE_KIND_KEYS[k].map((dim) => [
+                  dim,
+                  AutoMovieArchetypeDraw.limitRange("m", 0, null, `A ${k} has a ${dim}.`, { open: "minimum" /* absent dimensions stay optional */ }),
+                ]),
+              ),
+            },
+          ]),
+        ),
+      };
 
+  const tableKeys = (support === "legs"
+    ? ["height", "top", "depth", "perchDepth", "legInset", "gripOffset"]
+    : support === "base"
+      ? ["height", "top", "depth", "perchDepth", "knee", "panel", "length"]
+      : ["height", "top", "depth", "perchDepth", "pedestalWidth", "pedestalDepth", "panel", "gripInset", "length", "gripOffset"]
+  ) as readonly Dimension[];
+  const tableFixed: Partial<Record<Dimension, number>> = {};
+  for (const key of tableKeys) {
+    const val = merged[key];
+    if (typeof val === "number") tableFixed[key] = val;
+  }
+  const hasFitInputs = Object.keys(tableFixed).length === tableKeys.length;
+  const tableUnits = Object.fromEntries(tableKeys.map((key) => [key, "m" as const])) as Record<Dimension, "m">;
+  const tableConstraints = [
+    AutoMovieArchetypeDraw.constraint<Dimension>({
+      terms: { height: 1, top: -1 },
+      minimum: 0,
+      reason: "Something stands under the top.",
+    }),
+    AutoMovieArchetypeDraw.constraint<Dimension>({
+      terms: { depth: 1, perchDepth: -1 },
+      minimum: 0,
+      reason: "A person perches on the top.",
+    }),
+    ...(support === "legs"
+      ? [
+          AutoMovieArchetypeDraw.constraint<Dimension>({
+            terms: { depth: 1, legInset: -2, gripOffset: -2 },
+            minimum: 0,
+            reason: "The front and the rear grips of a side lie between its legs.",
+          }),
+        ]
+      : support === "base"
+        ? [
+            AutoMovieArchetypeDraw.constraint<Dimension>({
+              terms: { depth: 1, knee: -1, panel: -2 },
+              minimum: 0,
+              reason: "The base is hollow behind the knee room.",
+            }),
+            AutoMovieArchetypeDraw.constraint<Dimension>({
+              terms: { length: 1, panel: -2 },
+              minimum: 0,
+              reason: "The base is hollow between its ends.",
+            }),
+          ]
+        : [
+            AutoMovieArchetypeDraw.constraint<Dimension>({
+              terms: { pedestalWidth: 1, panel: -2 },
+              minimum: 0,
+              reason: "A pedestal is hollow across.",
+            }),
+            AutoMovieArchetypeDraw.constraint<Dimension>({
+              terms: { pedestalDepth: 1, panel: -2 },
+              minimum: 0,
+              reason: "A pedestal is hollow from front to back.",
+            }),
+            AutoMovieArchetypeDraw.constraint<Dimension>({
+              terms: { depth: 1, pedestalDepth: -1, gripInset: -2 },
+              minimum: 0,
+              reason: "The grips lie on edges that reach past the pedestals.",
+            }),
+            AutoMovieArchetypeDraw.constraint<Dimension>({
+              terms: { length: 1, gripOffset: -2 },
+              minimum: 0,
+              reason: "The left and the right grips lie apart.",
+            }),
+          ]),
+  ];
+
+  const statedNumeric: Partial<Record<Dimension, number>> = { ...foreignTable };
+  if (typeof stated.height === "number") statedNumeric.height = stated.height;
+  if (typeof stated.length === "number") statedNumeric.length = stated.length;
+  const mergedFixed: Partial<Record<Dimension, number>> = {
+    ...(hasFitInputs ? tableFixed : {}),
+    ...statedNumeric,
+  };
+  const allTableUnits = Object.fromEntries(
+    [...new Set([...tableKeys, ...(Object.keys(mergedFixed) as Dimension[])])].map((k) => [k, "m" as const]),
+  ) as Record<Dimension, "m">;
+  const hasDraw = hasFitInputs || sizeChoice !== undefined || kindChoice !== undefined;
   return AutoMovieArchetypePart.assemble({
+    ...(hasDraw
+      ? {
+          draw: AutoMovieArchetypeDraw.draw<Dimension>({
+            family: like,
+            units: hasFitInputs ? { ...allTableUnits, ...tableUnits } : allTableUnits,
+            fixed: mergedFixed,
+            ...(sizeChoice !== undefined || kindChoice !== undefined
+              ? {
+                  choices: {
+                    ...(sizeChoice === undefined ? {} : { size: sizeChoice }),
+                    ...(kindChoice === undefined ? {} : { kind: kindChoice }),
+                  },
+                }
+              : {}),
+            ...(hasFitInputs ? { constraints: tableConstraints } : {}),
+          }),
+        }
+      : {}),
     base: "body",
     uses,
     joins,

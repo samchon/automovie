@@ -67,6 +67,30 @@ test("refuses hem loops without a basket", () => {
   });
 });
 
+test("attaches measured mesh as a limp sheet pinned to the rim loops", () => {
+  const mesh = {
+    fabric: { bending: 2e-5, warp: 4000, weft: 3000 },
+    source: "Authored for this test.",
+    mass: 0.1,
+  } as const;
+  const fixture = openPartFixture({
+    hoop: AutoMovieArchetypeBasketballHoop.part({ basket: { loops: 8 }, mesh }),
+  });
+  try {
+    const yields = requireArchetypeFixture(fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: "hoop" }, { type: "yields" },
+    ));
+    assert.deepEqual(Object.keys(yields), ["net"]);
+    const give = yields["net"];
+    assert.ok(give?.type === "sheet");
+    assert.deepEqual(give.fabric, mesh.fabric);
+    assert.equal(give.held.length, 8);
+    assert.ok(give.open! > 0.7 && give.open! < 1);
+  } finally {
+    fixture.close();
+  }
+});
+
 test("keeps physical dimensions, sites and ports in high detail while changing drawings", () => {
   assertPartDetail(AutoMovieArchetypeBasketballHoop.part({ pole: { radius: 0.08, behind: 0.9 } }), {
     ports: ["board", "rimMouth"], label: "basketball-hoop",

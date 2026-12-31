@@ -1,6 +1,6 @@
 import type { IAutoMovieModelCoupling, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandkerchief } from "../../models/props/household/AutoMovieArchetypeHandkerchief";
+import type { AutoMovieArchetypeHandkerchief } from "../models/props/household/AutoMovieArchetypeHandkerchief";
 import { quotient } from "../authored-measures/quotient";
 import { sum } from "../authored-measures/sum";
 import { MEASURE } from "../authored-measures/MEASURE";

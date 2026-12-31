@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
+import type { AutoMovieArchetypeSpacecraft } from "../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 /**

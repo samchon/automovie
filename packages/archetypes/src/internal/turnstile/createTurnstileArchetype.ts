@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/AutoMovieArchetypeTurnstile";
+import type { AutoMovieArchetypeTurnstile } from "../models/architecture/interior/AutoMovieArchetypeTurnstile";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { touching } from "../contact-surfaces/touching";
 import { TURNSTILE_COLORS } from "./TURNSTILE_COLORS";

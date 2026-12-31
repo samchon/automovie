@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMovieModelDrawingFinish } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
 import { scaled } from "../authored-measures/scaled";
 
 const HALF_ROOT_3 = 0.8660254037844386;

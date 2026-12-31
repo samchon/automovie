@@ -57,10 +57,33 @@ export namespace AutoMovieArchetypeViolin {
   export const COLORS: Readonly<Record<Colored, string>> = {
     back: "#7a3b1e", rib: "#7a3b1e", belly: "#c98b44", board: "#1e1a18", bridge: "#d6b88e", string: "#c9cdd2", endButton: "#1e1a18",
   };
+  /** Sound-hole proportion relative to waist width and body length. */
+  export interface ISoundHole {
+    /** Offset from centreline in waist widths. */
+    readonly across: number;
+    /** Opening width in waist widths. */
+    readonly width: number;
+    /** Opening height in body lengths. */
+    readonly length: number;
+  }
+
+  /** Bout and waist profile of a bowed body outline. */
+  export interface IOutline {
+    readonly lower: number;
+    readonly upper: number;
+    readonly waist: readonly Readonly<{ wide: number; up: number }>[];
+    readonly lowerEnd?: number;
+    readonly upperEnd?: number;
+  }
+
   /** Build parameters. */
   export interface IBuild {
     readonly stops?: number;
     readonly plate?: number;
+    readonly ribs?: readonly [number, number];
+    readonly outline?: Readonly<Partial<IOutline>>;
+    readonly soundHole?: Readonly<Partial<ISoundHole>>;
+    readonly soundHoleCorner?: number;
     readonly pegboxLean?: number;
     readonly string?: number;
     readonly neck?: Readonly<{ board: number; flare: number; length: number; projection: number }>;
@@ -71,6 +94,20 @@ export namespace AutoMovieArchetypeViolin {
   export const BUILD = {
     stops: 24,
     plate: 0.105,
+    ribs: [0.97, 0.94],
+    outline: {
+      lower: 0.24,
+      upper: 0.21,
+      waist: [
+        { wide: 0.55, up: 0.46 },
+        { wide: 0.5, up: 0.53 },
+        { wide: 0.54, up: 0.61 },
+      ],
+      lowerEnd: 45,
+      upperEnd: 35,
+    },
+    soundHole: { across: 0.32, width: 0.04, length: 0.21 },
+    soundHoleCorner: 0.45,
     pegboxLean: 0.2,
     string: 0.07,
     neck: { board: 0.29, flare: 1.755, length: 0.826, projection: 0.818 },
@@ -91,7 +128,7 @@ export namespace AutoMovieArchetypeViolin {
   }
 
   /** A violin as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareViolinPart(params);
   }
 }

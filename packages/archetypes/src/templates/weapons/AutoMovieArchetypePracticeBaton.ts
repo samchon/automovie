@@ -32,7 +32,7 @@ export namespace AutoMovieArchetypePracticeBaton {
   }
 
   /** Declare a practice baton standing on its butt with grip and face places. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declarePracticeBatonPart(params);
   }
 }

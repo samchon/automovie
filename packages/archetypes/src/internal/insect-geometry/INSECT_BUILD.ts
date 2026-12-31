@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
+import type { AutoMovieArchetypeInsect } from "../models/animals/wildlife/AutoMovieArchetypeInsect";
 import type { IJointedBuild } from "../jointed-legs/IJointedBuild";
 
 /** The legs of the left side, front to back. */

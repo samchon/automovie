@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSpoon } from "../../models/props/household/AutoMovieArchetypeSpoon";
+import type { AutoMovieArchetypeSpoon } from "../models/props/household/AutoMovieArchetypeSpoon";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";

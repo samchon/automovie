@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
+import type { AutoMovieArchetypeTableware } from "../models/props/household/AutoMovieArchetypeTableware";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";

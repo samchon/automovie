@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeEasel } from "../../models/props/equipment/AutoMovieArchetypeEasel";
+import type { AutoMovieArchetypeEasel } from "../models/props/equipment/AutoMovieArchetypeEasel";
 import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { EASEL_DRESS } from "../handheld-accessories/EASEL_DRESS";

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeSpacecraft } from "../../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
+import { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import { PART_FRAMES } from "../PART_FRAMES";
 import { product } from "../mechanism/product";
 import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";

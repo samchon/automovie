@@ -90,3 +90,13 @@ test("stretches both sides of the loop symmetrically along X", () =>
       "right stretched",
     );
   }));
+
+test("enforces hair tie inner opening and elastic stretch limits", () => {
+  for (const params of [
+    { kind: "elasticBand" as const, diameter: 0.007 },
+    { kind: "elasticBand" as const, stretch: 0.045 },
+    { kind: "elasticBand" as const, widest: 0.12 },
+  ]) {
+    assert.throws(() => readObjects({ bad: AutoMovieArchetypeHairTie.part(params) }, ({ weigh }) => weigh("bad")));
+  }
+});

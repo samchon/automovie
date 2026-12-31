@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGamepad } from "../../models/props/instrument/AutoMovieArchetypeGamepad";
+import type { AutoMovieArchetypeGamepad } from "../models/props/instrument/AutoMovieArchetypeGamepad";
 import { quotient } from "../authored-measures/quotient";
 
 const END_HEIGHT = quotient<never>(2, 3);

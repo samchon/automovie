@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
-import { AutoMovieArchetypeFish } from "../../models/animals/aquatic/AutoMovieArchetypeFish";
-import { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
-import { AutoMovieArchetypeLungeWhip } from "../../models/animals/equid/AutoMovieArchetypeLungeWhip";
-import { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
-import { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
-import { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
-import { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
-import { AutoMovieArchetypeSpider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCrab } from "../models/animals/aquatic/AutoMovieArchetypeCrab";
+import { AutoMovieArchetypeFish } from "../models/animals/aquatic/AutoMovieArchetypeFish";
+import { AutoMovieArchetypeSquid } from "../models/animals/aquatic/AutoMovieArchetypeSquid";
+import { AutoMovieArchetypeLungeWhip } from "../models/animals/equid/AutoMovieArchetypeLungeWhip";
+import { AutoMovieArchetypeBird } from "../models/animals/wildlife/AutoMovieArchetypeBird";
+import { AutoMovieArchetypeFrog } from "../models/animals/wildlife/AutoMovieArchetypeFrog";
+import { AutoMovieArchetypeInsect } from "../models/animals/wildlife/AutoMovieArchetypeInsect";
+import { AutoMovieArchetypeMyriapod } from "../models/animals/wildlife/AutoMovieArchetypeMyriapod";
+import { AutoMovieArchetypeSpider } from "../models/animals/wildlife/AutoMovieArchetypeSpider";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { declareLimbChainPart } from "./declareLimbChainPart";
 import { assertTriple } from "../test/archetypes/assertTriple";
 import { openPartFixture } from "../test/archetypes/openPartFixture";

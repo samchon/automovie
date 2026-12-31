@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import type { AutoMovieArchetypeWindowCovering } from "../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 import { createCurtainArchetype } from "./createCurtainArchetype";
 import { createCurtainPanelArchetype } from "./createCurtainPanelArchetype";
 import { createVenetianBlindsArchetype } from "./createVenetianBlindsArchetype";

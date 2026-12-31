@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
+import type { AutoMovieArchetypeLongGun } from "../models/weapons/AutoMovieArchetypeLongGun";
 import { releaseChannel } from "../rig-ties/releaseChannel";
 import type { ILongGunLockSizesBreech } from "../stage-mechanisms/ILongGunLockSizesBreech";
 import type { IFirearmMechanism } from "./IFirearmMechanism";

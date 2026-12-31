@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRaceRail } from "../../models/sport/field/AutoMovieArchetypeRaceRail";
+import type { AutoMovieArchetypeRaceRail } from "../models/sport/field/AutoMovieArchetypeRaceRail";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { RACE_RAIL_UNITS } from "./RACE_RAIL_UNITS";
 

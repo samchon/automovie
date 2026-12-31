@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
 import { FIELD_GUN_SCREW } from "./FIELD_GUN_SCREW";
 import { FIELD_GUN_SERVICE } from "./FIELD_GUN_SERVICE";

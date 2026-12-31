@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
+import type { AutoMovieArchetypeProductionGear } from "../models/props/instrument/AutoMovieArchetypeProductionGear";
 import { scaled } from "../authored-measures/scaled";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { PRODUCTION_BUILD } from "./PRODUCTION_BUILD";

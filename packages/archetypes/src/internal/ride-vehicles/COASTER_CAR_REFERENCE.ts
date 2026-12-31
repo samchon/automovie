@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
+import type { AutoMovieArchetypeCoasterCar } from "../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 
 /**
  * A single-seat scenic car, metres. No maker's sheet of one was read; every

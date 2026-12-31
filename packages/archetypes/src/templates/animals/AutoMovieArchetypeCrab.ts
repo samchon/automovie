@@ -95,6 +95,10 @@ export namespace AutoMovieArchetypeCrab {
     readonly legPairs?: number;
     /** Shell, leg and claw material, chitin by default. */
     readonly material?: string;
+    /** Custom bodies, limbs and joints overriding {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+    /** Color overrides over {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     /** Optional replacement for the shell drawing. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

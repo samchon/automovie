@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeShower } from "../../../models/architecture/interior/AutoMovieArchetypeShower";
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeShower } from "../../models/architecture/interior/AutoMovieArchetypeShower";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
 import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import { countLimit } from "../../authored-measures/countLimit";
 import type { IPartFixture } from "../mechanism/IPartFixture";

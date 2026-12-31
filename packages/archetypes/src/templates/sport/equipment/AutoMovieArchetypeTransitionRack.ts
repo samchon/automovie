@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareTransitionRackPart } from "../../../internal/templates/sport-equipment/declareTransitionRackPart";
 
 /** The rack of a triathlon's transition area, where bicycles hang by the saddle. */
@@ -12,5 +12,5 @@ export namespace AutoMovieArchetypeTransitionRack {
   export interface IPartParams extends Readonly<Partial<Record<Exclude<Dimension, "mass"> | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly { return declareTransitionRackPart(params); }
+  export function part(params?: IPartParams): IAutoMoviePartAssembly { return declareTransitionRackPart(params); }
 }

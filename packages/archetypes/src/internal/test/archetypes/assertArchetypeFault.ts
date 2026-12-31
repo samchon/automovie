@@ -1,4 +1,4 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartModel } from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { archetypeFamilyCompiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
@@ -9,7 +9,7 @@ import { requireDrawnFaults } from "../../../executable/cases/internal/requireDr
  * of the faults it names has the reason.
  */
 export function assertArchetypeFault<Id extends string, Dimension extends string>(
-  declaration: IAutoMovieModelDeclaration<Id, Dimension>,
+  declaration: IAutoMovieModelDeclaration<Id, Dimension> | IAutoMoviePartModel,
   reason: RegExp | string,
 ): void {
   const faults = requireDrawnFaults(

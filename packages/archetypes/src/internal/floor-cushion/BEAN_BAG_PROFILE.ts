@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
+import type { AutoMovieArchetypeFloorCushion } from "../models/furniture/AutoMovieArchetypeFloorCushion";
 
 /** Estimated unloaded cover sections, from the floor through the handle seam to the seat. */
 export const BEAN_BAG_PROFILE: AutoMovieArchetypeFloorCushion.IProfile = {

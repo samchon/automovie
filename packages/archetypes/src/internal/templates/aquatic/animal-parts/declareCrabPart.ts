@@ -12,7 +12,9 @@ import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypeBlock } from "../../../../primitives/shapes/AutoMovieArchetypeBlock";
 import { AutoMovieArchetypeTurned } from "../../../../primitives/shapes/AutoMovieArchetypeTurned";
 import { scaled } from "../authored-measures/scaled";
+import { CRAB_BUILD } from "../crab-geometry/CRAB_BUILD";
 import { CRAB_COLORS } from "../crab-geometry/CRAB_COLORS";
+import { declareJointedBuildPart } from "../jointed-legs/declareJointedBuildPart";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
@@ -28,6 +30,17 @@ export function declareCrabPart(
   const width = input.width ?? 0.08;
   const massKg = input.massKg ?? 0.15;
   const material: string = input.material ?? "chitin";
+
+  if (input.build !== undefined) {
+    return declareJointedBuildPart({
+      build: { ...CRAB_BUILD, ...input.build },
+      size: width,
+      massKg,
+      material,
+      colors: { ...CRAB_COLORS, ...input.colors },
+      ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+    });
+  }
 
   const shellDepth = scaled(0.76, width);
   const shellHeight = scaled(0.32, width);

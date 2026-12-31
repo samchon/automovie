@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
+import type { AutoMovieArchetypeShrub } from "../models/nature/AutoMovieArchetypeShrub";
 
 /** Authored colors of a common boxwood. */
 export const SHRUB_COLORS: Readonly<

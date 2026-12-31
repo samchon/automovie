@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDart } from "../../models/sport/equipment/AutoMovieArchetypeDart";
+import type { AutoMovieArchetypeDart } from "../models/sport/equipment/AutoMovieArchetypeDart";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { DART_BUILD } from "./DART_BUILD";

@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
+import type { AutoMovieArchetypeFood } from "../models/props/household/AutoMovieArchetypeFood";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { touching } from "../contact-surfaces/touching";

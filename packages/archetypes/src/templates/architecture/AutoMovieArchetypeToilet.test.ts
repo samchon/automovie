@@ -39,3 +39,24 @@ test("keeps the seat of a toilet within the range of the standard", (): void => 
 
 test("refuses a toilet whose opening goes behind its ring", (): void =>
   refusePart(AutoMovieArchetypeToilet.part({ openingDepth: 0.35 }), /positive/));
+
+test("tracks floorWidth/floorDepth/footDepth and enforces specimen mode and bowl constraints", (): void => {
+  const specimen = AutoMovieArchetypeToilet.part({
+    source: "specimen",
+    length: 0.68,
+    seat: 0.4,
+    seatDepth: 0.4,
+    tankDepth: 0.17,
+    tankTop: 0.78,
+    tankWidth: 0.38,
+    wallGap: 0.01,
+    floorWidth: 0.1,
+    floorDepth: 0.13,
+    footDepth: 0.3,
+  });
+  assert.equal(specimen.draw?.choices?.source.value, "specimen");
+  assert.equal(specimen.draw?.fixed?.floorDepth, 0.13);
+  assert.equal(specimen.draw?.fixed?.footDepth, 0.3);
+  refusePart(AutoMovieArchetypeToilet.part({ floorDepth: 0.6 }), /hollow lies inside its wall/);
+  refusePart(AutoMovieArchetypeToilet.part({ wellDepth: 0.47 }), /floor lies above the room/);
+});

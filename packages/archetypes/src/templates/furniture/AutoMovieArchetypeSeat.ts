@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
@@ -176,7 +176,7 @@ export namespace AutoMovieArchetypeSeat {
   }
 
   /** Declare a seat as a part whose controls, ports and sites carry the names of {@link Affordance}. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareSeatedPart(params);
   }
 }

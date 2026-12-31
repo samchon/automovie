@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
+import type { AutoMovieArchetypeHurdle } from "../models/sport/field/AutoMovieArchetypeHurdle";
 
 /**
  * What a hurdle measures where its author says nothing, metres and kilograms.

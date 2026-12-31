@@ -3,9 +3,9 @@ import type {
   IAutoMovieModelValue,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeCleaning } from "../../models/props/household/AutoMovieArchetypeCleaning";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCleaning } from "../models/props/household/AutoMovieArchetypeCleaning";
 import { noted } from "../authored-measures/noted";
 import { CLEANING_CLOTH_SOURCE } from "./CLEANING_CLOTH_SOURCE";
 import { CLEANING_SPONGE_SOURCE } from "./CLEANING_SPONGE_SOURCE";

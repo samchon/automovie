@@ -47,7 +47,7 @@ export namespace AutoMovieArchetypeRopeStanchions {
    * `leftEnd`, `rightEnd` and `rope` sites.
    * Supports `detail: "low"` and `detail: "high"` (moulded column bases and capped posts) on its use.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareRopeStanchionsPart(params);
   }
 }

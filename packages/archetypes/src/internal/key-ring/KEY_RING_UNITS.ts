@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKeyRing } from "../../models/props/equipment/AutoMovieArchetypeKeyRing";
+import type { AutoMovieArchetypeKeyRing } from "../models/props/equipment/AutoMovieArchetypeKeyRing";
 
 /** Units of the key ring measurements. */
 export const KEY_RING_UNITS: Readonly<

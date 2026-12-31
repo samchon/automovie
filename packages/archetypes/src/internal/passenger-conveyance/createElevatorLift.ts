@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 import { createElevatorCallPlate } from "./createElevatorCallPlate";
 import { createElevatorLandingDoors } from "./createElevatorLandingDoors";
 import { createElevatorLiftCar } from "./createElevatorLiftCar";

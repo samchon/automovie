@@ -1,6 +1,6 @@
 import type { IAutoMovieCountedGroup, IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLaceUpShoe } from "../../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
+import type { AutoMovieArchetypeLaceUpShoe } from "../models/props/equipment/AutoMovieArchetypeLaceUpShoe";
 import { difference } from "../authored-measures/difference";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";

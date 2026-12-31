@@ -29,6 +29,8 @@ import {
   AutoMovieFilmSound,
 } from "../index";
 import { picturePoint } from "../internal/camera/picturePoint";
+import { masterMixedSound } from "../internal/sound-limiting/masterMixedSound";
+import { mixProductionSound } from "../internal/sound-rendering/mixProductionSound";
 import { createInteriorAcousticTestInputs } from "../internal/test/engine/audio/createInteriorAcousticTestInputs";
 import { recordFilmWork } from "../internal/test/recordFilmWork";
 import { createLineReceipt } from "../internal/test/engine/audio/createLineReceipt";
@@ -181,9 +183,19 @@ describe("AutoMovieFilmOperations.install", (): void => {
     assert.deepEqual(mixed, AutoMovieFilmSound.mixFilm(input));
     // Four oscillator outputs, one coefficient set, four biquad steps
     // and four stereo accumulation steps.
-    assert.equal(later.counts.dependencies, 2);
-    assert.equal(later.counts.operations, 65);
-    assert.equal(later.counts.traversed, 256);
+    const mixing = recordFilmWork();
+    const mix = mixProductionSound(
+      { plan: mixed.value.plan }, undefined, undefined, undefined, mixing.observer,
+    );
+    assert.equal(mixing.counts.dependencies, 2);
+    assert.equal(mixing.counts.operations, 65);
+    assert.equal(mixing.counts.traversed, 256);
+    // The current trial also pays for the master, and for nothing else.
+    const mastering = recordFilmWork();
+    masterMixedSound(mixed.value.plan, mix.value.pcm, mix.value.loudness, mastering.observer);
+    assert.ok(mastering.counts.operations > 0);
+    for (const resource of ["dependencies", "operations", "traversed", "attempts"] as const)
+      assert.equal(later.counts[resource], mixing.counts[resource] + mastering.counts[resource], resource);
     assert.equal(later.counts.live, 0);
     assert.equal(first.counts.operations, 1);
   });

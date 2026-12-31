@@ -186,13 +186,18 @@ test.each([8, 16])("switching one of %i model kinds defers ordering until enumer
   const inserted = snapshotRoot(DECLARATION_KINDS, base.collections, supplied("box"), [], []);
   const original = base.roots.get(inserted.key)!;
   let visits = 0;
-  const iterate = base.roots[Symbol.iterator].bind(base.roots);
-  Object.defineProperty(base.roots, Symbol.iterator, { *value() {
-    for (const entry of iterate()) {
-      ++visits;
-      yield entry;
-    }
-  } });
+  // The members of a kind can be listed by entry or by value. Both count.
+  function observe(list: object, method: "values" | typeof Symbol.iterator): void {
+    const iterate = (list as ReadonlyMap<string, unknown>)[method].bind(list);
+    Object.defineProperty(list, method, { *value() {
+      for (const entry of iterate()) {
+        ++visits;
+        yield entry;
+      }
+    } });
+  }
+  for (const list of [base.roots, base.collections.get(models)!.members, base.collections.get(assets)!.members])
+    for (const method of ["values", Symbol.iterator] as const) observe(list, method);
   const switched = overlayForest(base, inserted, 3);
   const restored = overlayForest(switched, original, 4);
   const switchedModels = switched.collections.get(models)!.members;
@@ -210,6 +215,7 @@ test.each([8, 16])("switching one of %i model kinds defers ordering until enumer
   assert.deepEqual([...switchedAssets.keys()], ["before", "box", "after"]);
   assert.deepEqual([...restoredModels.keys()], [...base.collections.get(models)!.members.keys()]);
   assert.deepEqual([...restored.collections.get(assets)!.members.keys()], ["before", "after"]);
+  // Each kind is merged from its own members: the two assets and the models, once each.
   assert.equal(visits, count + 2);
 });
 

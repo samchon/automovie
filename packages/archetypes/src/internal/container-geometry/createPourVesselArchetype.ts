@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelRoundSection,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
+import type { AutoMovieArchetypePourVessel } from "../models/props/container/AutoMovieArchetypePourVessel";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

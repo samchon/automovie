@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSelfieStick } from "../../models/props/equipment/AutoMovieArchetypeSelfieStick";
+import type { AutoMovieArchetypeSelfieStick } from "../models/props/equipment/AutoMovieArchetypeSelfieStick";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";

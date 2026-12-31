@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGlove } from "../../models/sport/equipment/AutoMovieArchetypeGlove";
+import type { AutoMovieArchetypeGlove } from "../models/sport/equipment/AutoMovieArchetypeGlove";
 
 /** What each kind of glove is called and which stalls its fingers lie in. */
 export const GLOVE_FORMS: Readonly<

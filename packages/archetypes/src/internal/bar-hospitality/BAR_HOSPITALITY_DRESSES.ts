@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBarHospitality } from "../../models/props/household/AutoMovieArchetypeBarHospitality";
+import type { AutoMovieArchetypeBarHospitality } from "../models/props/household/AutoMovieArchetypeBarHospitality";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { roundedBox } from "../detail-forms/roundedBox";
 import { turnedForm } from "../detail-forms/turnedForm";

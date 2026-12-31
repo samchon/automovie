@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 
 /** Each boxing glove weight's mass, kilograms, from its named ounces. */
 export const BOXING_GLOVE_WEIGHTS = {

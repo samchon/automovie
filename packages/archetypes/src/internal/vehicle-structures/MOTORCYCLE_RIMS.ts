@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeMotorcycle } from "../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 
 /** The rims a specimen's tyres seat on where its author states none, estimated, metres. */
 export const MOTORCYCLE_RIMS: Readonly<

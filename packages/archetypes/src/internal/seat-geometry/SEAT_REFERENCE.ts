@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import type { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";
 
 /** A slab on four round legs. */
 const LEGGED = { slab: 0.04, leg: 0.04 } as const;

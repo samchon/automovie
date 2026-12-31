@@ -132,7 +132,7 @@ export namespace AutoMovieArchetypeGurney {
   }
 
   /** Declare a stretcher as a part whose controls, ports and sites carry the names of {@link Affordance}. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareGurneyPart(params);
   }
 }

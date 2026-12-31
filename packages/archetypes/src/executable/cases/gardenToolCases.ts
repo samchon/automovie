@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import * as LegacyGardenTool from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import * as LegacyGardenTool from "../../internal/models/props/tool/AutoMovieArchetypeGardenTool";
 import { AutoMovieArchetypeGardenTool } from "../../templates/props/tool/AutoMovieArchetypeGardenTool";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
+import type { AutoMovieArchetypeWeaponLoop } from "../models/weapons/AutoMovieArchetypeWeaponLoop";
 
 /**
  * A belt loop's rings by their inside diameter, metres. A back sleeve has no

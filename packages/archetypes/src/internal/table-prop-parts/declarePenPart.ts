@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePen } from "../../models/props/equipment/AutoMovieArchetypePen";
+import type { AutoMovieArchetypePen } from "../models/props/equipment/AutoMovieArchetypePen";
 import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { PEN_COLORS } from "../handheld-accessories/PEN_COLORS";

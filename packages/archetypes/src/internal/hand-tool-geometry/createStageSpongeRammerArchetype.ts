@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageSpongeRammer } from "../../models/props/equipment/AutoMovieArchetypeStageSpongeRammer";
+import type { AutoMovieArchetypeStageSpongeRammer } from "../models/props/equipment/AutoMovieArchetypeStageSpongeRammer";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareStageSpongeRammer } from "./declareStageSpongeRammer";
 import { drawLongImplement } from "./drawLongImplement";

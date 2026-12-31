@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
+import type { AutoMovieArchetypeShovel } from "../models/props/tool/AutoMovieArchetypeShovel";
 
 /** Authored colors of a shovel, which its author may replace. */
 export const SHOVEL_COLORS: Readonly<

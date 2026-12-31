@@ -1,5 +1,6 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
@@ -8,6 +9,27 @@ import { SPORT_FIELD_DRAWINGS } from "./SPORT_FIELD_DRAWINGS";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Kind = "men110" | "women100" | "men400" | "women400";
+
+const UNITS = {
+  height: "m", width: "m", footLength: "m", postThickness: "m",
+  barHeight: "m", barDepth: "m", barEdge: "m", railHeight: "m",
+  weight: "kg", weightLength: "m", weightHeight: "m", weightSetback: "m", mass: "kg",
+} as const;
+type Dim = keyof typeof UNITS;
+
+const HURDLE_RULE_SOURCE = {
+  type: "web" as const,
+  title: "World Athletics Competition and Technical Rules, 2020 edition",
+  address: "https://athletics.lv/file/download/61151",
+  reads: "Technical Rule 22, track hurdles",
+} as const;
+
+const RACE_NAMES: Readonly<Record<Kind, string>> = {
+  men110: "men's 110 m",
+  women100: "women's 100 m",
+  men400: "men's 400 m",
+  women400: "women's 400 m",
+};
 
 const HEIGHTS: Readonly<Record<Kind, number>> = {
   men110: 1.067,
@@ -42,6 +64,8 @@ export function declareHurdlePart(input: {
   readonly massKg?: Measure;
   readonly colors?: Readonly<Partial<Record<"foot" | "upright" | "weight" | "bar", string>>>;
 } = {}): IAutoMoviePartAssembly {
+  const hasKind = "kind" in input;
+  const raceKind: Kind | undefined = hasKind ? input.kind : undefined;
   const kind = input.kind ?? "men110";
   const height = input.height ?? HEIGHTS[kind];
   const width = input.width ?? 1.2;
@@ -54,6 +78,59 @@ export function declareHurdlePart(input: {
   const weightLength = input.weightLength ?? 0.16;
   const weightHeight = input.weightHeight ?? 0.1;
   const setback = input.weightSetback ?? SETBACK[kind];
+  const fixed: Partial<Record<Dim, number>> = {};
+  const addNum = (key: Dim, value: Measure | undefined): void => {
+    if (typeof value === "number") fixed[key] = value;
+  };
+  addNum("height", hasKind && raceKind === undefined ? input.height : height);
+  addNum("width", hasKind && raceKind === undefined ? input.width : width);
+  addNum("footLength", footLength);
+  addNum("postThickness", post);
+  addNum("barHeight", barHeight);
+  addNum("barDepth", barDepth);
+  addNum("barEdge", barEdge);
+  addNum("railHeight", railHeight);
+  addNum("weight", input.weightKg ?? 3.7);
+  addNum("weightLength", weightLength);
+  addNum("weightHeight", weightHeight);
+  addNum("weightSetback", setback);
+  addNum("mass", input.massKg ?? 10);
+  const raceHeight = raceKind === undefined ? undefined : HEIGHTS[raceKind];
+  const draw = AutoMovieArchetypeDraw.draw<Dim>({
+    family: "hurdle",
+    units: UNITS,
+    fixed,
+    bands: raceKind === undefined || raceHeight === undefined ? {} : {
+      height: AutoMovieArchetypeDraw.band(
+        "m",
+        AutoMovieArchetypeMeasure.difference(raceHeight, 0.003),
+        AutoMovieArchetypeMeasure.sum([raceHeight, 0.003]),
+        { ...HURDLE_RULE_SOURCE, reads: `the ${RACE_NAMES[raceKind]} ${raceHeight.toFixed(3)} m, with a 3 mm tolerance above and below` },
+      ),
+      width: AutoMovieArchetypeDraw.band("m", 1.18, 1.2, { ...HURDLE_RULE_SOURCE, reads: "1.18 to 1.20 m wide" }),
+    },
+    limits: {
+      height: AutoMovieArchetypeDraw.limitPositive<Dim>("m", "The top bar lies above the track."),
+      width: AutoMovieArchetypeDraw.limitPositive<Dim>("m", "The uprights stand apart."),
+      footLength: raceKind === undefined
+        ? AutoMovieArchetypeDraw.limitPositive<Dim>("m", "The feet reach toward the runner.")
+        : AutoMovieArchetypeDraw.limitRange<Dim>("m", 0, 0.7, { ...HURDLE_RULE_SOURCE, reads: "a base 0.70 m long at most" }, { open: "minimum", required: true }),
+      postThickness: AutoMovieArchetypeDraw.limitPositive<Dim>("m", "Feet and uprights have a thickness."),
+      barDepth: raceKind === undefined
+        ? AutoMovieArchetypeDraw.limitPositive<Dim>("m", "The top bar has a thickness.")
+        : AutoMovieArchetypeDraw.limitRange<Dim>("m", 0.01, 0.025, { ...HURDLE_RULE_SOURCE, reads: "the top bar 10 to 25 mm thick" }, { required: true }),
+      mass: raceKind === undefined
+        ? AutoMovieArchetypeDraw.limitPositive<Dim>("kg", "Weigh the hurdle.")
+        : AutoMovieArchetypeDraw.limitRange<Dim>("kg", 10, null, "World Athletics TR22 hurdle minimum mass", { required: true }),
+      ...(raceKind === undefined ? {} : {
+        barHeight: AutoMovieArchetypeDraw.limitRange<Dim>("m", 0.065, 0.075, { ...HURDLE_RULE_SOURCE, reads: "the top bar 70 mm high, within 5 mm" }, { required: true }),
+      }),
+    },
+    constraints: [
+      AutoMovieArchetypeDraw.constraint<Dim>({ terms: { height: 1, railHeight: -1 }, minimum: 0, reason: "The cross bar lies lower than the top bar's top." }),
+      AutoMovieArchetypeDraw.constraint<Dim>({ terms: { barDepth: 0.5, barEdge: -1 }, minimum: 0, reason: "The top bar's edges are rounded within its thickness." }),
+    ],
+  });
   const halfBar = AutoMovieArchetypeMeasure.product([0.5, barDepth]);
   const halfTall = AutoMovieArchetypeMeasure.product([0.5, barHeight]);
   const halfPost = AutoMovieArchetypeMeasure.product([0.5, post]);
@@ -157,6 +234,7 @@ export function declareHurdlePart(input: {
   }
 
   return buildAssembly({
+    draw,
     parts,
     totalKg: input.massKg ?? 10,
     sites: {

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import type { AutoMovieArchetypeGardenTool } from "../models/props/tool/AutoMovieArchetypeGardenTool";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
 

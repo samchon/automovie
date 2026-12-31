@@ -24,7 +24,7 @@ type Measure = IObjectPart.Measure;
 
 const { plus, less, times } = MEASURE;
 
-/** Density of a steel shell filled with powder, kg/m³, between those of the published units. */
+/** Density of a steel shell filled with powder, kg/m쨀, between those of the published units. */
 const FILLED: number = 1150;
 
 /** Along the handles to their free ends: the own `+X` to `-Z` and the own `+Y` up. */
@@ -35,7 +35,7 @@ const BACKWARD: IObjectPart.Turn = [0, Math.SQRT1_2, 0, Math.SQRT1_2];
  * onto the carrying handle once the safety pin is out of its web.
  */
 export function declareFireExtinguisherPart(
-  params: AutoMovieArchetypeFireExtinguisher.IPartParams,
+  params: AutoMovieArchetypeFireExtinguisher.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const colors = { ...FIRE_EXTINGUISHER_COLORS, ...params.colors };
   const { size, kg } = ownSizes(FIRE_EXTINGUISHER_MODELS[params.kind ?? "lb5"], params, [

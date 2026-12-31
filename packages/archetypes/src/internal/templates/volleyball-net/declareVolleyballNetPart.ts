@@ -7,6 +7,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeFinish } from "../../../primitives/shapes/AutoMovieArchetypeFinish";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
@@ -46,6 +47,7 @@ function standing(input: {
   readonly sites: Readonly<Record<string, ISite>>;
   readonly totalKg: M;
   readonly rig: IAutoMoviePartAssembly.IRig;
+  readonly draw?: IAutoMoviePartAssembly["draw"];
 }): IAutoMoviePartAssembly {
   const framePorts: Record<string, IAutoMoviePartPort> = { base: { frame: place([0, 0, 0]), accepts: "both" } };
   const frameSites: Record<string, NonNullable<IAutoMoviePartLeaf["sites"]>[string]> = {};
@@ -86,7 +88,7 @@ function standing(input: {
   }
   uses[input.base] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, frameSites));
   return AutoMovieArchetypePart.assemble({
-    base: input.base, draw: { family: input.family, units: {} },
+    base: input.base, draw: input.draw ?? { family: input.family, units: {} },
     uses, joins, ports, sites, totalKg: input.totalKg, rig: input.rig,
   });
 }
@@ -113,11 +115,23 @@ const BUILD = { side: 4.5, antenna: 0.8, band: 0.07, pitch: 0.1, twine: 0.003 } 
 const HEIGHTS = { men: 2.43, women: 2.24 } as const;
 const COLORS = { post: "#d0d4d8", net: "#1d1d1d", band: "#f7f7f7", antenna: "#e53935" } as const;
 const SITE_TURN = [0.5, 0.5, 0.5, 0.5] as const;
+const VOLLEYBALL_UNITS = {
+  board: "m", height: "m", mass: "kg", offset: "m", post: "m", width: "m",
+} as const;
+type VolleyballDim = keyof typeof VOLLEYBALL_UNITS;
+const GOAL_FIVB_SOURCE = {
+  type: "web" as const,
+  title: "FIVB Official Volleyball Rules 2025-2028, Rule 2",
+  address: "https://www.fivb.com/wp-content/uploads/2025/01/FIVB-Volleyball_Rules2025_2028-EN-v05.pdf" as const,
+  reads: "net top 2.43 m for men and 2.24 m for women (2.1.1); 1 m wide, 9.50 to 10 m long with 25 to 50 cm each side of the side bands, top band 7 cm (2.2); antennae 1.80 m long, 10 mm across, the top 80 cm above the net (2.4); posts 2.55 m high, 0.50 to 1.00 m outside the side lines (2.5.1)",
+};
 
 /** A regulation volleyball net with top band, antennae and round posts. */
 export function declareVolleyballNetPart(
   input: AutoMovieArchetypeVolleyballNet.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  const sizes = input.sizes ?? "published";
+  const hasNet = input.net !== undefined;
   const netClass: AutoMovieArchetypeVolleyballNet.Net = input.net ?? "men";
   const width: M = input.width ?? REF.width;
   const board: M = input.board ?? REF.board;
@@ -128,7 +142,67 @@ export function declareVolleyballNetPart(
   const meshDepth: M = input.meshDepth ?? REF.meshDepth;
   const antennaRadius: M = input.antennaRadius ?? REF.antennaRadius;
   const massKg: M = input.massKg ?? REF.mass;
+  const fixed: Partial<Record<VolleyballDim, number>> = {};
+  const addNum = (key: VolleyballDim, value: M | undefined): void => {
+    if (typeof value === "number") fixed[key] = value;
+  };
+  addNum("width", input.width);
+  addNum("board", input.board);
+  addNum("height", input.height);
+  addNum("offset", input.offset);
+  addNum("post", input.post);
+  addNum("mass", input.massKg ?? REF.mass);
+  const draw = AutoMovieArchetypeDraw.draw<VolleyballDim>({
+    family: "volleyballNet",
+    units: VOLLEYBALL_UNITS,
+    fixed,
+    limits: {
+      mass: AutoMovieArchetypeDraw.limitPositive("kg", "Weigh the complete assembly in kilograms."),
+    },
+    choices: {
+      sizes: AutoMovieArchetypeDraw.choice<VolleyballDim>({
+        value: sizes,
+        options: {
+          published: {
+            bands: {
+              width: AutoMovieArchetypeDraw.band("m", 9.5, 10, { ...GOAL_FIVB_SOURCE, reads: `${GOAL_FIVB_SOURCE.reads}; the net's length` }),
+              board: AutoMovieArchetypeDraw.value("m", 1, { ...GOAL_FIVB_SOURCE, reads: `${GOAL_FIVB_SOURCE.reads}; the net's width` }),
+              offset: AutoMovieArchetypeDraw.band("m", 0.5, 1, { ...GOAL_FIVB_SOURCE, reads: `${GOAL_FIVB_SOURCE.reads}; posts outside the side lines` }),
+              post: AutoMovieArchetypeDraw.value("m", 2.55, GOAL_FIVB_SOURCE),
+            },
+            choices: {
+              net: AutoMovieArchetypeDraw.choice<VolleyballDim>({
+                value: netClass,
+                options: {
+                  men: { figures: { height: HEIGHTS.men } },
+                  women: { figures: { height: HEIGHTS.women } },
+                },
+              }),
+            },
+          },
+          specimen: {
+            limits: {
+              width: AutoMovieArchetypeDraw.limitPositive("m", "The net has a length."),
+              board: AutoMovieArchetypeDraw.limitPositive("m", "The net has a depth."),
+              height: AutoMovieArchetypeDraw.limitPositive("m", "The net stands above the floor."),
+              offset: AutoMovieArchetypeDraw.limitPositive("m", "The posts stand outside the side lines."),
+              post: AutoMovieArchetypeDraw.limitPositive("m", "The posts have a height."),
+            },
+            ...(hasNet ? {
+              choices: {
+                net: AutoMovieArchetypeDraw.choice<VolleyballDim>({
+                  value: undefined,
+                  options: {},
+                }),
+              },
+            } : {}),
+          },
+        },
+      }),
+    },
+  });
   const build = { ...BUILD, ...input.build };
+  const mesh = input.mesh;
   const colors = { ...COLORS, ...input.colors };
   const rodDrawing = AutoMovieArchetypeFinish.turned({
     meridian: [[0.86, 0], [0.96, 0.03], [1, 0.08], [1, 0.92], [0.96, 0.97], [0.86, 1]],
@@ -199,7 +273,7 @@ export function declareVolleyballNetPart(
       holds: { turnX: { type: "open" } },
     },
   };
-  if (input.hemEdges === true) {
+  if (input.hemEdges === true || mesh !== undefined) {
     sites.hemTop = {
       at: [0, height, 0],
       surface: { type: "rectangle", width, depth: AutoMovieArchetypeMeasure.product([2, build.band]) },
@@ -216,14 +290,61 @@ export function declareVolleyballNetPart(
       width: build.pitch, depth: build.pitch,
     };
   }
-  return standing({
-    base: "net", family: "volleyballNet", totalKg: massKg, solids, sites,
+  const assembly = standing({
+    base: "net", family: "volleyballNet", totalKg: massKg, solids, sites, draw,
     rig: {
       symmetries: [
         AutoMovieArchetypeLocalFrame.mirrorSides({ id: "mirror", across: "x", pairs: [["leftPost", "rightPost"]] }),
       ],
     },
   });
+  if (mesh === undefined) return assembly;
+  const { "net/net": _oldNet, "net/twine": _oldTwine, ...restUses } = assembly.uses;
+  const { "net/net": _oldNetJoin, "net/twine": _oldTwineJoin, ...restJoins } = assembly.joins;
+  const clear = AutoMovieArchetypeMeasure.difference(1, AutoMovieArchetypeMeasure.ratio(build.twine, build.pitch));
+  const netY: M = AutoMovieArchetypeMeasure.difference(height, halfBoard(board));
+  const hems = ["hemTop", "hemFootLeft", "hemFootRight"] as const;
+  const ports: Record<string, IAutoMoviePartPort> = {
+    carry: { frame: place([0, AutoMovieArchetypeMeasure.product([-1, netY]), 0]), accepts: "support" },
+  };
+  const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {
+    ...restJoins,
+    "mesh/twine": AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("mesh", "carry"),
+      AutoMovieArchetypePart.ref("net/twine", "origin"),
+    ),
+  };
+  for (const hem of hems) {
+    const site = sites[hem]!;
+    ports[hem] = {
+      frame: place([site.at[0], AutoMovieArchetypeMeasure.difference(site.at[1], netY), site.at[2]], site.turn),
+      accepts: "base",
+    };
+    joins[`mesh/${hem}`] = AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref("net", hem),
+      AutoMovieArchetypePart.ref("mesh", hem),
+    );
+  }
+  const sheetLeaf = AutoMovieArchetypePart.leaf({
+    element: {
+      material: "fabric", color: colors.net,
+      weight: { type: "density", kgPerM3: AutoMovieArchetypeMeasure.ratio(mesh.weight, meshDepth) },
+      shape: { type: "box", width, height: board, depth: meshDepth },
+    },
+    ports,
+    yields: {
+      type: "sheet",
+      along: "y",
+      fabric: mesh.fabric,
+      source: mesh.source,
+      open: AutoMovieArchetypeMeasure.product([clear, clear]),
+    },
+  });
+  return {
+    ...assembly,
+    uses: { ...restUses, mesh: AutoMovieArchetypePart.use(sheetLeaf), "net/twine": _oldTwine! },
+    joins,
+  };
 }
 
 function halfBoard(board: M): M {

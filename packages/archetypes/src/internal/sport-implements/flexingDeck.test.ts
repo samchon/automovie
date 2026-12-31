@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
-import { AutoMovieArchetypeSnowboard } from "../../models/sport/equipment/AutoMovieArchetypeSnowboard";
+import { AutoMovieArchetypeSki } from "../models/sport/equipment/AutoMovieArchetypeSki";
+import { AutoMovieArchetypeSnowboard } from "../models/sport/equipment/AutoMovieArchetypeSnowboard";
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 

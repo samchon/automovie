@@ -1,8 +1,8 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCanoePaddle } from "../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
 import { CANOE_PADDLE_SOURCE } from "./CANOE_PADDLE_SOURCE";
 
 /** The read 56-inch paddle's length, blade and mass. */

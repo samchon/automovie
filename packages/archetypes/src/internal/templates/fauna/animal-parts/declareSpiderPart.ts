@@ -11,7 +11,9 @@ import { scaled } from "../authored-measures/scaled";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
+import { SPIDER_BUILD } from "../spider-geometry/SPIDER_BUILD";
 import { SPIDER_COLORS } from "../spider-geometry/SPIDER_COLORS";
+import { declareJointedBuildPart } from "../jointed-legs/declareJointedBuildPart";
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeTurned } from "../../../../primitives/shapes/AutoMovieArchetypeTurned";
 import { declareLimbChainPart } from "./declareLimbChainPart";
@@ -28,6 +30,17 @@ export function declareSpiderPart(
   const length = input.length ?? 0.05;
   const massKg = input.massKg ?? 0.025;
   const material: string = input.material ?? "chitin";
+
+  if (input.build !== undefined) {
+    return declareJointedBuildPart({
+      build: { ...SPIDER_BUILD, ...input.build },
+      size: length,
+      massKg,
+      material,
+      colors: { ...SPIDER_COLORS, ...input.colors },
+      ...(input.drawing !== undefined ? { drawing: input.drawing } : {}),
+    });
+  }
 
   const foreR = scaled(0.22, length);
   const abdR = scaled(0.3, length);

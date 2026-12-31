@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import type { AutoMovieArchetypeTent } from "../models/nature/AutoMovieArchetypeTent";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { TENT_BANDS } from "./TENT_BANDS";

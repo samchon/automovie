@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { BORE_CONE } from "../firearm-geometry/BORE_CONE";
 import { drawGunTube } from "../firearm-geometry/drawGunTube";

@@ -69,6 +69,7 @@ export namespace AutoMovieArchetypeMirror {
 
   /** Shared options of both kinds of mirror part. */
   export interface IPartOptions {
+    readonly source?: "published" | "specimen";
     readonly mass?: Measure;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }

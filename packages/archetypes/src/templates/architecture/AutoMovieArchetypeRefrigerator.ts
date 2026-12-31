@@ -60,7 +60,7 @@ export namespace AutoMovieArchetypeRefrigerator {
   export type IInput = IPartParams;
 
   /** Declare a fridge-freezer as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareRefrigeratorPart(params);
   }
 }

@@ -17,6 +17,7 @@ import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { SEESAW_CONSTANTS } from "./SEESAW_CONSTANTS";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
 type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
@@ -84,7 +85,7 @@ function measured(kind: AutoMovieArchetypeMatter.Kind, color: string, kg: E): Ma
 }
 
 /** A playground seesaw with a rock-able beam, two seats and four handle grips. */
-export function declareSeesawPart(params: IInput, data: IData): IAutoMoviePartAssembly {
+export function declareSeesawPart(params: IInput = {}, data: IData = SEESAW_CONSTANTS): IAutoMoviePartAssembly {
   const colors: Readonly<Record<Colored, string>> = { ...data.colors, ...params.colors };
   const bindings: Record<string, E> = {};
   for (const dimension of DIMENSIONS) bindings[dimension] = params[dimension] ?? data.reference[dimension];

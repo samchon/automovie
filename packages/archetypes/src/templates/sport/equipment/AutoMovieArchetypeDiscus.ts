@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { declareDiscusPart } from "../../../internal/templates/sport-equipment/declareDiscusPart";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
@@ -27,13 +27,13 @@ export namespace AutoMovieArchetypeDiscus {
     men: { ...shared, diameter: AutoMovieArchetypeDraw.band("m", 0.219, 0.221, source), thickness: AutoMovieArchetypeDraw.band("m", 0.044, 0.046, source) },
     women: { ...shared, diameter: AutoMovieArchetypeDraw.band("m", 0.18, 0.182, source), thickness: AutoMovieArchetypeDraw.band("m", 0.037, 0.039, source) },
   };
-  export interface IPartParams extends Readonly<Partial<Record<"diameter" | "thickness" | "flat" | "rim" | "hook" | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
+  export interface IPartParams extends Readonly<Partial<Record<"diameter" | "thickness" | "flat" | "rim" | "hook" | "rimDensity" | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly kind?: Kind;
     readonly material?: string;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareDiscusPart(params);
   }
   export const CHOICES = { kind: ["men", "women"] as const } as const;

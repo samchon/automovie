@@ -17,6 +17,7 @@ import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { SWING_CONSTANTS } from "./SWING_CONSTANTS";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
 type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
@@ -81,7 +82,7 @@ function measured(kind: AutoMovieArchetypeMatter.Kind, color: string, kg: E): Ma
 }
 
 /** A playground swing on two chains under a fixed posts and crossbeam. */
-export function declareSwingPart(params: IInput, data: IData): IAutoMoviePartAssembly {
+export function declareSwingPart(params: IInput = {}, data: IData = SWING_CONSTANTS): IAutoMoviePartAssembly {
   const colors: Readonly<Record<Colored, string>> = { ...data.colors, ...params.colors };
   const bindings: Record<string, E> = {};
   for (const dimension of DIMENSIONS) bindings[dimension] = params[dimension] ?? data.reference[dimension];

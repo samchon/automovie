@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoMovieArchetypeScarf";
+import type { AutoMovieArchetypeScarf } from "../models/props/equipment/AutoMovieArchetypeScarf";
 
 /** Units of every scarf measurement. */
 export const SCARF_UNITS: Readonly<

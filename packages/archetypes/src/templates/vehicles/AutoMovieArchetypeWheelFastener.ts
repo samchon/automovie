@@ -35,7 +35,7 @@ export namespace AutoMovieArchetypeWheelFastener {
   export type IPartParams = AutoMovieArchetypeWheelService.IPartParams;
 
   /** The same fastener as a part, whose port `mount` joins the `fastenerMount` of a hub. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareServiceFastenerPart(params);
   }
 }

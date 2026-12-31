@@ -92,10 +92,11 @@ describe("GalleryArchetype compiler-backed adapter", () => {
       const submitted = compiler.replace([built.value.archetype.declaration]);
       assert.equal(submitted.success, true);
       const id = built.value.archetype.declaration.id;
-      const first = compiler.model.product(id, { type: "joints" });
+      const source = { target: "part-model", id } as const;
+      const first = compiler.model.product(source, { type: "joints" });
       assert.equal(first.success, true);
       const executesAfterFirst = events.filter((event) => event.type === "execute").length;
-      const second = compiler.model.product(id, { type: "joints" });
+      const second = compiler.model.product(source, { type: "joints" });
       assert.equal(second.success, true);
       const executesAfterSecond = events.filter((event) => event.type === "execute").length;
       const reusesAfterSecond = events.filter((event) => event.type === "reuse").length;

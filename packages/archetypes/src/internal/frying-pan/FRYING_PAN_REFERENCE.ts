@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFryingPan } from "../../models/props/household/AutoMovieArchetypeFryingPan";
+import type { AutoMovieArchetypeFryingPan } from "../models/props/household/AutoMovieArchetypeFryingPan";
 
 /**
  * One skillet. The sizes are estimates that an author can state over. The

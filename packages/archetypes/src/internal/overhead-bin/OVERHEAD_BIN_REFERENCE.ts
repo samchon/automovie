@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeOverheadBin } from "../../models/architecture/interior/AutoMovieArchetypeOverheadBin";
+import type { AutoMovieArchetypeOverheadBin } from "../models/architecture/interior/AutoMovieArchetypeOverheadBin";
 
 /** One layout. Its sizes are estimates that an author can state over. */
 export const OVERHEAD_BIN_REFERENCE: Readonly<

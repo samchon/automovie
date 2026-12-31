@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
-import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
+import type { AutoMovieArchetypeHelicopter } from "../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { scaled } from "../authored-measures/scaled";
 import { stroked } from "../rig-ties/stroked";
 import type { HelicopterLength } from "./HelicopterLength";

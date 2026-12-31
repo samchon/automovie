@@ -17,6 +17,7 @@ type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, string>;
 
 /** Compose one frame with placed leaves, public sites, ports and optional driven parts. */
 export function buildAssembly(input: {
+  readonly draw?: IAutoMoviePartAssembly["draw"];
   readonly parts: Readonly<Record<string, {
     readonly shape: Bind<IAutoMoviePartLeaf.Shape>;
     readonly at?: Point;
@@ -57,7 +58,7 @@ export function buildAssembly(input: {
   for (const [name, spec] of Object.entries(input.parts)) {
     framePorts[`part:${name}`] = {
       frame: spec.frame ?? AutoMovieArchetypeLocalFrame.turns(spec.at ?? [0, 0, 0], []),
-      accepts: "base",
+      accepts: "support",
     };
   }
   for (const [name, port] of Object.entries(input.ports ?? {})) framePorts[name] = port;
@@ -114,6 +115,7 @@ export function buildAssembly(input: {
     sites[name] = AutoMovieArchetypePart.ref("frame", name);
   }
   return AutoMovieArchetypePart.assemble({
+    ...(input.draw === undefined ? {} : { draw: input.draw }),
     base: "frame",
     uses,
     joins,

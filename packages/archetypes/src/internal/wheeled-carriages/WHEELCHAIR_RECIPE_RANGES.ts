@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
+import type { AutoMovieArchetypeWheelchair } from "../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { rangesWheelchairRecipe } from "./rangesWheelchairRecipe";
 
 /** The ranges each read model states, under the names of `WHEELCHAIR_RECIPE_MODELS`. */

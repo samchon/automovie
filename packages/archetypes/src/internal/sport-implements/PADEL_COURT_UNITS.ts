@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovieArchetypePadelCourt";
+import type { AutoMovieArchetypePadelCourt } from "../models/sport/court/AutoMovieArchetypePadelCourt";
 
 /** Each padel court dimension's unit. */
 export const PADEL_COURT_UNITS: Readonly<

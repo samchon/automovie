@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
+import type { AutoMovieArchetypeMagazine } from "../models/weapons/AutoMovieArchetypeMagazine";
 
 /** Estimated proportions of a magazine where its author states none. */
 export const MAGAZINE_BUILD: Readonly<AutoMovieArchetypeMagazine.IBuild> = {

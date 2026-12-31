@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeInhaler } from "../../models/props/equipment/AutoMovieArchetypeInhaler";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeInhaler } from "../models/props/equipment/AutoMovieArchetypeInhaler";
 import { roundGrip } from "../aid-parts/roundGrip";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { MEASURE } from "../authored-measures/MEASURE";

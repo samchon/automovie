@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
+import type { AutoMovieArchetypeControl } from "../models/architecture/interior/AutoMovieArchetypeControl";
 
 type Dimension = AutoMovieArchetypeControl.Dimension;
 

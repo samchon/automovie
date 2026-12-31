@@ -8,7 +8,7 @@ import type {
 
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
-import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import type { AutoMovieArchetypeTransitBus } from "../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import type { ITransitBusPlan } from "./ITransitBusPlan";

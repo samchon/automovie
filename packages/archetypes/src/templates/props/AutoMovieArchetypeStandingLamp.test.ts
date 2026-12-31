@@ -20,3 +20,27 @@ test("uses floor lamp reference sizing when kind is floorLamp", () => {
   const floor = AutoMovieArchetypeStandingLamp.part({ kind: "floorLamp" });
   assert.equal(floor.totalKg, AutoMovieArchetypeStandingLamp.SIZES.floorLamp.mass);
 });
+
+test("requires every size including shadeMass for an own-form or specimen lamp", () => {
+  const bedside = {
+    form: { name: "bedside lamp" },
+    overall: 0.32,
+    stem: 0.24,
+    base: 0.12,
+    height: 0.13,
+    shade: 0.16,
+    wall: 0.001,
+    plate: 0.012,
+    post: 0.01,
+    mass: 0.7,
+  };
+  const missing = AutoMovieArchetypeStandingLamp.part(bedside);
+  assert.equal(missing.draw?.limits?.shadeMass?.required, true);
+  assert.equal(missing.draw?.limits?.shadeMass?.source, "The lamp has a shadeMass.");
+  assert.equal(missing.draw?.fixed?.shadeMass, undefined);
+  assert.equal(missing.totalKg, undefined);
+  const complete = AutoMovieArchetypeStandingLamp.part({ ...bedside, shadeMass: 0.12 });
+  assert.equal(complete.totalKg, 0.7);
+  assert.equal(complete.draw?.fixed?.shadeMass, 0.12);
+  assert.equal(complete.draw?.constraints?.length, 6);
+});

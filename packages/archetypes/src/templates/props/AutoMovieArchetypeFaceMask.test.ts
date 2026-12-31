@@ -149,3 +149,14 @@ test("keeps the ear loop behind the selected flat or seamed mask", () => {
     assertTriple(site("thick", "noseBridge").at, [0, 0.0985, 0.006], "thicker shell");
   });
 });
+
+test("rejects zero mass and depth thinner than cloth", () => {
+  assert.throws(
+    () => readObjects({ bad: AutoMovieArchetypeFaceMask.part({ kind: "cloth", kg: 0 }) }, ({ weigh }) => weigh("bad")),
+    /weighed mask/,
+  );
+  assert.throws(
+    () => readObjects({ bad: AutoMovieArchetypeFaceMask.part({ kind: "cloth", depth: 0.001 }) }, ({ weigh }) => weigh("bad")),
+    /wall as thick/,
+  );
+});

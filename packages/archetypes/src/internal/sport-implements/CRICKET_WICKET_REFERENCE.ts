@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCricketWicket } from "../../models/sport/field/AutoMovieArchetypeCricketWicket";
+import type { AutoMovieArchetypeCricketWicket } from "../models/sport/field/AutoMovieArchetypeCricketWicket";
 
 /**
  * What a wicket measures where neither the Law nor its author says it, metres.

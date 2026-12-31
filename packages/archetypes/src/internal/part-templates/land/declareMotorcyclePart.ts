@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeMotorcycle } from "../../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 import { figureOptions } from "../../authored-measures/figureOptions";
 import { ellipsePoints } from "../../object-parts/ellipsePoints";
 import { MOTORCYCLE_FEET } from "../../vehicle-structures/MOTORCYCLE_FEET";

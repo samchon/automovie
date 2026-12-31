@@ -1,12 +1,12 @@
 import { MOBILITY_INPUTS } from "./internal/MOBILITY_INPUTS";
 import { AutoMovieArchetypeAxillaryCrutch } from "../../templates/props/AutoMovieArchetypeAxillaryCrutch";
-import * as LegacyCane from "../../models/props/equipment/AutoMovieArchetypeCane";
+import * as LegacyCane from "../../internal/models/props/equipment/AutoMovieArchetypeCane";
 import { AutoMovieArchetypeCane } from "../../templates/props/AutoMovieArchetypeCane";
 import { AutoMovieArchetypeCrutch } from "../../templates/props/AutoMovieArchetypeCrutch";
-import * as LegacyInfusionStand from "../../models/props/equipment/AutoMovieArchetypeInfusionStand";
+import * as LegacyInfusionStand from "../../internal/models/props/equipment/AutoMovieArchetypeInfusionStand";
 import { AutoMovieArchetypeInfusionStand } from "../../templates/props/AutoMovieArchetypeInfusionStand";
 import { AutoMovieArchetypeLongCane } from "../../templates/props/AutoMovieArchetypeLongCane";
-import * as LegacyWalker from "../../models/props/equipment/AutoMovieArchetypeWalker";
+import * as LegacyWalker from "../../internal/models/props/equipment/AutoMovieArchetypeWalker";
 import { AutoMovieArchetypeWalker } from "../../templates/props/AutoMovieArchetypeWalker";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";

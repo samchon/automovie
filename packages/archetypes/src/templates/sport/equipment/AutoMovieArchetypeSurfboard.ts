@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareSurfboardPart } from "../../../internal/templates/sport-equipment/declareSurfboardPart";
 
 /** A surfboard with optional fins and rider contacts. */
@@ -27,5 +27,5 @@ export namespace AutoMovieArchetypeSurfboard {
     readonly fins?: Fins;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly { return declareSurfboardPart(params); }
+  export function part(params?: IPartParams): IAutoMoviePartAssembly { return declareSurfboardPart(params); }
 }

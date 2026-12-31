@@ -42,7 +42,7 @@ export namespace AutoMovieArchetypePolearm {
   }
 
   /** Declare a polearm with its shaft, head and places. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declarePolearmPart(params);
   }
 }

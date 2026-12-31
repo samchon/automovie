@@ -4,13 +4,13 @@ import { describe, test } from "vitest";
 
 import { ANIMAL_DETAILS } from "../../internal/animal-detail/ANIMAL_DETAILS";
 import { assertDetailNear } from "../../internal/test/archetypes/assertDetailNear";
-import { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
-import { AutoMovieArchetypeSquid } from "../../models/animals/aquatic/AutoMovieArchetypeSquid";
-import { AutoMovieArchetypeFrog } from "../../models/animals/wildlife/AutoMovieArchetypeFrog";
-import { AutoMovieArchetypeInsect } from "../../models/animals/wildlife/AutoMovieArchetypeInsect";
-import { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
-import { AutoMovieArchetypeSpider } from "../../models/animals/wildlife/AutoMovieArchetypeSpider";
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeCrab } from "../../internal/models/animals/aquatic/AutoMovieArchetypeCrab";
+import { AutoMovieArchetypeSquid } from "../../internal/models/animals/aquatic/AutoMovieArchetypeSquid";
+import { AutoMovieArchetypeFrog } from "../../internal/models/animals/wildlife/AutoMovieArchetypeFrog";
+import { AutoMovieArchetypeInsect } from "../../internal/models/animals/wildlife/AutoMovieArchetypeInsect";
+import { AutoMovieArchetypeSnake } from "../../internal/models/animals/wildlife/AutoMovieArchetypeSnake";
+import { AutoMovieArchetypeSpider } from "../../internal/models/animals/wildlife/AutoMovieArchetypeSpider";
+import type { AutoMovieArchetypeDetail } from "../../internal/models/core/AutoMovieArchetypeDetail";
 import { CHAIN_INPUTS } from "../cases/internal/CHAIN_INPUTS";
 
 type Create = (options: AutoMovieArchetypeDetail.IOptions) => IAutoMovieModelDeclaration;

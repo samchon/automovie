@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLandingMat } from "../../models/sport/equipment/AutoMovieArchetypeLandingMat";
+import type { AutoMovieArchetypeLandingMat } from "../models/sport/equipment/AutoMovieArchetypeLandingMat";
 
 /**
  * What the bed of a landing mat measures where its author says nothing, metres, by

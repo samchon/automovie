@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelRoundSection,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScenicBasket } from "../../models/props/container/AutoMovieArchetypeScenicBasket";
+import type { AutoMovieArchetypeScenicBasket } from "../models/props/container/AutoMovieArchetypeScenicBasket";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";

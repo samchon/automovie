@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
+import type { AutoMovieArchetypeTableware } from "../models/props/household/AutoMovieArchetypeTableware";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

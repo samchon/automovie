@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeNecklace } from "../../models/props/equipment/AutoMovieArchetypeNecklace";
+import type { AutoMovieArchetypeNecklace } from "../models/props/equipment/AutoMovieArchetypeNecklace";
 
 /** The clasp of a chain, in shares of its length. They are estimates that an author can state over. */
 export const NECKLACE_CLASP: Readonly<AutoMovieArchetypeNecklace.IClasp> = {

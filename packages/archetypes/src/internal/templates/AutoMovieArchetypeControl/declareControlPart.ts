@@ -46,6 +46,7 @@ export function declareControlPart(params: AutoMovieArchetypeControl.IPartParams
 }
 
 function declareLever(params: AutoMovieArchetypeControl.ILeverPartParams): IAutoMoviePartAssembly {
+  const usePublished = (params.source ?? "published") === "published";
   const listed = CONTROL_LEVERS[params.lever ?? "100"];
   const colors = { ...CONTROL_COLORS.lever, ...params.colors };
   const height: M = params.height ?? (0.38 + 1.22) / 2;
@@ -140,9 +141,20 @@ function declareLever(params: AutoMovieArchetypeControl.ILeverPartParams): IAuto
   });
 
   const numeric: Record<string, number> = {};
-  for (const [k, v] of Object.entries({ height, length, knob: knobD, arm: armD, hub: hubD, bore, rise, mass, turn, reverse })) {
+  for (const [k, v] of Object.entries({
+    height,
+    length: usePublished || params.length !== undefined ? length : undefined,
+    knob: usePublished || params.knob !== undefined ? knobD : undefined,
+    arm: usePublished || params.arm !== undefined ? armD : undefined,
+    hub: usePublished || params.hub !== undefined ? hubD : undefined,
+    bore: usePublished || params.bore !== undefined ? bore : undefined,
+    mass: usePublished || params.mass !== undefined ? mass : undefined,
+    rise, turn, reverse,
+  })) {
     if (typeof v === "number") numeric[k] = v;
   }
+  const reqLever = (unit: "m" | "kg", key: string) =>
+    AutoMovieArchetypeDraw.limitRange<Dimension>(unit, 0, null, `The specimen has a ${key}.`, { open: "minimum", required: true as const });
   const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
     height: AutoMovieArchetypeDraw.limitPositive("m", "The lever's shaft stands above the floor."),
     length: AutoMovieArchetypeDraw.limitPositive("m", "The arm reaches from the shaft to the ball."),
@@ -164,6 +176,27 @@ function declareLever(params: AutoMovieArchetypeControl.ILeverPartParams): IAuto
       bands: CONTROL_BANDS,
       fixed: numeric,
       limits,
+      choices: {
+        source: {
+          value: usePublished ? "published" : "specimen",
+          options: {
+            published: {},
+            specimen: {
+              limits: {
+                length: reqLever("m", "length"),
+                knob: reqLever("m", "knob"),
+                arm: reqLever("m", "arm"),
+                hub: reqLever("m", "hub"),
+                bore: reqLever("m", "bore"),
+                mass: reqLever("kg", "mass"),
+              },
+              ...(params.lever !== undefined
+                ? { choices: { lever: { value: params.lever, options: { none: {} } } } }
+                : {}),
+            },
+          },
+        },
+      },
       constraints: [{ terms: { length: 1, hub: -0.5, knob: -0.5 }, minimum: 0, reason: "The knob lies beyond the hub." }],
     }),
     uses: {
@@ -195,13 +228,14 @@ function declareLever(params: AutoMovieArchetypeControl.ILeverPartParams): IAuto
 }
 
 function declareDial(params: AutoMovieArchetypeControl.IDialPartParams): IAutoMoviePartAssembly {
+  const usePublished = (params.source ?? "published") === "published";
   const build = { ...CONTROL_DIAL, ...params.build };
   const colors = { ...CONTROL_COLORS.dial, ...params.colors };
   const height: M = params.height ?? (0.38 + 1.22) / 2;
   const head: M = params.head ?? CONTROL_SELECTOR.head;
   const proud: M = params.proud ?? CONTROL_SELECTOR.proud;
   const turn: M = params.turn ?? CONTROL_SELECTOR.turn;
-  const reverse: M = params.reverse ?? CONTROL_SELECTOR.turn;
+  const reverse: M = params.reverse ?? (usePublished ? CONTROL_SELECTOR.turn : 0);
   const mass: M = params.mass ?? CONTROL_SELECTOR.mass;
   const radius: M = mul([0.5, head]);
   const bezelH: M = mul([build.bezel, proud]);
@@ -249,9 +283,18 @@ function declareDial(params: AutoMovieArchetypeControl.IDialPartParams): IAutoMo
   });
 
   const numeric: Record<string, number> = {};
-  for (const [k, v] of Object.entries({ height, head, proud, turn, reverse, mass })) {
+  for (const [k, v] of Object.entries({
+    height,
+    head: usePublished || params.head !== undefined ? head : undefined,
+    proud: usePublished || params.proud !== undefined ? proud : undefined,
+    turn: usePublished || params.turn !== undefined ? turn : undefined,
+    reverse,
+    mass: usePublished || params.mass !== undefined ? mass : undefined,
+  })) {
     if (typeof v === "number") numeric[k] = v;
   }
+  const reqDial = (unit: "m" | "kg" | "degrees", reason: string) =>
+    AutoMovieArchetypeDraw.limitRange<Dimension>(unit, 0, null, reason, { open: "minimum", required: true as const });
   return AutoMovieArchetypePart.assemble({
     base: "body",
     draw: AutoMovieArchetypeDraw.draw<Dimension>({
@@ -259,6 +302,23 @@ function declareDial(params: AutoMovieArchetypeControl.IDialPartParams): IAutoMo
       units: CONTROL_UNITS,
       bands: CONTROL_BANDS,
       fixed: numeric,
+      choices: {
+        source: {
+          value: usePublished ? "published" : "specimen",
+          options: {
+            published: {},
+            specimen: {
+              limits: {
+                head: reqDial("m", "The head has a diameter."),
+                proud: reqDial("m", "The head stands off the panel."),
+                turn: reqDial("degrees", "The dial turns so far from its middle to its stop."),
+                mass: reqDial("kg", "The dial has a mass."),
+                reverse: STOP,
+              },
+            },
+          },
+        },
+      },
       limits: {
         height: AutoMovieArchetypeDraw.limitPositive("m", "The selector stands above the floor."),
         head: AutoMovieArchetypeDraw.limitPositive("m", "The head has a diameter."),

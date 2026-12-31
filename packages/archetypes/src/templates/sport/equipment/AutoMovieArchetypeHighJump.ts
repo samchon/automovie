@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareCrossbarPart } from "../../../internal/templates/sport-equipment/declareCrossbarPart";
 import { declareHighJumpPart } from "../../../internal/templates/sport-equipment/declareHighJumpPart";
@@ -23,8 +23,8 @@ export namespace AutoMovieArchetypeHighJump {
     readonly dislodge?: number;
     readonly colors?: Readonly<Partial<Record<"upright" | "bar" | "end" | "box", string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly { return declareHighJumpPart(params); }
-  export function crossbarPart(params: IBarParams = {}): IAutoMoviePartAssembly { return declareCrossbarPart(params); }
+  export function part(params?: IPartParams): IAutoMoviePartAssembly { return declareHighJumpPart(params); }
+  export function crossbarPart(params?: IBarParams): IAutoMoviePartAssembly { return declareCrossbarPart(params); }
 }
 
 

@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypeServiceWheel {
    * The same wheel as a part, which stands on its port `base`, seats on a hub by its port `mount`
    * and takes a fastener's clamp at its port `fastenerSeat`.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareServiceWheelPart(params);
   }
 }

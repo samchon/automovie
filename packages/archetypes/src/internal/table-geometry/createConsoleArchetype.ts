@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
+import type { AutoMovieArchetypeConsole } from "../models/furniture/AutoMovieArchetypeConsole";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { modelChoice } from "../authored-measures/modelChoice";
 import { withReference } from "../authored-measures/withReference";

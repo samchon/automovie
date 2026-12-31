@@ -1,7 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeMixer } from "../../../models/architecture/interior/AutoMovieArchetypeMixer";
-import { AutoMovieArchetypeTap } from "../../../models/architecture/interior/AutoMovieArchetypeTap";
+import { AutoMovieArchetypeMixer } from "../../models/architecture/interior/AutoMovieArchetypeMixer";
+import { AutoMovieArchetypeTap } from "../../models/architecture/interior/AutoMovieArchetypeTap";
 import { middled } from "../mechanism/middled";
 import { sized } from "../mechanism/sized";
 

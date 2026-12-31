@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
+import type { AutoMovieArchetypeHammer } from "../models/props/tool/AutoMovieArchetypeHammer";
 
 /** Authored colors of a hammer, which its author may replace. */
 export const HAMMER_COLORS: Readonly<

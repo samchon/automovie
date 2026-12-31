@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeControl } from "../../../models/architecture/interior/AutoMovieArchetypeControl";
+import { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
 import { authoredLimits } from "../../authored-measures/authoredLimits";
 import { CONTROL_LEVER_FIT } from "../../mounted-fixtures/CONTROL_LEVER_FIT";
 import { FIXTURE_SIZES } from "../../mounted-fixtures/FIXTURE_SIZES";

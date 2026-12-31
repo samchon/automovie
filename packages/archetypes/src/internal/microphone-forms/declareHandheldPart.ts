@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../models/music/AutoMovieArchetypeMicrophone";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { MICROPHONE_DRESS } from "../microphone/MICROPHONE_DRESS";
 import type { MICROPHONE_PUBLISHED } from "../microphone/MICROPHONE_PUBLISHED";

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeShowcase } from "../../../models/furniture/AutoMovieArchetypeShowcase";
+import { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovieArchetypeShowcase";
 import { MOST_COPIES } from "../../authored-measures/MOST_COPIES";
 import { catalogueSizing } from "../../authored-measures/catalogueSizing";
 import type { IPartContact } from "../mechanism/IPartContact";

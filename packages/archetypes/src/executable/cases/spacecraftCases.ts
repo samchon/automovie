@@ -1,5 +1,6 @@
-import { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
+import { AutoMovieArchetypeSpacecraft } from "../../templates/vehicles/AutoMovieArchetypeSpacecraft";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { asPartCase } from "./internal/asPartCase";
 import { travelPromise } from "./internal/travelPromise";
 import { travelEndState } from "./internal/travelEndState";
 
@@ -10,18 +11,14 @@ import { travelEndState } from "./internal/travelEndState";
 export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
   "spacecraft-civilian-transport": {
     create: () =>
-      AutoMovieArchetypeSpacecraft.create(
-        {
-          id: "civilian-transport",
-          length: 8,
-          width: 4,
-          cabinHeight: 2.75,
-          hatchWidth: 1.4,
-          hatchHeight: 2.1,
-          walkwayLength: 3,
-        },
-        18,
-      ),
+      asPartCase("civilian-transport", AutoMovieArchetypeSpacecraft.part({
+        length: 8,
+        width: 4,
+        cabinHeight: 2.75,
+        hatchWidth: 1.4,
+        hatchHeight: 2.1,
+        walkwayLength: 3,
+      }), { seed: 18 }),
     promises: [
       {
         name: "the boarding opening stands at the rear, 4 m behind the middle",
@@ -60,16 +57,13 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "spacecraft-tight-cabin": {
     create: () =>
-      AutoMovieArchetypeSpacecraft.create(
-        {
-          width: 3.4,
-          length: 6,
-          cabinHeight: 2.45,
-          hatchWidth: 1.6,
-          hatchHeight: 2.2,
-        },
-        20,
-      ),
+      asPartCase("spacecraft", AutoMovieArchetypeSpacecraft.part({
+        width: 3.4,
+        length: 6,
+        cabinHeight: 2.45,
+        hatchWidth: 1.6,
+        hatchHeight: 2.2,
+      }), { seed: 20 }),
     promises: [
       {
         name: "the crew sits behind the console and faces it",
@@ -85,7 +79,7 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "spacecraft-of-an-author": {
     create: () =>
-      AutoMovieArchetypeSpacecraft.create({
+      AutoMovieArchetypeSpacecraft.part({
         sizes: "specimen",
         length: 12,
         width: 6,
@@ -118,7 +112,7 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the windscreen is half as wide as the 6 m cabin",
-        read: { type: "extent", parts: ["windscreen"], along: "x" },
+        read: { type: "extent", parts: ["body-windscreen"], along: "x" },
         equals: 3,
         within: 1e-9,
       },
@@ -127,7 +121,7 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["engine-port", "engine-starboard"], align: { z: "min" } },
+          to: { parts: ["body-portEngine", "body-starboardEngine"], align: { z: "min" } },
           along: "z",
         },
         equals: -6.5,
@@ -135,24 +129,22 @@ export const spacecraftCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the stick tilted forward leaves the lever free",
-        read: { type: "gap", from: ["attitude-stick"], to: ["thrust-lever"] },
+        read: { type: "gap", from: ["attitudeRoll-grip"], to: ["thrust-grip"] },
         least: 0.2,
       },
     ],
   },
   "spacecraft-hatch-over-its-cabin": {
     create: () =>
-      AutoMovieArchetypeSpacecraft.create(
-        {
-          sizes: "specimen",
-          length: 8,
-          width: 4,
-          cabinHeight: 2,
-          hatchWidth: 1.4,
-          hatchHeight: 2.1,
-          walkwayLength: 3,
-        },
-      ),
+      AutoMovieArchetypeSpacecraft.part({
+        sizes: "specimen",
+        length: 8,
+        width: 4,
+        cabinHeight: 2,
+        hatchWidth: 1.4,
+        hatchHeight: 2.1,
+        walkwayLength: 3,
+      }),
     faults: "The hatch is no higher than the cabin.",
   },
 };

@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCoat } from "../../models/garment/AutoMovieArchetypeCoat";
+import type { AutoMovieArchetypeCoat } from "../models/garment/AutoMovieArchetypeCoat";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { coatGorge } from "./coatGorge";
 

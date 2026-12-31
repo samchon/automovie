@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClimbingRope } from "../../models/gym/AutoMovieArchetypeClimbingRope";
+import type { AutoMovieArchetypeClimbingRope } from "../models/gym/AutoMovieArchetypeClimbingRope";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { CLIMBING_ROPE_UNITS } from "./CLIMBING_ROPE_UNITS";
 import { declareClimbingRope } from "./declareClimbingRope";

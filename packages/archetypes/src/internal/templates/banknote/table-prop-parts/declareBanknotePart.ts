@@ -16,7 +16,7 @@ const { times } = MEASURE;
 
 /** One banknote lying flat on its underside, its long side along `X`. */
 export function declareBanknotePart(
-  params: AutoMovieArchetypeBanknote.IPartParams,
+  params: AutoMovieArchetypeBanknote.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes({ ...BANKNOTE }, params);
   const { length, width, thickness } = size;

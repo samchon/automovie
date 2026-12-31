@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 import type { GroomingPropDrawFigures } from "./GroomingPropDrawFigures";
 import type { GroomingPropDrawKind } from "./GroomingPropDrawKind";
 

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import type { AutoMovieArchetypeTent } from "../models/nature/AutoMovieArchetypeTent";
 
 /** The build of a tent. The sizes are estimates that an author can state over. */
 export const TENT_BUILD: Readonly<AutoMovieArchetypeTent.IBuild> = {

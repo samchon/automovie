@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDeskBoomMic } from "../../models/music/AutoMovieArchetypeDeskBoomMic";
+import type { AutoMovieArchetypeDeskBoomMic } from "../models/music/AutoMovieArchetypeDeskBoomMic";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { BOOM_MIC_BUILD } from "../desk-boom-mic/BOOM_MIC_BUILD";
 import { BOOM_MIC_LAWS } from "../desk-boom-mic/BOOM_MIC_LAWS";

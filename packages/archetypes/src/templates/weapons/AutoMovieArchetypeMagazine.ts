@@ -66,7 +66,7 @@ export namespace AutoMovieArchetypeMagazine {
   }
 
   /** Declare a box magazine on its base plate with a sliding follower. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareMagazinePart(params);
   }
 }

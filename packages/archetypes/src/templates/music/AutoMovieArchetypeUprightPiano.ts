@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
@@ -83,7 +83,7 @@ export namespace AutoMovieArchetypeUprightPiano {
   }
 
   /** An upright piano as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareUprightPianoPart(params);
   }
 }

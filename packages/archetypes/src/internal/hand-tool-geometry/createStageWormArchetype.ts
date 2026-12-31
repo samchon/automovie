@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
+import type { AutoMovieArchetypeStageWorm } from "../models/props/equipment/AutoMovieArchetypeStageWorm";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareStageWorm } from "./declareStageWorm";
 import { drawLongImplement } from "./drawLongImplement";

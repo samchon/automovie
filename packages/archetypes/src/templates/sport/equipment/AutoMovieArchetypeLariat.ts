@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMovieModelYieldCord, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelYieldCord, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareLariatPart } from "../../../internal/templates/sport-equipment/declareLariatPart";
 /** A lariat, lasso or catch rope. */
 export namespace AutoMovieArchetypeLariat {
@@ -11,5 +11,5 @@ export namespace AutoMovieArchetypeLariat {
   export interface IPartParams extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "close" | "givenDiameter"> | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly turns?: number; readonly lengths?: number; readonly matter?: IAutoMovieModelYieldCord["matter"]; readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly { return declareLariatPart(params); }
+  export function part(params?: IPartParams): IAutoMoviePartAssembly { return declareLariatPart(params); }
 }

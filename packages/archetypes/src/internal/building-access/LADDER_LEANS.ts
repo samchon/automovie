@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLadder } from "../../models/architecture/structure/AutoMovieArchetypeLadder";
+import type { AutoMovieArchetypeLadder } from "../models/architecture/structure/AutoMovieArchetypeLadder";
 
 /**
  * How far the foot of each kind stands from the wall, a share of the working length.

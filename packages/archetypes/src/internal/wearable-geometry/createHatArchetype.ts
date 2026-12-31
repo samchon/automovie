@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
+import type { AutoMovieArchetypeHat } from "../models/props/equipment/AutoMovieArchetypeHat";
 import { createBaseballCap } from "../hat-style/createBaseballCap";
 import { createBeanie } from "../hat-style/createBeanie";
 import { createBrimHat } from "../hat-style/createBrimHat";

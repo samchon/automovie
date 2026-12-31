@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeSignPost {
     readonly outline?: Outline;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareSignPostPart(params);
   }
 }

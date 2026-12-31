@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovieArchetypeShowcase";
+import type { AutoMovieArchetypeShowcase } from "../models/furniture/AutoMovieArchetypeShowcase";
 
 /** How the glass, the shelves and the two sliding panes fit in the frame. */
 export const SHOWCASE_FITS: readonly IAutoMovieModelConstraint<AutoMovieArchetypeShowcase.Dimension>[] =

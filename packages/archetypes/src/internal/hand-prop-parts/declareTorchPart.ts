@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTorch } from "../../models/props/equipment/AutoMovieArchetypeTorch";
+import type { AutoMovieArchetypeTorch } from "../models/props/equipment/AutoMovieArchetypeTorch";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { LIGHT_COLORS } from "../practical-lighting/LIGHT_COLORS";
 import type { IObjectPart } from "../object-parts/IObjectPart";

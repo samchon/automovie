@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInstrumentAccessory } from "../../models/music/AutoMovieArchetypeInstrumentAccessory";
+import type { AutoMovieArchetypeInstrumentAccessory } from "../models/music/AutoMovieArchetypeInstrumentAccessory";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { INSTRUMENT_ACCESSORY_BUILD } from "../instrument-accessory/INSTRUMENT_ACCESSORY_BUILD";
 import { INSTRUMENT_ACCESSORY_DRESS } from "../instrument-accessory/INSTRUMENT_ACCESSORY_DRESS";

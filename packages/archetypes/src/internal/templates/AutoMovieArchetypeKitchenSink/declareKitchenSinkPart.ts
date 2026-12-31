@@ -181,9 +181,16 @@ export function declareKitchenSinkPart(
     handleLift: AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("tapHead", "lift"), AutoMovieArchetypePart.ref("lever", "origin"), [0, handleLift]),
   };
 
-  if (params.stream === true) {
+  const hasStream = params.stream === true || (typeof params.stream === "object" && params.stream !== null);
+  if (hasStream) {
+    const customStream = typeof params.stream === "object" && params.stream !== null ? params.stream : undefined;
     uses.water = AutoMovieArchetypePart.use(
-      AutoMovieArchetypeStream.part({ flow: streamRate, speed: 1.2, falls: basinDepth, look: { material: "water" } }),
+      AutoMovieArchetypeStream.part({
+        flow: customStream?.flow ?? streamRate,
+        speed: customStream?.speed ?? 1.2,
+        falls: customStream?.falls ?? basinDepth,
+        look: { material: customStream?.material ?? "water" },
+      }),
     );
     joins.water = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("body", "mouth"), AutoMovieArchetypePart.ref("water", "base"));
   }
@@ -219,7 +226,7 @@ export function declareKitchenSinkPart(
     controls: {
       tapTurn: { joint: "tapTurn" },
       handleLift: { joint: "handleLift" },
-      ...(params.stream === true ? { pouring: AutoMovieArchetypePart.ref("water", "pouring") } : {}),
+      ...(hasStream ? { pouring: AutoMovieArchetypePart.ref("water", "pouring") } : {}),
     },
     ports: {
       base: AutoMovieArchetypePart.ref("body", "base"),

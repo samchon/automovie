@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeUnits } from "../../primitives/physics/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeJerseyBarrier } from "../../templates/architecture/AutoMovieArchetypeJerseyBarrier";
-import { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
+import { AutoMovieArchetypeRailCarriage } from "../../templates/vehicles/AutoMovieArchetypeRailCarriage";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { asPartCase } from "./internal/asPartCase";
 
@@ -89,8 +89,7 @@ export const barrierPlatformCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "rail-platform-beside-the-carriage": {
     create: () =>
-      AutoMovieArchetypeRailCarriage.createPlatform({
-      }),
+      asPartCase("railPlatform", AutoMovieArchetypeRailCarriage.partPlatform({})),
     promises: [
       {
         name: "its edge strip stands 75 mm off the carriage's side",

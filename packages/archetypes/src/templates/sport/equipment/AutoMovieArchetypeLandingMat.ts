@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMovieModelYieldSqueeze, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMovieModelYieldSqueeze, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareLandingMatPart } from "../../../internal/templates/sport-equipment/declareLandingMatPart";
 
 /** The thick foam mat a high jumper or a pole vaulter lands on. */
@@ -17,5 +17,5 @@ export namespace AutoMovieArchetypeLandingMat {
   export interface IPartParams extends Readonly<Partial<Record<Exclude<Dimension, "mass"> | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly kind?: Kind; readonly frontPads?: boolean; readonly foam?: Omit<IAutoMovieModelYieldSqueeze, "type">; readonly color?: string;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly { return declareLandingMatPart(params); }
+  export function part(params?: IPartParams): IAutoMoviePartAssembly { return declareLandingMatPart(params); }
 }

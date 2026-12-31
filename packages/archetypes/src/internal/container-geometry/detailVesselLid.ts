@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
 import { sum } from "../authored-measures/sum";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";

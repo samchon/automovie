@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeAircraft } from "../../../models/vehicles/air/AutoMovieArchetypeAircraft";
+import { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { AIRCRAFT_SIDES } from "../../aircraft-geometry/AIRCRAFT_SIDES";
 import { product } from "../mechanism/product";
 import type { IPartMember } from "../mechanism/IPartMember";

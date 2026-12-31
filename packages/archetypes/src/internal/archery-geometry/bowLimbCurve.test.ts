@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { AutoMovieArchetypeBow } from "../models/weapons/AutoMovieArchetypeBow";
 import { assertTriple } from "../test/archetypes/assertTriple";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 

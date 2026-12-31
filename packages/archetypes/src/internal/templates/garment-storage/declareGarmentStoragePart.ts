@@ -22,9 +22,11 @@ type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string
 const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]);
 
 /** Declare a shaped clothes hanger, or a garment rack on two feet. */
+import { GARMENT_STORAGE_BUILD } from "./GARMENT_STORAGE_BUILD";
+
 export function declareGarmentStoragePart(
-  params: AutoMovieArchetypeGarmentStorage.IPartParams,
-  defaults: AutoMovieArchetypeGarmentStorage.IHangerBuild,
+  params: AutoMovieArchetypeGarmentStorage.IPartParams = {},
+  defaults: AutoMovieArchetypeGarmentStorage.IHangerBuild = GARMENT_STORAGE_BUILD,
 ): IAutoMoviePartAssembly {
   return (params.kind ?? "clothesHanger") === "clothesHanger" ? hanger(params, defaults) : rack(params);
 }

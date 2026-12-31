@@ -63,3 +63,18 @@ test("changing the shorter crate side changes the wall thickness on both rails",
     });
   }
 });
+
+test("enforces specimen height and hand-hold clearance constraints", () => {
+  assert.throws(
+    () => readObjects({ bad: AutoMovieArchetypeMoldedCrate.part({ sizes: "specimen", width: 0.6, depth: 0.35, kg: 2.5 }) }, ({ weigh }) => weigh("bad")),
+    /specimen has a height/,
+  );
+  assert.throws(
+    () => readObjects({ bad: AutoMovieArchetypeMoldedCrate.part({ sizes: "specimen", width: 0.6, height: 0.06, depth: 0.35, kg: 2.5, handHolds: true }) }, ({ weigh }) => weigh("bad")),
+    /hand holds open/,
+  );
+  assert.throws(
+    () => readObjects({ bad: AutoMovieArchetypeMoldedCrate.part({ sizes: "specimen", width: 0.6, height: 0.4, depth: 0.25, kg: 2.5, handHolds: true }) }, ({ weigh }) => weigh("bad")),
+    /Two hands fit/,
+  );
+});

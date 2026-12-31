@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSculptingStand } from "../../models/props/household/AutoMovieArchetypeSculptingStand";
+import type { AutoMovieArchetypeSculptingStand } from "../models/props/household/AutoMovieArchetypeSculptingStand";
 
 /** Units of the stand's measurements. */
 export const SCULPTING_STAND_UNITS: Readonly<

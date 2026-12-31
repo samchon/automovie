@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageWorm } from "../../models/props/equipment/AutoMovieArchetypeStageWorm";
+import type { AutoMovieArchetypeStageWorm } from "../models/props/equipment/AutoMovieArchetypeStageWorm";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { FIELD_IMPLEMENTS_ASH } from "../hand-tool-geometry/FIELD_IMPLEMENTS_ASH";
 import { FIELD_IMPLEMENTS_WORM } from "../hand-tool-geometry/FIELD_IMPLEMENTS_WORM";

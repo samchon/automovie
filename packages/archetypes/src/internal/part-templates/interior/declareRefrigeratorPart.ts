@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeRefrigerator } from "../../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
+import { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import { hungDoor } from "../furniture/hungDoor";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { PartMeasure } from "../mechanism/PartMeasure";

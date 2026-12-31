@@ -22,10 +22,12 @@ const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0,
 const INCH = 0.0254;
 
 /** Declare a mattress on a base before a headboard, on feet where their height is stated. */
+import { PLATFORM_BED_CONSTANTS } from "./PLATFORM_BED_CONSTANTS";
+
 export function declarePlatformBedPart(
-  params: AutoMovieArchetypePlatformBed.IPartParams,
-  defaults: typeof AutoMovieArchetypePlatformBed.BUILD,
-  reference: typeof AutoMovieArchetypePlatformBed.REFERENCE,
+  params: AutoMovieArchetypePlatformBed.IPartParams = {},
+  defaults: typeof PLATFORM_BED_CONSTANTS.build = PLATFORM_BED_CONSTANTS.build,
+  reference: typeof PLATFORM_BED_CONSTANTS.reference = PLATFORM_BED_CONSTANTS.reference,
 ): IAutoMoviePartAssembly {
   const { kind = "single", build: own, footHeight, mass, squeeze, drawings, ...stated } = params;
   const build = { ...defaults, ...own };

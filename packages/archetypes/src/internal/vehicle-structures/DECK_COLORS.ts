@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDeck } from "../../models/vehicles/water/AutoMovieArchetypeDeck";
+import type { AutoMovieArchetypeDeck } from "../models/vehicles/water/AutoMovieArchetypeDeck";
 
 /** The paint of a deck's plate and of its guardrails. */
 export const DECK_COLORS: Readonly<Record<AutoMovieArchetypeDeck.Colored, string>> = {

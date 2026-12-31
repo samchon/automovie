@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSquashCourt } from "../../models/sport/court/AutoMovieArchetypeSquashCourt";
+import type { AutoMovieArchetypeSquashCourt } from "../models/sport/court/AutoMovieArchetypeSquashCourt";
 
 /** Each squash court dimension's unit. */
 export const SQUASH_COURT_UNITS: Readonly<

@@ -206,9 +206,12 @@ export namespace AutoMovieArchetypeSquid {
     readonly armLength?: PartMeasure;
     readonly tentacleLength?: PartMeasure;
     readonly arms?: number;
+    readonly finRoot?: PartMeasure;
     readonly finBeat?: PartMeasure;
     readonly massKg?: PartMeasure;
     readonly material?: string;
+    /** Custom build overriding {@link BUILD} with multi-link limbs, funnel and bowed loft fins. */
+    readonly build?: Partial<IBuild>;
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     /** A rigid drawing cannot follow the mantle. Leave it out for high detail. */

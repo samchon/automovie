@@ -4,7 +4,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTransitBus } from "../../../models/vehicles/land/AutoMovieArchetypeTransitBus";
+import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
 import { TRANSIT_BUS } from "../../road-vehicle-geometry/TRANSIT_BUS";
 import { planTransitBus } from "../../road-vehicle-geometry/planTransitBus";
 import { steerWheel } from "../../road-vehicle-geometry/steerWheel";

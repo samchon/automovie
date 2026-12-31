@@ -3,7 +3,7 @@ import type {
   IAutoMovieGarmentSpan,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 
 /**
  * Sew whole runs of two pieces that lie side by side with their outer faces the

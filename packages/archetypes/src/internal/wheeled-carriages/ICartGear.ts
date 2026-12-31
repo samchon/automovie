@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelJointTravel,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 
 /**
  * A four-wheeler's running gear. The dimensions `noseReach` and `noseRise` state

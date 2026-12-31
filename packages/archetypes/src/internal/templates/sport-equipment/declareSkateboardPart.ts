@@ -1,15 +1,23 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartPort } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 
 type M = IAutoMovieModelDeclaration.IExpression<string>;
 
+const SKATE_UNITS = {
+  width: "m", length: "m", wheelbase: "m", thickness: "m", truck: "m", wheel: "m",
+  tread: "m", baseplate: "m", nose: "m", tail: "m", kick: "degrees", corner: "m",
+  pop: "m", lean: "degrees", pivot: "degrees", noseReach: "m", tailReach: "m", mass: "kg",
+} as const;
+type SkateDim = keyof typeof SKATE_UNITS;
+
 /** Declare a skateboard with leaning trucks, spinning wheels and deck contact sites. */
 export function declareSkateboardPart(input: {
-  readonly model?: "7.75x31.75" | "8.5x33.5";
+  readonly model?: "7.75x31.75" | "8.5x33.5" | "specimen";
   readonly length?: M;
   readonly width?: M;
   readonly wheelbase?: M;
@@ -32,7 +40,8 @@ export function declareSkateboardPart(input: {
     "7.75x31.75": { width: 7.75 * 0.0254, length: 31.75 * 0.0254, wheelbase: 14 * 0.0254 },
     "8.5x33.5": { width: 8.5 * 0.0254, length: 33.5 * 0.0254, wheelbase: 15 * 0.0254 },
   } as const;
-  const stock = models[input.model ?? "7.75x31.75"];
+  const modelKey = input.model ?? "7.75x31.75";
+  const stock = modelKey === "specimen" ? models["7.75x31.75"] : models[modelKey];
   const length = input.length ?? stock.length;
   const width = input.width ?? stock.width;
   const wheelbase = input.wheelbase ?? stock.wheelbase;
@@ -44,10 +53,70 @@ export function declareSkateboardPart(input: {
   const nose = input.nose ?? 0.17;
   const tail = input.tail ?? 0.16;
   const kick = input.kick ?? 20;
+  const corner = input.corner ?? 0.08;
   const pop = input.pop ?? 0.03;
   const lean = input.lean ?? 15;
   const pivot = input.pivot ?? 45;
   const massKg = input.massKg ?? 3;
+  const fixed: Partial<Record<SkateDim, number>> = {};
+  const addNum = (key: SkateDim, value: M | undefined): void => {
+    if (typeof value === "number") fixed[key] = value;
+  };
+  addNum("width", input.width);
+  addNum("length", input.length);
+  addNum("wheelbase", input.wheelbase);
+  addNum("thickness", thickness);
+  addNum("truck", truck);
+  addNum("wheel", wheel);
+  addNum("tread", input.tread);
+  addNum("baseplate", input.baseplate);
+  addNum("nose", nose);
+  addNum("tail", tail);
+  addNum("kick", kick);
+  addNum("corner", corner);
+  addNum("pop", pop);
+  addNum("lean", lean);
+  addNum("pivot", pivot);
+  addNum("mass", input.massKg);
+  const draw = AutoMovieArchetypeDraw.draw<SkateDim>({
+    family: "skateboard",
+    units: SKATE_UNITS,
+    fixed,
+    limits: {
+      mass: AutoMovieArchetypeDraw.limitPositive("kg", "Weigh the complete assembly in kilograms."),
+      tread: AutoMovieArchetypeDraw.limitPositive("m", "A wheel has a width."),
+      baseplate: AutoMovieArchetypeDraw.limitPositive("m", "A truck has a length."),
+      kick: AutoMovieArchetypeDraw.limitAngle(0, 60, "The deck's ends rise from its flat middle."),
+      lean: AutoMovieArchetypeDraw.limitAngle(1, 45, "The bushings let the deck lean over a truck."),
+      pivot: AutoMovieArchetypeDraw.limitAngle(0, 90, "A truck pivots about an axis between level and upright."),
+    },
+    laws: {
+      noseReach: AutoMovieArchetypeMeasure.product([{ dimension: "nose" }, AutoMovieArchetypeMeasure.cos({ dimension: "kick" })]),
+      tailReach: AutoMovieArchetypeMeasure.product([{ dimension: "tail" }, AutoMovieArchetypeMeasure.cos({ dimension: "kick" })]),
+    },
+    constraints: [
+      AutoMovieArchetypeDraw.constraint<SkateDim>({ terms: { width: 1, corner: -2 }, minimum: 0, reason: "The rounded corners of an end lie side by side." }),
+      AutoMovieArchetypeDraw.constraint<SkateDim>({ terms: { nose: 1, corner: -1 }, minimum: 0, reason: "The nose is as long as its rounded corners." }),
+      AutoMovieArchetypeDraw.constraint<SkateDim>({ terms: { tail: 1, corner: -1 }, minimum: 0, reason: "The tail is as long as its rounded corners." }),
+      AutoMovieArchetypeDraw.constraint<SkateDim>({ terms: { width: 1, tread: -2 }, minimum: 0, reason: "A truck has a hanger between its wheels." }),
+    ],
+    choices: {
+      model: AutoMovieArchetypeDraw.choice<SkateDim>({
+        value: modelKey,
+        options: {
+          "7.75x31.75": { figures: models["7.75x31.75"] },
+          "8.5x33.5": { figures: models["8.5x33.5"] },
+          specimen: {
+            limits: {
+              width: AutoMovieArchetypeDraw.limitPositive("m", "The author's deck has a width."),
+              length: AutoMovieArchetypeDraw.limitPositive("m", "The author's deck has a length."),
+              wheelbase: AutoMovieArchetypeDraw.limitPositive("m", "The author's deck has a wheelbase."),
+            },
+          },
+        },
+      }),
+    },
+  });
   const colors = { deck: "#c8a77a", trucks: "#9aa1a8", wheels: "#f2efe6", ...input.colors };
   const negLean = AutoMovieArchetypeMeasure.difference(0, lean);
   const wheelR = AutoMovieArchetypeMeasure.product([0.5, wheel]);
@@ -102,7 +171,7 @@ export function declareSkateboardPart(input: {
   const uses: Record<string, ReturnType<typeof AutoMovieArchetypePart.use>> = {
     frame: AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame({
       base: { frame: identity, accepts: "both" },
-      deckMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, deckBottom, 0], []), accepts: "base" },
+      deckMount: { frame: AutoMovieArchetypeLocalFrame.turns([0, deckBottom, 0], []), accepts: "support" },
       frontPivot: { frame: AutoMovieArchetypeLocalFrame.turns([0, truckMid, frontZ], [{ axis: "x", degrees: AutoMovieArchetypeMeasure.difference(pivot, 90) }]), accepts: "both" },
       backPivot: { frame: AutoMovieArchetypeLocalFrame.turns([0, truckMid, rearZ], [{ axis: "x", degrees: AutoMovieArchetypeMeasure.difference(90, pivot) }]), accepts: "both" },
     })),
@@ -186,6 +255,7 @@ export function declareSkateboardPart(input: {
   }
   return AutoMovieArchetypePart.assemble({
     base: "frame",
+    draw,
     uses,
     joins,
     ports: { base: AutoMovieArchetypePart.ref("frame", "base"), ...sites },

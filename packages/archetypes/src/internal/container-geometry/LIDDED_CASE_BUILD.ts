@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLiddedCase } from "../../models/props/container/AutoMovieArchetypeLiddedCase";
+import type { AutoMovieArchetypeLiddedCase } from "../models/props/container/AutoMovieArchetypeLiddedCase";
 
 /**
  * The build of a case. The latches and the corner strips are estimates; the

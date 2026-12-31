@@ -68,7 +68,7 @@ export function buildAssembly(input: {
   for (const [name, spec] of Object.entries(input.parts)) {
     framePorts[`part:${name}`] = {
       frame: spec.frame ?? AutoMovieArchetypeLocalFrame.turns(spec.at ?? [0, 0, 0], []),
-      accepts: "base",
+      accepts: "support",
     };
   }
   for (const [name, port] of Object.entries(input.ports ?? {})) framePorts[name] = port;

@@ -1,4 +1,4 @@
-﻿import type { AutoMovieModelUnit, IAutoMovieModelOption, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelOption, IAutoMovieModelValue, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { SALOON_DOOR_CONSTANTS } from "../../internal/templates/saloon-door/SALOON_DOOR_CONSTANTS";
 import { declareSaloonDoorPart } from "../../internal/templates/saloon-door/declareSaloonDoorPart";
@@ -44,7 +44,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
   export type IInput = IPartParams;
 
   /** Declare paired swinging saloon doors as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareSaloonDoorPart(params);
   }
 }

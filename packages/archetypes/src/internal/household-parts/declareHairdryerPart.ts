@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
+import type { AutoMovieArchetypeHairCare } from "../models/props/household/AutoMovieArchetypeHairCare";
 import { difference } from "../authored-measures/difference";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { quotient } from "../authored-measures/quotient";

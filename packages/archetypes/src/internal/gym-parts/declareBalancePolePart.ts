@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
+import type { AutoMovieArchetypeBalancePole } from "../models/gym/AutoMovieArchetypeBalancePole";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { BALANCE_COLORS } from "../balance-apparatus/BALANCE_COLORS";

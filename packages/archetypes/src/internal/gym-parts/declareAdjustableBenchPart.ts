@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import type { AutoMovieArchetypeBench } from "../models/gym/AutoMovieArchetypeBench";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";

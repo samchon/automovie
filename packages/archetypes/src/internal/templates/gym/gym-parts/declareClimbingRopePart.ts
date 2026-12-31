@@ -30,6 +30,7 @@ export function declareClimbingRopePart(
     length = 4,
     diameter = 0.04,
     massKg = 3.6,
+    matter,
   } = input;
   const colors = { ...SUSPENDED_COLORS.climbingRope, ...input.colors };
   const radius: Measure = MEASURE.times(0.5, diameter);
@@ -37,6 +38,102 @@ export function declareClimbingRopePart(
 
   const hangLength: Measure = MEASURE.less(anchor, radius);
   const slack: Measure = MEASURE.less(length, anchor);
+  if (matter !== undefined) {
+    const rest: Measure = MEASURE.plus(slack, radius);
+    const foot: Measure = MEASURE.less(anchor, length);
+    const isClear = { axis: "rope", option: "clear" };
+    const isLying = { axis: "rope", option: "lying" };
+    const ropeAssembly = (
+      shape: IStandingBodies.ISolid["shape"],
+      lineLength: Measure,
+      lineMidY: Measure,
+    ): IAutoMoviePartAssembly => {
+      const anchorFrame = AutoMovieArchetypePart.frame(
+        {
+          base: { frame: { type: "turns", xyz: [0, 0, 0], turns: [] }, accepts: "both" },
+          anchor: { frame: { type: "turns", xyz: [0, anchor, 0], turns: [] }, accepts: "support" },
+          line: { frame: { xyz: [0, lineMidY, 0], xyzw: SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y }, accepts: "support" },
+        },
+        {
+          anchor: { frame: { type: "turns", xyz: [0, anchor, 0], turns: [] }, surface: { type: "point" } },
+          line: {
+            frame: { xyz: [0, lineMidY, 0], xyzw: SITE_FRAMES.OUT_POS_Z_ALONG_POS_Y },
+            surface: { type: "span", length: lineLength, radius },
+            holds: { turnX: { type: "open" } },
+          },
+        },
+      );
+      const cordLeaf = AutoMovieArchetypePart.leaf({
+        element: {
+          shape,
+          material: "fabric",
+          color: colors.rope,
+          weight: { type: "measured", kg: massKg },
+        },
+        ports: {
+          anchor: { frame: { type: "turns", xyz: [0, anchor, 0], turns: [] }, accepts: "base" },
+        },
+        yields: { type: "cord", matter },
+      });
+      return AutoMovieArchetypePart.assemble({
+        base: "anchor",
+        uses: {
+          anchor: AutoMovieArchetypePart.use(anchorFrame),
+          rope: AutoMovieArchetypePart.use(cordLeaf),
+        },
+        joins: {
+          rope: AutoMovieArchetypePart.fixed(
+            AutoMovieArchetypePart.ref("anchor", "anchor"),
+            AutoMovieArchetypePart.ref("rope", "anchor"),
+          ),
+        },
+        ports: {
+          base: AutoMovieArchetypePart.ref("anchor", "base"),
+          anchor: AutoMovieArchetypePart.ref("anchor", "anchor"),
+          line: AutoMovieArchetypePart.ref("anchor", "line"),
+        },
+        sites: {
+          anchor: AutoMovieArchetypePart.ref("anchor", "anchor"),
+          line: AutoMovieArchetypePart.ref("anchor", "line"),
+        },
+      });
+    };
+    const clearCord = ropeAssembly(
+      { type: "path", radius, points: [{ x: 0, y: anchor, z: 0 }, { x: 0, y: foot, z: 0 }] },
+      length,
+      MEASURE.plus(foot, MEASURE.times(0.5, length)),
+    );
+    const lyingCord = ropeAssembly(
+      { type: "path", radius, points: [{ x: 0, y: anchor, z: 0 }, { x: 0, y: radius, z: 0 }, { x: 0, y: radius, z: rest }] },
+      hangLength,
+      MEASURE.times(0.5, MEASURE.plus(anchor, radius)),
+    );
+    const rope = AutoMovieArchetypePart.assemble({
+      base: "clear",
+      uses: { clear: AutoMovieArchetypePart.use(clearCord, { when: isClear }), lying: AutoMovieArchetypePart.use(lyingCord, { when: isLying }) },
+      joins: {},
+      variants: [
+        { when: isClear, ...forwarded("clear", clearCord) },
+        { when: isLying, base: "lying", ...forwarded("lying", lyingCord) },
+      ],
+    });
+    const options = chosenBySize({
+      family: "climbingRope",
+      axis: "rope",
+      zero: "clear",
+      more: "lying",
+      dimension: "ropeOnFloor",
+      unit: "m",
+      size: MEASURE.most(slack, 0),
+      source: "A rope longer than its anchor is high lies on the floor with the rest of it.",
+    });
+    return AutoMovieArchetypePart.assemble({
+      base: "drawn",
+      uses: { drawn: AutoMovieArchetypePart.use(rope, options) },
+      joins: {},
+      ...forwarded("drawn", rope),
+    });
+  }
   const lying = declareStandingBodies({
     base: "rope",
     bodies: {

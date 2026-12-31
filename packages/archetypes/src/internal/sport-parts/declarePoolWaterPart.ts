@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePoolWater } from "../../models/sport/field/AutoMovieArchetypePoolWater";
+import type { AutoMovieArchetypePoolWater } from "../models/sport/field/AutoMovieArchetypePoolWater";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { COURT_COLORS } from "../field-and-court/COURT_COLORS";

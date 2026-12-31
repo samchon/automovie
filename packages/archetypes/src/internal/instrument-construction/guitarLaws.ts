@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
+import type { AutoMovieArchetypeGuitar } from "../models/music/AutoMovieArchetypeGuitar";
 import type { InstrumentDimension } from "./InstrumentDimension";
 
 /**

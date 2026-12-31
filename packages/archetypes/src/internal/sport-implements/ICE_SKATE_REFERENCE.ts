@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeIceSkate } from "../../models/sport/equipment/AutoMovieArchetypeIceSkate";
+import type { AutoMovieArchetypeIceSkate } from "../models/sport/equipment/AutoMovieArchetypeIceSkate";
 
 /**
  * What a hockey skate measures where its author says nothing, metres and degrees.

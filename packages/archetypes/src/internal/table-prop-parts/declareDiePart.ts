@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
+import type { AutoMovieArchetypeDie } from "../models/props/equipment/AutoMovieArchetypeDie";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { circleOutline } from "../device-parts/circleOutline";

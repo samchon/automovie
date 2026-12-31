@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../models/garment/AutoMovieArchetypeUnderwear";
 import { BIBI_BLOCK } from "./BIBI_BLOCK";
 import { BRUCE_BLOCK } from "./BRUCE_BLOCK";
 import { UMBRA_BLOCK } from "./UMBRA_BLOCK";

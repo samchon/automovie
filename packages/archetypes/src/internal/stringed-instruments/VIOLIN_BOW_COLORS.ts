@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeViolinBow } from "../../models/music/AutoMovieArchetypeViolinBow";
+import type { AutoMovieArchetypeViolinBow } from "../models/music/AutoMovieArchetypeViolinBow";
 
 /** The colours of a bow's stick and head, its frog and its hair. */
 export const VIOLIN_BOW_COLORS: Readonly<

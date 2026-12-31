@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTableTennisTable } from "../../models/sport/court/AutoMovieArchetypeTableTennisTable";
+import type { AutoMovieArchetypeTableTennisTable } from "../models/sport/court/AutoMovieArchetypeTableTennisTable";
 
 /**
  * The table tennis net's height above the playing surface, and its posts'

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
+import type { AutoMovieArchetypeSwitch } from "../models/architecture/structure/AutoMovieArchetypeSwitch";
 import { declarePushButton } from "./declarePushButton";
 import { declareRockerSwitch } from "./declareRockerSwitch";
 import { drawPushButton } from "./drawPushButton";

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
+import type { AutoMovieArchetypeHeavyBag } from "../models/gym/AutoMovieArchetypeHeavyBag";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { HEAVY_BAG_REFERENCE } from "./HEAVY_BAG_REFERENCE";

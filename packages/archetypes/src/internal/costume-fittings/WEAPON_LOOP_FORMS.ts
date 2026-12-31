@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWeaponLoop } from "../../models/weapons/AutoMovieArchetypeWeaponLoop";
+import type { AutoMovieArchetypeWeaponLoop } from "../models/weapons/AutoMovieArchetypeWeaponLoop";
 
 /** What each named loop is unless its author states another section or strap. */
 export const WEAPON_LOOP_FORMS: Readonly<

@@ -4,11 +4,11 @@ import { describe, test } from "vitest";
 
 import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
 import { PROJECTILE_INPUTS } from "../../executable/cases/internal/PROJECTILE_INPUTS";
-import { AutoMovieArchetypeMagazine } from "../../models/weapons/AutoMovieArchetypeMagazine";
-import { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
-import { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
-import { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
-import { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
+import { AutoMovieArchetypeMagazine } from "../models/weapons/AutoMovieArchetypeMagazine";
+import { AutoMovieArchetypePell } from "../models/weapons/AutoMovieArchetypePell";
+import { AutoMovieArchetypePolearm } from "../models/weapons/AutoMovieArchetypePolearm";
+import { AutoMovieArchetypeProjectile } from "../models/weapons/AutoMovieArchetypeProjectile";
+import { AutoMovieArchetypeStageBayonet } from "../models/weapons/AutoMovieArchetypeStageBayonet";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 const greatest = (points: readonly IAutoMovieVector3[], of: (point: IAutoMovieVector3) => number): number =>

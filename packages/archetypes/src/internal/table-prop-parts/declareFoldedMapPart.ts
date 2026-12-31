@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePaper } from "../../models/props/equipment/AutoMovieArchetypePaper";
+import type { AutoMovieArchetypePaper } from "../models/props/equipment/AutoMovieArchetypePaper";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

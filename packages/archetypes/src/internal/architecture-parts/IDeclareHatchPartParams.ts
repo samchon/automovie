@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHatch } from "../../models/architecture/building/AutoMovieArchetypeHatch";
+import type { AutoMovieArchetypeHatch } from "../models/architecture/building/AutoMovieArchetypeHatch";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a hinged steel roof hatch as a reusable part. */

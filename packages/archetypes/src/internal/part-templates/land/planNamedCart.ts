@@ -1,8 +1,8 @@
-import type { AutoMovieArchetypeCart } from "../../../models/vehicles/land/AutoMovieArchetypeCart";
-import { AutoMovieArchetypeCarriage } from "../../../models/vehicles/land/AutoMovieArchetypeCarriage";
-import { AutoMovieArchetypeChariot } from "../../../models/vehicles/land/AutoMovieArchetypeChariot";
-import { AutoMovieArchetypeHorseCart } from "../../../models/vehicles/land/AutoMovieArchetypeHorseCart";
-import { AutoMovieArchetypeRickshaw } from "../../../models/vehicles/land/AutoMovieArchetypeRickshaw";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCarriage } from "../../models/vehicles/land/AutoMovieArchetypeCarriage";
+import { AutoMovieArchetypeChariot } from "../../models/vehicles/land/AutoMovieArchetypeChariot";
+import { AutoMovieArchetypeHorseCart } from "../../models/vehicles/land/AutoMovieArchetypeHorseCart";
+import { AutoMovieArchetypeRickshaw } from "../../models/vehicles/land/AutoMovieArchetypeRickshaw";
 import { CART_BANDS } from "../../wheeled-carriages/CART_BANDS";
 import { CART_BETWEEN_HUBS } from "../../wheeled-carriages/CART_BETWEEN_HUBS";
 import { CART_LIMITS } from "../../wheeled-carriages/CART_LIMITS";

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
+import type { AutoMovieArchetypeStylus } from "../models/props/instrument/AutoMovieArchetypeStylus";
 
 /**
  * The published size and mass of each pen, metres and kilograms.

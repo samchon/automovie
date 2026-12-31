@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
+import type { AutoMovieArchetypeServingTray } from "../models/props/household/AutoMovieArchetypeServingTray";
 import { scaled } from "../authored-measures/scaled";
 import { roundedBox } from "../detail-forms/roundedBox";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";

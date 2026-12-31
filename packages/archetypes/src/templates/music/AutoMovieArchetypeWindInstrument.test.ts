@@ -3,6 +3,7 @@ import { test } from "vitest";
 
 import type { IPartFixture } from "../../internal/test/archetypes/IPartFixture";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
@@ -157,12 +158,12 @@ test("custom woodwinds place the lip plate and bell from independent tube sizes"
   readObjects({
     flute: AutoMovieArchetypeWindInstrument.part({
       kind: "flute", length: 0.67, diameter: 0.02, keyDiameter: 0.014, kg: 0.46,
-      build: { lip: { ...AutoMovieArchetypeWindInstrument.BUILD.flute.lip, at: 0.32, height: 0.16 } },
+      build: { flute: { lip: { ...AutoMovieArchetypeWindInstrument.BUILD.flute.lip, at: 0.32, height: 0.16 } } },
     }),
     sax: AutoMovieArchetypeWindInstrument.part({
       kind: "saxophone", bodyDiameter: 0.06, bodyLength: 0.47,
       bellDiameter: 0.14, bellLength: 0.19, neckLength: 0.14, kg: 2.7,
-      build: { neck: { ...AutoMovieArchetypeWindInstrument.BUILD.saxophone.neck, bend: 0.25 } },
+      build: { saxophone: { neck: { ...AutoMovieArchetypeWindInstrument.BUILD.saxophone.neck, bend: 0.25 } } },
     }),
   }, ({ site, weigh }) => {
     assertTriple(site("flute", "embouchure").at, [0.2144, 0.0244, 0], "lip plate");
@@ -177,7 +178,7 @@ test("a trumpet valve stops on its cap at the specified travel", () =>
     trumpet: AutoMovieArchetypeWindInstrument.part({
       kind: "trumpet", length: 0.5, tubeDiameter: 0.012, valveDiameter: 0.02,
       valveHeight: 0.09, valveSpacing: 0.03, valveTravel: 0.016, kg: 1.16,
-      build: { bend: 1.9 },
+      build: { trumpet: { bend: 1.9 } },
     }),
   }, ({ site, weigh }) => {
     assertTriple(site("trumpet", "valve3").at, [0, 0.114, 0.03], "button up");
@@ -185,3 +186,54 @@ test("a trumpet valve stops on its cap at the specified travel", () =>
     assertTriple(site("trumpet", "mouthpiece").at, [-0.016, 0.0698, -0.25], "bent lead pipe");
     assert.ok(Math.abs(weigh("trumpet").mass - 1.16) <= 1e-9);
   }));
+
+test("wind instruments enforce kind-specific fit constraints and typed build overrides", () => {
+  refusePart(
+    AutoMovieArchetypeWindInstrument.part({ kind: "flute", keyDiameter: 0.02 }),
+    /The tone hole under each key lies in the tube\./,
+  );
+  refusePart(
+    AutoMovieArchetypeWindInstrument.part({ kind: "flute", keyTravel: 0.012 }),
+    /An open key still lies under the finger\./,
+  );
+  refusePart(
+    AutoMovieArchetypeWindInstrument.part({ kind: "saxophone", neckDiameter: 0.1 }),
+    /The wall is thick enough at the neck to root what stands on the body\./,
+  );
+  refusePart(
+    AutoMovieArchetypeWindInstrument.part({ kind: "saxophone", bellDiameter: 0.08 }),
+    /The bow to the bell turns wider than the body's radius\./,
+  );
+  refusePart(
+    AutoMovieArchetypeWindInstrument.part({ kind: "saxophone", bellLength: 0.35 }),
+    /The keys lie above the bell\./,
+  );
+  refusePart(
+    AutoMovieArchetypeWindInstrument.part({ kind: "saxophone", neckLength: 0.03 }),
+    /The neck bends wider than its own radius\./,
+  );
+  refusePart(
+    AutoMovieArchetypeWindInstrument.part({ kind: "trumpet", bellLength: 0.23 }),
+    /The valves fit behind the bell\./,
+  );
+  refusePart(
+    AutoMovieArchetypeWindInstrument.part({ kind: "trumpet", valveTravel: 0.05 }),
+    /A pressed piston stays guided in its casing\./,
+  );
+  refusePart(
+    AutoMovieArchetypeWindInstrument.part({ kind: "trumpet", valveHeight: 0.05 }),
+    /The tubes meet the valves between their caps\./,
+  );
+  refusePart(
+    AutoMovieArchetypeWindInstrument.part({ kind: "trumpet", tubeDiameter: 0.02 }),
+    /The bell's rear bend stays ahead of the mouthpiece\./,
+  );
+  refusePart(
+    AutoMovieArchetypeWindInstrument.part({ kind: "trumpet", build: { trumpet: { bend: 3.5 } } }),
+    /The tubes meet the valves between their caps\./,
+  );
+  refusePart(
+    AutoMovieArchetypeWindInstrument.part({ kind: "trumpet", ...{ keyDiameter: 0.017 } /* an extra dimension from an inactive option must reach the compiler */ }),
+    /Only an option that is not chosen has this measurement\./,
+  );
+});

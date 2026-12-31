@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../models/vehicles/land/AutoMovieArchetypeCar";
 import type { CarDimension } from "./CarDimension";
 import type { ICarBuild } from "./ICarBuild";
 import type { ICarLooks } from "./ICarLooks";

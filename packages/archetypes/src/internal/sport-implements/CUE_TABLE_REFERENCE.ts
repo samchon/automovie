@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCueTable } from "../../models/sport/court/AutoMovieArchetypeCueTable";
+import type { AutoMovieArchetypeCueTable } from "../models/sport/court/AutoMovieArchetypeCueTable";
 
 /**
  * What a pool table's bed and pockets measure where its author says nothing,

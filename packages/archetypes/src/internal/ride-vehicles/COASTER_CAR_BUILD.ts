@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCoasterCar } from "../../models/vehicles/land/AutoMovieArchetypeCoasterCar";
+import type { AutoMovieArchetypeCoasterCar } from "../models/vehicles/land/AutoMovieArchetypeCoasterCar";
 
 /** The build of a coaster car. The sizes are estimates that an author can state over. */
 export const COASTER_CAR_BUILD: Readonly<AutoMovieArchetypeCoasterCar.ICarBuild> = {

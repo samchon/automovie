@@ -3,8 +3,8 @@ import type {
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePatch } from "../../models/garment/AutoMovieArchetypePatch";
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypePatch } from "../models/garment/AutoMovieArchetypePatch";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 import { garmentCount } from "../garment-pattern/garmentCount";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 

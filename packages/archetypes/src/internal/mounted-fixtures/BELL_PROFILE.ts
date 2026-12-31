@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
+import type { AutoMovieArchetypeBellFrame } from "../models/architecture/structure/AutoMovieArchetypeBellFrame";
 
 /**
  * The drawn form of a bell whose author states none. Estimated: no bell was

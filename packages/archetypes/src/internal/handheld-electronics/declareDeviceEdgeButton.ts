@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
+import type { AutoMovieArchetypePhone } from "../models/props/instrument/AutoMovieArchetypePhone";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";

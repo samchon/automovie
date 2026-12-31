@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMakeupItem } from "../../models/props/household/AutoMovieArchetypeMakeupItem";
+import type { AutoMovieArchetypeMakeupItem } from "../models/props/household/AutoMovieArchetypeMakeupItem";
 
 /**
  * One layout of each kind for display and for callers without a measured

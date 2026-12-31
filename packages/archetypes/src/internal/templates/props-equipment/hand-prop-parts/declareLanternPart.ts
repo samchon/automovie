@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../../primitives/assembly/AutoMovieArchetypeDraw";
 import type { AutoMovieArchetypeLantern } from "../../../../templates/props/AutoMovieArchetypeLantern";
 import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
@@ -121,7 +122,7 @@ export function declareLanternPart(
     });
   }
   const hold: IObjectPart.Point = [0, bailY, 0];
-  return declareObjectPart({
+  const assembly = declareObjectPart({
     kg,
     pieces: dressPieces(pieces, HAND_LIGHT_DRESSES.lantern),
     moves: {
@@ -141,4 +142,74 @@ export function declareLanternPart(
       light: { at: [0, fount, 0], surface: { type: "point" } },
     },
   });
+  const lanternUnits = {
+    overall: "m",
+    bail: "m",
+    base: "m",
+    height: "m",
+    shade: "m",
+    crown: "m",
+    wall: "m",
+    fount: "m",
+    wire: "m",
+    tube: "m",
+    lift: "m",
+    mass: "kg",
+  } as const;
+  const fixed: Partial<Record<keyof typeof lanternUnits, number>> = {};
+  const putFixed = (key: keyof typeof lanternUnits, value: Measure | undefined): void => {
+    if (typeof value === "number") fixed[key] = value;
+  };
+  putFixed("overall", overall);
+  putFixed("bail", size.bail);
+  putFixed("base", base);
+  putFixed("height", height);
+  putFixed("shade", shade);
+  putFixed("crown", size.crown);
+  putFixed("wall", wall);
+  putFixed("fount", fount);
+  putFixed("wire", size.wire);
+  putFixed("tube", size.tube);
+  putFixed("lift", size.lift);
+  putFixed("mass", kg);
+  return {
+    ...assembly,
+    draw: AutoMovieArchetypeDraw.draw<keyof typeof lanternUnits>({
+      family: "light",
+      units: lanternUnits,
+      fixed,
+      limits: {
+        tube: AutoMovieArchetypeDraw.limitPositive("m", "The air tubes have a diameter."),
+        lift: AutoMovieArchetypeDraw.limitPositive("m", "The globe rises off the burner."),
+        fount: AutoMovieArchetypeDraw.limitRange("m", 0, "overall", "Fount height fits beneath the lantern globe and cap.", {
+          open: "minimum",
+        }),
+        wire: AutoMovieArchetypeDraw.limitRange("m", 0, "bail", "Bail wire diameter fits within the raised bail height.", {
+          open: "minimum",
+        }),
+      },
+      constraints: [
+        AutoMovieArchetypeDraw.constraint({
+          terms: { overall: 1, fount: -1, height: -1 },
+          minimum: 0,
+          reason: "The fount and globe fit within the overall lantern height.",
+        }),
+        AutoMovieArchetypeDraw.constraint({
+          terms: { overall: 1, fount: -1, height: -1, tube: -1, lift: -2 },
+          minimum: 0,
+          reason: "The lifted cap stays in the ring of the air tubes.",
+        }),
+        AutoMovieArchetypeDraw.constraint({
+          terms: { shade: 1, wall: -2 },
+          minimum: 0,
+          reason: "The globe is hollow at its foot.",
+        }),
+        AutoMovieArchetypeDraw.constraint({
+          terms: { crown: 1, wall: -2 },
+          minimum: 0,
+          reason: "The globe is hollow at its top.",
+        }),
+      ],
+    }),
+  };
 }

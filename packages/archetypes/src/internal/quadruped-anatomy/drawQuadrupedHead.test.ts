@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { QUADRUPED_INPUTS } from "../../executable/cases/internal/QUADRUPED_INPUTS";
-import { AutoMovieArchetypeQuadruped } from "../../models/animals/domestic/AutoMovieArchetypeQuadruped";
+import { AutoMovieArchetypeQuadruped } from "../models/animals/domestic/AutoMovieArchetypeQuadruped";
 import { measureArchetypeJoin } from "../test/archetypes/measureArchetypeJoin";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";

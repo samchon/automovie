@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
@@ -50,7 +50,7 @@ export namespace AutoMovieArchetypeCymbal {
   }
 
   /** A cymbal on its stand as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareCymbalPart(params);
   }
 }

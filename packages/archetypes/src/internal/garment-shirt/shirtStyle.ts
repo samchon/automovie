@@ -1,7 +1,7 @@
 import type { IAutoMovieGarmentSite } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarmentClosure } from "../../models/garment/AutoMovieArchetypeGarmentClosure";
-import { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import { AutoMovieArchetypeGarmentClosure } from "../models/garment/AutoMovieArchetypeGarmentClosure";
+import { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 import { shirtHemPlies } from "./shirtHemPlies";
 import { shirtPatch } from "./shirtPatch";
 import { shirtPocket } from "./shirtPocket";

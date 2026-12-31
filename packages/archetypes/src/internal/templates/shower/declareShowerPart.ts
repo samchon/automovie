@@ -30,7 +30,8 @@ const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0,
  * and the valve and the head on `-X`.
  */
 export function declareShowerPart(params: AutoMovieArchetypeShower.IPartParams = {}): IAutoMoviePartAssembly {
-  const { mass = 85, stream, build, drawings, ...stated } = params;
+  const { mass = 85, source, stream, build, drawings, ...stated } = params;
+  const usePublished = (source ?? "published") === "published";
   const threads: number = build?.threads ?? 12;
   const ring: number = build?.ring ?? 0.7;
   const interior: Measure = stated.interior ?? 0.915;
@@ -219,6 +220,7 @@ export function declareShowerPart(params: AutoMovieArchetypeShower.IPartParams =
             element: {
               shape: { type: "box", width: 0.001, height: 0.001, depth: 0.001 },
               material: stream.material ?? "water",
+              ...(stream.color === undefined ? {} : { color: stream.color }),
               weight: { type: "drawing" },
             },
             ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
@@ -283,8 +285,61 @@ export function declareShowerPart(params: AutoMovieArchetypeShower.IPartParams =
   uses.body = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(bodyPorts, bodySites));
   uses.control = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(controlPorts, controlSites));
 
+  const numeric: Record<string, number> = {};
+  for (const [k, v] of Object.entries({
+    interior: usePublished || stated.interior !== undefined ? interior : undefined,
+    seat: usePublished || stated.seat !== undefined ? seatHeight : undefined,
+    seatDepth: usePublished || stated.seatDepth !== undefined ? seatDepth : undefined,
+    control: usePublished || stated.control !== undefined ? controlHeight : undefined,
+    wall, wallHeight, threshold, seatThickness, seatGap,
+    valveRadius, valveProjection, valveTurn, sprayHeight, sprayReach,
+    headRadius, headThickness, armRadius, drainRadius, drainRise, mass,
+  })) {
+    if (typeof v === "number") numeric[k] = v;
+  }
+  const reqShower = (key: string) =>
+    AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeShower.Dimension>("m", 0, null, `The specimen has a ${key}.`, { open: "minimum", required: true as const });
+
   return AutoMovieArchetypePart.assemble({
     base: "body",
+    draw: AutoMovieArchetypeDraw.draw<AutoMovieArchetypeShower.Dimension>({
+      family: "shower",
+      units: {
+        interior: "m", wall: "m", wallHeight: "m", threshold: "m",
+        seat: "m", seatDepth: "m", seatThickness: "m", seatGap: "m",
+        control: "m", valveRadius: "m", valveProjection: "m", valveTurn: "degrees",
+        sprayHeight: "m", sprayReach: "m", headRadius: "m", headThickness: "m",
+        armRadius: "m", drainRadius: "m", drainRise: "m", mass: "kg",
+      },
+      fixed: numeric,
+      choices: {
+        source: {
+          value: usePublished ? "published" : "specimen",
+          options: {
+            published: {
+              limits: {
+                threshold: AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeShower.Dimension>("m", 0, 0.013, "608.7, a transfer shower threshold is at most 1/2 in (13 mm).", { open: "minimum" }),
+                seatGap: AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeShower.Dimension>("m", 0, 0.075, "610.3, the seat stops at most 3 in (75 mm) short of the entry."),
+              },
+            },
+            specimen: {
+              limits: {
+                interior: reqShower("interior"),
+                seat: reqShower("seat"),
+                seatDepth: reqShower("seatDepth"),
+                control: reqShower("control"),
+              },
+            },
+          },
+        },
+      },
+      limits: {
+        mass: AutoMovieArchetypeDraw.limitPositive("kg", "The shower has a mass."),
+      },
+      constraints: [
+        { terms: { interior: 1, seatDepth: -1, valveProjection: -1 }, minimum: 0, open: "minimum", reason: "The stall has room between its seat and its valve." },
+      ],
+    }),
     uses,
     joins,
     ports,

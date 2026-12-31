@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
+import type { AutoMovieArchetypeBlanket } from "../models/props/household/AutoMovieArchetypeBlanket";
 
 /** Each kind's colour where its author states none. */
 export const BLANKET_COLORS: Readonly<Record<AutoMovieArchetypeBlanket.Kind, string>> = {

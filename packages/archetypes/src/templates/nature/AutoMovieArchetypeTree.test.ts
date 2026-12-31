@@ -59,3 +59,32 @@ test("tree composes BranchingPlant trunk and rosette crown, wires branch hinges 
   });
   assert.equal(partialForm.type, "assembly");
 });
+
+test("tree enforces custom species mass, published guard, crown base and branch clearances", () => {
+  const birch = readPartProducts(
+    compiler,
+    AutoMovieArchetypeTree.part({
+      kind: "whiteOak",
+      source: "specimen",
+      height: 9,
+      dbh: 0.12,
+      crownBase: 0.2,
+      moisture: 0.8,
+      species: { name: "silver birch", dryMass: 40, dryStem: 30 },
+    }),
+  );
+  assert.deepEqual(birch.errors, []);
+  assert.ok(birch.weight !== null);
+  assertNear(birch.weight.mass, 72, "species wet mass");
+  for (const params of [
+    { source: "published" as const, species: { name: "silver birch", dryMass: 40, dryStem: 30 } },
+    { species: { name: "silver birch", dryMass: 40, dryStem: 41 } },
+    { crownBase: 1.2 },
+    { branches: 1, branchHeight: 2, branchLength: 2, branchDiameter: 0.14, seatOut: 2.1 },
+    { branches: 1, branchHeight: 0.05, branchLength: 2, branchDiameter: 0.14, seatOut: 0.45 },
+    { branches: 0.5, branchHeight: 2, branchLength: 2, branchDiameter: 0.14, seatOut: 0.45 },
+  ]) {
+    const bad = readPartProducts(compiler, AutoMovieArchetypeTree.part(params));
+    assert.ok(bad.errors.length > 0, `expected fault for ${JSON.stringify(params)}`);
+  }
+});

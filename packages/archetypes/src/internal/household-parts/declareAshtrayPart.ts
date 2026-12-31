@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAshtray } from "../../models/props/household/AutoMovieArchetypeAshtray";
+import type { AutoMovieArchetypeAshtray } from "../models/props/household/AutoMovieArchetypeAshtray";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";

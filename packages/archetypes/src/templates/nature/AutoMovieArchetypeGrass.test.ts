@@ -46,3 +46,13 @@ test("grass wires blades and culms to hinge joints with racemes and count limits
   assert.equal(Object.keys(invalid.uses).filter((name) => /^blade\d+$/.test(name)).length, 0);
   assert.equal(Object.keys(invalid.uses).filter((name) => /^culm\d+$/.test(name)).length, 0);
 });
+
+test("grass treats form.raceme as a share of height and rejects values outside (0, 1)", () => {
+  const grass = AutoMovieArchetypeGrass.part({ height: 1.5, form: { blades: 4, culms: 3, raceme: 0.25 }, massKg: 0.5 });
+  assert.equal(grass.draw?.fixed?.raceme, 0.25);
+  assert.equal(grass.draw?.limits?.raceme?.source, "The raceme fits along its culm.");
+  const product = readPartProducts(compiler, grass);
+  assert.deepEqual(product.errors, []);
+  const invalid = AutoMovieArchetypeGrass.part({ height: 1.5, form: { blades: 4, culms: 3, raceme: 1.2 }, massKg: 0.5 });
+  assert.equal(invalid.draw?.fixed?.raceme, 1.2);
+});

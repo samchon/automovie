@@ -1,6 +1,6 @@
 import type { IAutoMovieModelElement } from "@automovie/interface";
 
-import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment";
 import type { IBarRow } from "../vehicle-structures/IBarRow";

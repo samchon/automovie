@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import type { IQuadrupedFitting } from "../animal-parts/IQuadrupedFitting";
 import { barTowards } from "../animal-parts/barTowards";
 import { MEASURE } from "../authored-measures/MEASURE";

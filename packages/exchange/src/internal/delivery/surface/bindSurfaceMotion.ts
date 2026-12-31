@@ -44,6 +44,10 @@ export function bindSurfaceMotion(
     },
   );
   const still: boolean = targets.length === 0;
+  const isOrdered: boolean = kept.every(
+    (moment: ISurfaceMoment, index: number): boolean =>
+      index === 0 || kept[index - 1]!.time <= moment.time,
+  );
   return {
     mesh: still ? base : { ...base, targets },
     channel: {
@@ -57,10 +61,6 @@ export function bindSurfaceMotion(
     sample: still ? (): readonly number[] => [0, 0, 0] : weigh,
   };
 
-  const isOrdered: boolean = kept.every(
-    (moment: ISurfaceMoment, index: number): boolean =>
-      index === 0 || kept[index - 1]!.time <= moment.time,
-  );
   function weigh(seconds: number): readonly number[] {
     const weights: number[] = new Array<number>(targets.length).fill(0);
     let next: number;

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
+import type { AutoMovieArchetypeInfant } from "../models/props/equipment/AutoMovieArchetypeInfant";
 import { touching } from "../contact-surfaces/touching";
 import { INFANT_COLORS } from "./INFANT_COLORS";
 import { INFANT_UNITS } from "./INFANT_UNITS";

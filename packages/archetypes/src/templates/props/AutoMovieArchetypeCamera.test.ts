@@ -77,3 +77,17 @@ test.each([[0.026, 0.041], [0.03, 0.041], [0.03, 0.047]] as const)(
     readPart(camera, (held) => held.refuses({ button: 0.05 * thickness + 0.0001 }));
   },
 );
+
+test("enforces lens-before-body depth limit and specimen positive limits", () => {
+  const flat = AutoMovieArchetypeCamera.part({
+    sizes: "specimen",
+    width: 0.115,
+    height: 0.07,
+    thickness: 0.03,
+    depth: 0.03,
+    mass: 0.35,
+  });
+  assert.equal(flat.draw?.limits?.depth?.source, "The lens stands before the body.");
+  assert.equal(flat.draw?.limits?.depth?.minimum, "thickness");
+  assert.equal(flat.draw?.limits?.mass?.source, "The specimen has a mass.");
+});

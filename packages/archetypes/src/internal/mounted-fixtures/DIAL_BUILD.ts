@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
+import type { AutoMovieArchetypeControl } from "../models/architecture/interior/AutoMovieArchetypeControl";
 
 /** The bezel and the bar of a selector dial, estimated; the bar's corners stay within the bezel. */
 export const DIAL_BUILD: AutoMovieArchetypeControl.IDialBuild = {

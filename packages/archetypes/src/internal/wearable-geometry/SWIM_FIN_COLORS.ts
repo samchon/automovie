@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSwimFin } from "../../models/props/equipment/AutoMovieArchetypeSwimFin";
+import type { AutoMovieArchetypeSwimFin } from "../models/props/equipment/AutoMovieArchetypeSwimFin";
 
 /** Authored colors of a swimming fin, which its author may replace. */
 export const SWIM_FIN_COLORS: Readonly<

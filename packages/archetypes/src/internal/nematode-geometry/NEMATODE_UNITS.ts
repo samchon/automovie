@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeNematode } from "../../models/animals/wildlife/AutoMovieArchetypeNematode";
+import type { AutoMovieArchetypeNematode } from "../models/animals/wildlife/AutoMovieArchetypeNematode";
 
 /** Units of the measurements. */
 export const NEMATODE_UNITS: Readonly<

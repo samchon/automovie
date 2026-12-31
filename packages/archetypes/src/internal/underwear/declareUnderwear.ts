@@ -3,9 +3,9 @@ import type {
   IAutoMovieHumanUnderwear,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeDressing } from "../../models/garment/AutoMovieArchetypeDressing";
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
-import { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import { AutoMovieArchetypeDressing } from "../models/garment/AutoMovieArchetypeDressing";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeUnderwear } from "../models/garment/AutoMovieArchetypeUnderwear";
 
 /**
  * A fitted sports set on the skin: the chosen lower and upper garment in one

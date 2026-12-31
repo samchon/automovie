@@ -14,4 +14,6 @@ const engines: Readonly<Record<string, IPhotoEngine>> = {
   "tflite-segmenter": TFLITE_SEGMENTER_ENGINE,
 };
 
-export default { engines, memory };
+const photoRuntime = { engines, memory };
+
+export default photoRuntime;

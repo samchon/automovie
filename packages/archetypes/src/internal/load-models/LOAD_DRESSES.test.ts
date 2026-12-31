@@ -4,11 +4,11 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { AutoMovieArchetypeBarbell } from "../../models/gym/AutoMovieArchetypeBarbell";
-import { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
-import { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
-import { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
-import { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
+import { AutoMovieArchetypeBarbell } from "../models/gym/AutoMovieArchetypeBarbell";
+import { AutoMovieArchetypeBench } from "../models/gym/AutoMovieArchetypeBench";
+import { AutoMovieArchetypeDumbbell } from "../models/gym/AutoMovieArchetypeDumbbell";
+import { AutoMovieArchetypeKettlebell } from "../models/gym/AutoMovieArchetypeKettlebell";
+import { AutoMovieArchetypeRack } from "../models/gym/AutoMovieArchetypeRack";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 const sided = (...names: readonly string[]): string[] => names.flatMap((name) => [`${name}-left`, `${name}-right`]);

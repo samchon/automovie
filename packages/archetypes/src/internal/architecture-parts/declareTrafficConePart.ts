@@ -4,8 +4,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeTrafficCone } from "../models/architecture/structure/AutoMovieArchetypeTrafficCone";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { gripSite } from "./gripSite";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";

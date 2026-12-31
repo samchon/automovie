@@ -2,7 +2,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSnake } from "../../models/animals/wildlife/AutoMovieArchetypeSnake";
+import type { AutoMovieArchetypeSnake } from "../models/animals/wildlife/AutoMovieArchetypeSnake";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { SNAKE_COLORS } from "../snake-geometry/SNAKE_COLORS";

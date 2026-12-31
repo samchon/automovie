@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareGolfTeePart } from "../../../internal/templates/sport-equipment/declareGolfTeePart";
 
@@ -19,7 +19,7 @@ export namespace AutoMovieArchetypeGolfTee {
     readonly material?: string;
     readonly color?: string;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareGolfTeePart(params);
   }
 }

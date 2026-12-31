@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDeskMonitor } from "../../models/props/instrument/AutoMovieArchetypeDeskMonitor";
+import type { AutoMovieArchetypeDeskMonitor } from "../models/props/instrument/AutoMovieArchetypeDeskMonitor";
 
 /** The build of a monitor. The sizes are estimates that an author can state over. */
 export const MONITOR_BUILD: AutoMovieArchetypeDeskMonitor.IBuild = {

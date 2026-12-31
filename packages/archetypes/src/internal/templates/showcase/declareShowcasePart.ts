@@ -32,7 +32,8 @@ const MODELS = {
 /** Declare a glass display case whose two rear panes slide past each other for the clerk. */
 export function declareShowcasePart(params: AutoMovieArchetypeShowcase.IPartParams = {}): IAutoMoviePartAssembly {
   const { model = "PW/SC482", shelves: asked = 2, mass, drawings, ...stated } = params;
-  const entry = MODELS[model];
+  const catalogue = params.model !== undefined && params.model !== "specimen" ? params.model : undefined;
+  const entry = MODELS[model === "specimen" ? "PW/SC482" : model];
   const length: Measure = stated.length ?? entry.length;
   const height: Measure = stated.height ?? 38 * AutoMovieArchetypeUnits.INCH;
   const depth: Measure = stated.depth ?? 20 * AutoMovieArchetypeUnits.INCH;
@@ -185,14 +186,32 @@ export function declareShowcasePart(params: AutoMovieArchetypeShowcase.IPartPara
 
   uses.body = AutoMovieArchetypePart.use(
     AutoMovieArchetypePart.frame(bodyPorts, bodySites),
-    params.model === undefined ? undefined : {
+    catalogue === undefined ? undefined : {
       draw: AutoMovieArchetypeDraw.draw({
         family: "showcase",
-        units: {},
+        units: { length: "m" },
+        ...(typeof stated.length === "number" ? { fixed: { length: stated.length } } : {}),
         choices: {
           model: {
-            value: params.model,
-            options: { "PW/SC482": {}, "PW/SC702": {} },
+            value: catalogue,
+            options: {
+              "PW/SC482": {
+                bands: {
+                  length: AutoMovieArchetypeDraw.value("m", MODELS["PW/SC482"].length, {
+                    type: "estimate",
+                    reason: "Econoco PW/SC482 nominal length.",
+                  }),
+                },
+              },
+              "PW/SC702": {
+                bands: {
+                  length: AutoMovieArchetypeDraw.value("m", MODELS["PW/SC702"].length, {
+                    type: "estimate",
+                    reason: "Econoco PW/SC702 nominal length.",
+                  }),
+                },
+              },
+            },
           },
         },
       }),
@@ -211,7 +230,66 @@ export function declareShowcasePart(params: AutoMovieArchetypeShowcase.IPartPara
     depth: shelfDepth,
   });
 
+  const showcaseFixed: Partial<Record<"length" | "height" | "depth" | "base" | "post" | "glass" | "shelfDepth" | "overlap" | "trackGap" | "slotWidth" | "slotHeight" | "slotInset", number>> = {};
+  if (typeof length === "number") showcaseFixed.length = length;
+  if (typeof height === "number") showcaseFixed.height = height;
+  if (typeof depth === "number") showcaseFixed.depth = depth;
+  if (typeof base === "number") showcaseFixed.base = base;
+  if (typeof post === "number") showcaseFixed.post = post;
+  if (typeof glass === "number") showcaseFixed.glass = glass;
+  if (typeof shelfDepth === "number") showcaseFixed.shelfDepth = shelfDepth;
+  if (typeof overlap === "number") showcaseFixed.overlap = overlap;
+  if (typeof trackGap === "number") showcaseFixed.trackGap = trackGap;
+  if (typeof slotWidth === "number") showcaseFixed.slotWidth = slotWidth;
+  if (typeof slotHeight === "number") showcaseFixed.slotHeight = slotHeight;
+  if (typeof slotInset === "number") showcaseFixed.slotInset = slotInset;
+  const hasFitInputs = Object.keys(showcaseFixed).length === 12;
+
   return AutoMovieArchetypePart.assemble({
+    ...(hasFitInputs
+      ? {
+          draw: AutoMovieArchetypeDraw.draw<"length" | "height" | "depth" | "base" | "post" | "glass" | "shelfDepth" | "overlap" | "trackGap" | "slotWidth" | "slotHeight" | "slotInset">({
+            family: "showcase",
+            units: {
+              length: "m", height: "m", depth: "m", base: "m", post: "m", glass: "m",
+              shelfDepth: "m", overlap: "m", trackGap: "m", slotWidth: "m", slotHeight: "m", slotInset: "m",
+            },
+            fixed: showcaseFixed,
+            constraints: [
+              AutoMovieArchetypeDraw.constraint({
+                terms: { height: 1, base: -1, glass: -1 },
+                minimum: 0,
+                reason: "The case is hollow between its base and its top.",
+              }),
+              AutoMovieArchetypeDraw.constraint({
+                terms: { post: 1, glass: -2, trackGap: -1 },
+                minimum: 0,
+                reason: "The two panes slide side by side within the posts.",
+              }),
+              AutoMovieArchetypeDraw.constraint({
+                terms: { depth: 1, post: -1, glass: -1, shelfDepth: -1 },
+                minimum: 0,
+                reason: "The shelves end before the panes.",
+              }),
+              AutoMovieArchetypeDraw.constraint({
+                terms: { length: 0.5, post: -1, overlap: -0.5 },
+                minimum: 0,
+                reason: "Each pane has room to slide.",
+              }),
+              AutoMovieArchetypeDraw.constraint({
+                terms: { length: 0.5, post: -1, overlap: -0.5, slotInset: -1, slotWidth: -1 },
+                minimum: 0,
+                reason: "The finger slot is beside the overlap when the case is shut.",
+              }),
+              AutoMovieArchetypeDraw.constraint({
+                terms: { height: 1, base: -1, glass: -1, slotHeight: -1 },
+                minimum: 0,
+                reason: "The finger slot is shorter than its pane.",
+              }),
+            ],
+          }),
+        }
+      : {}),
     base: "body",
     uses,
     joins,

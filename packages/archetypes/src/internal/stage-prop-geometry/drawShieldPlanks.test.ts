@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
+import { AutoMovieArchetypeShield } from "../models/weapons/AutoMovieArchetypeShield";
 import { assertDetailSelection } from "../test/archetypes/assertDetailSelection";
 import { assertNear } from "../test/archetypes/assertNear";
 

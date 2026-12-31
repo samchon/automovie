@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWaterPoloBall } from "../../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
+import type { AutoMovieArchetypeWaterPoloBall } from "../models/sport/equipment/AutoMovieArchetypeWaterPoloBall";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
 import { specimenChoice } from "../authored-measures/specimenChoice";

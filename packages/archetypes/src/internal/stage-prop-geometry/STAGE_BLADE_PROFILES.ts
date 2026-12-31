@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
+import type { AutoMovieArchetypeStageBladeProp } from "../models/props/equipment/AutoMovieArchetypeStageBladeProp";
 import type { IStageBladeProfile } from "./IStageBladeProfile";
 
 const PLAIN = { bow: false, binding: false } as const;

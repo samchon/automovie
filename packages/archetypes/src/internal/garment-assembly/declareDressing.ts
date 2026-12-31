@@ -3,7 +3,7 @@ import type {
   IAutoMovieDressing,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDressing } from "../../models/garment/AutoMovieArchetypeDressing";
+import type { AutoMovieArchetypeDressing } from "../models/garment/AutoMovieArchetypeDressing";
 
 export function declareDressing(
   location: IAutoMovieCompilerLocation | undefined,

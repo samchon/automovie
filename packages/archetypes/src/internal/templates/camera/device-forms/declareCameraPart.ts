@@ -1,5 +1,6 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelLimit, IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../../primitives/assembly/AutoMovieArchetypeDraw";
 import type { AutoMovieArchetypeCamera } from "../../../../templates/props/AutoMovieArchetypeCamera";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -8,6 +9,7 @@ import { MEASURE } from "../authored-measures/MEASURE";
 import { CAMERA_BUILD } from "../handheld-electronics/CAMERA_BUILD";
 import { CAMERA_MODELS } from "../handheld-electronics/CAMERA_MODELS";
 import { CAMERA_MODEL_BUILDS } from "../handheld-electronics/CAMERA_MODEL_BUILDS";
+import { CAMERA_UNITS } from "../handheld-electronics/CAMERA_UNITS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { bodyGrip } from "../object-parts/bodyGrip";
@@ -37,7 +39,10 @@ export function declareCameraPart(
   params: AutoMovieArchetypeCamera.IPartParams,
 ): IAutoMoviePartAssembly {
   const model: AutoMovieArchetypeCamera.Model = params.model ?? "grIII";
+  const isSpecimen: boolean = params.sizes === "specimen";
+  const statedMass: Measure | undefined = params.kg ?? params.mass;
   const { size, kg } = ownSizes(CAMERA_MODELS[model], params);
+  const effectiveKg: Measure | undefined = statedMass ?? (isSpecimen ? undefined : kg);
   const { width, height, thickness } = size;
   const made: AutoMovieArchetypeCamera.IBuild = {
     ...CAMERA_BUILD,
@@ -95,8 +100,8 @@ export function declareCameraPart(
     surface: { type: "rectangle", width: times(across, width), depth: times(up, height) },
     matter: "glass",
   });
-  return declareObjectPart({
-    kg,
+  const assembly = declareObjectPart({
+    kg: effectiveKg,
     pieces: dressPieces(
       {
         body: boxPiece([less(width, thickness), height, thickness], {
@@ -175,4 +180,40 @@ export function declareCameraPart(
         : { viewfinder: rear(finder, viewfinder.width, viewfinder.height) }),
     },
   });
+  const fixed: Partial<Record<AutoMovieArchetypeCamera.Dimension, number>> = {};
+  const putFixed = (key: AutoMovieArchetypeCamera.Dimension, value: Measure | undefined): void => {
+    if (typeof value === "number") fixed[key] = value;
+  };
+  putFixed("width", isSpecimen ? params.width : width);
+  putFixed("height", isSpecimen ? params.height : height);
+  putFixed("thickness", isSpecimen ? params.thickness : thickness);
+  putFixed("depth", isSpecimen ? params.depth : size.depth);
+  putFixed("mass", effectiveKg);
+  const limits: Partial<Record<AutoMovieArchetypeCamera.Dimension, IAutoMovieModelLimit<AutoMovieArchetypeCamera.Dimension>>> = {
+    depth: AutoMovieArchetypeDraw.limitRange("m", "thickness", null, "The lens stands before the body.", {
+      open: "minimum",
+      required: true,
+    }),
+  };
+  if (isSpecimen) {
+    for (const key of Object.keys(CAMERA_UNITS) as AutoMovieArchetypeCamera.Dimension[]) {
+      if (key === "depth") continue;
+      limits[key] = AutoMovieArchetypeDraw.limitRange<AutoMovieArchetypeCamera.Dimension>(
+        CAMERA_UNITS[key],
+        0,
+        null,
+        `The specimen has a ${key}.`,
+        { open: "minimum", required: true },
+      );
+    }
+  }
+  return {
+    ...assembly,
+    draw: AutoMovieArchetypeDraw.draw({
+      family: "camera",
+      units: CAMERA_UNITS,
+      fixed,
+      limits,
+    }),
+  };
 }

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDressGlove } from "../../models/props/equipment/AutoMovieArchetypeDressGlove";
+import type { AutoMovieArchetypeDressGlove } from "../models/props/equipment/AutoMovieArchetypeDressGlove";
 
 /** Units of every glove measurement. */
 export const DRESS_GLOVE_UNITS: Readonly<

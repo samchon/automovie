@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeTennisNet } from "./AutoMovieArchetypeTennisNet";
 
 function nearValues(actual: readonly number[], expected: readonly number[], tolerance = 1e-6): void {
@@ -46,6 +48,33 @@ test("binds panels, posts, cords and tape to measured sizes and colors", () => {
     const z = points("twine-left").map(([, , value]) => value);
     assert.ok(Math.abs(Math.max(...z) - Math.min(...z) - 0.002) <= 1e-4);
   });
+});
+
+test("attaches measured mesh as limp left and right sheets pinned to cords, posts and strap", () => {
+  const mesh = {
+    fabric: { bending: 2e-5, warp: 4000, weft: 3000 },
+    source: "Authored for this test.",
+    weight: 0.2,
+  } as const;
+  const fixture = openPartFixture({ net: AutoMovieArchetypeTennisNet.part({ mesh }) });
+  try {
+    const yields = requireArchetypeFixture(fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: "net" }, { type: "yields" },
+    ));
+    assert.deepEqual(Object.keys(yields).sort(), ["net-left", "net-right"]);
+    for (const [id, held] of [
+      ["net-left", ["hemCordLeft", "hemPostLeft", "hemStrap"]],
+      ["net-right", ["hemCordRight", "hemPostRight", "hemStrap"]],
+    ] as const) {
+      const give = yields[id];
+      assert.ok(give?.type === "sheet", id);
+      assert.deepEqual(give.fabric, mesh.fabric);
+      assert.deepEqual(give.held, held);
+      assert.ok(give.open! > 0.7 && give.open! < 1);
+    }
+  } finally {
+    fixture.close();
+  }
 });
 
 test("keeps physical dimensions, sites and ports in high detail while changing drawings", () => {

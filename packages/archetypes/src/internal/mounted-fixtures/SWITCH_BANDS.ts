@@ -1,7 +1,7 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSwitch } from "../../models/architecture/structure/AutoMovieArchetypeSwitch";
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeSwitch } from "../models/architecture/structure/AutoMovieArchetypeSwitch";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { together } from "../authored-measures/together";
 import { ADA_RANGES } from "../building-access/ADA_RANGES";
 

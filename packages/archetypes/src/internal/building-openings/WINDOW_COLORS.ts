@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWindow } from "../../models/architecture/building/AutoMovieArchetypeWindow";
+import type { AutoMovieArchetypeWindow } from "../models/architecture/building/AutoMovieArchetypeWindow";
 
 /** Authored colors of a window; none was matched to a product. */
 export const WINDOW_COLORS: Readonly<

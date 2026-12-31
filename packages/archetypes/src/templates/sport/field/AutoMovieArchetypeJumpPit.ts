@@ -37,6 +37,7 @@ export namespace AutoMovieArchetypeJumpPit {
     readonly reach?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly width?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly sandDepth?: IAutoMovieModelDeclaration.IExpression<string>;
+    readonly massKg?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly pressed?: IAutoMovieRigMaterial.IPressed;
     readonly colors?: Readonly<Partial<Record<"board" | "sand", string>>>;
   }

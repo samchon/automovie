@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLure } from "../../models/props/equipment/AutoMovieArchetypeLure";
+import type { AutoMovieArchetypeLure } from "../models/props/equipment/AutoMovieArchetypeLure";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { LURE_BUILD } from "../handheld-accessories/LURE_BUILD";
 import { LURE_COLORS } from "../handheld-accessories/LURE_COLORS";

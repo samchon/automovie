@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentFabric } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarmentFabric } from "../../models/garment/AutoMovieArchetypeGarmentFabric";
+import type { AutoMovieArchetypeGarmentFabric } from "../models/garment/AutoMovieArchetypeGarmentFabric";
 
 /**
  * ESTIMATE for thickness, warp, weft, shear, bending, damping and friction in SDK units.

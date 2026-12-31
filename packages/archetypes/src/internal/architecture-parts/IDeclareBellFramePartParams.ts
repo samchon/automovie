@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBellFrame } from "../../models/architecture/structure/AutoMovieArchetypeBellFrame";
+import type { AutoMovieArchetypeBellFrame } from "../models/architecture/structure/AutoMovieArchetypeBellFrame";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a swinging civic bell in an open timber frame as a part. */

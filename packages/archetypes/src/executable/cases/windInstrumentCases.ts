@@ -1,8 +1,9 @@
-import { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
+import { AutoMovieArchetypeWindInstrument } from "../../templates/music/AutoMovieArchetypeWindInstrument";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 import { facingPromise } from "./internal/facingPromise";
 import { liesOn } from "./internal/liesOn";
 import { partReaches } from "./internal/partReaches";
@@ -19,15 +20,21 @@ const { BUILD } = AutoMovieArchetypeWindInstrument;
 
 type Kind = AutoMovieArchetypeWindInstrument.Kind;
 type Changes = Partial<
-  Record<AutoMovieArchetypeWindInstrument.Dimension, number>
+  Record<Exclude<AutoMovieArchetypeWindInstrument.Dimension, "mass">, number>
 >;
 
-const instrument = (kind: Kind, changes: Changes = {}) =>
-  AutoMovieArchetypeWindInstrument.create({
-    kind,
-    ...AutoMovieArchetypeWindInstrument.REFERENCE[kind],
-    ...changes,
-  });
+const instrument = (kind: Kind, changes: Changes = {}) => {
+  const { mass: kg, ...sizes } = AutoMovieArchetypeWindInstrument.REFERENCE[kind];
+  return asPartCase(
+    "wind",
+    AutoMovieArchetypeWindInstrument.part({
+      kind,
+      ...sizes,
+      ...changes,
+      kg,
+    } as AutoMovieArchetypeWindInstrument.IPartParams),
+  );
+};
 
 const fault = (
   kind: Kind,
@@ -49,7 +56,7 @@ const closed = (
   promises: [
     {
       name: `the ${key} closes its tone hole`,
-      read: { type: "gap", from: [key], to: [`${key}Hole`] },
+      read: { type: "gap", from: [`${key}Pad`], to: [`${key}Hole`] },
       most: 1e-6,
     },
     ...promises,
@@ -59,7 +66,7 @@ const closed = (
 /** A key left alone stands open. */
 const open = (key: AutoMovieArchetypeWindInstrument.Key): IArchetypePromise => ({
   name: `the ${key} stands open`,
-  read: { type: "gap", from: [key], to: [`${key}Hole`] },
+  read: { type: "gap", from: [`${key}Pad`], to: [`${key}Hole`] },
   least: 0.0001,
 });
 
@@ -73,7 +80,7 @@ const touched = (
   promises: [
     {
       name: `the ${key} goes down over the body`,
-      read: { type: "gap", from: [key], to: ["body"] },
+      read: { type: "gap", from: [`${key}Pad`], to: ["body"] },
       least: 0.001,
     },
     keysApart(key, next),
@@ -83,7 +90,7 @@ const touched = (
 /** Neighbouring keys keep clear of each other. */
 const keysApart = (left: string, right: string): IArchetypePromise => ({
   name: `${left} and ${right} are pressed one by one`,
-  read: { type: "gap", from: [left], to: [right] },
+  read: { type: "gap", from: [`${left}Pad`], to: [`${right}Pad`] },
   least: 0.005,
 });
 
@@ -200,7 +207,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { parts: ["bell"], align: { y: "max" } },
-          to: { parts: ["rightKey3"], align: { y: "min" } },
+          to: { parts: ["rightKey3Pad"], align: { y: "min" } },
           along: "y",
         },
         least: 0.01,
@@ -254,7 +261,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-flute-keys-overlap": fault(
     "flute",
     { length: 0.2 },
-    "leftKey1 enters",
+    "leftKey1",
   ),
   "windInstrument-saxophone-wide-neck": fault(
     "saxophone",
@@ -274,7 +281,7 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
   "windInstrument-saxophone-keys-overlap": fault(
     "saxophone",
     { keyDiameter: 0.045 },
-    "leftKey1 enters",
+    "leftKey1",
   ),
   "windInstrument-saxophone-tight-neck": fault(
     "saxophone",
@@ -312,16 +319,22 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     "tuningSlide",
   ),
   "windInstrument-flute-of-its-author": {
-    create: () =>
-      AutoMovieArchetypeWindInstrument.create({
-        kind: "flute",
-        ...F,
-        build: {
-          flute: {
-            keys: { ...BUILD.flute.keys, leftKey1: 0.15 },
+    create: () => {
+      const { mass: kg, ...sizes } = F;
+      return asPartCase(
+        "wind",
+        AutoMovieArchetypeWindInstrument.part({
+          kind: "flute",
+          ...sizes,
+          kg,
+          build: {
+            flute: {
+              keys: { ...BUILD.flute.keys, leftKey1: 0.15 },
+            },
           },
-        },
-      }),
+        }),
+      );
+    },
     promises: [
       RESTING_PROMISE,
       {
@@ -338,16 +351,22 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "windInstrument-saxophone-of-its-author": {
-    create: () =>
-      AutoMovieArchetypeWindInstrument.create({
-        kind: "saxophone",
-        ...S,
-        build: {
-          saxophone: {
-            mouthpiece: { ...BUILD.saxophone.mouthpiece, length: 0.7 },
+    create: () => {
+      const { mass: kg, ...sizes } = S;
+      return asPartCase(
+        "wind",
+        AutoMovieArchetypeWindInstrument.part({
+          kind: "saxophone",
+          ...sizes,
+          kg,
+          build: {
+            saxophone: {
+              mouthpiece: { ...BUILD.saxophone.mouthpiece, length: 0.7 },
+            },
           },
-        },
-      }),
+        }),
+      );
+    },
     promises: [
       RESTING_PROMISE,
       ...placedAt("mouthpiece", {
@@ -358,12 +377,18 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "windInstrument-trumpet-of-its-author": {
-    create: () =>
-      AutoMovieArchetypeWindInstrument.create({
-        kind: "trumpet",
-        ...T,
-        build: { trumpet: { bend: 1.8 } },
-      }),
+    create: () => {
+      const { mass: kg, ...sizes } = T;
+      return asPartCase(
+        "wind",
+        AutoMovieArchetypeWindInstrument.part({
+          kind: "trumpet",
+          ...sizes,
+          kg,
+          build: { trumpet: { bend: 1.8 } },
+        }),
+      );
+    },
     promises: [
       RESTING_PROMISE,
       {
@@ -375,12 +400,18 @@ export const windInstrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "windInstrument-bend-past-the-caps": {
-    create: () =>
-      AutoMovieArchetypeWindInstrument.create({
-        kind: "trumpet",
-        ...T,
-        build: { trumpet: { bend: 3.5 } },
-      }),
+    create: () => {
+      const { mass: kg, ...sizes } = T;
+      return asPartCase(
+        "wind",
+        AutoMovieArchetypeWindInstrument.part({
+          kind: "trumpet",
+          ...sizes,
+          kg,
+          build: { trumpet: { bend: 3.5 } },
+        }),
+      );
+    },
     faults: "The tubes meet the valves between their caps.",
   },
   "windInstrument-keys-on-trumpet": fault(

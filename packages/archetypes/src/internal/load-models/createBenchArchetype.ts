@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import type { AutoMovieArchetypeBench } from "../models/gym/AutoMovieArchetypeBench";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { BENCH_BANDS } from "./BENCH_BANDS";

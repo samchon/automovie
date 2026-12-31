@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePadelCourt } from "../../models/sport/court/AutoMovieArchetypePadelCourt";
+import type { AutoMovieArchetypePadelCourt } from "../models/sport/court/AutoMovieArchetypePadelCourt";
 
 /**
  * What a padel court measures where its author says nothing, metres.

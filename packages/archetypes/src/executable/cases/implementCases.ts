@@ -10,7 +10,7 @@ import { AutoMovieArchetypeHoseLine } from "../../templates/props/AutoMovieArche
 import { AutoMovieArchetypeLure } from "../../templates/props/AutoMovieArchetypeLure";
 import { AutoMovieArchetypeSledgehammer } from "../../templates/props/AutoMovieArchetypeSledgehammer";
 import { AutoMovieArchetypeStageJacket } from "../../templates/props/AutoMovieArchetypeStageJacket";
-import * as LegacyFishingRod from "../../models/props/tool/AutoMovieArchetypeFishingRod";
+import * as LegacyFishingRod from "../../internal/models/props/tool/AutoMovieArchetypeFishingRod";
 import { AutoMovieArchetypeFishingRod } from "../../templates/props/tool/AutoMovieArchetypeFishingRod";
 import { AutoMovieArchetypeTransitionRack } from "../../templates/sport/equipment/AutoMovieArchetypeTransitionRack";
 import { AutoMovieArchetypeCannon } from "../../templates/weapons/AutoMovieArchetypeCannon";

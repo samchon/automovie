@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHighChair } from "../../models/furniture/AutoMovieArchetypeHighChair";
+import type { AutoMovieArchetypeHighChair } from "../models/furniture/AutoMovieArchetypeHighChair";
 
 /** Authored colors of a high chair, which its author may replace. */
 export const HIGH_CHAIR_COLORS: Readonly<Record<AutoMovieArchetypeHighChair.Colored, string>> = {

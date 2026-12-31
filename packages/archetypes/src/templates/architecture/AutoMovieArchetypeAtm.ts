@@ -74,7 +74,7 @@ export namespace AutoMovieArchetypeAtm {
   export type IInput = IPartParams;
 
   /** Declare a freestanding cash machine with keypad, slots and recessed screen. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareAtmPart(params);
   }
 }

@@ -1,0 +1,353 @@
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieColor,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
+
+import { kindsOf } from "../../../authored-measures/kindsOf";
+import { declareMakeupBrushPart } from "../../../household-parts/declareMakeupBrushPart";
+import { declareMascaraTubePart } from "../../../household-parts/declareMascaraTubePart";
+import { declareMascaraWandPart } from "../../../household-parts/declareMascaraWandPart";
+import { MAKEUP_ITEM_BUILDS } from "../../../makeup-item/MAKEUP_ITEM_BUILDS";
+import { MAKEUP_ITEM_COLORS } from "../../../makeup-item/MAKEUP_ITEM_COLORS";
+import { MAKEUP_ITEM_REFERENCE } from "../../../makeup-item/MAKEUP_ITEM_REFERENCE";
+import { MAKEUP_ITEM_UNITS } from "../../../makeup-item/MAKEUP_ITEM_UNITS";
+
+/** Declares a makeup brush, a mascara tube and its wand. */
+export namespace AutoMovieArchetypeMakeupItem {
+  /**
+   * The three kinds of item:
+   *
+   * - `makeupBrush`: a brush with a domed head.
+   * - `mascaraTube`: an open mascara tube.
+   * - `mascaraWand`: the capped brush that closes the tube.
+   */
+  export type Kind = "makeupBrush" | "mascaraTube" | "mascaraWand";
+
+  /**
+   * Places and controls:
+   *
+   * - `grip`: a brush's precision hold on its handle; `tip`: its bristle tips.
+   * - `tubeBody`, `wandSeat`: a mascara tube's hold and the shoulder round its
+   *   neck.
+   * - `capGrip`, `wandTip`, `seat`: a mascara wand's cap, the end of its brush and
+   *   the rim of its cap. The wand closes the tube when its `seat` coincides with
+   *   the tube's `wandSeat`.
+   */
+  export type Affordance =
+    | "grip"
+    | "tip"
+    | "tubeBody"
+    | "wandSeat"
+    | "seat"
+    | "capGrip"
+    | "wandTip";
+
+  /** The brush's measurements, metres except `mass` in kilograms. */
+  export type BrushDimension =
+    | "handleLength"
+    | "handleDiameter"
+    | "ferruleLength"
+    | "ferruleDiameter"
+    | "bristleLength"
+    | "bristleDiameter"
+    | "mass";
+
+  /**
+   * What an author may state of a brush, in metres: `buttDiameter` (0.7 of
+   * `handleDiameter`), `bristleBelly`, how far from the ferrule the bristles are
+   * widest (0.6 of `bristleLength`), and `bristleTip`, the diameter of their end
+   * (0.3 of `bristleDiameter`).
+   */
+  export type BrushOpenDimension =
+    | "buttDiameter"
+    | "bristleBelly"
+    | "bristleTip";
+
+  /**
+   * The mascara tube's measurements, metres except `mass` in kilograms.
+   * `capLength` and `capDiameter` are those of the wand it takes.
+   */
+  export type MascaraTubeDimension =
+    | "tubeLength"
+    | "tubeDiameter"
+    | "wallThickness"
+    | "capLength"
+    | "capDiameter"
+    | "mass";
+  /**
+   * What an author may state of a mascara tube, in metres: `neckLength`, how far
+   * the neck stands out of the shoulder (0.4 of `capLength`). It fits a wand
+   * whose `skirtDepth` is no shorter.
+   */
+  export type MascaraTubeOpenDimension = "neckLength";
+
+  /**
+   * The mascara wand's measurements, metres except `mass` in kilograms.
+   * `tubeLength` and `wallThickness` are those of the tube it closes.
+   */
+  export type MascaraWandDimension =
+    | "tubeLength"
+    | "wallThickness"
+    | "capLength"
+    | "capDiameter"
+    | "stemLength"
+    | "stemDiameter"
+    | "brushLength"
+    | "brushDiameter"
+    | "mass";
+  /**
+   * What an author may state of a mascara wand, in metres: `skirtDepth`, how far
+   * the cap is hollow for the tube's neck (0.45 of `capLength`).
+   */
+  export type MascaraWandOpenDimension = "skirtDepth";
+
+  /**
+   * Every measurement of any kind:
+   *
+   * - `handleLength`, `handleDiameter`: the brush's handle.
+   * - `ferruleLength`, `ferruleDiameter`: its metal ferrule.
+   * - `bristleLength`, `bristleDiameter`: its head.
+   * - `tubeLength`, `tubeDiameter`, `wallThickness`: the mascara's tube.
+   * - `capLength`, `capDiameter`: its cap.
+   * - `stemLength`, `stemDiameter`, `brushLength`, `brushDiameter`: the wand.
+   * - `mass`: the whole item.
+   * - `buttDiameter`, `bristleBelly`, `bristleTip`, `neckLength`, `skirtDepth`: the
+   *   open sizes, which follow the others unless the author states them.
+   */
+  export type Dimension =
+    | BrushDimension
+    | BrushOpenDimension
+    | MascaraTubeDimension
+    | MascaraTubeOpenDimension
+    | MascaraWandDimension
+    | MascaraWandOpenDimension;
+
+  /** Every measurement's unit. */
+  export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =
+    MAKEUP_ITEM_UNITS;
+
+  /** No kind has a measured range; the author states every value. */
+  export const BANDS: Readonly<
+    Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>>>
+  > = {
+    makeupBrush: {},
+    mascaraTube: {},
+    mascaraWand: {},
+  };
+
+  /** One layout of each kind, sourced as {@link REFERENCE} states. */
+  export interface IReference {
+    /** One brush. */
+    readonly makeupBrush: Readonly<Record<BrushDimension, number>>;
+
+    /** One mascara tube. */
+    readonly mascaraTube: Readonly<Record<MascaraTubeDimension, number>>;
+
+    /** The wand of that tube. */
+    readonly mascaraWand: Readonly<Record<MascaraWandDimension, number>>;
+  }
+
+  /**
+   * One layout for each kind, for display and for callers without a measured
+   * specimen. The brush's whole length and mass and the mascara's diameter and
+   * whole length are makers'; every other figure is an estimate. Pass it, or
+   * your own, to {@link part}.
+   */
+  export const REFERENCE: IReference = MAKEUP_ITEM_REFERENCE;
+
+  /** What of a brush, a tube with its mascara and a wand has a colour of its own. */
+  export type Colored = keyof typeof MAKEUP_ITEM_COLORS;
+
+  /** The authored colours, as `#rrggbb`. */
+  export const COLORS: Readonly<Record<Colored, string>> = MAKEUP_ITEM_COLORS;
+
+  /** How a brush is made. */
+  export interface IBrushBuild {
+    /** Where its handle is thickest, of the handle's length from the butt. */
+    belly: number;
+  }
+
+  /** How a mascara wand is made. */
+  export interface IWandBuild {
+    /** Where the brush is widest, of its length from the rod. */
+    belly: number;
+
+    /** Radius of the brush at its end, of its widest. */
+    tip: number;
+
+    /** The rounded closed end of the cap. */
+    end: ICapEnd;
+
+    /** How far the rod runs into the cap beyond the skirt, of the cap's length. */
+    root: number;
+  }
+
+  /** The closed end of a cap. */
+  export interface ICapEnd {
+    /** Radius of its flat, of the cap's. */
+    radius: number;
+
+    /** Length of its round, of the cap's. */
+    length: number;
+  }
+
+  /** The builds of a brush and a wand. */
+  export interface IBuilds {
+    /** A brush. */
+    makeupBrush: IBrushBuild;
+
+    /** A mascara wand. */
+    mascaraWand: IWandBuild;
+  }
+
+  /** The builds of items whose author states none; all of it is an estimate. */
+  export const BUILDS: Readonly<IBuilds> = MAKEUP_ITEM_BUILDS;
+
+  /** What stands in a mascara tube. */
+  export interface IMascara {
+    /**
+     * How much of the tube's hollow it fills, from zero to one. The channel `filling`
+     * takes from it: minus `level` is used up.
+     */
+    level: number;
+
+    /**
+     * Its density, kilograms per cubic metre. The tube's `mass` is then that of the
+     * empty tube; when absent it includes the mascara.
+     */
+    density?: number;
+  }
+
+  /** The names a caller may choose from, by the parameter that takes them. */
+  export const CHOICES = {
+    kind: kindsOf<Kind>({
+      makeupBrush: true,
+      mascaraTube: true,
+      mascaraWand: true,
+    }),
+  } as const;
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What any kind states beside its sizes. */
+  export interface ISharedPartParams {
+    /** Mass, kilograms. Absent, the item of {@link REFERENCE} has its own and any other one weighs by its materials. */
+    readonly kg?: number;
+  }
+
+  /** What differs from the makeup brush of {@link REFERENCE}. */
+  export interface IBrushPartParams
+    extends
+      ISharedPartParams,
+      Readonly<
+        Partial<Record<Exclude<BrushDimension, "mass"> | BrushOpenDimension, PartMeasure>>
+      > {
+    /** Selects the brush, also when absent. */
+    readonly kind?: "makeupBrush";
+
+    /** What the brush is made to, over {@link BUILDS}. */
+    readonly build?: Readonly<Partial<IBrushBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /**
+     * How far the ends of the bristles go aside at the most, metres. The channel `lean` then
+     * bends them from -1 to 1, down at 1 as the thing lies. Stiff when absent.
+     */
+    readonly give?: number;
+
+    /**
+     * Linear colour of the powder that the brush takes up. The channel `powder` then
+     * brings it on the bristles, from 0, clean, to 1. They stay clean when absent.
+     */
+    readonly powder?: Pick<IAutoMovieColor, "r" | "g" | "b">;
+  }
+
+  /** What differs from the mascara tube of {@link REFERENCE}. */
+  export interface IMascaraTubePartParams
+    extends
+      ISharedPartParams,
+      Readonly<
+        Partial<
+          Record<Exclude<MascaraTubeDimension, "mass"> | MascaraTubeOpenDimension, PartMeasure>
+        >
+      > {
+    /** Selects the mascara tube. */
+    readonly kind: "mascaraTube";
+
+    /** The mascara in it, with the control `filling`. The tube is empty when absent. */
+    readonly mascara?: Readonly<IMascara>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** What differs from the mascara wand of {@link REFERENCE}. */
+  export interface IMascaraWandPartParams
+    extends
+      ISharedPartParams,
+      Readonly<
+        Partial<
+          Record<
+            Exclude<MascaraWandDimension, "mass" | "tubeLength"> | MascaraWandOpenDimension,
+            PartMeasure
+          >
+        >
+      > {
+    /** Selects the mascara wand. */
+    readonly kind: "mascaraWand";
+
+    /** What the wand is made to, over {@link BUILDS}. */
+    readonly build?: Readonly<Partial<IWandBuild>>;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /**
+     * How far the ends of the brush go aside at the most, metres. The channel `lean` then
+     * bends them from -1 to 1, down at 1 as the thing lies. Stiff when absent.
+     */
+    readonly give?: number;
+
+    /**
+     * Linear colour of the mascara that the brush takes up. The channel `mascara` then
+     * brings it on, from 0, clean, to 1. The brush stays clean when absent.
+     */
+    readonly mascara?: Pick<IAutoMovieColor, "r" | "g" | "b">;
+  }
+
+  /** What any kind is made of as a part. */
+  export type IPartParams =
+    | IBrushPartParams
+    | IMascaraTubePartParams
+    | IMascaraWandPartParams;
+
+  /**
+   * Declare a grooming item that rests on the origin. Its hairs are stiff and clean.
+   *
+   * - `makeupBrush`: along `+Z` on its butt and its widest bristles, with `grip` round the
+   *   handle and `tip` at the end of the bristles.
+   * - `mascaraTube`: open on its foot, with `tubeBody` round it and `wandSeat` on the shoulder
+   *   round its neck. `filling` changes the mascara where it is stated.
+   * - `mascaraWand`: along `+Z` on the rim of its cap and its widest hairs, with `capGrip`,
+   *   `wandTip` and `seat`, the rim. The tube is shut where `seat` meets `wandSeat`.
+   *
+   * @param params The kind and what differs from {@link REFERENCE} and {@link BUILDS}.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    switch (params.kind) {
+      case undefined:
+      case "makeupBrush":
+        return declareMakeupBrushPart(params, REFERENCE.makeupBrush, BUILDS.makeupBrush);
+      case "mascaraTube":
+        return declareMascaraTubePart(params, REFERENCE.mascaraTube);
+      case "mascaraWand":
+        return declareMascaraWandPart(params, REFERENCE.mascaraWand, BUILDS.mascaraWand);
+    }
+  }
+}

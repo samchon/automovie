@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTrousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import type { AutoMovieArchetypeTrousers } from "../models/garment/AutoMovieArchetypeTrousers";
 
 /**
  * Where chinos have their pockets. Every figure of `front` and `back` is a share of the

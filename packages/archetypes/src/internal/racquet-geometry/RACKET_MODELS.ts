@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRacket } from "../../models/sport/equipment/AutoMovieArchetypeRacket";
+import type { AutoMovieArchetypeRacket } from "../models/sport/equipment/AutoMovieArchetypeRacket";
 
 /**
  * The figures of the one product read of each kind, metres and kilograms. A kind

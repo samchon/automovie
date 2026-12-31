@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeRange {
   export type IInput = IPartParams;
 
   /** Declare a freestanding range as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareRangePart(params);
   }
 }

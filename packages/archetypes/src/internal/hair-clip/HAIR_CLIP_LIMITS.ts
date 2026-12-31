@@ -1,6 +1,6 @@
 import type { IAutoMovieModelChoice } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHairClip } from "../../models/props/equipment/AutoMovieArchetypeHairClip";
+import type { AutoMovieArchetypeHairClip } from "../models/props/equipment/AutoMovieArchetypeHairClip";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { HAIR_CLIP_UNITS } from "./HAIR_CLIP_UNITS";
 

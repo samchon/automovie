@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
+import type { AutoMovieArchetypeFloorCushion } from "../models/furniture/AutoMovieArchetypeFloorCushion";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { BEAN_BAG_SLUMP } from "./BEAN_BAG_SLUMP";
 import { FLOOR_CUSHION_UNITS } from "./FLOOR_CUSHION_UNITS";

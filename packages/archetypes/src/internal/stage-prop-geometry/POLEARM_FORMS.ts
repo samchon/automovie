@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePolearm } from "../../models/weapons/AutoMovieArchetypePolearm";
+import type { AutoMovieArchetypePolearm } from "../models/weapons/AutoMovieArchetypePolearm";
 
 /** Which parts each kind has where its author says nothing. */
 export const POLEARM_FORMS: Readonly<

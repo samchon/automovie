@@ -6,7 +6,6 @@ import { placedAt } from "./internal/placedAt";
 import { faultyCases } from "./internal/faultyCases";
 import { AutoMovieArchetypeLandingMat } from "../../templates/sport/equipment/AutoMovieArchetypeLandingMat";
 import { AutoMovieArchetypeVaultingPole } from "../../templates/sport/equipment/AutoMovieArchetypeVaultingPole";
-import * as OriginalVaultingPole from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 import { AutoMovieArchetypeVaultingTable } from "../../templates/sport/AutoMovieArchetypeVaultingTable";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { asPartCase } from "./internal/asPartCase";
@@ -154,16 +153,13 @@ export const vaultingCases: Readonly<Record<string, IArchetypeCase>> = {
   }),
   "vaulting-pole-235-own-bend": {
     create: () =>
-      OriginalVaultingPole.AutoMovieArchetypeVaultingPole.create(
-        {
-          ...SPORT_INPUTS.vaultingPole,
-          series: "235",
-          hold: 0.15,
-          diameter: 0.028,
-          bend: { shortest: 0.8, longest: 0.5 },
-        },
-        1,
-      ),
+      asPartCase("case", AutoMovieArchetypeVaultingPole.part({
+        series: "235",
+        hold: 0.15,
+        diameter: 0.028,
+        massKg: SPORT_INPUTS.vaultingPole.mass,
+        bend: { shortest: 0.8, longest: 0.5 },
+      }), { seed: 1 }),
     // What bends is 92 in less the hold, halved three times.
     promises: [
       RESTING_PROMISE,

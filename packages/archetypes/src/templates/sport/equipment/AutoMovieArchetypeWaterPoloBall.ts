@@ -45,6 +45,7 @@ export namespace AutoMovieArchetypeWaterPoloBall {
 
   /** A water polo ball as one part, metres and kilograms. */
   export interface IPartParams {
+    readonly sizes?: "published" | "specimen";
     readonly game?: "men" | "women";
     readonly circumference?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly massKg?: IAutoMovieModelDeclaration.IExpression<string>;

@@ -99,7 +99,7 @@ export namespace AutoMovieArchetypeStageWorm {
   }
 
   /** Declare a field gun worm standing along `+Y` with `face` and `grip`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareStageWormPart(params);
   }
 }

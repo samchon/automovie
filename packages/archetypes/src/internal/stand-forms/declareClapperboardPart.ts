@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
+import type { AutoMovieArchetypeProductionGear } from "../models/props/instrument/AutoMovieArchetypeProductionGear";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { sweptSkin } from "../device-forms/sweptSkin";
 import type { IObjectPart } from "../object-parts/IObjectPart";

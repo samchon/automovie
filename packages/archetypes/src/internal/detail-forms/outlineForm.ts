@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
 import { scaled } from "../authored-measures/scaled";
 import type { IDetailForm } from "./IDetailForm";
 

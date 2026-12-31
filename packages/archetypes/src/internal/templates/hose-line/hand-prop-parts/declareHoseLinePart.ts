@@ -25,7 +25,7 @@ type Measure = IObjectPart.Measure;
 const { plus, less, times } = MEASURE;
 
 /**
- * Density of the hose's wall together with the water in its bore, kg/m³. With it the
+ * Density of the hose's wall together with the water in its bore, kg/m쨀. With it the
  * estimated line has its mass.
  */
 const CHARGED: number = 3054;
@@ -36,7 +36,7 @@ const CHARGED: number = 3054;
  * and the shut bail leans forward by half its swing.
  */
 export function declareHoseLinePart(
-  params: AutoMovieArchetypeHoseLine.IPartParams,
+  params: AutoMovieArchetypeHoseLine.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const colors = { ...HOSE_LINE_COLORS, ...params.colors };
   const { size, kg } = ownSizes(HOSE_LINE_SIZE, params);

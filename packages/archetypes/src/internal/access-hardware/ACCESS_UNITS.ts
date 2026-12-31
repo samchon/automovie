@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
+import type { AutoMovieArchetypeAccessHardware } from "../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 
 /** Units of the access hardware measurements. */
 export const ACCESS_UNITS: Readonly<

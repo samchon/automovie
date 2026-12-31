@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRamp } from "../../models/architecture/structure/AutoMovieArchetypeRamp";
+import type { AutoMovieArchetypeRamp } from "../models/architecture/structure/AutoMovieArchetypeRamp";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { RAMP_BANDS } from "./RAMP_BANDS";
 import { RAMP_BUILD } from "./RAMP_BUILD";

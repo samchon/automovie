@@ -3,9 +3,11 @@ import type { AutoMovieArchetypeEquid } from "../../../../templates/animals/Auto
 import { declareEquidPart } from "./declareEquidPart";
 
 /** Declare one horse part through the equid helper with its own reference sizes. */
+import { HORSE_REFERENCE } from "./HORSE_REFERENCE";
+
 export function declareHorsePart(
   params: AutoMovieArchetypeEquid.IPartParams | undefined,
-  reference: AutoMovieArchetypeEquid.IReference,
+  reference: AutoMovieArchetypeEquid.IReference = HORSE_REFERENCE,
 ): IAutoMoviePartAssembly {
   return declareEquidPart(params, reference);
 }

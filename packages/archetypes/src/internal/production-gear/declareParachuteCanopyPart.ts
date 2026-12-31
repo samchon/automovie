@@ -11,7 +11,7 @@ import { AutoMovieArchetypeSheet } from "../../primitives/media/AutoMovieArchety
 import { AutoMovieArchetypeCourse } from "../../templates/mechanisms/AutoMovieArchetypeCourse";
 import { AutoMovieArchetypeFrame } from "../../templates/mechanisms/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSlides } from "../../templates/mechanisms/AutoMovieArchetypeSlides";
-import type { AutoMovieArchetypeParachuteCanopy } from "../../models/props/equipment/AutoMovieArchetypeParachuteCanopy";
+import type { AutoMovieArchetypeParachuteCanopy } from "../models/props/equipment/AutoMovieArchetypeParachuteCanopy";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 

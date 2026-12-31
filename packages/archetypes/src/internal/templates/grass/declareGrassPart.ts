@@ -85,12 +85,13 @@ export function declareGrassPart(
   }
 
   // Flowering culms hinged at the crown, each topped by a raceme.
-  const culmStemHeight: M = AutoMovieArchetypeMeasure.difference(height, form.raceme);
+  const racemeLength: M = AutoMovieArchetypeMeasure.product([form.raceme, height]);
+  const culmStemHeight: M = AutoMovieArchetypeMeasure.difference(height, racemeLength);
   const racemeLeaf = AutoMovieArchetypeTurned.solid({
     matter: { material: "fabric", color: colors.raceme, weight: { type: "allocated" } },
     stations: [
       { y: 0, radius: form.racemeRadius },
-      { y: form.raceme, radius: AutoMovieArchetypeMeasure.product([0.4, form.racemeRadius]) },
+      { y: racemeLength, radius: AutoMovieArchetypeMeasure.product([0.4, form.racemeRadius]) },
     ],
   });
   for (let i = 0; i < validCulms; ++i) {
@@ -129,9 +130,10 @@ export function declareGrassPart(
   }
 
   const root = AutoMovieArchetypePart.frame(ports);
-  const fixed: Partial<Record<"height" | "width" | "blade" | "bladeWidth" | "mass" | "blades" | "culms", number>> = {
+  const fixed: Partial<Record<"height" | "width" | "blade" | "bladeWidth" | "mass" | "blades" | "culms" | "raceme", number>> = {
     blades: bladeCount,
     culms: culmCount,
+    raceme: form.raceme,
   };
   if (typeof height === "number") fixed.height = height;
   if (typeof width === "number") fixed.width = width;
@@ -156,7 +158,7 @@ export function declareGrassPart(
     totalKg: massKg,
     draw: AutoMovieArchetypeDraw.draw({
       family: "grass",
-      units: { ...units, blades: "", culms: "" },
+      units: { ...units, blades: "", culms: "", raceme: "" },
       fixed,
       limits: {
         height: AutoMovieArchetypeDraw.limitPositive("m", "Grass height must be positive."),
@@ -166,6 +168,9 @@ export function declareGrassPart(
         mass: AutoMovieArchetypeDraw.limitPositive("kg", "Grass mass must be positive."),
         blades: AutoMovieArchetypeDraw.limitCount(1, "Blade count must be between 1 and 64.", 64),
         culms: AutoMovieArchetypeDraw.limitCount(1, "Culm count must be between 1 and 64.", 64),
+        raceme: AutoMovieArchetypeDraw.limitRange("", 0, 1, "The raceme fits along its culm.", {
+          open: "both",
+        }),
       },
     }),
   });

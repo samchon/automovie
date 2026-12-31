@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShear } from "../../models/props/tool/AutoMovieArchetypeShear";
+import type { AutoMovieArchetypeShear } from "../models/props/tool/AutoMovieArchetypeShear";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { shearHalf } from "./shearHalf";
 

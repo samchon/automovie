@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeDrape } from "../../models/garment/AutoMovieArchetypeDrape";
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeDrape } from "../models/garment/AutoMovieArchetypeDrape";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 
 export function declareSling(
   { panel, straps, sites }: AutoMovieArchetypeDrape.IParams,

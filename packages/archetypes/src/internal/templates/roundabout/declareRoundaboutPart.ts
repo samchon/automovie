@@ -17,6 +17,7 @@ import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
+import { ROUNDABOUT_CONSTANTS } from "./ROUNDABOUT_CONSTANTS";
 
 type E = IAutoMovieModelDeclaration.IExpression<string>;
 type Frame = IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>;
@@ -85,7 +86,7 @@ function measured(kind: AutoMovieArchetypeMatter.Kind, color: string, kg: E): Ma
 }
 
 /** A playground roundabout with a fixed spindle and a turning disc of grab bars. */
-export function declareRoundaboutPart(params: IInput, data: IData): IAutoMoviePartAssembly {
+export function declareRoundaboutPart(params: IInput = {}, data: IData = ROUNDABOUT_CONSTANTS): IAutoMoviePartAssembly {
   const colors: Readonly<Record<Colored, string>> = { ...data.colors, ...params.colors };
   const bars = params.bars ?? 4;
   const bindings: Record<string, E> = { bars };

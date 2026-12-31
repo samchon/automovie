@@ -22,9 +22,11 @@ const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0,
 const INCH = 0.0254;
 
 /** Declare a mattress on its support inside four slatted sides between corner posts. */
+import { CRIB_BUILD } from "./CRIB_BUILD";
+
 export function declareCribPart(
-  params: AutoMovieArchetypeCrib.IPartParams,
-  build: typeof AutoMovieArchetypeCrib.BUILD,
+  params: AutoMovieArchetypeCrib.IPartParams = {},
+  build: typeof CRIB_BUILD = CRIB_BUILD,
 ): IAutoMoviePartAssembly {
   const { sideSlats = 17, endSlats = 9, mass = 25, squeeze, drawings, ...stated } = params;
   const width: Measure = stated.width ?? 28 * INCH;

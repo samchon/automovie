@@ -174,7 +174,7 @@ export namespace AutoMovieArchetypeWheelService {
    * The hub of {@link createHub} as a part. The wheel's `mount` joins the port `mount`, whose
    * pilot must fit its bore, and the fastener's joins `fastenerMount`.
    */
-  export function partHub(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function partHub(params?: IPartParams): IAutoMoviePartAssembly {
     return declareServiceHubPart(params);
   }
 
@@ -182,22 +182,22 @@ export namespace AutoMovieArchetypeWheelService {
    * The wheel of {@link createWheel} as a part. It stands on its port `base`, seats on a hub by
    * its port `mount` and takes a fastener's clamp at its port `fastenerSeat`.
    */
-  export function partWheel(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function partWheel(params?: IPartParams): IAutoMoviePartAssembly {
     return declareServiceWheelPart(params);
   }
 
   /** The fastener of {@link createFastener} as a part, joined by its port `mount`. */
-  export function partFastener(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function partFastener(params?: IPartParams): IAutoMoviePartAssembly {
     return declareServiceFastenerPart(params);
   }
 
   /** The HeldTool preset for {@link createWrench}, whose port `drive` joins a fastener's. */
-  export function partWrench(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function partWrench(params?: IPartParams): IAutoMoviePartAssembly {
     return heldWrench(params);
   }
 
   /** The jack of {@link createJack} as a part, which stands on its port `base`. */
-  export function partJack(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function partJack(params?: IPartParams): IAutoMoviePartAssembly {
     return declareServiceJackPart(params);
   }
 }

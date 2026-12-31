@@ -21,3 +21,13 @@ test("Wheeled bin with lid, grips and service pockets preserves symbolic measure
   const mirrored = AutoMovieArchetypePart.use(AutoMovieArchetypeBin.part(), { mirror: "x" });
   assert.equal(mirrored.mirror, "x");
 });
+
+test("Bin specimen mode requires authored sizes and rejects an explicit model", () => {
+  const wheelie = AutoMovieArchetypeBin.part({ kind: "wheelieBin", source: "specimen", model: "240L", width: 0.5 });
+  assert.equal(wheelie.draw?.choices?.source.value, "specimen");
+  assert.equal(wheelie.draw?.fixed?.depth, undefined);
+  assert.equal(wheelie.draw?.choices?.source.options.specimen.choices?.model?.value, "240L");
+  const dumpster = AutoMovieArchetypeBin.part({ kind: "dumpster", source: "specimen", width: 1.5 });
+  assert.equal(dumpster.draw?.choices?.source.value, "specimen");
+  assert.equal(dumpster.draw?.fixed?.baseDepth, undefined);
+});

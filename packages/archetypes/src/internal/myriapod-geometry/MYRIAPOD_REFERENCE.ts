@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMyriapod } from "../../models/animals/wildlife/AutoMovieArchetypeMyriapod";
+import type { AutoMovieArchetypeMyriapod } from "../models/animals/wildlife/AutoMovieArchetypeMyriapod";
 
 /** The sizes are estimates that an author can state over. */
 export const MYRIAPOD_REFERENCE: Readonly<

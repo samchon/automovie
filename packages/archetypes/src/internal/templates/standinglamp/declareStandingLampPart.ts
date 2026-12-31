@@ -1,9 +1,11 @@
 import type {
   IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
@@ -13,11 +15,49 @@ import { AutoMovieArchetypeTurned } from "../../../primitives/shapes/AutoMovieAr
 import type { AutoMovieArchetypeStandingLamp } from "../../../templates/props/AutoMovieArchetypeStandingLamp";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
+type SizeKey =
+  | "overall"
+  | "stem"
+  | "base"
+  | "height"
+  | "shade"
+  | "wall"
+  | "plate"
+  | "post"
+  | "shadeMass"
+  | "mass";
 
 const DEFAULT_SPOKE_DIAMETER: number = 0.003;
 const DEFAULT_SPOKE_COUNT: number = 3;
 const STEM_BORE_SHARE: number = 0.87;
 const FOOT_KG_PER_M3: number = 1500;
+
+const LAMP_SIZES: readonly SizeKey[] = [
+  "overall",
+  "stem",
+  "base",
+  "height",
+  "shade",
+  "wall",
+  "plate",
+  "post",
+  "shadeMass",
+  "mass",
+];
+
+const LAMP_UNITS = {
+  overall: "m",
+  stem: "m",
+  base: "m",
+  height: "m",
+  shade: "m",
+  wall: "m",
+  plate: "m",
+  post: "m",
+  spoke: "m",
+  shadeMass: "kg",
+  mass: "kg",
+} as const;
 
 const TURNED_BASE_PROFILE = [
   [0, 1],
@@ -34,6 +74,7 @@ export function declareStandingLampPart(
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeStandingLamp.Kind = params.kind ?? "tableLamp";
   const own = sizes[kind];
+  const isSpecimen: boolean = params.form !== undefined || params.size === "specimen";
   const overall: Measure = params.overall ?? own.overall;
   const stemHeight: Measure = params.stem ?? own.stem;
   const baseDiameter: Measure = params.base ?? own.base;
@@ -56,12 +97,13 @@ export function declareStandingLampPart(
     params.spoke !== undefined ||
     params.spokes !== undefined ||
     params.shadeMass !== undefined;
-  const allocated: boolean = params.kg !== undefined || !authored;
-  const totalKg: Measure | undefined = params.kg ?? (authored ? undefined : own.mass);
+  const explicitKg: Measure | undefined = params.kg ?? params.mass;
+  const allocated: boolean = explicitKg !== undefined || (!isSpecimen && !authored);
+  const totalKg: Measure | undefined = explicitKg ?? (isSpecimen || authored ? undefined : own.mass);
   const sameShade: boolean =
     params.shade === undefined && params.height === undefined && params.wall === undefined;
   const shadeKg: Measure | undefined =
-    params.shadeMass ?? (sameShade ? own.shadeMass : undefined);
+    params.shadeMass ?? (!isSpecimen && sameShade ? own.shadeMass : undefined);
   const palette = { ...colors, ...params.colors };
 
   const baseRadius: Measure = AutoMovieArchetypeMeasure.product([0.5, baseDiameter]);
@@ -176,6 +218,39 @@ export function declareStandingLampPart(
     },
   });
 
+  const fixed: Partial<Record<keyof typeof LAMP_UNITS, number>> = {};
+  const putFixed = (key: keyof typeof LAMP_UNITS, value: Measure | undefined): void => {
+    if (typeof value === "number") fixed[key] = value;
+  };
+  putFixed("overall", isSpecimen ? params.overall : overall);
+  putFixed("stem", isSpecimen ? params.stem : stemHeight);
+  putFixed("base", isSpecimen ? params.base : baseDiameter);
+  putFixed("height", isSpecimen ? params.height : height);
+  putFixed("shade", isSpecimen ? params.shade : shadeDiameter);
+  putFixed("wall", isSpecimen ? params.wall : wall);
+  putFixed("plate", isSpecimen ? params.plate : plate);
+  putFixed("post", isSpecimen ? params.post : postDiameter);
+  putFixed("spoke", spokeDiameter);
+  putFixed("shadeMass", isSpecimen ? params.shadeMass : shadeKg);
+  putFixed("mass", isSpecimen ? explicitKg : totalKg);
+  const limits: Partial<Record<keyof typeof LAMP_UNITS, IAutoMovieModelLimit<keyof typeof LAMP_UNITS>>> = {
+    spoke: AutoMovieArchetypeDraw.limitRange("m", 0, "post", "The shade's wires are thinner than the stem.", {
+      open: "minimum",
+      required: true,
+    }),
+  };
+  if (isSpecimen) {
+    for (const size of LAMP_SIZES) {
+      limits[size] = AutoMovieArchetypeDraw.limitRange<keyof typeof LAMP_UNITS>(
+        LAMP_UNITS[size],
+        0,
+        null,
+        `The lamp has a ${size}.`,
+        { open: "minimum", required: true },
+      );
+    }
+  }
+
   return AutoMovieArchetypePart.assemble({
     base: "rig",
     ...(totalKg === undefined ? {} : { totalKg }),
@@ -207,5 +282,43 @@ export function declareStandingLampPart(
       grip: AutoMovieArchetypePart.ref("stem", "grip"),
       light: AutoMovieArchetypePart.ref("stem", "light"),
     },
+    draw: AutoMovieArchetypeDraw.draw<keyof typeof LAMP_UNITS>({
+      family: "light",
+      units: LAMP_UNITS,
+      fixed,
+      limits,
+      constraints: [
+        AutoMovieArchetypeDraw.constraint({
+          terms: { overall: 1, stem: -1 },
+          minimum: 0,
+          reason: "The stem ends below the shade's upper rim.",
+        }),
+        AutoMovieArchetypeDraw.constraint({
+          terms: { stem: 1, overall: -1, height: 1 },
+          minimum: 0,
+          reason: "The stem reaches into the shade, which its spokes carry.",
+        }),
+        AutoMovieArchetypeDraw.constraint({
+          terms: { overall: 1, height: -1, plate: -1 },
+          minimum: 0,
+          reason: "The shade hangs above the base plate.",
+        }),
+        AutoMovieArchetypeDraw.constraint({
+          terms: { shade: 1, wall: -2, post: -1 },
+          minimum: 0,
+          reason: "The stem stands inside the hollow shade.",
+        }),
+        AutoMovieArchetypeDraw.constraint({
+          terms: { base: 1, post: -1 },
+          minimum: 0,
+          reason: "The stem stands on the base plate.",
+        }),
+        AutoMovieArchetypeDraw.constraint({
+          terms: { mass: 1, shadeMass: -1 },
+          minimum: 0,
+          reason: "The shade is a part of the lamp's mass.",
+        }),
+      ],
+    }),
   });
 }

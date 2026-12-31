@@ -15,6 +15,7 @@ import { partPort } from "../part-templates/partPort";
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBlock } from "../../../../primitives/shapes/AutoMovieArchetypeBlock";
 import { AutoMovieArchetypeTurned } from "../../../../primitives/shapes/AutoMovieArchetypeTurned";
+import { declareMyriapodBuildPart } from "./declareMyriapodBuildPart";
 import type { PartMeasure } from "./PartMeasure";
 import { declareLimbChainPart } from "./declareLimbChainPart";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
@@ -26,6 +27,9 @@ import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 export function declareMyriapodPart(
   input: AutoMovieArchetypeMyriapod.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  if (input.build !== undefined) {
+    return declareMyriapodBuildPart({ ...input, build: input.build });
+  }
   const length = input.length ?? 0.18;
   const massKg = input.massKg ?? 0.04;
   const count = {

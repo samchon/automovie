@@ -17,8 +17,9 @@ export function placeCameraLinks(
     if (body.type !== "present") continue;
     const start: number = first[number]!;
     for (; link < start; ++link) out[7 * link + 6] = 1;
-    out.set(body.frames, 7 * start);
-    link = start + body.frames.length / 7;
+    const { frames } = body;
+    out.set(frames, 7 * start);
+    link = start + frames.length / 7;
   }
   for (; link < count; ++link) out[7 * link + 6] = 1;
 }

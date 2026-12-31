@@ -25,7 +25,7 @@ const { plus, less, times } = MEASURE;
 /** The clip's own `+X` toward the far edge at `-Z` and its own `+Z` across the board. */
 const TO_FAR_EDGE: IObjectPart.Turn = [0, Math.SQRT1_2, 0, Math.SQRT1_2];
 
-/** Density of the covered board, kg/m³. With it the `56055` has its published mass. */
+/** Density of the covered board, kg/m쨀. With it the `56055` has its published mass. */
 const COVERED: number = 533;
 
 /** Radius of the bead that the sheet is rolled into at its tail, in its own thicknesses. */
@@ -36,7 +36,7 @@ const BEAD: number = 1.2;
  * at the far edge until its tail lies on the board.
  */
 export function declareClipboardPart(
-  params: AutoMovieArchetypeClipboard.IPartParams,
+  params: AutoMovieArchetypeClipboard.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const colors = { ...CLIPBOARD_COLORS, ...params.colors };
   const { size, kg } = ownSizes(

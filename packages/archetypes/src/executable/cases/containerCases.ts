@@ -10,9 +10,9 @@ import { AutoMovieArchetypeCarryBasket } from "../../templates/props/AutoMovieAr
 import { AutoMovieArchetypeBowl } from "../../templates/props/AutoMovieArchetypeBowl";
 import { AutoMovieArchetypeVase } from "../../templates/props/AutoMovieArchetypeVase";
 import { AutoMovieArchetypeMoldedCrate } from "../../templates/props/AutoMovieArchetypeMoldedCrate";
-import { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
+import { AutoMovieArchetypeBox } from "../../templates/props/AutoMovieArchetypeBox";
 import { AutoMovieArchetypeDrinkware } from "../../templates/props/AutoMovieArchetypeDrinkware";
-import { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
+import { AutoMovieArchetypePourVessel } from "../../templates/props/AutoMovieArchetypePourVessel";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { HANDLE_CLEARANCE } from "./HANDLE_CLEARANCE";
@@ -44,18 +44,18 @@ function umbrellaSpan(axis: "x" | "z"): IArchetypePromise.Bound {
 /** The facts that make each container right beyond what every model keeps. */
 export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   "container-box-over-lifting-limit": {
-    create: () => AutoMovieArchetypeBox.create({ width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: 25.5, rating: AutoMovieArchetypeBox.LOAD }, 3),
+    create: () => asPartCase("case", AutoMovieArchetypeBox.part({ width: 0.43, height: 0.33, depth: 0.36, kg: 0.6, load: 25.5, rating: AutoMovieArchetypeBox.LOAD }), { seed: 3 }),
     faults: "The contents stay within the carton's rating.",
   },
   "container-box-two-hand-grips": {
-    create: () => AutoMovieArchetypeBox.create({ width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: 10 }, 3),
+    create: () => asPartCase("case", AutoMovieArchetypeBox.part({ width: 0.43, height: 0.33, depth: 0.36, kg: 0.6, load: 10, flaps: false }), { seed: 3 }),
     promises: [
       {
         name: "the box stands on the floor",
         read: {
           type: "distance",
           from: { at: { y: 0 } },
-          to: { parts: ["box"], align: { y: "min" } },
+          to: { parts: ["floor", "front", "back", "left", "right", "topBoard"], align: { y: "min" } },
           along: "y",
         },
         equals: 0,
@@ -65,7 +65,7 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the stacking site lies on the box's top",
         read: {
           type: "distance",
-          from: { parts: ["box"], align: { y: "max" } },
+          from: { parts: ["floor", "front", "back", "left", "right", "topBoard"], align: { y: "max" } },
           to: { site: "top" },
           along: "y",
         },
@@ -80,13 +80,13 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
           to: { site: "leftGrip" },
           along: "x",
         },
-        equals: { read: { type: "extent", along: "x", parts: ["box"] } },
+        equals: { read: { type: "extent", along: "x", parts: ["floor", "front", "back", "left", "right", "topBoard"] } },
         within: 1e-9,
       },
       {
         name: "the front surface is as wide as the box",
         read: { type: "size", site: "face", of: "width" },
-        equals: { read: { type: "extent", along: "x", parts: ["box"] } },
+        equals: { read: { type: "extent", along: "x", parts: ["floor", "front", "back", "left", "right", "topBoard"] } },
         within: 1e-9,
       },
       {
@@ -321,19 +321,17 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "container-box-negative-load": {
-    create: () => AutoMovieArchetypeBox.create({ width: 0.43, height: 0.33, depth: 0.36, mass: 0.6, load: -1 }, 3),
+    create: () => asPartCase("case", AutoMovieArchetypeBox.part({ width: 0.43, height: 0.33, depth: 0.36, kg: 0.6, load: -1 }), { seed: 3 }),
     faults: "Value outside A carton holds nothing or something.",
   },
   "container-cup": {
     create: () =>
-      AutoMovieArchetypePourVessel.create(
+      asPartCase("case", AutoMovieArchetypePourVessel.part(
         {
           kind: "cup",
           height: 0.055,
           diameter: 0.082,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the inside is open from the mouth down to the floor",
@@ -357,14 +355,12 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-pitcher": {
     create: () =>
-      AutoMovieArchetypePourVessel.create(
+      asPartCase("case", AutoMovieArchetypePourVessel.part(
         {
           kind: "pitcher",
           height: 0.17,
           diameter: 0.11,
-        },
-        1,
-      ),
+        }), { seed: 1 }),
     promises: [
       {
         name: "the inside is open from the mouth down to the floor",
@@ -388,14 +384,14 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-pitcher-specimen": {
     create: () =>
-      AutoMovieArchetypePourVessel.create({
+      asPartCase("case", AutoMovieArchetypePourVessel.part({
         kind: "pitcher",
         sizes: "specimen",
         height: 0.3,
         diameter: 0.18,
-        mass: 2.1,
+        kg: 2.1,
         build: { base: 0.7, loop: 0.1, spout: { reach: 0.5, shoulder: 0.4 } },
-      }),
+      }), { seed: 1 }),
     promises: [
       {
         name: "the jug stands as high as given",
@@ -426,10 +422,10 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-pitcher-model": {
     create: () =>
-      AutoMovieArchetypePourVessel.create({
+      asPartCase("case", AutoMovieArchetypePourVessel.part({
         kind: "pitcher",
         model: "alcoa",
-      }),
+      }), { seed: 1 }),
     promises: [
       {
         name: "a named jug has its maker's height",
@@ -445,25 +441,23 @@ export const containerCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "container-pitcher-of-two-makers": {
     create: () =>
-      AutoMovieArchetypePourVessel.create(
+      asPartCase("case", AutoMovieArchetypePourVessel.part(
         {
           kind: "pitcher",
           height: 0.17,
-          mass: 0.9,
-        },
-        1,
-      ),
+          kg: 0.9,
+        }), { seed: 1 }),
     faults: true,
   },
   "container-cup-loop-on-the-table": {
     create: () =>
-      AutoMovieArchetypePourVessel.create({
+      asPartCase("case", AutoMovieArchetypePourVessel.part({
         kind: "cup",
         sizes: "specimen",
         height: 0.04,
         diameter: 0.09,
-        mass: 0.12,
-      }),
+        kg: 0.12,
+      }), { seed: 1 }),
     faults: true,
   },
   "container-bowl": {

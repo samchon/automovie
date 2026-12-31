@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTennisNet } from "../../models/sport/court/AutoMovieArchetypeTennisNet";
+import type { AutoMovieArchetypeTennisNet } from "../models/sport/court/AutoMovieArchetypeTennisNet";
 
 /** The unit of each size of a tennis net. */
 export const TENNIS_NET_UNITS: Readonly<

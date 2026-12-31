@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeMotorcycle } from "../../models/vehicles/land/AutoMovieArchetypeMotorcycle";
+import type { AutoMovieArchetypeMotorcycle } from "../models/vehicles/land/AutoMovieArchetypeMotorcycle";
 
 type Sizes = Readonly<
   Partial<Record<AutoMovieArchetypeMotorcycle.Dimension, number>>

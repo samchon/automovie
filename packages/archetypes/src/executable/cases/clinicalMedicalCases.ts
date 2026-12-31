@@ -1,5 +1,5 @@
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
-import * as equipmentModels from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import * as equipmentModels from "../../internal/models/props/equipment/AutoMovieArchetypeClinicalMedical";
 import { AutoMovieArchetypeClinicalMedical } from "../../templates/props/AutoMovieArchetypeClinicalMedical";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";

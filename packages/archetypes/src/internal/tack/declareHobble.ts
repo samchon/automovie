@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHobble } from "../../models/animals/equid/AutoMovieArchetypeHobble";
+import type { AutoMovieArchetypeHobble } from "../models/animals/equid/AutoMovieArchetypeHobble";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { dressModel } from "../detail-forms/dressModel";

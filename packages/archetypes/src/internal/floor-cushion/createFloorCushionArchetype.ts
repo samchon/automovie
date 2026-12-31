@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFloorCushion } from "../../models/furniture/AutoMovieArchetypeFloorCushion";
+import type { AutoMovieArchetypeFloorCushion } from "../models/furniture/AutoMovieArchetypeFloorCushion";
 import { createBeanBagArchetype } from "./createBeanBagArchetype";
 import { createPoufArchetype } from "./createPoufArchetype";
 import { createZabutonArchetype } from "./createZabutonArchetype";

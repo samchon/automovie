@@ -54,7 +54,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
   }
 
   /** Declare a siege engine with its frame, sling, winch and release controls. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareSiegeEnginePart(params);
   }
 }

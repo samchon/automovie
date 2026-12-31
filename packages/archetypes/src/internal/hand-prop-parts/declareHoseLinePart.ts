@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHoseLine } from "../../models/props/equipment/AutoMovieArchetypeHoseLine";
+import type { AutoMovieArchetypeHoseLine } from "../models/props/equipment/AutoMovieArchetypeHoseLine";
 import { scaled } from "../authored-measures/scaled";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { HOSE_LINE_DRESS } from "../handheld-accessories/HOSE_LINE_DRESS";

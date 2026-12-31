@@ -7,9 +7,11 @@ import type {
 import type { AutoMovieArchetypeSquid } from "../../../../templates/animals/AutoMovieArchetypeSquid";
 import { AutoMovieArchetypeChain } from "../../../../templates/mechanisms/AutoMovieArchetypeChain";
 import type { IAutoMovieArchetypeMounted } from "../../../../templates/mechanisms/IAutoMovieArchetypeMounted";
+import { difference } from "../authored-measures/difference";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { bearingPoint } from "../part-templates/bearingPoint";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -20,6 +22,7 @@ import { AutoMovieArchetypeOutline } from "../../../../primitives/shapes/AutoMov
 import { AutoMovieArchetypePlate } from "../../../../primitives/shapes/AutoMovieArchetypePlate";
 import { AutoMovieArchetypeTurned } from "../../../../primitives/shapes/AutoMovieArchetypeTurned";
 import { AutoMovieArchetypePart } from "../../../../primitives/assembly/AutoMovieArchetypePart";
+import { declareSquidBuildPart } from "./declareSquidBuildPart";
 import type { PartMeasure } from "./PartMeasure";
 import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 
@@ -33,6 +36,9 @@ import { declareMirrorSymmetry } from "./declareMirrorSymmetry";
 export function declareSquidPart(
   input: AutoMovieArchetypeSquid.IPartParams = {},
 ): IAutoMoviePartAssembly {
+  if (input.build !== undefined) {
+    return declareSquidBuildPart({ ...input, build: input.build });
+  }
   const mantleLength = input.mantleLength ?? 0.3;
   const mantleDiameter = input.mantleDiameter ?? 0.08;
   const finSpan = input.finSpan ?? 0.14;
@@ -46,7 +52,13 @@ export function declareSquidPart(
   const mantleR = scaled(0.5, mantleDiameter);
   const headR = scaled(0.45, mantleDiameter);
   const finWidth = scaled(0.5, finSpan);
-  const finLen = scaled(0.35, mantleLength);
+  const finRoot = input.finRoot;
+  const finLen = finRoot === undefined
+    ? scaled(0.35, mantleLength)
+    : scaled(difference(1, finRoot), mantleLength);
+  const finAtY = finRoot === undefined
+    ? scaled(0.75, mantleLength)
+    : scaled(scaled(0.5, sum(1, finRoot)), mantleLength);
   const finThick = scaled(0.08, mantleDiameter);
   const negBeat = scaled(-1, finBeat);
 
@@ -81,8 +93,8 @@ export function declareSquidPart(
       margin: partPort([mantleR, 0, 0], "support"),
       // The two half-spans meet along the mantle axis. Rotate the right fin about
       // the normal to its face so both its reach and its hinge change direction.
-      leftFinRoot: partPort([0, scaled(0.75, mantleLength), 0], "support"),
-      rightFinRoot: partPort([0, scaled(0.75, mantleLength), 0], "support", [0, 0, 1, 0]),
+      leftFinRoot: partPort([0, finAtY, 0], "support"),
+      rightFinRoot: partPort([0, finAtY, 0], "support", [0, 0, 1, 0]),
     },
     form: {
       control: "contraction",

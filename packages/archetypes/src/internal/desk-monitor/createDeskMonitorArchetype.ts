@@ -1,6 +1,6 @@
 import type { IAutoMovieCountedGroup, IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDeskMonitor } from "../../models/props/instrument/AutoMovieArchetypeDeskMonitor";
+import type { AutoMovieArchetypeDeskMonitor } from "../models/props/instrument/AutoMovieArchetypeDeskMonitor";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
 import { difference } from "../authored-measures/difference";

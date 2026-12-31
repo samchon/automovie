@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
+import type { AutoMovieArchetypeClimbingHold } from "../models/architecture/structure/AutoMovieArchetypeClimbingHold";
 import { touching } from "../contact-surfaces/touching";
 
 /** A ledge on a wall, gripped by its upper front lip and stood on by its top. */

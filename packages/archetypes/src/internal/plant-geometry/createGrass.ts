@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
+import type { AutoMovieArchetypeGrass } from "../models/nature/AutoMovieArchetypeGrass";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { GRASS_BANDS } from "./GRASS_BANDS";
 import { GRASS_COLORS } from "./GRASS_COLORS";

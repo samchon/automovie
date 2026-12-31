@@ -4,7 +4,7 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
+import type { AutoMovieArchetypeJerseyBarrier } from "../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { quantity } from "../authored-measures/quantity";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";

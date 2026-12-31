@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
 import { quotient } from "../authored-measures/quotient";
 import { FIELD_GUN_TUBE } from "../firearm-geometry/FIELD_GUN_TUBE";
 

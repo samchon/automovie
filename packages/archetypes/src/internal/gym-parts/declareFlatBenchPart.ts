@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import type { AutoMovieArchetypeBench } from "../models/gym/AutoMovieArchetypeBench";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { BENCH_BANDS } from "../load-models/BENCH_BANDS";

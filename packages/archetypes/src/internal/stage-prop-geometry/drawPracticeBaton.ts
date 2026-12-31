@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
+import type { AutoMovieArchetypePracticeBaton } from "../models/weapons/AutoMovieArchetypePracticeBaton";
 import { quantity } from "../authored-measures/quantity";
 import { practiceBatonForm } from "./practiceBatonForm";
 

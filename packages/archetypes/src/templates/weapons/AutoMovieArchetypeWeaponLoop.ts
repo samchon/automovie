@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
   }
 
   /** Declare a weapon loop with mount and belt places. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareWeaponLoopPart(params);
   }
 }

@@ -627,7 +627,9 @@ test.each([8, 16])("one preparation for %i repeated scoped definitions across a 
 });
 
 test("inline copies and comparisons share the trial of the enclosing request", () => {
-  const owner = AutoMovieCompiler.createJobTrial({ traversed: 8 });
+  // Two copies of two bytes, one compared pair of two 8-byte slots, and the two bytes of both sides.
+  const traversed = 2 * 2 + 16 + 2 * 2;
+  const owner = AutoMovieCompiler.createJobTrial({ traversed });
   const peer = AutoMovieCompiler.createJobTrial();
   let trial = owner;
   const db = createDatabase({ trial: () => trial });
@@ -647,7 +649,7 @@ test("inline copies and comparisons share the trial of the enclosing request", (
     });
     assert.deepEqual(value, { success: true, value: "outer" });
     const usage = owner.usage();
-    assert.equal(usage.spent.traversed, 8);
+    assert.equal(usage.spent.traversed, traversed);
     assert.equal(usage.exceeded, null);
     assert.equal(usage.allocated, 4);
     assert.equal(usage.live, 0);

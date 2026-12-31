@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeIceSkate } from "../../models/sport/equipment/AutoMovieArchetypeIceSkate";
+import type { AutoMovieArchetypeIceSkate } from "../models/sport/equipment/AutoMovieArchetypeIceSkate";
 
 /** Each ice skate dimension's unit. */
 export const ICE_SKATE_UNITS: Readonly<

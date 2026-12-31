@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHat } from "../../models/props/equipment/AutoMovieArchetypeHat";
+import type { AutoMovieArchetypeHat } from "../models/props/equipment/AutoMovieArchetypeHat";
 
 /** How each hat is cut. The sizes are estimates that an author can state over. */
 export const HAT_BUILD: AutoMovieArchetypeHat.IBuild = {

@@ -737,7 +737,7 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
     }
   });
 
-  test("P1 #8 & #9: exact 252-byte top-level value edge charge, single encode for size->digest and digest->size, and live inline reuse with unrelated bound roots", (): void => {
+  test("P1 #8 & #9: exact 260-byte top-level value edge charge, single encode for size->digest and digest->size, and live inline reuse with unrelated bound roots", (): void => {
     const db = createDatabase({});
     try {
       const m = box(2);
@@ -750,10 +750,11 @@ describe("Round 2 compiler hardening guards (P0 #1, #3, #4, #5; P1 #6-#9; P2 #11
       const partsEdge = rec.edges.find((e) => e.type === "input" && e.mode === "value" && e.path[0] === "parts")!;
       assert.ok(partsEdge !== undefined && partsEdge.type === "input");
       // Exact arithmetic for collection "5:model" (7), id "box" (3), digest (71), path ["parts"] (8 + 2*5):
-      // 72 + 2 * (7 + 3 + 71) + 8 + 10 = 252 bytes both before and after forcing `partsEdge.digest`!
-      assert.equal(measureEdges([partsEdge]), 252);
+      // An input edge has ten fields: six of a read, its type, inner, field and durability.
+      // 80 + 2 * (7 + 3 + 71) + 8 + 10 = 260 bytes both before and after forcing `partsEdge.digest`!
+      assert.equal(measureEdges([partsEdge]), 260);
       assert.equal(partsEdge.digest?.length, 71);
-      assert.equal(measureEdges([partsEdge]), 252);
+      assert.equal(measureEdges([partsEdge]), 260);
 
       // P1 #9: `size -> digest` AND `digest -> size` each traverse the kept object ONLY ONCE!
       const checkOrder = (sizeFirst: boolean): void => {

@@ -27,7 +27,7 @@ const { plus, less, times } = MEASURE;
  * leaves it, or weighs by its ash where no whole is known.
  */
 export function declareStageWormPart(
-  params: AutoMovieArchetypeStageWorm.IPartParams,
+  params: AutoMovieArchetypeStageWorm.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { size, kg: known } = ownSizes(
     {

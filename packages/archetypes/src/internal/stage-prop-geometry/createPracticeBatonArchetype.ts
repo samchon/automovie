@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePracticeBaton } from "../../models/weapons/AutoMovieArchetypePracticeBaton";
+import type { AutoMovieArchetypePracticeBaton } from "../models/weapons/AutoMovieArchetypePracticeBaton";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
 import { modelChoice } from "../authored-measures/modelChoice";

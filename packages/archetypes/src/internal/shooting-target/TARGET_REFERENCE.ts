@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTarget } from "../../models/sport/field/AutoMovieArchetypeTarget";
+import type { AutoMovieArchetypeTarget } from "../models/sport/field/AutoMovieArchetypeTarget";
 
 /**
  * What each target measures where its author says nothing. No source gives how

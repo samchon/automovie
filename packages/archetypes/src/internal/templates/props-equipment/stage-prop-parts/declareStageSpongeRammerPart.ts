@@ -22,7 +22,7 @@ const { plus, less, times } = MEASURE;
 
 /** A 6-pdr field gun sponge and rammer standing along `+Y`, rammer at origin and sponge at top. */
 export function declareStageSpongeRammerPart(
-  params: AutoMovieArchetypeStageSpongeRammer.IPartParams,
+  params: AutoMovieArchetypeStageSpongeRammer.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const { size, kg } = ownSizes(
     {

@@ -1,5 +1,5 @@
 import { difference } from "../authored-measures/difference";
-import type { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
+import type { AutoMovieArchetypeFaceMask } from "../models/props/equipment/AutoMovieArchetypeFaceMask";
 
 /** The half chords where the loops meet the oval rim, after scaling its height to its width. */
 export function maskLoopSpread(loops: AutoMovieArchetypeFaceMask.IBuild["loops"]) {

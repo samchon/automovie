@@ -1,8 +1,9 @@
-import { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
+import { AutoMovieArchetypeCello } from "../../templates/music/AutoMovieArchetypeCello";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
@@ -13,21 +14,27 @@ const { BUILD, BOW_BUILD } = AutoMovieArchetypeCello;
 const { cello: C, bow: B } = AutoMovieArchetypeCello.REFERENCE;
 
 type Kind = AutoMovieArchetypeCello.Kind;
-type Changes = Partial<Record<AutoMovieArchetypeCello.Dimension, number>>;
+type Changes = Partial<Record<Exclude<AutoMovieArchetypeCello.Dimension, "mass">, number>>;
 
-const instrument = (kind: Kind, changes: Changes = {}) =>
-  AutoMovieArchetypeCello.create({
-    kind,
-    ...AutoMovieArchetypeCello.REFERENCE[kind],
-    ...changes,
-  });
+const instrument = (kind: Kind, changes: Changes = {}) => {
+  const { mass: kg, ...sizes } = AutoMovieArchetypeCello.REFERENCE[kind];
+  return asPartCase(
+    "cello",
+    AutoMovieArchetypeCello.part({
+      kind,
+      ...sizes,
+      ...changes,
+      kg,
+    } as AutoMovieArchetypeCello.IPartParams),
+  );
+};
 
 const fault = (
   kind: Kind,
-  changes: Changes,
+  changes: Record<string, number>,
   reason: string,
 ): IArchetypeCase => ({
-  create: () => instrument(kind, changes),
+  create: () => instrument(kind, changes as Changes),
   faults: reason,
 });
 
@@ -105,24 +112,27 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cello-small": {
     create: () =>
-      AutoMovieArchetypeCello.create({
-        kind: "cello",
-        bodyLength: 0.69,
-        lowerBout: 0.4,
-        waist: 0.21,
-        upperBout: 0.31,
-        bodyDepth: 0.11,
-        bodyStop: 0.365,
-        neckLength: 0.265,
-        neckWidth: 0.042,
-        endpinLength: 0.25,
-        boardLength: 0.53,
-        projection: 0.074,
-        bridgeHeight: 0.083,
-        stringSpacing: 0.0115,
-        mass: 3.2,
-        build: { soundHole: { across: 0.34, width: 0.05, length: 0.18 } },
-      }),
+      asPartCase(
+        "cello",
+        AutoMovieArchetypeCello.part({
+          kind: "cello",
+          bodyLength: 0.69,
+          lowerBout: 0.4,
+          waist: 0.21,
+          upperBout: 0.31,
+          bodyDepth: 0.11,
+          bodyStop: 0.365,
+          neckLength: 0.265,
+          neckWidth: 0.042,
+          endpinLength: 0.25,
+          boardLength: 0.53,
+          projection: 0.074,
+          bridgeHeight: 0.083,
+          stringSpacing: 0.0115,
+          kg: 3.2,
+          build: { soundHole: { across: 0.34, width: 0.05, length: 0.18 } },
+        }),
+      ),
     promises: [
       RESTING_PROMISE,
       partReaches("belly", "x", "max", 0.2, 0.002),
@@ -133,15 +143,18 @@ export const celloCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "cello-bow-short": {
     create: () =>
-      AutoMovieArchetypeCello.create({
-        kind: "bow",
-        length: 0.66,
-        stickDiameter: 0.008,
-        hairDrop: 0.018,
-        frogLength: 0.05,
-        mass: 0.07,
-        build: { head: 1.5 },
-      }),
+      asPartCase(
+        "cello",
+        AutoMovieArchetypeCello.part({
+          kind: "bow",
+          length: 0.66,
+          stickDiameter: 0.008,
+          hairDrop: 0.018,
+          frogLength: 0.05,
+          kg: 0.07,
+          build: { head: 1.5 },
+        }),
+      ),
     state: travelEndState("screwTurn"),
     promises: [
       RESTING_PROMISE,

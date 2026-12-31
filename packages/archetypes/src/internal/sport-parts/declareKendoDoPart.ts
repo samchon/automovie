@@ -4,8 +4,8 @@ import type {
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeKendoDo } from "../../models/sport/equipment/AutoMovieArchetypeKendoDo";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeKendoDo } from "../models/sport/equipment/AutoMovieArchetypeKendoDo";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { ellipsePoint } from "../object-parts/ellipsePoint";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";

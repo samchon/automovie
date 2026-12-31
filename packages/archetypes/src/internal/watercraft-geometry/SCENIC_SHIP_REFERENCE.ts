@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../models/vehicles/water/AutoMovieArchetypeScenicShip";
 import { SCENIC_SHIP_FORMS } from "./SCENIC_SHIP_FORMS";
 import { referShip } from "./referShip";
 

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/household/AutoMovieArchetypeTabletopSocialProps";
+import type { AutoMovieArchetypeTabletopSocialProps } from "../models/props/household/AutoMovieArchetypeTabletopSocialProps";
 
 /** The rounded head of a match from the stick to its tip, an estimate. */
 export const MATCH_HEAD: readonly AutoMovieArchetypeTabletopSocialProps.IHeadStation[] = [

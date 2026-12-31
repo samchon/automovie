@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDeskBoomMic } from "../../models/music/AutoMovieArchetypeDeskBoomMic";
+import type { AutoMovieArchetypeDeskBoomMic } from "../models/music/AutoMovieArchetypeDeskBoomMic";
 
 /** The build of a boom arm. The sizes are estimates that an author can state over. */
 export const BOOM_MIC_BUILD: AutoMovieArchetypeDeskBoomMic.IBuild = {

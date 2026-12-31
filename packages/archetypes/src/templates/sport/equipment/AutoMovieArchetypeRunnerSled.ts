@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareRunnerSledPart } from "../../../internal/templates/sport-equipment/declareRunnerSledPart";
 
 /** A runner sled. */
@@ -8,8 +8,8 @@ export namespace AutoMovieArchetypeRunnerSled {
   export type Shape = "kneeInset" | "steer";
   export type Authored = "barDepth" | "deckThickness" | "inset" | "kneeLength" | "nose" | "runnerWidth" | "runnerHeight" | "seat";
   export type Dimension = Listed | Shape | Authored;
-  export type Model = "flexibleFlyer54" | "flexibleFlyer48" | "flexibleFlyer60";
-  export const MODELS: Readonly<Record<Model, Readonly<Record<Listed, number>>>> = {
+  export type Model = "flexibleFlyer54" | "flexibleFlyer48" | "flexibleFlyer60" | "specimen";
+  export const MODELS: Readonly<Record<Exclude<Model, "specimen">, Readonly<Record<Listed, number>>>> = {
     flexibleFlyer54: { length: 54 * 0.0254, width: 20.5 * 0.0254, height: 6.5 * 0.0254, mass: 13 * 0.45359237 },
     flexibleFlyer48: { length: 48 * 0.0254, width: 20.5 * 0.0254, height: 6.5 * 0.0254, mass: 12 * 0.45359237 },
     flexibleFlyer60: { length: 60 * 0.0254, width: 20.5 * 0.0254, height: 6.5 * 0.0254, mass: 14 * 0.45359237 },
@@ -22,5 +22,5 @@ export namespace AutoMovieArchetypeRunnerSled {
     readonly model?: Model;
     readonly colors?: Readonly<Partial<Record<"runners" | "wood", string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly { return declareRunnerSledPart(params); }
+  export function part(params?: IPartParams): IAutoMoviePartAssembly { return declareRunnerSledPart(params); }
 }

@@ -38,7 +38,7 @@ export namespace AutoMovieArchetypeStageCasing {
   }
 
   /** Declare a casing standing on its rim with grip and mouth places. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareCasingPart(params);
   }
 }

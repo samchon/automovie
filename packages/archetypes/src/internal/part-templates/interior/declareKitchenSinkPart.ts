@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeKitchenSink } from "../../../models/architecture/interior/AutoMovieArchetypeKitchenSink";
+import { AutoMovieArchetypeKitchenSink } from "../../models/architecture/interior/AutoMovieArchetypeKitchenSink";
 import { BASIN_MIXER } from "../../plumbing-fixtures/BASIN_MIXER";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";

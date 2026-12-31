@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelLaw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import { TREE_JENKINS } from "./TREE_JENKINS";
 
 type Dimension = AutoMovieArchetypeTree.Dimension;

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
+import { AutoMovieArchetypeCrab } from "../../templates/animals/AutoMovieArchetypeCrab";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
@@ -6,12 +6,12 @@ import { spanPromise } from "./internal/spanPromise";
 
 const REFERENCE = AutoMovieArchetypeCrab.REFERENCE;
 const crab = (
-  changes: Partial<
-    Omit<AutoMovieArchetypeCrab.IParams, "location" | "id">
-  > = {},
+  changes: AutoMovieArchetypeCrab.IPartParams = {},
 ) =>
-  AutoMovieArchetypeCrab.create({
-    ...REFERENCE,
+  AutoMovieArchetypeCrab.part({
+    width: REFERENCE.width,
+    massKg: REFERENCE.mass,
+    build: AutoMovieArchetypeCrab.BUILD,
     ...changes,
   });
 
@@ -246,7 +246,7 @@ export const crabCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: true,
   },
   "crab-without-mass": {
-    create: () => crab({ mass: 0 }),
+    create: () => crab({ massKg: 0 }),
     faults: "The crab weighs something.",
   },
 };

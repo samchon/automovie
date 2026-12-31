@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeComputerMouse } from "../../models/props/instrument/AutoMovieArchetypeComputerMouse";
+import type { AutoMovieArchetypeComputerMouse } from "../models/props/instrument/AutoMovieArchetypeComputerMouse";
 
 /** Units of the mouse and mousepad measurements. */
 export const MOUSE_UNITS: Readonly<

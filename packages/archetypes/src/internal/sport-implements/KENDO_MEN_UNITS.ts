@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKendoMen } from "../../models/sport/equipment/AutoMovieArchetypeKendoMen";
+import type { AutoMovieArchetypeKendoMen } from "../models/sport/equipment/AutoMovieArchetypeKendoMen";
 
 /** The unit of each of its dimensions. */
 export const KENDO_MEN_UNITS: Readonly<Record<AutoMovieArchetypeKendoMen.Dimension, AutoMovieModelUnit>> = {

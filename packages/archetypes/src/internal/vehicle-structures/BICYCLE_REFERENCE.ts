@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import type { AutoMovieArchetypeBicycle } from "../models/vehicles/land/AutoMovieArchetypeBicycle";
 
 /**
  * A grown rider's road bicycle, metres, degrees and kilograms, where its author

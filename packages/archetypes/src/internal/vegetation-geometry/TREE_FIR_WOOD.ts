@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 
 const DEGREE: number = 180 / Math.PI;
 

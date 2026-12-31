@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeRobotArm } from "../../models/architecture/interior/AutoMovieArchetypeRobotArm";
+import type { AutoMovieArchetypeRobotArm } from "../models/architecture/interior/AutoMovieArchetypeRobotArm";
 
 /** One layout. Its sizes are estimates that an author can state over. */
 export const ROBOT_ARM_REFERENCE: AutoMovieArchetypeRobotArm.IMeasures = {

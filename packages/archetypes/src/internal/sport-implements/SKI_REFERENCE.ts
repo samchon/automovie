@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSki } from "../../models/sport/equipment/AutoMovieArchetypeSki";
+import type { AutoMovieArchetypeSki } from "../models/sport/equipment/AutoMovieArchetypeSki";
 
 /**
  * What a ski measures where its author says nothing, metres, degrees and kilograms.

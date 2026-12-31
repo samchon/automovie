@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
+import type { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
 
 /** Authored colors of a table, which its author may replace. */
 export const TABLE_COLORS: Readonly<

@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareBaseballBatPart } from "../../../internal/templates/sport-equipment/declareBaseballBatPart";
 
@@ -26,7 +26,7 @@ export namespace AutoMovieArchetypeBaseballBat {
     readonly model?: Model;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBaseballBatPart(params);
   }
 }

@@ -101,6 +101,10 @@ export namespace AutoMovieArchetypeSpider {
     readonly massKg?: PartMeasure;
     readonly legPairs?: number;
     readonly material?: string;
+    /** Custom bodies, limbs and joints overriding {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+    /** Color overrides over {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 

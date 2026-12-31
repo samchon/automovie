@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "../models/weapons/AutoMovieArchetypeProjectile";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { PROJECTILE_MODELS } from "../stage-prop-geometry/PROJECTILE_MODELS";
 import { PROJECTILE_UNITS } from "../stage-prop-geometry/PROJECTILE_UNITS";

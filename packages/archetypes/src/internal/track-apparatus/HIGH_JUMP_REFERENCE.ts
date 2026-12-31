@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
+import type { AutoMovieArchetypeHighJump } from "../models/sport/equipment/AutoMovieArchetypeHighJump";
 import { HIGH_JUMP_PARTS } from "./HIGH_JUMP_PARTS";
 
 /**

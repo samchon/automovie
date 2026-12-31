@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
+import type { AutoMovieArchetypeCellFront } from "../models/architecture/building/AutoMovieArchetypeCellFront";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { CELL_FRONT_BANDS } from "./CELL_FRONT_BANDS";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
+import type { AutoMovieArchetypeFieldGoal } from "../models/sport/field/AutoMovieArchetypeFieldGoal";
 
 /**
  * The name of each goal, the section and the colour of its posts and crossbar,

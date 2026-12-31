@@ -1,7 +1,7 @@
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLoadMount } from "../../models/animals/equid/AutoMovieArchetypeLoadMount";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeLoadMount } from "../models/animals/equid/AutoMovieArchetypeLoadMount";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { scaled } from "../authored-measures/scaled";
 import { dressOf } from "../sport-parts/dressOf";
 import { TACK_DRESSES } from "../tack/TACK_DRESSES";

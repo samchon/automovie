@@ -151,6 +151,42 @@ export namespace AutoMovieArchetypeCello {
   }
   export type IPartParams = ICelloPartParams | IBowPartParams;
 
+  /** Default cello build values. */
+  export const BUILD = {
+    outline: {
+      lower: 0.24,
+      upper: 0.21,
+      waist: [
+        { wide: 0.55, up: 0.46 },
+        { wide: 0.5, up: 0.53 },
+        { wide: 0.54, up: 0.61 },
+      ],
+      lowerEnd: 45,
+      upperEnd: 35,
+    },
+    ribs: [0.97, 0.94],
+    plate: 0.05,
+    soundHole: { across: 0.32, width: 0.04, length: 0.17 },
+    soundHoleCorner: 0.45,
+    strings: { thick: 0.16, nut: 0.65 },
+    endpin: { thick: 0.4, draw: 0.9, screw: { thick: 0.35, reach: 1, wing: 1, turn: 180 } },
+    kneeContact: 0.15,
+  } as const;
+
+  /** Default cello bow build values. */
+  export const BOW_BUILD = {
+    screw: { length: 0.25, turn: 360 },
+    taper: 0.72,
+    winding: { thick: 1.16, length: 1.5 },
+    hair: { thick: 0.2, wide: 0.9 },
+    head: 1.2,
+    screwRadius: 0.45,
+    windingBore: 0.96,
+    frogWidth: 1.2,
+    bevel: 0.12,
+    tipOver: 0.3,
+  } as const;
+
   /** A cello or its bow as a composable part. */
   export function part(params: IPartParams = { kind: "cello" }): IAutoMoviePartAssembly {
     return declareCelloPart(params);

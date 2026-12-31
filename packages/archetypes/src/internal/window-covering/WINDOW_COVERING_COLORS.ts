@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import type { AutoMovieArchetypeWindowCovering } from "../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 
 /** Authored colors of each window covering kind, which its author may replace. */
 export const WINDOW_COVERING_COLORS: Readonly<{

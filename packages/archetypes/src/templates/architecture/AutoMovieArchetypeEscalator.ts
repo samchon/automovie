@@ -76,7 +76,7 @@ export namespace AutoMovieArchetypeEscalator {
   }
 
   /** Declare an escalator as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareEscalatorPart(params);
   }
 

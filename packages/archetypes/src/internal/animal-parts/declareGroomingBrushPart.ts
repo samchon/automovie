@@ -2,7 +2,7 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGroomingBrush } from "../../models/animals/equid/AutoMovieArchetypeGroomingBrush";
+import type { AutoMovieArchetypeGroomingBrush } from "../models/animals/equid/AutoMovieArchetypeGroomingBrush";
 import { GROOMING_BRUSH_COLORS } from "../animal-care-props/GROOMING_BRUSH_COLORS";
 import { GROOMING_BRUSH_MODELS } from "../animal-care-props/GROOMING_BRUSH_MODELS";
 import { scaled } from "../authored-measures/scaled";

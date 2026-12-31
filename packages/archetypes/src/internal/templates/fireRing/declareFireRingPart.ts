@@ -1,6 +1,7 @@
 import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -66,6 +67,12 @@ export function declareFireRingPart(
     sites,
     ...(input.drawing === undefined ? {} : { drawing: input.drawing }),
   });
+  const massKg: M = input.massKg ?? published.mass.value;
+  const fixed: Partial<Record<"diameter" | "height" | "wall" | "mass", number>> = {};
+  if (typeof diameter === "number") fixed.diameter = diameter;
+  if (typeof height === "number") fixed.height = height;
+  if (typeof wall === "number") fixed.wall = wall;
+  if (typeof massKg === "number") fixed.mass = massKg;
   return AutoMovieArchetypePart.assemble({
     base: "ring",
     uses: { ring: AutoMovieArchetypePart.use(body) },
@@ -78,7 +85,25 @@ export function declareFireRingPart(
       edge: AutoMovieArchetypePart.ref("ring", "edge"),
       fire: AutoMovieArchetypePart.ref("ring", "fire"),
     },
-    totalKg: input.massKg ?? published.mass.value,
-    draw: { family: "fireRing", units },
+    totalKg: massKg,
+    draw: AutoMovieArchetypeDraw.draw({
+      family: "fireRing",
+      units,
+      fixed,
+      limits: {
+        diameter: AutoMovieArchetypeDraw.limitPositive<"diameter">("m", "Fire ring diameter must be positive."),
+        height: AutoMovieArchetypeDraw.limitPositive<"height">("m", "Fire ring height must be positive."),
+        wall: AutoMovieArchetypeDraw.limitPositive<"wall">("m", "Fire ring wall thickness must be positive."),
+        mass: AutoMovieArchetypeDraw.limitPositive<"mass">("kg", "Fire ring mass must be positive."),
+      },
+      constraints: [
+        AutoMovieArchetypeDraw.constraint<"diameter" | "wall">({
+          terms: { diameter: 0.5, wall: -1 },
+          minimum: 0,
+          open: "minimum",
+          reason: "The wall leaves room for the fire.",
+        }),
+      ],
+    }),
   });
 }

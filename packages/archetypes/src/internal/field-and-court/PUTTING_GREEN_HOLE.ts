@@ -1,5 +1,5 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypePuttingGreen } from "../../models/sport/field/AutoMovieArchetypePuttingGreen";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypePuttingGreen } from "../models/sport/field/AutoMovieArchetypePuttingGreen";
 
 /** The Rules of Golf's hole over an estimated 20 mm floor, metres. */
 export const PUTTING_GREEN_HOLE: Readonly<AutoMovieArchetypePuttingGreen.IHole> = {

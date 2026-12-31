@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeConsole } from "../../../models/furniture/AutoMovieArchetypeConsole";
+import { AutoMovieArchetypeConsole } from "../../models/furniture/AutoMovieArchetypeConsole";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";
 import { caseSolids } from "../mechanism/caseSolids";

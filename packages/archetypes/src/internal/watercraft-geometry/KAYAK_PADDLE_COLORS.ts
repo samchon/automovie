@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
+import type { AutoMovieArchetypeKayakPaddle } from "../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
 
 /** Authored colors of a kayak paddle, which its author may replace. */
 export const KAYAK_PADDLE_COLORS: Readonly<

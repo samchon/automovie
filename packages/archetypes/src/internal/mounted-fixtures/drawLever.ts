@@ -2,7 +2,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeControl } from "../../models/architecture/interior/AutoMovieArchetypeControl";
+import type { AutoMovieArchetypeControl } from "../models/architecture/interior/AutoMovieArchetypeControl";
 import { pickSizes } from "../authored-measures/pickSizes";
 import { foreignSizes } from "../authored-measures/foreignSizes";
 import { optionalLimit } from "../authored-measures/optionalLimit";

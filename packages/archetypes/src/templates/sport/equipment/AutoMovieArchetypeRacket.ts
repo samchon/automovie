@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
@@ -77,7 +77,7 @@ export namespace AutoMovieArchetypeRacket {
     readonly massKg?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly colors?: Colors;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareRacketPart(params);
   }
 }

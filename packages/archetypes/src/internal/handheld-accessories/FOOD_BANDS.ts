@@ -1,7 +1,7 @@
 import type { IAutoMovieModelValue } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
-import type { AutoMovieArchetypeFood } from "../../models/props/household/AutoMovieArchetypeFood";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
+import type { AutoMovieArchetypeFood } from "../models/props/household/AutoMovieArchetypeFood";
 import { FOOD_DRUMSTICK_SOURCE } from "../tableware-geometry/FOOD_DRUMSTICK_SOURCE";
 
 /** The band of each free dimension, by kind. */

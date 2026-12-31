@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHarp } from "../../models/music/AutoMovieArchetypeHarp";
+import type { AutoMovieArchetypeHarp } from "../models/music/AutoMovieArchetypeHarp";
 import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";

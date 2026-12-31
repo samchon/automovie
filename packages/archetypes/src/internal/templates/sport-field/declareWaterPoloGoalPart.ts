@@ -228,11 +228,16 @@ export function declareWaterPoloGoalPart(input: {
     }
   }
 
+  const cosTop = AutoMovieArchetypeMeasure.cos(topTilt);
+  const sinTop = AutoMovieArchetypeMeasure.sin(topTilt);
+  const negMidTopY = AutoMovieArchetypeMeasure.product([-1, midTopY]);
+  const negMidTopZ = AutoMovieArchetypeMeasure.product([-1, midTopZ]);
   const netDefs = [
     {
       name: "net-left",
       shape: sideNetShape,
       frame: AutoMovieArchetypeLocalFrame.turns([postX, 0, 0], [{ axis: "y", degrees: 90 }]),
+      carry: AutoMovieArchetypeLocalFrame.turns([0, 0, negPostX], [{ axis: "y", degrees: -90 }]),
       along: "y" as const,
       undo: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "y", degrees: -90 }]),
       corners: [[postX, 0, behindZ], [postX, 0, backZ], [postX, height, behindZ], [postX, build.rear, backZ]] as const,
@@ -246,6 +251,7 @@ export function declareWaterPoloGoalPart(input: {
       name: "net-right",
       shape: sideNetShape,
       frame: AutoMovieArchetypeLocalFrame.turns([negPostX, 0, 0], [{ axis: "y", degrees: 90 }]),
+      carry: AutoMovieArchetypeLocalFrame.turns([0, 0, postX], [{ axis: "y", degrees: -90 }]),
       along: "y" as const,
       undo: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "y", degrees: -90 }]),
       corners: [[negPostX, 0, behindZ], [negPostX, 0, backZ], [negPostX, height, behindZ], [negPostX, build.rear, backZ]] as const,
@@ -259,6 +265,11 @@ export function declareWaterPoloGoalPart(input: {
       name: "netTop",
       shape: { type: "box", width: AutoMovieArchetypeMeasure.product([2, postX]), height: twine, depth: topSlope } as Bind<IAutoMoviePartLeaf.Shape>,
       frame: AutoMovieArchetypeLocalFrame.turns([0, midTopY, midTopZ], [{ axis: "x", degrees: AutoMovieArchetypeMeasure.product([-1, topTilt]) }]),
+      carry: AutoMovieArchetypeLocalFrame.turns([
+        0,
+        AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([negMidTopY, cosTop]), AutoMovieArchetypeMeasure.product([negMidTopZ, sinTop])]),
+        AutoMovieArchetypeMeasure.sum([AutoMovieArchetypeMeasure.product([negMidTopY, sinTop]), AutoMovieArchetypeMeasure.product([negMidTopZ, cosTop])]),
+      ], [{ axis: "x", degrees: topTilt }]),
       along: "z" as const,
       undo: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], [{ axis: "x", degrees: topTilt }]),
       corners: [[negPostX, height, behindZ], [postX, height, behindZ], [negPostX, build.rear, backZ], [postX, build.rear, backZ]] as const,
@@ -273,6 +284,7 @@ export function declareWaterPoloGoalPart(input: {
       name: "netBack",
       shape: { type: "box", width: AutoMovieArchetypeMeasure.product([2, postX]), height: build.rear, depth: twine } as Bind<IAutoMoviePartLeaf.Shape>,
       frame: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([0.5, build.rear]), backZ], []),
+      carry: AutoMovieArchetypeLocalFrame.turns([0, AutoMovieArchetypeMeasure.product([-0.5, build.rear]), depth], []),
       along: "y" as const,
       undo: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []),
       corners: [[negPostX, 0, backZ], [postX, 0, backZ], [negPostX, build.rear, backZ], [postX, build.rear, backZ]] as const,
@@ -308,7 +320,10 @@ export function declareWaterPoloGoalPart(input: {
   } else {
     const clear = AutoMovieArchetypeMeasure.difference(1, AutoMovieArchetypeMeasure.ratio(twine, mesh.pitch));
     for (const panel of netDefs) {
-      const ports: Record<string, IAutoMoviePartPort> = {};
+      const carryName = `${panel.name}Strings`;
+      const ports: Record<string, IAutoMoviePartPort> = {
+        carry: AutoMovieArchetypeLocalFrame.port(panel.carry, "support"),
+      };
       for (const [hem, xyz] of Object.entries(panel.hems) as [string, Point][]) {
         ports[hem] = AutoMovieArchetypeLocalFrame.port(
           AutoMovieArchetypeLocalFrame.turns(xyz, panel.undo.turns),
@@ -336,6 +351,21 @@ export function declareWaterPoloGoalPart(input: {
           open: AutoMovieArchetypeMeasure.product([clear, clear]),
         },
       }));
+      extraUses[carryName] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
+        element: {
+          shape: stringNet(twine, build.rows, build.columns, panel.corners),
+          color: colors.net,
+          material: "fabric",
+          weight: { type: "drawing" },
+        },
+        ports: {
+          base: { frame: AutoMovieArchetypeLocalFrame.turns([0, 0, 0], []), accepts: "base" },
+        },
+      }));
+      extraJoins[carryName] = AutoMovieArchetypePart.fixed(
+        AutoMovieArchetypePart.ref(panel.name, "carry"),
+        AutoMovieArchetypePart.ref(carryName, "base"),
+      );
     }
   }
 

@@ -42,3 +42,17 @@ test("Myriapod draws detailed plates on its 12 segments without changing physica
 test("Myriapod draws detailed plates on its 8 segments without changing physical parts", () => {
   checkMyriapod(8, "8 segments");
 });
+
+test("Myriapod build path preserves body1..bodyN, leg bone ids, segment hinges and zero-mass limit", () => {
+  const built = AutoMovieArchetypeMyriapod.part({
+    length: AutoMovieArchetypeMyriapod.REFERENCE.length,
+    massKg: 0,
+    build: { segments: 22 },
+  });
+  assert.equal(built.totalKg, 0);
+  assert.ok(built.uses.body1 !== undefined);
+  assert.ok(built.uses.body22 !== undefined);
+  assert.ok(built.uses.leftLeg21Bone2 !== undefined);
+  assert.ok(built.joins.segment22 !== undefined);
+  assert.equal(built.draw?.limits?.mass?.source, "The animal weighs something.");
+});

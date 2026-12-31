@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
+import type { AutoMovieArchetypePhone } from "../models/props/instrument/AutoMovieArchetypePhone";
 import { HANDHELD_DEVICE_UNITS } from "./HANDHELD_DEVICE_UNITS";
 import { PHONE_BUILD } from "./PHONE_BUILD";
 import { PHONE_COLORS } from "./PHONE_COLORS";

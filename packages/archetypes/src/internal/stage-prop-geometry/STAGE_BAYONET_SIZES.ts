@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageBayonet } from "../../models/weapons/AutoMovieArchetypeStageBayonet";
+import type { AutoMovieArchetypeStageBayonet } from "../models/weapons/AutoMovieArchetypeStageBayonet";
 
 /**
  * Estimated build of a Land Pattern socket bayonet, metres, and the mass of an

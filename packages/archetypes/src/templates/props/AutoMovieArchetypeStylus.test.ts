@@ -40,3 +40,31 @@ test("presses the stylus button and leaves its tip and eraser", () =>
     }
     assertTriple(site("pen", "grip").along, [0, 0, 1], "the grip runs along the pen");
   }));
+
+test("supports specimen sizes, exposes stationary sideButton site and rejects conflicts", () => {
+  const pen = AutoMovieArchetypeStylus.part({
+    sizes: "specimen",
+    length: 0.17,
+    diameter: 0.011,
+    kg: 0.018,
+    noseLength: 0.02,
+    eraserLength: 0.008,
+    buttonLength: 0.03,
+    buttonWidth: 0.004,
+    buttonRise: 0.001,
+    buttonSetback: 0.06,
+    buttonTravel: 0.0004,
+  });
+  readObjects({ pen }, ({ site, weigh }) => {
+    assert.ok(Math.abs(weigh("pen").mass - 0.018) <= 1e-9);
+    assertTriple(site("pen", "sideButton").at, [0, 0.012, 0.11], "stationary sideButton");
+  });
+  for (const params of [
+    { model: "surfacePen" as const, length: 0.155 },
+    { model: "proPen2" as const, sizes: "specimen" as const, length: 0.15, diameter: 0.012, kg: 0.018 },
+    { buttonSetback: 0.02 },
+    { buttonSetback: 0.14 },
+  ]) {
+    assert.throws(() => readObjects({ bad: AutoMovieArchetypeStylus.part(params) }, ({ weigh }) => weigh("bad")));
+  }
+});

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
+import type { AutoMovieArchetypeShield } from "../models/weapons/AutoMovieArchetypeShield";
 import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { carvedForm } from "../detail-forms/carvedForm";
 import { easedForm } from "../detail-forms/easedForm";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
+import type { AutoMovieArchetypeHairCare } from "../models/props/household/AutoMovieArchetypeHairCare";
 
 /**
  * One layout of each brush head and of a dryer for display and for callers

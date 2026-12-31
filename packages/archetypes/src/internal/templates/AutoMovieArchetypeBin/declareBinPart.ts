@@ -72,6 +72,7 @@ export function declareBinPart(params: AutoMovieArchetypeBin.IPartParams = {}): 
 }
 
 function declareWheelieBin(params: AutoMovieArchetypeBin.IPartParams): IAutoMoviePartAssembly {
+  const usePublished = (params.source ?? "published") === "published";
   const modelKey = params.model === "360L" ? "360L" : "240L";
   const model = BIN_MODELS.wheelieBin[modelKey];
   const colors = { ...BIN_COLORS.wheelieBin, ...params.colors };
@@ -189,9 +190,21 @@ function declareWheelieBin(params: AutoMovieArchetypeBin.IPartParams): IAutoMovi
   uses.frame = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, bodySites));
 
   const numeric: Record<string, number> = {};
-  for (const [k, v] of Object.entries({ width, depth, height, top, overallDepth, handle, wheel, mass, wall, bar, axle, wheelWidth, lidTravel })) {
+  for (const [k, v] of Object.entries({
+    width: usePublished || params.width !== undefined ? width : undefined,
+    depth: usePublished || params.depth !== undefined ? depth : undefined,
+    height: usePublished || params.height !== undefined ? height : undefined,
+    top: usePublished || params.top !== undefined ? top : undefined,
+    overallDepth: usePublished || params.overallDepth !== undefined ? overallDepth : undefined,
+    handle: usePublished || params.handle !== undefined ? handle : undefined,
+    wheel: usePublished || params.wheel !== undefined ? wheel : undefined,
+    mass: usePublished || params.mass !== undefined ? mass : undefined,
+    wall, bar, axle, wheelWidth, lidTravel,
+  })) {
     if (typeof v === "number") numeric[k] = v;
   }
+  const req = (unit: AutoMovieModelUnit, key: string) =>
+    AutoMovieArchetypeDraw.limitRange(unit, 0, null, `The specimen has a ${key}.`, { open: "minimum", required: true as const });
 
   return AutoMovieArchetypePart.assemble({
     base: "frame",
@@ -199,9 +212,33 @@ function declareWheelieBin(params: AutoMovieArchetypeBin.IPartParams): IAutoMovi
       family: "bin",
       units: BIN_UNITS as Readonly<Record<string, AutoMovieModelUnit>>,
       choices: {
-        model: {
-          value: modelKey,
-          options: Object.fromEntries(Object.entries(BIN_MODELS.wheelieBin).map(([k, figures]) => [k, { figures }])),
+        source: {
+          value: usePublished ? "published" : "specimen",
+          options: {
+            published: {
+              choices: {
+                model: {
+                  value: modelKey,
+                  options: Object.fromEntries(Object.entries(BIN_MODELS.wheelieBin).map(([k, figures]) => [k, { figures }])),
+                },
+              },
+            },
+            specimen: {
+              limits: {
+                width: req("m", "width"),
+                depth: req("m", "depth"),
+                height: req("m", "height"),
+                top: req("m", "top"),
+                overallDepth: req("m", "overallDepth"),
+                handle: req("m", "handle"),
+                wheel: req("m", "wheel"),
+                mass: req("kg", "mass"),
+              },
+              ...(params.model !== undefined
+                ? { choices: { model: { value: params.model, options: { none: {} } } } }
+                : {}),
+            },
+          },
         },
       },
       fixed: numeric,
@@ -254,6 +291,7 @@ function declareWheelieBin(params: AutoMovieArchetypeBin.IPartParams): IAutoMovi
 }
 
 function declareDumpster(params: AutoMovieArchetypeBin.IPartParams): IAutoMoviePartAssembly {
+  const usePublished = (params.source ?? "published") === "published";
   const modelKey = params.model === "3yd" ? "3yd" : "2yd";
   const model = BIN_MODELS.dumpster[modelKey];
   const colors = { ...BIN_COLORS.dumpster, ...params.colors };
@@ -313,9 +351,19 @@ function declareDumpster(params: AutoMovieArchetypeBin.IPartParams): IAutoMovieP
     { terms: { pocketHeight: 1, wall: -2 }, minimum: 0, open: "minimum", reason: "A fork pocket is open between its top and its bottom." },
   ];
   const numeric: Record<string, number> = {};
-  for (const [k, v] of Object.entries({ width: totalWidth, depth, height, top, baseDepth, mass, wall, waist, lidThickness, pocketWidth, pocketHeight, lidTravel })) {
+  for (const [k, v] of Object.entries({
+    width: usePublished || params.width !== undefined ? totalWidth : undefined,
+    depth: usePublished || params.depth !== undefined ? depth : undefined,
+    height: usePublished || params.height !== undefined ? height : undefined,
+    top: usePublished || params.top !== undefined ? top : undefined,
+    baseDepth: usePublished || params.baseDepth !== undefined ? baseDepth : undefined,
+    mass: usePublished || params.mass !== undefined ? mass : undefined,
+    wall, waist, lidThickness, pocketWidth, pocketHeight, lidTravel,
+  })) {
     if (typeof v === "number") numeric[k] = v;
   }
+  const req = (unit: AutoMovieModelUnit, key: string) =>
+    AutoMovieArchetypeDraw.limitRange(unit, 0, null, `The specimen has a ${key}.`, { open: "minimum", required: true as const });
 
   return AutoMovieArchetypePart.assemble({
     base: "frame",
@@ -323,9 +371,31 @@ function declareDumpster(params: AutoMovieArchetypeBin.IPartParams): IAutoMovieP
       family: "bin",
       units: BIN_UNITS as Readonly<Record<string, AutoMovieModelUnit>>,
       choices: {
-        model: {
-          value: modelKey,
-          options: Object.fromEntries(Object.entries(BIN_MODELS.dumpster).map(([k, figures]) => [k, { figures }])),
+        source: {
+          value: usePublished ? "published" : "specimen",
+          options: {
+            published: {
+              choices: {
+                model: {
+                  value: modelKey,
+                  options: Object.fromEntries(Object.entries(BIN_MODELS.dumpster).map(([k, figures]) => [k, { figures }])),
+                },
+              },
+            },
+            specimen: {
+              limits: {
+                width: req("m", "width"),
+                depth: req("m", "depth"),
+                height: req("m", "height"),
+                top: req("m", "top"),
+                baseDepth: req("m", "baseDepth"),
+                mass: req("kg", "mass"),
+              },
+              ...(params.model !== undefined
+                ? { choices: { model: { value: params.model, options: { none: {} } } } }
+                : {}),
+            },
+          },
         },
       },
       fixed: numeric,

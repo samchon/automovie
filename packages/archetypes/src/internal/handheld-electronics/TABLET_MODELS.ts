@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
+import type { AutoMovieArchetypeTablet } from "../models/props/instrument/AutoMovieArchetypeTablet";
 
 /**
  * Tablets as their maker measures them.

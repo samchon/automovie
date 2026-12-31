@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import type { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import { TACK_FITTINGS } from "./TACK_FITTINGS";
 
 /** Lays the author's own tack sizes over the stock ones. */

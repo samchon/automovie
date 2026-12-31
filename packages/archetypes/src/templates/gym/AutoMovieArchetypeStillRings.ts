@@ -161,6 +161,9 @@ export namespace AutoMovieArchetypeStillRings {
     /** One cable, kilograms. */
     readonly cableKg?: PartMeasure;
 
+    /** What was measured of a strap's section; absent, the straps stay straight. */
+    readonly webbing?: IAutoMovieModelLine.IMatter;
+
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }

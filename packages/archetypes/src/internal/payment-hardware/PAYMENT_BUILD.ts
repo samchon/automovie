@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePaymentHardware } from "../../models/props/instrument/AutoMovieArchetypePaymentHardware";
+import type { AutoMovieArchetypePaymentHardware } from "../models/props/instrument/AutoMovieArchetypePaymentHardware";
 
 /** The build of a card and of a terminal. The sizes are estimates that an author can state over. */
 export const PAYMENT_BUILD: AutoMovieArchetypePaymentHardware.IBuild = {

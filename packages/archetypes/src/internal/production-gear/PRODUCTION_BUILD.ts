@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeProductionGear } from "../../models/props/instrument/AutoMovieArchetypeProductionGear";
+import type { AutoMovieArchetypeProductionGear } from "../models/props/instrument/AutoMovieArchetypeProductionGear";
 
 /** The build of each kind. The sizes are estimates that an author can state over. */
 export const PRODUCTION_BUILD: AutoMovieArchetypeProductionGear.IBuild = {

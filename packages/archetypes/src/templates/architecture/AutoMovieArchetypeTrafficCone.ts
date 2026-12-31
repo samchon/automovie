@@ -25,7 +25,7 @@ export namespace AutoMovieArchetypeTrafficCone {
     readonly collars?: readonly ICollar[];
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareTrafficConePart(params);
   }
 }

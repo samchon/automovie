@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStylus } from "../../models/props/instrument/AutoMovieArchetypeStylus";
+import type { AutoMovieArchetypeStylus } from "../models/props/instrument/AutoMovieArchetypeStylus";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { catalogueSizing } from "../authored-measures/catalogueSizing";
 import { STYLUS_MODELS } from "../digital-stylus/STYLUS_MODELS";

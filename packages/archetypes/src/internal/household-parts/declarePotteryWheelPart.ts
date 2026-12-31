@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePotteryWheel } from "../../models/props/household/AutoMovieArchetypePotteryWheel";
+import type { AutoMovieArchetypePotteryWheel } from "../models/props/household/AutoMovieArchetypePotteryWheel";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { POTTERY_WHEEL_COLORS } from "../handheld-accessories/POTTERY_WHEEL_COLORS";
 import { POTTERY_WHEEL_SIZE } from "../handheld-accessories/POTTERY_WHEEL_SIZE";

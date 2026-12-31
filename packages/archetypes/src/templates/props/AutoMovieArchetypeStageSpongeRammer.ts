@@ -97,7 +97,7 @@ export namespace AutoMovieArchetypeStageSpongeRammer {
   }
 
   /** Declare a sponge and rammer standing along `+Y` with `face`, `rammer`, `grip`, `tip` and `sponge`. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareStageSpongeRammerPart(params);
   }
 }

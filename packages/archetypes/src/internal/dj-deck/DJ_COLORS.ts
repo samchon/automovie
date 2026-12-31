@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDjDeck } from "../../models/music/AutoMovieArchetypeDjDeck";
+import type { AutoMovieArchetypeDjDeck } from "../models/music/AutoMovieArchetypeDjDeck";
 
 /** Authored colors of a deck; none was matched to a product. */
 export const DJ_COLORS: Readonly<

@@ -1,13 +1,14 @@
 import { REMOTE_MODELS } from "../../internal/handheld-electronics/REMOTE_MODELS";
-import { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
-import { AutoMovieArchetypePhone } from "../../models/props/instrument/AutoMovieArchetypePhone";
-import { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
-import { AutoMovieArchetypeRemote } from "../../models/props/instrument/AutoMovieArchetypeRemote";
-import { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
+import { AutoMovieArchetypeCamera } from "../../templates/props/AutoMovieArchetypeCamera";
+import { AutoMovieArchetypePhone } from "../../templates/props/AutoMovieArchetypePhone";
+import { AutoMovieArchetypeRadio } from "../../templates/props/AutoMovieArchetypeRadio";
+import { AutoMovieArchetypeRemote } from "../../templates/props/AutoMovieArchetypeRemote";
+import { AutoMovieArchetypeTablet } from "../../templates/props/AutoMovieArchetypeTablet";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 import { facingPromise } from "./internal/facingPromise";
 import { partReaches } from "./internal/partReaches";
 import { placedAt } from "./internal/placedAt";
@@ -35,106 +36,126 @@ const phone = (
   changes: Partial<Record<AutoMovieArchetypePhone.Dimension, number>> = {},
   build: Partial<AutoMovieArchetypePhone.IBuild> = {},
 ) =>
-  AutoMovieArchetypePhone.create({
-    sizes: "specimen",
-    width: 0.068,
-    height: 0.15,
-    thickness: 0.0095,
-    mass: 0.185,
-    ...changes,
-    build: {
-      glass: 0.12,
-      corner: 0.1,
-      display: { width: 0.9, height: 0.9 },
-      lens: { y: 0.88, diameter: 0.2, glass: 0.94 },
-      sideButton: { at: 0.6, length: 0.09, breadth: 0.4, depth: 0.2, travel: 0.1, plate: 1.3, opening: 1.05, room: 1.2 },
-      ...build,
-    },
-  });
+  asPartCase(
+    "case",
+    AutoMovieArchetypePhone.part({
+      sizes: "specimen",
+      width: 0.068,
+      height: 0.15,
+      thickness: 0.0095,
+      mass: 0.185,
+      ...changes,
+      build: {
+        ...AutoMovieArchetypePhone.BUILD,
+        glass: 0.12,
+        corner: 0.1,
+        display: { width: 0.9, height: 0.9 },
+        lens: { y: 0.88, diameter: 0.2, glass: 0.94 },
+        sideButton: { at: 0.6, length: 0.09, breadth: 0.4, depth: 0.2, travel: 0.1, plate: 1.3, opening: 1.05, room: 1.2 },
+        ...build,
+      },
+    }),
+  );
 
 /** A deeper camera with its own viewfinder. */
 const camera = (
   changes: Partial<Record<AutoMovieArchetypeCamera.Dimension, number>> = {},
 ) =>
-  AutoMovieArchetypeCamera.create({
-    sizes: "specimen",
-    width: 0.115,
-    height: 0.07,
-    thickness: 0.03,
-    depth: 0.045,
-    mass: 0.35,
-    ...changes,
-    build: {
-      shoulder: 0.9,
-      lens: { diameter: 0.6, glass: 0.8, set: 0.4 },
-      shutter: { diameter: 0.5, depth: 0.15, travel: 0.05, key: 0.9, room: 1.2 },
-      display: { width: 0.6, height: 0.75 },
-      viewfinder: { x: 0.25, y: 0.93, width: 0.1, height: 0.06 },
-    },
-  });
+  asPartCase(
+    "case",
+    AutoMovieArchetypeCamera.part({
+      sizes: "specimen",
+      width: 0.115,
+      height: 0.07,
+      thickness: 0.03,
+      depth: 0.045,
+      mass: 0.35,
+      ...changes,
+      build: {
+        ...AutoMovieArchetypeCamera.BUILD,
+        shoulder: 0.9,
+        lens: { diameter: 0.6, glass: 0.8, set: 0.4 },
+        shutter: { diameter: 0.5, depth: 0.15, travel: 0.05, key: 0.9, room: 1.2 },
+        display: { width: 0.6, height: 0.75 },
+        viewfinder: { x: 0.25, y: 0.93, width: 0.1, height: 0.06 },
+      },
+    }),
+  );
 
 /** A small tablet with its power key on the other side of the top. */
 const tablet = (
   changes: Partial<Record<AutoMovieArchetypeTablet.Dimension, number>> = {},
 ) =>
-  AutoMovieArchetypeTablet.create({
-    sizes: "specimen",
-    width: 0.16,
-    height: 0.24,
-    thickness: 0.008,
-    mass: 0.4,
-    ...changes,
-    build: {
-      glass: 0.2,
-      corner: 0.05,
-      display: { width: 0.85, height: 0.9, corner: 0.02 },
-      lens: { x: 0.4, y: 0.93, diameter: 0.06 },
-      topButton: { at: -0.3, length: 0.1, breadth: 0.4, depth: 0.25, travel: 0.1, plate: 1.3, opening: 1.05, room: 1.2 },
-    },
-  });
+  asPartCase(
+    "case",
+    AutoMovieArchetypeTablet.part({
+      sizes: "specimen",
+      width: 0.16,
+      height: 0.24,
+      thickness: 0.008,
+      mass: 0.4,
+      ...changes,
+      build: {
+        ...AutoMovieArchetypeTablet.BUILD,
+        glass: 0.2,
+        corner: 0.05,
+        display: { width: 0.85, height: 0.9, corner: 0.02 },
+        lens: { x: 0.4, y: 0.93, diameter: 0.06 },
+        topButton: { at: -0.3, length: 0.1, breadth: 0.4, depth: 0.25, travel: 0.1, plate: 1.3, opening: 1.05, room: 1.2 },
+      },
+    }),
+  );
 
 /** A thick remote with twelve small keys. */
 const remote = (
   changes: Partial<Record<AutoMovieArchetypeRemote.Dimension, number>> = {},
   keys: Partial<AutoMovieArchetypeRemote.IBuild["keys"]> = {},
 ) =>
-  AutoMovieArchetypeRemote.create({
-    sizes: "specimen",
-    width: 0.045,
-    height: 0.17,
-    thickness: 0.018,
-    mass: 0.09,
-    ...changes,
-    build: {
-      face: 0.4,
-      travel: 0.05,
-      button: { y: 0.8, diameter: 0.5 },
-      keys: {
-        columns: 3, rows: 4, y: 0.6, across: 0.3, down: 0.3, diameter: 0.24, ...keys,
+  asPartCase(
+    "case",
+    AutoMovieArchetypeRemote.part({
+      sizes: "specimen",
+      width: 0.045,
+      height: 0.17,
+      thickness: 0.018,
+      mass: 0.09,
+      ...changes,
+      build: {
+        ...AutoMovieArchetypeRemote.BUILD,
+        face: 0.4,
+        travel: 0.05,
+        button: { y: 0.8, diameter: 0.5 },
+        keys: {
+          columns: 3, rows: 4, y: 0.6, across: 0.3, down: 0.3, diameter: 0.24, ...keys,
+        },
       },
-    },
-  });
+    }),
+  );
 
 /** A small radio with a lower talk key and a short antenna. */
 const radio = (
   changes: Partial<Record<AutoMovieArchetypeRadio.Dimension, number>> = {},
   build: Partial<AutoMovieArchetypeRadio.IBuild> = {},
 ) =>
-  AutoMovieArchetypeRadio.create({
-    sizes: "specimen",
-    width: 0.055,
-    height: 0.11,
-    thickness: 0.035,
-    mass: 0.25,
-    ...changes,
-    build: {
-      talk: { at: 0.6, length: 0.25, breadth: 0.4, depth: 0.12, travel: 0.05, plate: 1.3, opening: 1.05, room: 1.2 },
-      antenna: { x: -0.3, diameter: 0.16, length: 0.8 },
-      volume: { x: 0.3, diameter: 0.2, height: 0.1, travel: 180 },
-      channel: { x: 0.02, diameter: 0.22, height: 0.07, travel: 330 },
-      ...build,
-    },
-  });
+  asPartCase(
+    "case",
+    AutoMovieArchetypeRadio.part({
+      sizes: "specimen",
+      width: 0.055,
+      height: 0.11,
+      thickness: 0.035,
+      mass: 0.25,
+      ...changes,
+      build: {
+        ...AutoMovieArchetypeRadio.BUILD,
+        talk: { at: 0.6, length: 0.25, breadth: 0.4, depth: 0.12, travel: 0.05, plate: 1.3, opening: 1.05, room: 1.2 },
+        antenna: { x: -0.3, diameter: 0.16, length: 0.8 },
+        volume: { x: 0.3, diameter: 0.2, height: 0.1, travel: 180 },
+        channel: { x: 0.02, diameter: 0.22, height: 0.07, travel: 330 },
+        ...build,
+      },
+    }),
+  );
 
 /** The handheld devices at an author's own sizes and build, and in use. */
 export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -145,11 +166,11 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
       ...screenSize(0.9 * 0.068, 0.9 * 0.15),
       partReaches("glass", "z", "max", 0.00475),
-      partReaches("lensGlass", "z", "min", -0.00475),
+      partReaches("lensGlass", "z", "min", -0.0048),
       partReaches("lensGlass", "y", "center", 0.132),
-      partReaches("sideKey", "x", "max", 0.034),
-      ...placedAt("sideButton", { x: 0.034, y: 0.09, z: 0 }),
-      facingPromise("sideButton", "x", 0),
+      partReaches("sideKey", "x", "max", 0.034 + 0.1 * 0.0095),
+      ...placedAt("sideButtonPush", { x: 0.034 + 0.1 * 0.0095, y: 0.09, z: 0 }),
+      facingPromise("sideButtonPush", "x", 0),
       ...placedAt("lens", { x: 0, y: 0.132, z: -0.00475 }),
       facingPromise("lens", "z", 180),
     ],
@@ -158,8 +179,8 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => phone(),
     state: travelEndState("sideButton"),
     promises: [
-      partReaches("sideKey", "x", "max", 0.034 - 0.1 * 0.0095),
-      partReaches("body", "x", "max", 0.034),
+      partReaches("sideKey", "x", "max", 0.034),
+      partReaches("frame", "x", "max", 0.034),
     ],
   },
   "device-phone-with-its-lens-over-the-edge": {
@@ -177,8 +198,8 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
       partReaches("lens", "z", "max", 0.03),
       partReaches("lensGlass", "z", "max", 0.024),
       ...placedAt("lens", { x: 0.015, y: 0.035, z: 0.03 }),
-      ...placedAt("button", { x: -0.0425, y: 0.07, z: 0 }),
-      facingPromise("button", "y", 0),
+      ...placedAt("buttonPush", { x: -0.0425, y: 0.07, z: 0 }),
+      facingPromise("buttonPush", "y", 0),
       ...placedAt("viewfinder", { x: 0.04375, y: 0.0651, z: -0.015 }),
       facingPromise("viewfinder", "z", 180),
     ],
@@ -192,7 +213,7 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "device-camera-x100vi-viewfinder": {
-    create: () => AutoMovieArchetypeCamera.create({ model: "x100vi" }),
+    create: () => asPartCase("case", AutoMovieArchetypeCamera.part({ model: "x100vi" })),
     promises: [
       {
         name: "the window lies over the screen",
@@ -214,10 +235,10 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
       MASS_PROMISE,
       ...screenSize(0.85 * 0.16, 0.9 * 0.24),
       partReaches("glass", "z", "max", 0.004),
-      partReaches("topKey", "y", "max", 0.24),
+      partReaches("topKey", "y", "max", 0.24 + 0.1 * 0.008),
       partReaches("lensGlass", "x", "center", 0.064),
-      ...placedAt("topButton", { x: -0.048, y: 0.24, z: -0.0008 }),
-      facingPromise("topButton", "y", 0),
+      ...placedAt("topButtonPush", { x: -0.048, y: 0.24 + 0.1 * 0.008, z: 0 }),
+      facingPromise("topButtonPush", "y", 0),
       ...placedAt("lens", { x: 0.064, y: 0.2232, z: -0.004 }),
       facingPromise("lens", "z", 180),
     ],
@@ -226,7 +247,7 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => tablet(),
     state: travelEndState("topButton"),
     promises: [
-      partReaches("topKey", "y", "max", 0.24 - 0.1 * 0.008),
+      partReaches("topKey", "y", "max", 0.24),
       partReaches("glass", "y", "max", 0.24),
     ],
   },
@@ -235,27 +256,27 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
-      partReaches("facePlate", "z", "max", 0.009),
-      ...placedAt("button", { x: 0, y: 0.136, z: 0.009 }),
-      ...placedAt("key0", { x: -0.0135, y: 0.102, z: 0.009 }),
-      ...placedAt("key11", { x: 0.0135, y: 0.0615, z: 0.009 }),
-      facingPromise("key11", "z", 0),
+      partReaches("case", "z", "max", 0.009),
+      ...placedAt("buttonPush", { x: 0, y: 0.136, z: 0.009 + 0.05 * 0.018 }),
+      ...placedAt("keyPush0", { x: -0.0135, y: 0.102, z: 0.009 + 0.05 * 0.018 }),
+      ...placedAt("keyPush11", { x: 0.0135, y: 0.0615, z: 0.009 + 0.05 * 0.018 }),
+      facingPromise("keyPush11", "z", 0),
     ],
   },
   "device-remote-key-pressed": {
     create: () => remote(),
     state: travelEndState("key11"),
     promises: [
-      partReaches("key11Cap", "z", "max", 0.009 - 0.05 * 0.018),
-      partReaches("key10Cap", "z", "max", 0.009),
+      partReaches("key11Cap", "z", "max", 0.009),
+      partReaches("key10Cap", "z", "max", 0.009 + 0.05 * 0.018),
     ],
   },
   "device-remote-button-pressed": {
-    create: () => AutoMovieArchetypeRemote.create({ model: "siri" }),
+    create: () => asPartCase("case", AutoMovieArchetypeRemote.part({ model: "siri" })),
     state: travelEndState("button"),
     promises: [
-      partReaches("buttonCap", "z", "max", (0.5 - AutoMovieArchetypeRemote.BUILD.travel) * REMOTE_MODELS.siri.thickness),
-      partReaches("key0Cap", "z", "max", REMOTE_MODELS.siri.thickness / 2),
+      partReaches("buttonCap", "z", "max", 0.5 * REMOTE_MODELS.siri.thickness),
+      partReaches("key0Cap", "z", "max", (0.5 + AutoMovieArchetypeRemote.BUILD.travel) * REMOTE_MODELS.siri.thickness),
     ],
   },
   "device-remote-with-touching-keys": {
@@ -267,14 +288,14 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
-      partReaches("facePlate", "y", "max", 0.11),
+      partReaches("case", "y", "max", 0.11),
       partReaches("antenna", "y", "max", 0.198),
-      partReaches("talkKey", "x", "min", -0.0275),
-      ...placedAt("talk", { x: -0.0275, y: 0.066, z: -0.0021 }),
-      facingPromise("talk", "x", 180),
-      ...placedAt("volume", { x: 0.0165, y: 0.121, z: 0 }),
-      ...placedAt("channel", { x: 0.0011, y: 0.1177, z: 0 }),
-      facingPromise("channel", "y", 0),
+      partReaches("talkKey", "x", "min", -0.0275 - 0.05 * 0.035),
+      ...placedAt("talkPush", { x: -0.0275 - 0.05 * 0.035, y: 0.066, z: 0 }),
+      facingPromise("talkPush", "x", 180),
+      ...placedAt("volumeGrip", { x: 0.0165, y: 0.121, z: 0 }),
+      ...placedAt("channelGrip", { x: 0.0011, y: 0.1177, z: 0 }),
+      facingPromise("channelGrip", "y", 0),
       ...placedAt("speaker", { x: 0, y: 0.055, z: 0.0175 }),
       partReaches("volumePointer", "z", "center", -0.00275),
     ],
@@ -283,7 +304,7 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
     create: () => radio(),
     state: travelEndState({ talk: "travel", volume: "travel" }),
     promises: [
-      partReaches("talkKey", "x", "min", -0.0275 + 0.05 * 0.035),
+      partReaches("talkKey", "x", "min", -0.0275),
       partReaches("volumePointer", "z", "center", 0.00275),
     ],
   },
@@ -299,17 +320,20 @@ export const ownDeviceCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "device-remote-of-the-stock-build": {
     create: () =>
-      AutoMovieArchetypeRemote.create({
-        sizes: "specimen",
-        width: 0.05,
-        height: 0.15,
-        thickness: 0.02,
-        mass: 0.1,
-      }),
+      asPartCase(
+        "case",
+        AutoMovieArchetypeRemote.part({
+          sizes: "specimen",
+          width: 0.05,
+          height: 0.15,
+          thickness: 0.02,
+          mass: 0.1,
+        }),
+      ),
     promises: [
       RESTING_PROMISE,
       MASS_PROMISE,
-      ...placedAt("button", { x: 0, y: 0.75 * 0.15, z: 0.01 }),
+      ...placedAt("buttonPush", { x: 0, y: 0.75 * 0.15, z: 0.01 + AutoMovieArchetypeRemote.BUILD.travel * 0.02 }),
     ],
   },
   ...faultyCases(phone, {

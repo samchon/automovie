@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 import { JAEGER_POCKET } from "./JAEGER_POCKET";
 
 /** The chest pocket with what the author states in place of its shares. */

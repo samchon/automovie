@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCymbal } from "../../models/music/AutoMovieArchetypeCymbal";
+import type { AutoMovieArchetypeCymbal } from "../models/music/AutoMovieArchetypeCymbal";
 import { difference } from "../authored-measures/difference";
 import { larger } from "../authored-measures/larger";
 import { scaled } from "../authored-measures/scaled";

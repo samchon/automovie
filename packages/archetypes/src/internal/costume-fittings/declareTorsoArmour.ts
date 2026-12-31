@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import type { IArmourShell } from "./IArmourShell";
 

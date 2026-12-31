@@ -171,7 +171,7 @@ export namespace AutoMovieArchetypeBarrel {
    * Declare a barrel as a part whose ports and sites carry the names of {@link Affordance}.
    * Its `base` port is on the floor under its middle.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBarrelPart(params);
   }
 }

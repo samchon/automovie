@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeComb } from "../../models/props/household/AutoMovieArchetypeComb";
+import type { AutoMovieArchetypeComb } from "../models/props/household/AutoMovieArchetypeComb";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";

@@ -6,10 +6,10 @@ import { CYMBAL_INPUTS } from "../../executable/cases/internal/CYMBAL_INPUTS";
 import { DRUMSTICK_INPUTS } from "../../executable/cases/internal/DRUMSTICK_INPUTS";
 import { VIOLIN_BOW_INPUTS } from "../../executable/cases/internal/VIOLIN_BOW_INPUTS";
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeCymbal } from "../../models/music/AutoMovieArchetypeCymbal";
-import { AutoMovieArchetypeDrumstick } from "../../models/music/AutoMovieArchetypeDrumstick";
-import { AutoMovieArchetypeViolinBow } from "../../models/music/AutoMovieArchetypeViolinBow";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeCymbal } from "../models/music/AutoMovieArchetypeCymbal";
+import { AutoMovieArchetypeDrumstick } from "../models/music/AutoMovieArchetypeDrumstick";
+import { AutoMovieArchetypeViolinBow } from "../models/music/AutoMovieArchetypeViolinBow";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 

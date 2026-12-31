@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+import type { IAutoMovieModelBand, IAutoMovieModelDeclaration, IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import { declareShotPart } from "../../../internal/templates/sport-equipment/declareShotPart";
 import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
@@ -35,7 +35,7 @@ export namespace AutoMovieArchetypeShot {
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareShotPart(params);
   }
 

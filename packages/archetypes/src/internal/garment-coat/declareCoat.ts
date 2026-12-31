@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeCoat } from "../../models/garment/AutoMovieArchetypeCoat";
-import type { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
+import type { AutoMovieArchetypeCoat } from "../models/garment/AutoMovieArchetypeCoat";
+import type { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
 import { coatStyle } from "./coatStyle";
 
 export function declareCoat(

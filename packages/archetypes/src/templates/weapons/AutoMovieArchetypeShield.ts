@@ -49,7 +49,7 @@ export namespace AutoMovieArchetypeShield {
   }
 
   /** Declare a shield with its face, edge, boss, holds and optional forearm place. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareShieldPart(params);
   }
 }

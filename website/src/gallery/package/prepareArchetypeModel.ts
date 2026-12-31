@@ -55,7 +55,7 @@ export function prepareArchetypeModel(
       dimensions: model.dimensions,
       properties: model.properties,
       provenance: model.provenance,
-      affordances: model.affordances,
+      affordances: [...(scene.affordances ?? model.affordances)],
       freedoms: freedoms ?? {},
       couplings: rig?.couplings ?? [],
     };

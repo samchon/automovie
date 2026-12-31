@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelShapeStrut,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLantern } from "../../models/props/equipment/AutoMovieArchetypeLantern";
+import type { AutoMovieArchetypeLantern } from "../models/props/equipment/AutoMovieArchetypeLantern";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { foreignSizes } from "../authored-measures/foreignSizes";

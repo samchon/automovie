@@ -1,8 +1,8 @@
 import type { IAutoMoviePartLeaf } from "@automovie/interface";
 
-import type { AutoMovieArchetypePanel } from "../../models/architecture/building/AutoMovieArchetypePanel";
+import type { AutoMovieArchetypePanel } from "../models/architecture/building/AutoMovieArchetypePanel";
 import { AutoMovieArchetypeContact } from "../../primitives/physics/AutoMovieArchetypeContact";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";

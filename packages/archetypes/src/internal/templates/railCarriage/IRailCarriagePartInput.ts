@@ -7,6 +7,7 @@ import type { RailCarriageColored } from "./RailCarriageColored";
 import type { RailCarriageDoorwayId } from "./RailCarriageDoorwayId";
 
 export interface IRailCarriagePartInput {
+  readonly sizes?: "published" | "specimen";
   readonly seatHeight?: E;
   readonly principal?: RailCarriageDoorwayId;
   readonly build?: Readonly<Partial<IRailCarriageBuild>>;

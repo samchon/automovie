@@ -167,8 +167,12 @@ export namespace AutoMovieArchetypeJellyfish {
     readonly tentacleLinks?: number;
     readonly arms?: number;
     readonly armLinks?: number;
+    /** Share of bell radius drawn inward at full contraction. */
+    readonly pulse?: PartMeasure;
     readonly massKg?: PartMeasure;
     readonly material?: string;
+    /** Custom build overriding {@link BUILD} with legacy radial part/joint identifiers. */
+    readonly build?: Partial<IBuild>;
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     /** A rigid drawing cannot follow the bell. Leave it out for high detail. */

@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   AutoMovieModelUnit,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
@@ -156,7 +156,7 @@ export namespace AutoMovieArchetypeRetailCheckout {
   }
 
   /** Declare a barcode scanner or a checkout counter as a part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareRetailCheckoutPart(params);
   }
 }

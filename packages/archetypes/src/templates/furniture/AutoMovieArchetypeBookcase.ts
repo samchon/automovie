@@ -48,7 +48,7 @@ export namespace AutoMovieArchetypeBookcase {
    * Declare a bookcase as a part whose sites and ports carry the names of {@link Affordance}. Its
    * `base` port is on the floor under its middle.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBookcasePart(params);
   }
 }

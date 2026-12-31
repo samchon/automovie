@@ -26,13 +26,14 @@ export namespace AutoMovieArchetypeBeerTap {
   export const REFERENCE = BEER_TAP_REFERENCE;
 
   export interface IPartParams extends Readonly<Partial<Record<Dimension, Measure>>> {
+    readonly source?: "published" | "specimen";
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
   export type IInput = IPartParams;
 
   /** Declare a two-faucet beer tower as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBeerTapPart(params);
   }
 }

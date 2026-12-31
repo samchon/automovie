@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../models/vehicles/land/AutoMovieArchetypeCar";
 import type { ICarBuild } from "./ICarBuild";
 import type { ICarLooks } from "./ICarLooks";
 

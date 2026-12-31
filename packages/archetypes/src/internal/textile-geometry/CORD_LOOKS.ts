@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
+import type { AutoMovieArchetypeCord } from "../models/props/equipment/AutoMovieArchetypeCord";
 
 /** Each line's color where its author says nothing. */
 export const CORD_LOOKS: Readonly<

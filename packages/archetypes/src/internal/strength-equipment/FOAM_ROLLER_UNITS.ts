@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFoamRoller } from "../../models/gym/AutoMovieArchetypeFoamRoller";
+import type { AutoMovieArchetypeFoamRoller } from "../models/gym/AutoMovieArchetypeFoamRoller";
 
 /** The unit of each dimension of a foam roller. */
 export const FOAM_ROLLER_UNITS: Readonly<

@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import type { AutoMovieArchetypeChariot } from "../../models/vehicles/land/AutoMovieArchetypeChariot";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeChariot } from "../models/vehicles/land/AutoMovieArchetypeChariot";
 import { quantity } from "../authored-measures/quantity";
 import { declareCart } from "./declareCart";
 import { declareCartPlatform } from "./declareCartPlatform";

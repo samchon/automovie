@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
+import type { AutoMovieArchetypeBall } from "../models/sport/equipment/AutoMovieArchetypeBall";
 
 /** Leather, resin or rubber all through. */
 const SOLID = { shape: "sphere" } as const;

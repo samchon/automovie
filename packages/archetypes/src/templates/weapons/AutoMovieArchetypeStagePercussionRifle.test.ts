@@ -16,3 +16,10 @@ test("StagePercussionRifle part declares its public places, controls and mass", 
   assert.deepEqual([...(product.sites ?? []).map(({ id }) => id)].sort(), ["butt", "cock", "foreEnd", "grip", "hammer", "mouth", "nipple", "ramrod", "slingFront", "slingRear", "trigger", "triggerFace"]);
   assert.deepEqual(Object.keys(product.controls ?? {}).sort(), ["cock", "ramrod", "trigger"]);
 });
+
+test("StagePercussionRifle applies lock color override to hammer, nipple and ramrod", () => {
+  const rifle = AutoMovieArchetypeStagePercussionRifle.part({ colors: { lock: "#010203" } });
+  for (const name of ["hammer", "nipple", "ramrod"] as const) {
+    assert.equal((rifle.uses[name]!.part as { readonly element: { readonly color?: string } }).element.color, "#010203");
+  }
+});

@@ -2,10 +2,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeCymbal } from "../../models/music/AutoMovieArchetypeCymbal";
-import { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
-import { AutoMovieArchetypeDrumstick } from "../../models/music/AutoMovieArchetypeDrumstick";
-import { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
+import { AutoMovieArchetypeCymbal } from "../models/music/AutoMovieArchetypeCymbal";
+import { AutoMovieArchetypeDrumKit } from "../models/music/AutoMovieArchetypeDrumKit";
+import { AutoMovieArchetypeDrumstick } from "../models/music/AutoMovieArchetypeDrumstick";
+import { AutoMovieArchetypeSideDrum } from "../models/music/AutoMovieArchetypeSideDrum";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 
 const greatest = (points: readonly IAutoMovieVector3[], of: (point: IAutoMovieVector3) => number): number =>

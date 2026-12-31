@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import type { IBoneTree } from "./IBoneTree";
 import type { IStandingBodies } from "./IStandingBodies";
 import { declareBoneTree } from "./declareBoneTree";

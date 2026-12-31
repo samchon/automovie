@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStagePrimingWire } from "../../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
+import type { AutoMovieArchetypeStagePrimingWire } from "../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { HAND_TOOL_SHARES } from "../hand-tool-geometry/HAND_TOOL_SHARES";
 import { PRIMING_WIRE } from "../hand-tool-geometry/PRIMING_WIRE";

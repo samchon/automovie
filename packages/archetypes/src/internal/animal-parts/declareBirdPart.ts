@@ -4,14 +4,14 @@ import type {
   IAutoMoviePartFixed,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import type { AutoMovieArchetypeBird } from "../models/animals/wildlife/AutoMovieArchetypeBird";
 import { sum } from "../authored-measures/sum";
 import { scaled } from "../authored-measures/scaled";
 import { BIRD_COLORS } from "../bird-geometry/BIRD_COLORS";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { partPort } from "../part-templates/partPort";
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBlock } from "../../primitives/shapes/AutoMovieArchetypeBlock";
 import { AutoMovieArchetypeOutline } from "../../primitives/shapes/AutoMovieArchetypeOutline";
 import { AutoMovieArchetypePlate } from "../../primitives/shapes/AutoMovieArchetypePlate";

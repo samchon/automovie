@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCanoePaddle } from "../../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
+import type { AutoMovieArchetypeCanoePaddle } from "../models/vehicles/water/AutoMovieArchetypeCanoePaddle";
 import { PADDLE_BLADE } from "./PADDLE_BLADE";
 
 /** The making of a canoe paddle. */

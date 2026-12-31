@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePlankCoffer } from "../../models/props/container/AutoMovieArchetypePlankCoffer";
+import type { AutoMovieArchetypePlankCoffer } from "../models/props/container/AutoMovieArchetypePlankCoffer";
 import { quotient } from "../authored-measures/quotient";
 import { sum } from "../authored-measures/sum";
 import { difference } from "../authored-measures/difference";

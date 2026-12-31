@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
@@ -43,7 +43,7 @@ export namespace AutoMovieArchetypeViolinBow {
   }
 
   /** The bow as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareViolinBowPart(params);
   }
 }

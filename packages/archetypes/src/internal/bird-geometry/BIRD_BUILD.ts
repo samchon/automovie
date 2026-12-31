@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoMovieArchetypeBird";
+import type { AutoMovieArchetypeBird } from "../models/animals/wildlife/AutoMovieArchetypeBird";
 
 /**
  * The pigeon's build, each measured value under its source. Every other value

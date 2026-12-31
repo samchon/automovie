@@ -94,7 +94,7 @@ export namespace AutoMovieArchetypeBunkBed {
   export const REFERENCE = { mass: 55, thickness: 0.15 } as const;
 
   /** Declare a bunk bed as a part whose ports and sites carry the names of {@link Affordance}. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareBunkBedPart(params);
   }
 }

@@ -47,3 +47,20 @@ test("carries another lid on the same hinge", () => {
     assert.ok(read.weigh("plain").mass > 800 * chest);
   });
 });
+
+test("builds colored plank courses when build.courses is specified", () => {
+  const coffer = AutoMovieArchetypePlankCoffer.part({
+    width: 0.5,
+    height: 0.4,
+    depth: 0.3,
+    kg: 1,
+    build: { courses: 2, lid: 0.08, opening: 90 },
+    colors: { planks: ["#111111", "#222222"] },
+  });
+  assert.ok(coffer.uses["plank-0"] && coffer.uses["plank-1"]);
+  assert.ok(coffer.uses["plank-rear-0"] && coffer.uses["plank-rear-1"]);
+  const p0 = coffer.uses["plank-0"].part;
+  const p1 = coffer.uses["plank-1"].part;
+  assert.ok(p0?.type === "leaf" && p0.element.color === "#111111");
+  assert.ok(p1?.type === "leaf" && p1.element.color === "#222222");
+});

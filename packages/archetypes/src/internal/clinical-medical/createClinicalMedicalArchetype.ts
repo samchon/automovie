@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
+import type { AutoMovieArchetypeClinicalMedical } from "../models/props/equipment/AutoMovieArchetypeClinicalMedical";
 import { CLINICAL_UNITS } from "./CLINICAL_UNITS";
 import { clinicalDraw } from "./clinicalDraw";
 import { declareBandageRoll } from "./declareBandageRoll";

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelOption } from "@automovie/interface";
 
-import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 import { ELEVATOR_CARS } from "./ELEVATOR_CARS";
 import { ELEVATOR_DOORS } from "./ELEVATOR_DOORS";
 

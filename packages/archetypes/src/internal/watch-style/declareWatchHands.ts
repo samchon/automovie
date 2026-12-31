@@ -6,7 +6,7 @@ import type {
   IAutoMovieModelJoint,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWatch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
+import type { AutoMovieArchetypeWatch } from "../models/props/instrument/AutoMovieArchetypeWatch";
 import { quantity } from "../authored-measures/quantity";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";

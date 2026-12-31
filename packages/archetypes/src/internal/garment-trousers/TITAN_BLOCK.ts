@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTrousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import type { AutoMovieArchetypeTrousers } from "../models/garment/AutoMovieArchetypeTrousers";
 import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 
 /**

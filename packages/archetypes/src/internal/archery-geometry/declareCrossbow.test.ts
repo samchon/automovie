@@ -4,7 +4,7 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
+import { AutoMovieArchetypeBow } from "../models/weapons/AutoMovieArchetypeBow";
 
 const IDENTITY: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 0 },

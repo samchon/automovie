@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeKeyRing } from "../../models/props/equipment/AutoMovieArchetypeKeyRing";
+import type { AutoMovieArchetypeKeyRing } from "../models/props/equipment/AutoMovieArchetypeKeyRing";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { KEY_BLADE_CORNERS } from "../device-parts/KEY_BLADE_CORNERS";
 import { circleOutline } from "../device-parts/circleOutline";

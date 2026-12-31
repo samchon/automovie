@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLegPress } from "../../models/gym/AutoMovieArchetypeLegPress";
+import type { AutoMovieArchetypeLegPress } from "../models/gym/AutoMovieArchetypeLegPress";
 
 /** The unit of each dimension of a leg press. */
 export const LEG_PRESS_UNITS: Readonly<

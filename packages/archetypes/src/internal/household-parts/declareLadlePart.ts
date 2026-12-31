@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLadle } from "../../models/props/household/AutoMovieArchetypeLadle";
+import type { AutoMovieArchetypeLadle } from "../models/props/household/AutoMovieArchetypeLadle";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

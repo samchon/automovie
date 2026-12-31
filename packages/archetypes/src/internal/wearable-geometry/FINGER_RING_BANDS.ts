@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
+import { AutoMovieArchetypeBand } from "../models/core/AutoMovieArchetypeBand";
 import { FINGER_RING_SIZE_SOURCE } from "./FINGER_RING_SIZE_SOURCE";
 
 /** The band of each free dimension. */

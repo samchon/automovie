@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypePresentationTools } from "../../models/props/instrument/AutoMovieArchetypePresentationTools";
+import type { AutoMovieArchetypePresentationTools } from "../models/props/instrument/AutoMovieArchetypePresentationTools";
 import { scaled } from "../authored-measures/scaled";
 import { difference } from "../authored-measures/difference";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";

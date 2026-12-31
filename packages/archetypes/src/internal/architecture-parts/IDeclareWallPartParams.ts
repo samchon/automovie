@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
+import type { AutoMovieArchetypeWall } from "../models/architecture/building/AutoMovieArchetypeWall";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a full or low wall (intact or coursed masonry) as a reusable part. */

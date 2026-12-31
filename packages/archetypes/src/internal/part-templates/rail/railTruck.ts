@@ -1,5 +1,5 @@
 import { axleStations } from "../../road-vehicle-geometry/axleStations";
-import type { AutoMovieArchetypeRailCarriage } from "../../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
+import type { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { minus } from "../mechanism/minus";
 import { plus } from "../mechanism/plus";

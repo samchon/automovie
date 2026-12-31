@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGardenTool } from "../../models/props/tool/AutoMovieArchetypeGardenTool";
+import type { AutoMovieArchetypeGardenTool } from "../models/props/tool/AutoMovieArchetypeGardenTool";
 
 const PLANT = { soil: "#4a3323", stem: "#6da84a", leaf: "#4f8b3a" } as const;
 

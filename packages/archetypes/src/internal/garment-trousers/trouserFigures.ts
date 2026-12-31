@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTrousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import type { AutoMovieArchetypeTrousers } from "../models/garment/AutoMovieArchetypeTrousers";
 import { garmentDifference } from "../garment-pattern/garmentDifference";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { trouserBlock } from "./trouserBlock";

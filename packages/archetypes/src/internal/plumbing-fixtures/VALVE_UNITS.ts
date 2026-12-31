@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeValve } from "../../models/architecture/structure/AutoMovieArchetypeValve";
+import type { AutoMovieArchetypeValve } from "../models/architecture/structure/AutoMovieArchetypeValve";
 
 /** Each dimension's unit, which its model's figure shares. */
 export const VALVE_UNITS: Readonly<

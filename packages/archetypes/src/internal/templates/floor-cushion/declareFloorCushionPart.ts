@@ -25,10 +25,12 @@ type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string
 const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]);
 
 /** Declare a zabuton, a pouf or a slumped bean bag with its back bolster. */
+import { FLOOR_CUSHION_CONSTANTS } from "./FLOOR_CUSHION_CONSTANTS";
+
 export function declareFloorCushionPart(
-  params: AutoMovieArchetypeFloorCushion.IPartParams,
-  defaults: typeof AutoMovieArchetypeFloorCushion.BUILD,
-  profile: typeof AutoMovieArchetypeFloorCushion.PROFILE,
+  params: AutoMovieArchetypeFloorCushion.IPartParams = {},
+  defaults: typeof FLOOR_CUSHION_CONSTANTS.build = FLOOR_CUSHION_CONSTANTS.build,
+  profile: AutoMovieArchetypeFloorCushion.IProfile = FLOOR_CUSHION_CONSTANTS.profile,
 ): IAutoMoviePartAssembly {
   const kind = params.kind ?? "zabuton";
   if (kind === "zabuton") return zabuton(params, defaults.pinch);

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
+import type { AutoMovieArchetypeStageCasing } from "../models/weapons/AutoMovieArchetypeStageCasing";
 
 /**
  * What a casing measures where its author says nothing, metres and kilograms.

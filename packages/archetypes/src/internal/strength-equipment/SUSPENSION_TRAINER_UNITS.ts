@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSuspensionTrainer } from "../../models/gym/AutoMovieArchetypeSuspensionTrainer";
+import type { AutoMovieArchetypeSuspensionTrainer } from "../models/gym/AutoMovieArchetypeSuspensionTrainer";
 
 /** The unit of each dimension of a suspension trainer. */
 export const SUSPENSION_TRAINER_UNITS: Readonly<

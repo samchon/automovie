@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
+import type { AutoMovieArchetypeBlanket } from "../models/props/household/AutoMovieArchetypeBlanket";
 
 /** One blanket of each kind. The sizes are estimates that an author can state over. */
 export const BLANKET_REFERENCE: Readonly<

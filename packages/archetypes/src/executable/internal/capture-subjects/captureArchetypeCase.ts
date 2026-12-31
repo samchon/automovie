@@ -1,5 +1,7 @@
 import type { AutoMovieCompilerModel } from "@automovie/compiler";
+import type { IAutoMoviePartUse } from "@automovie/interface";
 
+import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import type { IArchetypeCase } from "../../cases/IArchetypeCase";
 import { asPartCase } from "../../cases/internal/asPartCase";
 import { readCaseState } from "../../cases/internal/readCaseState";
@@ -16,7 +18,9 @@ import { takeDrawn } from "./takeDrawn";
  */
 export function captureArchetypeCase(
   name: string,
-  one: Pick<IArchetypeCase, "create" | "state">,
+  one: Pick<IArchetypeCase, "state"> & {
+    create: () => ReturnType<IArchetypeCase["create"]> | IAutoMoviePartUse;
+  },
 ): ArchetypeCaptureSubjectFactory {
   return (compiler: AutoMovieCompilerModel): IArchetypeCaptureSubject => {
     const faults: IArchetypeCaptureFault[] = [];
@@ -24,13 +28,17 @@ export function captureArchetypeCase(
     const declaration =
       typeof built === "object" &&
       built !== null &&
-      "type" in built &&
-      (built.type === "leaf" ||
-        built.type === "frame" ||
-        built.type === "import" ||
-        built.type === "assembly")
-        ? asPartCase(name, built)
-        : built;
+      "part" in built
+        ? AutoMovieArchetypePart.model(name, built)
+        : typeof built === "object" &&
+            built !== null &&
+            "type" in built &&
+            (built.type === "leaf" ||
+              built.type === "frame" ||
+              built.type === "import" ||
+              built.type === "assembly")
+          ? asPartCase(name, built)
+          : built;
     const publication = takeDrawn(name, compiler.compile(declaration), faults);
     const { affordances } = publication.model;
     const member = {

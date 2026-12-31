@@ -4,10 +4,10 @@ import { test } from "vitest";
 
 import { FURNITURE_INPUTS } from "../../executable/cases/internal/FURNITURE_INPUTS";
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { AutoMovieArchetypeBunkBed } from "../../models/furniture/AutoMovieArchetypeBunkBed";
-import { AutoMovieArchetypeGurney } from "../../models/furniture/AutoMovieArchetypeGurney";
-import { AutoMovieArchetypeHospitalBed } from "../../models/furniture/AutoMovieArchetypeHospitalBed";
-import { AutoMovieArchetypePlatformBed } from "../../models/furniture/AutoMovieArchetypePlatformBed";
+import { AutoMovieArchetypeBunkBed } from "../models/furniture/AutoMovieArchetypeBunkBed";
+import { AutoMovieArchetypeGurney } from "../models/furniture/AutoMovieArchetypeGurney";
+import { AutoMovieArchetypeHospitalBed } from "../models/furniture/AutoMovieArchetypeHospitalBed";
+import { AutoMovieArchetypePlatformBed } from "../models/furniture/AutoMovieArchetypePlatformBed";
 import { archetypeExtent } from "../test/archetypes/archetypeExtent";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";

@@ -79,10 +79,10 @@ export function declareCrossbarPart(input: {
         [AutoMovieArchetypeMeasure.difference(endLength, AutoMovieArchetypeMeasure.product([0.5, length])), 0, 0],
         [{ axis: "z", degrees: -90 }],
       ),
-      accepts: "base",
+      accepts: "support",
     },
-    leftEndMount: { frame: AutoMovieArchetypeLocalFrame.facing([endOffset, 0, 0], [0, 1, 0], [0, 0, 1]), accepts: "base" },
-    rightEndMount: { frame: AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([-1, endOffset]), 0, 0], [0, 1, 0], [0, 0, 1]), accepts: "base" },
+    leftEndMount: { frame: AutoMovieArchetypeLocalFrame.facing([endOffset, 0, 0], [0, 1, 0], [0, 0, 1]), accepts: "support" },
+    rightEndMount: { frame: AutoMovieArchetypeLocalFrame.facing([AutoMovieArchetypeMeasure.product([-1, endOffset]), 0, 0], [0, 1, 0], [0, 0, 1]), accepts: "support" },
     bar: { frame: site.frame, accepts: "support" },
   };
   const frame = AutoMovieArchetypePart.frame(ports, { bar: site });

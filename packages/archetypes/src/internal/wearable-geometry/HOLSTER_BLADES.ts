@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
+import { AutoMovieArchetypeSword } from "../models/weapons/AutoMovieArchetypeSword";
 import type { IHolsterBlades } from "./IHolsterBlades";
 import { fitHolsterToSword } from "./fitHolsterToSword";
 

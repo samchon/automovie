@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWallet } from "../../models/props/equipment/AutoMovieArchetypeWallet";
+import type { AutoMovieArchetypeWallet } from "../models/props/equipment/AutoMovieArchetypeWallet";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { pocketOutline } from "../device-parts/pocketOutline";
 import { roundedOutline } from "../device-parts/roundedOutline";

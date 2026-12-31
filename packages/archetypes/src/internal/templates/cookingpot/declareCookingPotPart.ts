@@ -1,10 +1,12 @@
 import type {
+  IAutoMovieModelLimit,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
@@ -30,26 +32,30 @@ export function declareCookingPotPart(
   lidFactory: typeof AutoMovieArchetypeCookingPot.lid,
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeCookingPot.Kind = params.kind ?? "saucepan";
+  const isSpecimen: boolean = params.sizes === "specimen";
   const own = sizes[kind];
   const build = builds[kind];
   const palette = { ...defaultColors[kind], ...params.colors };
   const diameter: Measure = params.diameter ?? own.diameter;
   const height: Measure = params.height ?? own.height;
   const wall: Measure = params.wall ?? POT_WALL.wall;
+  const grip: Measure = params.grip ?? build.grip;
   const handleDiameter: Measure = params.handleDiameter ?? HANDLE_DIAMETER[kind];
   const handleRadius: Measure = AutoMovieArchetypeMeasure.product([0.5, handleDiameter]);
   const radius: Measure = AutoMovieArchetypeMeasure.product([0.5, diameter]);
-  const level: Measure = AutoMovieArchetypeMeasure.difference(height, build.grip);
+  const level: Measure = AutoMovieArchetypeMeasure.difference(height, grip);
   const matterKind: AutoMovieArchetypeMatter.Kind = params.matter ?? "steel";
   const authored: boolean =
     params.diameter !== undefined ||
     params.height !== undefined ||
     params.wall !== undefined ||
+    params.grip !== undefined ||
     params.matter !== undefined ||
     params.handleDiameter !== undefined ||
     params.handleLength !== undefined;
-  const allocated: boolean = params.kg !== undefined || !authored;
-  const totalKg: Measure | undefined = params.kg ?? (authored ? undefined : own.mass);
+  const statedKg: Measure | undefined = params.kg ?? params.mass;
+  const allocated: boolean = statedKg !== undefined || (!isSpecimen && !authored);
+  const totalKg: Measure | undefined = statedKg ?? (isSpecimen || authored ? undefined : own.mass);
 
   const body: IAutoMoviePartLeaf = AutoMovieArchetypeTurned.vessel({
     matter: matterOf(matterKind, allocated, palette.body),
@@ -214,6 +220,27 @@ export function declareCookingPotPart(
   const rig = AutoMovieArchetypePart.frame(rigPorts);
   uses.rig = AutoMovieArchetypePart.use(rig);
 
+  const potUnits = { diameter: "m", height: "m", mass: "kg" } as const;
+  const fixed: Partial<Record<keyof typeof potUnits, number>> = {};
+  const putFixed = (key: keyof typeof potUnits, value: Measure | undefined): void => {
+    if (typeof value === "number") fixed[key] = value;
+  };
+  putFixed("diameter", isSpecimen ? params.diameter : diameter);
+  putFixed("height", isSpecimen ? params.height : height);
+  putFixed("mass", isSpecimen ? statedKg : totalKg);
+  const limits: Partial<Record<keyof typeof potUnits, IAutoMovieModelLimit<keyof typeof potUnits>>> = {};
+  if (isSpecimen) {
+    for (const key of ["diameter", "height", "mass"] as const) {
+      limits[key] = AutoMovieArchetypeDraw.limitRange<keyof typeof potUnits>(
+        potUnits[key],
+        0,
+        null,
+        `The specimen has a ${key}.`,
+        { open: "minimum", required: true },
+      );
+    }
+  }
+
   return AutoMovieArchetypePart.assemble({
     base: "rig",
     ...(totalKg === undefined ? {} : { totalKg }),
@@ -222,5 +249,11 @@ export function declareCookingPotPart(
     ports: { base: AutoMovieArchetypePart.ref("rig", "floor") },
     ...(Object.keys(controls).length > 0 ? { controls } : {}),
     sites,
+    draw: AutoMovieArchetypeDraw.draw<keyof typeof potUnits>({
+      family: "cookingPot",
+      units: potUnits,
+      fixed,
+      ...(Object.keys(limits).length > 0 ? { limits } : {}),
+    }),
   });
 }

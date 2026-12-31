@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandFan } from "../../models/props/equipment/AutoMovieArchetypeHandFan";
+import type { AutoMovieArchetypeHandFan } from "../models/props/equipment/AutoMovieArchetypeHandFan";
 
 /** The builds of the hand fans. The sizes are estimates that an author can state over. */
 export const HAND_FAN_BUILDS: AutoMovieArchetypeHandFan.IBuilds = {

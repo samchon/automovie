@@ -76,8 +76,11 @@ export namespace AutoMovieArchetypeStandingLamp {
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<PartDimension, "shadeMass"> | "spoke", PartMeasure>>> {
     readonly kind?: Kind;
+    readonly form?: IForm;
+    readonly size?: AutoMovieArchetypeLight.Size;
     readonly spokes?: number;
     readonly shadeMass?: PartMeasure;
+    readonly mass?: PartMeasure;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly kg?: number;
   }

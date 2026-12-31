@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCricketBat } from "../../models/sport/equipment/AutoMovieArchetypeCricketBat";
+import type { AutoMovieArchetypeCricketBat } from "../models/sport/equipment/AutoMovieArchetypeCricketBat";
 
 /** The unit of each size of a cricket bat. */
 export const CRICKET_BAT_UNITS: Readonly<

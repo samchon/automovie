@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDragged } from "../../models/vehicles/land/AutoMovieArchetypeDragged";
+import type { AutoMovieArchetypeDragged } from "../models/vehicles/land/AutoMovieArchetypeDragged";
 
 /** Authored colors of a dragged load's parts, which its author may replace. */
 export const DRAGGED_COLORS: Readonly<Record<AutoMovieArchetypeDragged.Colored, string>> = {

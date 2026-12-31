@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWindowCovering } from "../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
+import type { AutoMovieArchetypeWindowCovering } from "../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 
 /** One layout of each window covering kind. The sizes are estimates that an author can state over. */
 export const WINDOW_COVERING_REFERENCE: Readonly<{

@@ -24,7 +24,7 @@ export namespace AutoMovieArchetypeLadder {
   export type IInput = IPartParams;
 
   /** Declare a fixed or leaning ladder as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareLadderPart(params);
   }
 }

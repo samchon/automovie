@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePillow } from "../../models/props/household/AutoMovieArchetypePillow";
+import type { AutoMovieArchetypePillow } from "../models/props/household/AutoMovieArchetypePillow";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

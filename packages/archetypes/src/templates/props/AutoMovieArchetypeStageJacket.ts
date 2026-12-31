@@ -160,7 +160,7 @@ export namespace AutoMovieArchetypeStageJacket {
   }
 
   /** Declare an open-front short-sleeve stage jacket with `zip` slider, sleeves and pockets. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareStageJacketPart(params);
   }
 }

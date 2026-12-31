@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
+import type { AutoMovieArchetypeStilt } from "../models/gym/AutoMovieArchetypeStilt";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { BALANCE_COLORS } from "../balance-apparatus/BALANCE_COLORS";

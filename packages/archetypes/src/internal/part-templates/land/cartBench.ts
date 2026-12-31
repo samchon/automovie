@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { ICartTerms } from "../../wheeled-carriages/ICartTerms";
 import { measureCartTerms } from "../../wheeled-carriages/measureCartTerms";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";

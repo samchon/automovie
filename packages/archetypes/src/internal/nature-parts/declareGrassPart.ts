@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypePart } from "../models/core/AutoMovieArchetypePart";
 import { MOST_COPIES } from "../authored-measures/MOST_COPIES";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { sum } from "../authored-measures/sum";
@@ -18,7 +18,7 @@ import { GRASS_BANDS } from "../plant-geometry/GRASS_BANDS";
 import { GRASS_COLORS } from "../plant-geometry/GRASS_COLORS";
 import { GRASS_PROPORTIONS } from "../plant-geometry/GRASS_PROPORTIONS";
 import { GRASS_UNITS } from "../plant-geometry/GRASS_UNITS";
-import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
+import type { AutoMovieArchetypeGrass } from "../models/nature/AutoMovieArchetypeGrass";
 import { kiteOutline } from "./kiteOutline";
 
 type Dimension = AutoMovieArchetypeGrass.Dimension | "reach" | "culm" | "fan";

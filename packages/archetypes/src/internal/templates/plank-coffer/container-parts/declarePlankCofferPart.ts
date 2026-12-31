@@ -1,11 +1,12 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypePlankCoffer } from "../../../../templates/props/AutoMovieArchetypePlankCoffer";
 import { AutoMovieArchetypeMeasure } from "../../../../primitives/assembly/AutoMovieArchetypeMeasure";
+import type { AutoMovieArchetypePlankCoffer } from "../../../../templates/props/AutoMovieArchetypePlankCoffer";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { PLANK_COFFER_BUILD } from "../container-geometry/PLANK_COFFER_BUILD";
+import { PLANK_COFFER_COLORS } from "../container-geometry/PLANK_COFFER_COLORS";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { framed } from "../detail-forms/framed";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -24,9 +25,16 @@ export function declarePlankCofferPart(
   params: AutoMovieArchetypePlankCoffer.IPartParams,
   reference: Readonly<Record<AutoMovieArchetypePlankCoffer.Dimension, number>>,
 ): IAutoMoviePartAssembly {
-  const build = PLANK_COFFER_BUILD;
+  const build: AutoMovieArchetypePlankCoffer.IBuild = {
+    ...PLANK_COFFER_BUILD,
+    ...params.build,
+  };
+  const colors: AutoMovieArchetypePlankCoffer.IColors = {
+    ...PLANK_COFFER_COLORS,
+    ...params.colors,
+  };
   const matter: IObjectPart.Matter = "wood";
-  const { size, kg } = ownSizes(reference, params, [params.lid]);
+  const { size, kg } = ownSizes(reference, params, [params.lid, params.build]);
   const { width, height, depth } = size;
   const board: Measure = scaled<string>(build.board, AutoMovieArchetypeMeasure.least<string>([width, depth]));
   const rim: Measure = scaled<string>(difference<never>(1, build.lid), height);
@@ -41,18 +49,58 @@ export function declarePlankCofferPart(
   const skirtMiddle: Measure = sum<string>(rim, scaled<string>(0.5, skirt));
   const x: Measure = scaled<string>(0.5, difference<string>(width, board));
   const z: Measure = scaled<string>(0.5, difference<string>(depth, board));
-  const carried = { matter, on: "lid" } as const;
+  const carried = { matter, on: "lid", color: colors.lid } as const;
   const across: IObjectPart.Point = [width, skirt, board];
   const along: IObjectPart.Point = [
     board,
     skirt,
     difference<string>(depth, scaled<string>(2, board)),
   ];
+  const hasCourses =
+    params.build?.courses !== undefined &&
+    Number.isSafeInteger(build.courses) &&
+    build.courses >= 1;
+  const bodyPieces: Record<string, IObjectPart.IPiece> = hasCourses
+    ? Object.fromEntries(
+        (() => {
+          const entries: [string, IObjectPart.IPiece][] = [];
+          const plankH: Measure = scaled<string>(1 / build.courses, rim);
+          const wallX: Measure = scaled<string>(0.5, difference<string>(box.width, board));
+          const wallZ: Measure = scaled<string>(0.5, difference<string>(box.depth, board));
+          const sideLen: Measure = difference<string>(box.depth, scaled<string>(2, board));
+          entries.push([
+            "floor",
+            { ...boxPiece([box.width, board, box.depth], { matter, at: [0, scaled<string>(0.5, board), 0] }), color: colors.planks[0]! },
+          ]);
+          for (let i = 0; i < build.courses; ++i) {
+            const color = colors.planks[i % colors.planks.length]!;
+            const cy: Measure = scaled<string>(i + 0.5, plankH);
+            entries.push([
+              `plank-${i}`,
+              { ...boxPiece([box.width, plankH, board], { matter, at: [0, cy, wallZ] }), color },
+            ]);
+            entries.push([
+              `plank-rear-${i}`,
+              { ...boxPiece([box.width, plankH, board], { matter, at: [0, cy, scaled<string>(-1, wallZ)] }), color },
+            ]);
+            entries.push([
+              `plank-left-${i}`,
+              { ...boxPiece([board, plankH, sideLen], { matter, at: [wallX, cy, 0] }), color },
+            ]);
+            entries.push([
+              `plank-right-${i}`,
+              { ...boxPiece([board, plankH, sideLen], { matter, at: [scaled<string>(-1, wallX), cy, 0] }), color },
+            ]);
+          }
+          return entries;
+        })(),
+      )
+    : openBoxPieces(box, { matter });
   return declareObjectPart({
     kg,
     pieces: dressPieces(
       {
-        ...openBoxPieces(box, { matter }),
+        ...bodyPieces,
         ...(params.lid === undefined
           ? {
               lidTop: boxPiece([width, board, depth], {

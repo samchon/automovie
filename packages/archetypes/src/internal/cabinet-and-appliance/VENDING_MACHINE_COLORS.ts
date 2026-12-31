@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeVendingMachine } from "../../models/architecture/interior/AutoMovieArchetypeVendingMachine";
+import type { AutoMovieArchetypeVendingMachine } from "../models/architecture/interior/AutoMovieArchetypeVendingMachine";
 
 /** Authored colors of a vending machine; none was matched to a product. */
 export const VENDING_MACHINE_COLORS: Readonly<

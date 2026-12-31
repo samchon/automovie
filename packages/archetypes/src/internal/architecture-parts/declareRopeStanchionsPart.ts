@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
-import { AutoMovieArchetypeRopeStanchions } from "../../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
+import { AutoMovieArchetypeRopeStanchions } from "../models/architecture/structure/AutoMovieArchetypeRopeStanchions";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";

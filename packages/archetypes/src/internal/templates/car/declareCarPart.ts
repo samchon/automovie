@@ -857,7 +857,7 @@ function carAssembly(
     }
   }
 
-  // Side hinged doors with interior latches, mirrors and sliding windows.
+  // Side hinged doors with outer skin, frame, handle pocket holes, interior latches, mirrors and sliding windows.
   const addSideDoor = (
     prefix: string,
     sign: 1 | -1,
@@ -867,58 +867,125 @@ function carAssembly(
     rearSill?: boolean,
   ): void => {
     const doorName = `${prefix}Door`;
+    const partKey = prefix === "rearLeft" ? "rear-left" : prefix === "rearRight" ? "rear-right" : prefix;
     const releaseName = `${prefix}DoorRelease`;
     addReleaseChannel(scene, releaseName);
-    const x = prod(sign, diff(halfW, half(build.door.panel)));
+    const { panel, skin, pocket, gap, rebate, rod } = build.door;
+    const core = diff(panel, pocket.depth);
     const outerX = prod(sign, halfW);
+    const coreX = prod(sign, diff(halfW, diff(panel, half(core))));
     const aftZ = diff(foreZ, span);
     const midZ = half(sum(foreZ, aftZ));
     const doorHeight = diff(beltY, floorY);
     const doorHingeFrame = facingFrame([outerX, floorY, foreZ], sign > 0 ? "-y" : "+y", "-z");
     addMovingFrame(scene, "body", doorName, "hinge", doorHingeFrame, [0, S.doorSwing]);
+    scene.framePorts[doorName]!.base = mkPort(doorHingeFrame, "base");
 
-    // Express door panels in the body-aligned door-hinge frame offsets.
-    const dx = diff(x, outerX);
-    const dzMid = diff(midZ, foreZ);
+    const cosCut = rearSill && traits.passes ? AutoMovieArchetypeMeasure.cos(S.rearDoorCut) : 1;
+    const sinCut = rearSill && traits.passes ? AutoMovieArchetypeMeasure.sin(S.rearDoorCut) : 0;
+    const cutEdge = (ahead: E) => {
+      const r = sum(S.lipRadius, gap, ahead);
+      const footZ = sum(neg(halfWb), div(diff(r, prod(diff(floorY, S.archHeight), sinCut)), cosCut));
+      const headY = sum(S.archHeight, div(diff(r, prod(sum(aftZ, ahead, halfWb), cosCut)), sinCut));
+      return { footZ, headY };
+    };
+
+    const gripY = diff(beltY, build.handle.drop);
+    const reach = half(build.handle.length);
+    const pocketForeZ = sum(aftZ, build.handle.aft, reach);
+    const pocketAftZ = diff(sum(aftZ, build.handle.aft), reach);
+    const pocketHole = [
+      { x: pocketAftZ, y: diff(gripY, half(pocket.height)) },
+      { x: pocketForeZ, y: diff(gripY, half(pocket.height)) },
+      { x: pocketForeZ, y: sum(gripY, half(pocket.height)) },
+      { x: pocketAftZ, y: sum(gripY, half(pocket.height)) },
+    ];
+
     const panelLeaf = rearSill && traits.passes
       ? (() => {
-          const edge = (ahead: E) => AutoMovieArchetypeMeasure.greatest([aftZ, diff(ahead, halfWb)]);
-          const sillZ = edge(S.sillAhead);
+          const { footZ, headY } = cutEdge(rebate);
           const profile = (s: number) => {
-            const across = sum(dx, div(prod(s, build.door.panel), 2));
+            const across = sum(coreX, prod(0.5 * s, core));
             return [
-              { x: across, y: 0, z: 0 },
-              { x: across, y: 0, z: diff(sillZ, foreZ) },
-              { x: across, y: diff(S.cutHeight, floorY), z: diff(edge(S.cornerAhead), foreZ) },
-              { x: across, y: doorHeight, z: diff(edge(S.beltAhead), foreZ) },
-              { x: across, y: doorHeight, z: 0 },
+              { x: across, y: floorY, z: foreZ },
+              { x: across, y: floorY, z: footZ },
+              { x: across, y: headY, z: sum(aftZ, rebate) },
+              { x: across, y: beltY, z: sum(aftZ, rebate) },
+              { x: across, y: beltY, z: foreZ },
             ];
           };
           return leafOf({ type: "loft", outer: [profile(-1), profile(1)] }, doorFinish);
         })()
-      : leafOf({ type: "box", width: build.door.panel, height: doorHeight, depth: span }, doorFinish);
+      : leafOf({ type: "box", width: core, height: doorHeight, depth: diff(span, rebate) }, doorFinish);
     addFixedLeaf(
       scene,
       doorName,
-      `${doorName}Panel`,
-      rearSill && traits.passes ? identityFrame() : identityFrame([dx, half(doorHeight), dzMid]),
+      `door-${partKey}`,
+      rearSill && traits.passes ? identityFrame() : identityFrame([coreX, half(sum(floorY, beltY)), sum(midZ, half(rebate))]),
       panelLeaf,
-      `${doorName}-panel`,
+      `door-${partKey}`,
+    );
+
+    // Outer skin and backing frame, each carrying the handle pocket hole.
+    for (const [layer, from, to, ahead] of [
+      ["skin", skin, 0, 0],
+      ["frame", pocket.depth, skin, rebate],
+    ] as const) {
+      const thickness = diff(from, to);
+      const inside = diff(halfW, from);
+      const layerZ = sum(aftZ, ahead);
+      const outer = rearSill && traits.passes
+        ? (() => {
+            const { footZ, headY } = cutEdge(ahead);
+            return [
+              { x: foreZ, y: floorY },
+              { x: foreZ, y: beltY },
+              { x: layerZ, y: beltY },
+              { x: layerZ, y: headY },
+              { x: footZ, y: floorY },
+            ];
+          })()
+        : [
+            { x: foreZ, y: floorY },
+            { x: foreZ, y: beltY },
+            { x: layerZ, y: beltY },
+            { x: layerZ, y: floorY },
+          ];
+      const sheetName = `door-${layer}-${partKey}`;
+      addFixedLeaf(
+        scene,
+        doorName,
+        sheetName,
+        facingFrame([prod(sign, sum(inside, half(thickness))), 0, 0], "+y", "+z"),
+        leafOf({ type: "extrusion", outer, holes: [pocketHole], depth: thickness }, doorFinish),
+        sheetName,
+      );
+    }
+
+    const handleName = `door-handle-${partKey}`;
+    const gripX = prod(sign, diff(halfW, rod));
+    addFixedLeaf(
+      scene,
+      doorName,
+      handleName,
+      identityFrame(),
+      barBetween([gripX, gripY, pocketForeZ], [gripX, gripY, pocketAftZ], rod, metalFinish),
+      handleName,
     );
 
     if (cockpit && !rearSill) {
       const m = build.doorMirror;
-      const mirrorX = prod(sign, m.outside);
-      const mirrorZ = neg(m.behind);
+      const mirrorX = sum(outerX, prod(sign, m.outside));
+      const mirrorZ = diff(foreZ, m.behind);
       addFixedLeaf(
         scene,
         doorName,
         `${prefix}MirrorArm`,
         identityFrame(),
-        barBetween([div(prod(neg(sign), build.door.panel), 8), diff(doorHeight, m.root), mirrorZ], [mirrorX, sum(doorHeight, div(m.housing[1], 6)), mirrorZ], m.arm, trimFinish),
+        barBetween([sum(outerX, div(prod(neg(sign), build.door.panel), 8)), diff(beltY, m.root), mirrorZ], [mirrorX, sum(beltY, div(m.housing[1], 6)), mirrorZ], m.arm, trimFinish),
         `${doorName}-mirrorArm`,
       );
-      fitCarMirror(scene, doorName, `${prefix}SideMirror`, `${prefix}SideMirror`, m, [mirrorX, sum(doorHeight, half(m.housing[1])), mirrorZ], paint.doors, paint.glass);
+      fitCarMirror(scene, doorName, `${prefix}SideMirror`, `${prefix}SideMirror`, m, [mirrorX, sum(beltY, half(m.housing[1])), mirrorZ], paint.doors, paint.glass);
     }
 
     const openingSpan = rearSill && traits.passes
@@ -934,13 +1001,13 @@ function carAssembly(
     }));
     if (rearSill) {
       addBodySite(scene, `${prefix}SillEdge`, AutoMovieArchetypeContact.pad({
-        frame: facingFrame([x, floorY, thresholdZ], "+y"),
+        frame: facingFrame([prod(sign, diff(halfW, half(panel))), floorY, thresholdZ], "+y"),
         width: build.door.panel,
         depth: openingSpan,
       }));
     }
     addMemberSite(scene, doorName, `${prefix}DoorGrip`, AutoMovieArchetypeContact.grip({
-      frame: facingFrame([0, diff(doorHeight, build.handle.drop), diff(sum(aftZ, build.handle.aft), foreZ)], sign > 0 ? "+x" : "-x", "+z"),
+      frame: facingFrame([gripX, gripY, sum(aftZ, build.handle.aft)], sign > 0 ? "+x" : "-x", "+z"),
       length: build.handle.length,
       radius: build.door.rod,
     }));
@@ -954,9 +1021,9 @@ function carAssembly(
       const stand = sum(depth, latch.off);
       const inside = sign > 0 ? "-x" : "+x";
       const localAt = (inset: E, ahead: E): Pt => [
-        prod(sign, neg(sum(build.door.panel, inset))),
-        diff(doorHeight, latch.drop),
-        diff(sum(aftZ, ahead), foreZ),
+        sum(outerX, prod(sign, neg(sum(build.door.panel, inset)))),
+        diff(beltY, latch.drop),
+        sum(aftZ, ahead),
       ];
       const stem = sum(latch.ahead, latch.stemAhead);
       const contactPt = localAt(diff(stand, div(latch.thickness, 2)), latch.ahead);
@@ -975,7 +1042,7 @@ function carAssembly(
     }
 
     const winName = `${prefix}Window`;
-    addMovingFrame(scene, doorName, winName, "slide", facingFrame([dx, doorHeight, dzMid], "-y"), [0, winTravel]);
+    addMovingFrame(scene, doorName, winName, "slide", facingFrame([coreX, beltY, midZ], "-y"), [0, winTravel]);
     addFixedLeaf(scene, winName, `${winName}Glass`, identityFrame([0, neg(half(S.windowHeight)), 0]), leafOf({ type: "box", width: build.door.glass, height: S.windowHeight, depth: diff(span, 0.08) }, glassFinish), `${winName}-glass`);
     addMemberSite(scene, winName, `${prefix}WindowMouth`, AutoMovieArchetypeContact.edge({
       frame: facingFrame([0, neg(S.windowHeight), 0], "-y", "+z"),
@@ -1063,16 +1130,53 @@ function carAssembly(
     const loadWidth = diff(S.width, prod(2, build.sheet.wall));
     addFixedLeaf(scene, "body", "cargoFloor", identityFrame([0, diff(S.cargoFloor, half(build.sheet.floor)), loadCenter]), leafOf({ type: "box", width: loadWidth, height: build.sheet.floor, depth: S.loadLength }, bodyFinish), "body-cargoFloor");
     addBodySite(scene, "cargo", AutoMovieArchetypeContact.pad({ frame: facingFrame([0, S.cargoFloor, loadCenter], "+y"), width: loadWidth, depth: S.loadLength }));
-    const doorW = half(loadWidth);
+    const doorW = halfW;
     const doorH = diff(diff(roofY, S.cargoFloor), build.sheet.roof);
+    const cargoGripY = diff(beltY, build.handle.drop);
+    const cargoReach = half(build.handle.length);
+    const { mount: post, depth: mountDepth, standoff } = build.cargoHandle;
+    const mountOffset = sum(cargoReach, half(post));
     for (const [side, sign] of [["Left", 1], ["Right", -1]] as const) {
+      const sideLower = side.toLowerCase();
       const name = `cargo${side}Door`;
+      const leafName = `rear-door-${sideLower}`;
+      const handleName = `rear-door-handle-${sideLower}`;
       const rel = `${name}Release`;
       addReleaseChannel(scene, rel);
-      addMovingFrame(scene, "body", name, "hinge", facingFrame([prod(sign, doorW), S.cargoFloor, rearZ], sign > 0 ? "-y" : "+y", "+x"), [0, build.opening.cargoDoors]);
-      addFixedLeaf(scene, name, `${name}Leaf`, identityFrame([prod(neg(sign), half(doorW)), half(doorH), 0]), leafOf({ type: "box", width: doorW, height: doorH, depth: build.sheet.rear }, doorFinish), `${name}-leaf`);
+      const cargoDoorFrame = facingFrame([prod(sign, doorW), S.cargoFloor, sum(rearZ, build.sheet.rear)], sign > 0 ? "-y" : "+y", "+x");
+      addMovingFrame(scene, "body", name, "hinge", cargoDoorFrame, [0, build.opening.cargoDoors]);
+      scene.framePorts[name]!.base = mkPort(cargoDoorFrame, "base");
+      addFixedLeaf(
+        scene,
+        name,
+        leafName,
+        identityFrame([prod(sign, half(doorW)), sum(S.cargoFloor, half(doorH)), sum(rearZ, half(build.sheet.rear))]),
+        leafOf({ type: "box", width: doorW, height: doorH, depth: build.sheet.rear }, doorFinish),
+        leafName,
+      );
+      const handleX = prod(sign, build.handle.aft);
+      const handleZ = diff(rearZ, standoff);
+      addFixedLeaf(
+        scene,
+        name,
+        handleName,
+        identityFrame(),
+        barBetween([diff(handleX, cargoReach), cargoGripY, handleZ], [sum(handleX, cargoReach), cargoGripY, handleZ], build.door.rod, metalFinish),
+        handleName,
+      );
+      for (const [end, endSign] of [["right", -1], ["left", 1]] as const) {
+        const mountName = `${handleName}-${end}`;
+        addFixedLeaf(
+          scene,
+          name,
+          mountName,
+          identityFrame([sum(handleX, prod(endSign, mountOffset)), cargoGripY, diff(rearZ, half(mountDepth))]),
+          leafOf({ type: "box", width: post, height: post, depth: mountDepth }, metalFinish),
+          mountName,
+        );
+      }
       addMemberSite(scene, name, `${name}Grip`, AutoMovieArchetypeContact.grip({
-        frame: facingFrame([prod(neg(sign), 0.9, doorW), half(doorH), 0], "-z", "+y"),
+        frame: facingFrame([handleX, cargoGripY, handleZ], "-z", "+x"),
         length: build.handle.length,
         radius: build.door.rod,
       }));
@@ -1083,20 +1187,82 @@ function carAssembly(
       const kerbSign: 1 | -1 = driverSign === 1 ? -1 : 1;
       const kerbX = prod(kerbSign, halfW);
       const slideFront = frontDoorBack;
-      const slideMidZ = diff(slideFront, half(S.sideDoorWidth));
-      const slideOut = sum(build.sliding.panel, 0.01);
+      const slideRear = diff(slideFront, S.sideDoorWidth);
+      const slideMidZ = half(sum(slideFront, slideRear));
+      const { gap, pocket, rod } = build.door;
+      const { panel, release, arm } = build.sliding;
+      const slideOut = sum(panel, gap);
+      const slideHigh = diff(S.sideDoorHeight, gap);
+      const slideCore = diff(panel, pocket.depth);
+      const slideOutFrame = facingFrame([kerbX, floorY, slideMidZ], kerbSign > 0 ? "+x" : "-x");
+      const slideFrame = facingFrame([kerbX, floorY, slideMidZ], "-z");
       addBodySite(scene, "slidingAperture", AutoMovieArchetypeContact.opening({
         frame: facingFrame([kerbX, S.cargoFloor, slideMidZ], "+y", kerbSign > 0 ? "-x" : "+x"),
         width: S.sideDoorWidth,
         height: S.sideDoorHeight,
       }));
-      addMovingFrame(scene, "body", "slidingDoorOut", "slide", facingFrame([kerbX, S.cargoFloor, slideMidZ], kerbSign > 0 ? "+x" : "-x"), [0, slideOut], { drive: "follower" });
-      addMovingFrame(scene, "slidingDoorOut", "slidingDoor", "slide", facingFrame([0, 0, 0], "-z"), [0, S.sideDoorWidth]);
-      addFixedLeaf(scene, "slidingDoor", "slidingDoorPanel", identityFrame([0, half(S.sideDoorHeight), 0]), leafOf({ type: "box", width: build.sliding.panel, height: S.sideDoorHeight, depth: S.sideDoorWidth }, doorFinish), "slidingDoor-panel");
+      addMovingFrame(scene, "body", "slidingDoorOut", "slide", slideOutFrame, [0, slideOut], { drive: "follower" });
+      scene.framePorts.slidingDoorOut!.base = mkPort(slideOutFrame, "base");
+      addMovingFrame(scene, "slidingDoorOut", "slidingDoor", "slide", slideFrame, [0, S.sideDoorWidth]);
+      scene.framePorts.slidingDoor!.base = mkPort(slideFrame, "base");
+      addFixedLeaf(
+        scene,
+        "slidingDoor",
+        "door-sliding",
+        identityFrame([prod(kerbSign, diff(halfW, sum(pocket.depth, half(slideCore)))), sum(floorY, half(slideHigh)), slideMidZ]),
+        leafOf({ type: "box", width: slideCore, height: slideHigh, depth: diff(S.sideDoorWidth, prod(2, gap)) }, doorFinish),
+        "door-sliding",
+      );
+      const slideGripY = diff(beltY, build.handle.drop);
+      const slideGripZ = diff(slideFront, build.handle.aft);
+      const slideReach = half(build.handle.length);
+      const slideForeZ = sum(slideGripZ, slideReach);
+      const slideAftZ = diff(slideGripZ, slideReach);
+      addFixedLeaf(
+        scene,
+        "slidingDoor",
+        "door-skin-sliding",
+        facingFrame([prod(kerbSign, diff(halfW, half(pocket.depth))), 0, 0], "+y", "+z"),
+        leafOf({
+          type: "extrusion",
+          outer: [
+            { x: diff(slideFront, gap), y: floorY },
+            { x: diff(slideFront, gap), y: sum(floorY, slideHigh) },
+            { x: sum(slideRear, gap), y: sum(floorY, slideHigh) },
+            { x: sum(slideRear, gap), y: floorY },
+          ],
+          holes: [[
+            { x: slideAftZ, y: diff(slideGripY, half(pocket.height)) },
+            { x: slideForeZ, y: diff(slideGripY, half(pocket.height)) },
+            { x: slideForeZ, y: sum(slideGripY, half(pocket.height)) },
+            { x: slideAftZ, y: sum(slideGripY, half(pocket.height)) },
+          ]],
+          depth: pocket.depth,
+        }, doorFinish),
+        "door-skin-sliding",
+      );
+      const slideGripX = prod(kerbSign, diff(halfW, rod));
+      addFixedLeaf(
+        scene,
+        "slidingDoor",
+        "door-handle-sliding",
+        identityFrame(),
+        barBetween([slideGripX, slideGripY, slideForeZ], [slideGripX, slideGripY, slideAftZ], rod, metalFinish),
+        "door-handle-sliding",
+      );
+      const armY = sum(beltY, half(build.sliding.groove));
+      addFixedLeaf(
+        scene,
+        "slidingDoor",
+        "sliding-arm",
+        identityFrame([prod(kerbSign, diff(halfW, half(arm.depth))), armY, diff(sum(slideRear, gap), half(arm.length))]),
+        leafOf({ type: "box", width: arm.depth, height: arm.height, depth: arm.length }, metalFinish),
+        "sliding-arm",
+      );
       addMemberSite(scene, "slidingDoor", "slidingDoorGrip", AutoMovieArchetypeContact.grip({
-        frame: facingFrame([0, half(S.sideDoorHeight), diff(half(S.sideDoorWidth), 0.15)], kerbSign > 0 ? "+x" : "-x", "+z"),
+        frame: facingFrame([slideGripX, slideGripY, slideGripZ], kerbSign > 0 ? "+x" : "-x", "+z"),
         length: build.handle.length,
-        radius: build.door.rod,
+        radius: rod,
       }));
       scene.couplings.push(
         AutoMovieArchetypeCoupling.hold({ id: "slidingDoorCatch", held: "slidingDoor", while: [{ by: "slidingDoorRelease", from: 0, to: 0 }] }),
@@ -1107,7 +1273,7 @@ function carAssembly(
           follower: { of: "slidingDoorOut" },
           rows: [
             { leader: 0, follower: 0 },
-            { leader: build.sliding.release, follower: slideOut },
+            { leader: release, follower: slideOut },
             { leader: S.sideDoorWidth, follower: slideOut },
           ],
         },

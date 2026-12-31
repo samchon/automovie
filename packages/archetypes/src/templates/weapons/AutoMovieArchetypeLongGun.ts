@@ -61,7 +61,7 @@ export namespace AutoMovieArchetypeLongGun {
   }
 
   /** Declare a long gun with its stock, barrel, action places and controls. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareLongGunPart(params);
   }
 }

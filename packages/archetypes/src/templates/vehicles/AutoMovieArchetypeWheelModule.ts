@@ -240,12 +240,12 @@ export namespace AutoMovieArchetypeWheelModule {
   }
 
   /** Declare a rotating steel hub assembly with carrier base, rotating flange and centering pilot. */
-  export function hub(params: IHubParams = {}): IAutoMoviePartAssembly {
+  export function hub(params?: IHubParams): IAutoMoviePartAssembly {
     return declareWheelHubPart(params);
   }
 
   /** Declare a detachable tyre with a `mark` on its rolling circle, midway across the tread. */
-  export function tyre(params: ITyreParams = {}): IAutoMoviePartLeaf {
+  export function tyre(params?: ITyreParams): IAutoMoviePartLeaf {
     return declareTyrePart(params);
   }
 
@@ -256,13 +256,13 @@ export namespace AutoMovieArchetypeWheelModule {
    * Mount on a bounded hinge for a helm.
    */
   export function spokedRing(
-    params: ISpokedRingParams = {},
+    params?: ISpokedRingParams,
   ): IAutoMoviePartAssembly {
     return declareSpokedRingPart(params);
   }
 
   /** Declare a bounded steering helm reusing spoked-ring geometry with zero rolling bands. */
-  export function helm(params: IHelmParams = {}): IAutoMoviePartAssembly {
+  export function helm(params?: IHelmParams): IAutoMoviePartAssembly {
     return declareHelmPart(params);
   }
 
@@ -271,12 +271,12 @@ export namespace AutoMovieArchetypeWheelModule {
    *
    * Keeps one single `spin` coordinate and optionally publishes a coaxial rolling `road` band.
    */
-  export function compose(params: IModuleParams = {}): IAutoMoviePartAssembly {
+  export function compose(params?: IModuleParams): IAutoMoviePartAssembly {
     return declareWheelModulePart(params);
   }
 
   /** Declare an independent swivel-and-roll caster preserving both coordinates through optional braking. */
-  export function caster(params: ICasterParams = {}): IAutoMoviePartAssembly {
+  export function caster(params?: ICasterParams): IAutoMoviePartAssembly {
     return declareCasterPart(params);
   }
 
@@ -287,7 +287,7 @@ export namespace AutoMovieArchetypeWheelModule {
    * so a roll toward `+Z` turns `leftSpin` up and `rightSpin` down. Steering turns about `+Y`.
    */
   export function pairedAxle(
-    params: IPairedAxleParams = {},
+    params?: IPairedAxleParams,
   ): IAutoMoviePartAssembly {
     return runnerAxle(params);
   }

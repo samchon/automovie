@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeValve {
     readonly spokes?: number;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareValvePart(params);
   }
 }

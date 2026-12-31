@@ -1,6 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import type { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 
 /** Direct ports along the final chart, including the lips of inside openings. */
 export function declarePanel(piece: IAutoMovieGarmentDeclaration.IPiece): AutoMovieArchetypeGarment.IBlock {

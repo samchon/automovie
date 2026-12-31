@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePourVessel } from "../../models/props/container/AutoMovieArchetypePourVessel";
+import type { AutoMovieArchetypePourVessel } from "../models/props/container/AutoMovieArchetypePourVessel";
 
 /**
  * The build of each serving vessel. The makers state outside sizes and masses

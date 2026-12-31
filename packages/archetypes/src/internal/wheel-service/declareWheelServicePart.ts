@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeWheelService } from "../../models/vehicles/land/AutoMovieArchetypeWheelService";
+import type { AutoMovieArchetypeWheelService } from "../models/vehicles/land/AutoMovieArchetypeWheelService";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { drawRunningGear } from "../vehicle-structures/drawRunningGear";
 import { paintSlots } from "../wheeled-carriages/paintSlots";

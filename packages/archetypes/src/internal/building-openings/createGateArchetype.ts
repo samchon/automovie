@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeGate } from "../../models/architecture/building/AutoMovieArchetypeGate";
+import type { AutoMovieArchetypeGate } from "../models/architecture/building/AutoMovieArchetypeGate";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { GATE_BANDS } from "./GATE_BANDS";
 import { GATE_BUILD } from "./GATE_BUILD";

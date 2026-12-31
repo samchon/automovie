@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeKayakPaddle } from "../../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
+import type { AutoMovieArchetypeKayakPaddle } from "../models/vehicles/water/AutoMovieArchetypeKayakPaddle";
 import { PADDLE_BLADE } from "./PADDLE_BLADE";
 
 /** The making of a kayak paddle. The ferrule is an estimate that an author can state over. */

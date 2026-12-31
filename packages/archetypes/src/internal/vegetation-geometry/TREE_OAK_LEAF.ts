@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 

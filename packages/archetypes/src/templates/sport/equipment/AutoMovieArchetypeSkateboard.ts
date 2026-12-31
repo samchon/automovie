@@ -1,14 +1,14 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 import { declareSkateboardPart } from "../../../internal/templates/sport-equipment/declareSkateboardPart";
 
 /** A skateboard with its trucks and wheels. */
 export namespace AutoMovieArchetypeSkateboard {
-  export type Model = "7.75x31.75" | "8.5x33.5";
+  export type Model = "7.75x31.75" | "8.5x33.5" | "specimen";
   export type Affordance = "top" | "nose" | "tail" | "frontStance" | "rearStance" | "tailFace" | "tailStance" | `${"front" | "back"}Lean` | `${"front" | "back"}-${"left" | "right"}-spin` | `${"front" | "rear"}${"Left" | "Right"}WheelRest`;
   export type Dimension = "width" | "length" | "wheelbase" | "thickness" | "truck" | "wheel" | "tread" | "baseplate" | "nose" | "tail" | "kick" | "corner" | "pop" | "lean" | "pivot" | "noseReach" | "tailReach" | "mass";
   export type Free = Exclude<Dimension, "width" | "length" | "wheelbase" | "tread" | "baseplate" | "noseReach" | "tailReach" | "mass">;
   export type Colored = "deck" | "trucks" | "wheels";
-  export const MODELS: Readonly<Record<Model, Readonly<Partial<Record<Dimension, number>>>>> = {
+  export const MODELS: Readonly<Record<Exclude<Model, "specimen">, Readonly<Partial<Record<Dimension, number>>>>> = {
     "7.75x31.75": { width: 7.75 * 0.0254, length: 31.75 * 0.0254, wheelbase: 14 * 0.0254 },
     "8.5x33.5": { width: 8.5 * 0.0254, length: 33.5 * 0.0254, wheelbase: 15 * 0.0254 },
   };
@@ -34,5 +34,5 @@ export namespace AutoMovieArchetypeSkateboard {
     readonly massKg?: IAutoMovieModelDeclaration.IExpression<string>;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly { return declareSkateboardPart(params); }
+  export function part(params?: IPartParams): IAutoMoviePartAssembly { return declareSkateboardPart(params); }
 }

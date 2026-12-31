@@ -208,6 +208,7 @@ function declareCallPlate(
 /** Private composition of one lift's car, paired front/rear landing doors and call plate. */
 export function declareElevatorLift(
   params: Omit<AutoMovieArchetypeElevator.IPartParams, "id" | "detail"> = {},
+  _seed?: number,
 ): AutoMovieArchetypeElevator.ILift {
   const car = declareElevatorPart(params);
   const frontLeafIds = layoutElevatorLeaves(params.leaves).map(({ id }) => id);

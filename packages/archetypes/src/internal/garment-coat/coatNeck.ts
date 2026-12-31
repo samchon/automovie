@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCoat } from "../../models/garment/AutoMovieArchetypeCoat";
+import type { AutoMovieArchetypeCoat } from "../models/garment/AutoMovieArchetypeCoat";
 
 /** Which collar a coat has, told by the collar's own measures and not by the coat's name. */
 export function coatNeck(params: AutoMovieArchetypeCoat.IParams): Neck {

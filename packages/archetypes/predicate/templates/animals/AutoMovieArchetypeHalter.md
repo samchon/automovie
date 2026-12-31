@@ -2,7 +2,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`part` delegates once to `src/internal/templates/equid/animal-parts/declareHalterPart.ts#declareHalterPart`, which composes `@automovie/interface`, public primitives and owned helpers in `src/internal/templates/equid/`. Head length and radius, strap sizes, buckle/open angle, mass, material, color and drawing inputs become strap blocks, rolled loops, buckle hardware, hinge, site and symmetry declarations expressed through interface frames and expressions; no placement, fit, clearance or mass is solved locally. Geometry, Kinematics and Compiler evaluate the loops, open hinge, head clearance, mass and findings.
+`part` delegates once to `src/internal/templates/equid/animal-parts/declareHalterPart.ts#declareHalterPart`, which composes `@automovie/interface`, public primitives and owned helpers in `src/internal/templates/equid/`. Head length and radius, strap sizes, `noseband` share, buckle/open angle, mass, material, color and drawing inputs become strap blocks, rolled loops, buckle hardware, hinge, site and symmetry declarations expressed through interface frames and expressions; no placement, fit, clearance or mass is solved locally. Geometry, Kinematics and Compiler evaluate the loops, open hinge, head clearance, mass and findings.
 
 - satisfied: true
 

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeLectern } from "../../models/furniture/AutoMovieArchetypeLectern";
+import type { AutoMovieArchetypeLectern } from "../models/furniture/AutoMovieArchetypeLectern";
 
 /** Authored colors of a lectern, which its author may replace. */
 export const LECTERN_COLORS: Readonly<

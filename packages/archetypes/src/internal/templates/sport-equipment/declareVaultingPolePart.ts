@@ -20,6 +20,12 @@ export function declareVaultingPolePart(input: {
   readonly handLength?: M;
   readonly turn?: M;
   readonly links?: number;
+  readonly bend?: Readonly<{
+    readonly shortest?: M;
+    readonly turn?: M;
+    readonly longest?: M;
+    readonly halvings?: number;
+  }>;
   readonly massKg?: M;
   readonly drawing?: IAutoMoviePartLeaf["drawing"];
   readonly colors?: Readonly<Partial<Record<"pole", string>>>;
@@ -34,7 +40,10 @@ export function declareVaultingPolePart(input: {
   const hold = input.hold ?? 0.1;
   const spacing = input.spacing ?? 0.45;
   const handLength = input.handLength ?? 0.1;
-  const turn = input.turn ?? 190;
+  const turn = input.bend?.turn ?? input.turn ?? 190;
+  const shortest = input.bend?.shortest;
+  const longest = input.bend?.longest ?? 0.2;
+  const halvings = input.bend?.halvings ?? 5;
   const massKg = input.massKg ?? 1.5;
   const radius = AutoMovieArchetypeMeasure.product([0.5, diameter]);
   const top = AutoMovieArchetypeMeasure.difference(length, hold);
@@ -93,11 +102,12 @@ export function declareVaultingPolePart(input: {
       about: { x: 1, y: 0, z: 0 },
       held: "last",
       length: top,
-      turn,
-      turnPerLink: true,
+      ...(shortest === undefined
+        ? { turn, turnPerLink: true }
+        : { shortest }),
       ...(input.links === undefined ? {} : { links: input.links }),
-      longest: 0.2,
-      halvings: 5,
+      longest,
+      halvings,
     },
   };
   const exportedSites = {

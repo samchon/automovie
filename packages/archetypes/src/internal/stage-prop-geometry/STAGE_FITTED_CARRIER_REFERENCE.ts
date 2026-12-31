@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeStageFittedCarrier } from "../../models/props/equipment/AutoMovieArchetypeStageFittedCarrier";
+import type { AutoMovieArchetypeStageFittedCarrier } from "../models/props/equipment/AutoMovieArchetypeStageFittedCarrier";
 
 /** The carrier's walls and clearance where its author says nothing, metres; estimated. */
 export const STAGE_FITTED_CARRIER_REFERENCE = {

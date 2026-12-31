@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelDrawing,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeProjectile } from "../../models/weapons/AutoMovieArchetypeProjectile";
+import type { AutoMovieArchetypeProjectile } from "../models/weapons/AutoMovieArchetypeProjectile";
 import { piecedForm } from "../detail-forms/piecedForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 import { bladeForm } from "../stage-prop-geometry/bladeForm";

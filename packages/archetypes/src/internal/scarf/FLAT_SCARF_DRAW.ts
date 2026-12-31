@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeScarf } from "../../models/props/equipment/AutoMovieArchetypeScarf";
+import type { AutoMovieArchetypeScarf } from "../models/props/equipment/AutoMovieArchetypeScarf";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { SCARF_CLOTH } from "./SCARF_CLOTH";
 import { SCARF_UNITS } from "./SCARF_UNITS";

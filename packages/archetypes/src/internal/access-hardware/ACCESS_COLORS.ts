@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
+import type { AutoMovieArchetypeAccessHardware } from "../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 
 /** Authored colors of the hardware; none was matched to a product. */
 export const ACCESS_COLORS: Readonly<

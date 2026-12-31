@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMovieModelYieldSheet,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
@@ -56,11 +57,17 @@ export namespace AutoMovieArchetypeTennisNet {
   /** Reference net density and mass. */
   export const REFERENCE = { netDensity: 0.05, mass: 30 } as const;
 
+  /** Measured netting that hangs limp from the cord, posts and centre strap. */
+  export interface IMesh extends Pick<IAutoMovieModelYieldSheet, "fabric" | "source"> {
+    readonly weight: number;
+  }
+
   /** A tennis net as one part, metres and kilograms. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, Measure>>> {
     readonly massKg?: Measure;
     readonly build?: Partial<IBuild>;
+    readonly mesh?: IMesh;
     readonly hemEdges?: boolean;
     readonly colors?: Readonly<Partial<Record<"post" | "tape" | "net", string>>>;
   }

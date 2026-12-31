@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCookingPot } from "../../models/props/household/AutoMovieArchetypeCookingPot";
+import type { AutoMovieArchetypeCookingPot } from "../models/props/household/AutoMovieArchetypeCookingPot";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";

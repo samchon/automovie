@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypePell } from "../../models/weapons/AutoMovieArchetypePell";
+import type { AutoMovieArchetypePell } from "../models/weapons/AutoMovieArchetypePell";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

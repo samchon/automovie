@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeToilet } from "../../models/architecture/interior/AutoMovieArchetypeToilet";
+import type { AutoMovieArchetypeToilet } from "../models/architecture/interior/AutoMovieArchetypeToilet";
 
 /**
  * The flush lever of a close-coupled toilet, metres and degrees. An estimate: the read sheet

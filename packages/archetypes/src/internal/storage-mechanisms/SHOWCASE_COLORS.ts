@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShowcase } from "../../models/furniture/AutoMovieArchetypeShowcase";
+import type { AutoMovieArchetypeShowcase } from "../models/furniture/AutoMovieArchetypeShowcase";
 
 /** Authored colors of a showcase, which its author may replace. */
 export const SHOWCASE_COLORS: Readonly<

@@ -61,3 +61,38 @@ test("weighs another carton by its board and refuses one without room", () => {
   });
   assert.throws(() => readObjects({ box: AutoMovieArchetypeBox.part({ ...own, board: 0.16 }) }, ({ weigh }) => weigh("box")));
 });
+
+test("supports taped-shut cartons, custom build, colors, load and rating limits", () => {
+  const bar = { radius: 0.012, length: 0.14, stand: 0.05, mount: 0.008 };
+  const taped = AutoMovieArchetypeBox.part({
+    width: 0.6,
+    height: 0.4,
+    depth: 0.5,
+    kg: 1.4,
+    flaps: false,
+    sideHandles: true,
+    load: 10,
+    rating: 25,
+    build: { board: 0.007, bar },
+    colors: { board: "#112233", bars: "#445566" },
+  });
+  assert.ok(taped.uses.drawn?.draw?.constraints?.some((c) => c.reason === "The contents stay within the carton's rating."));
+  readObjects({ taped }, ({ site, weigh }) => {
+    assert.ok(Math.abs(weigh("taped").mass - 11.4) <= 1e-9);
+    assertTriple(site("taped", "leftGrip").at, [0.35, 0.2, 0], "custom bar stand");
+  });
+  assert.throws(() =>
+    readObjects(
+      { bad: AutoMovieArchetypeBox.part({ width: 0.43, height: 0.33, depth: 0.36, kg: 0.6, load: 25.5, rating: 25 }) },
+      ({ weigh }) => weigh("bad"),
+    ),
+    /rating/,
+  );
+  assert.throws(() =>
+    readObjects(
+      { bad: AutoMovieArchetypeBox.part({ width: 0.43, height: 0.33, depth: 0.36, kg: 0.6, load: -1 }) },
+      ({ weigh }) => weigh("bad"),
+    ),
+    /carton holds nothing or something/,
+  );
+});

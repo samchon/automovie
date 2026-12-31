@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeTightrope } from "../../models/gym/AutoMovieArchetypeTightrope";
+import type { AutoMovieArchetypeTightrope } from "../models/gym/AutoMovieArchetypeTightrope";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { BALANCE_COLORS } from "../balance-apparatus/BALANCE_COLORS";
 import { BALANCE_DRESSES } from "../balance-apparatus/BALANCE_DRESSES";

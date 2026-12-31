@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { declareConsolePart } from "../../internal/templates/console/declareConsolePart";
+import { CONSOLE_SIZES } from "../../internal/templates/console/CONSOLE_SIZES";
 
 /** A control console: a work surface before a hollow equipment bay. */
 export namespace AutoMovieArchetypeConsole {
@@ -14,7 +15,7 @@ export namespace AutoMovieArchetypeConsole {
   export type Colored = "surface" | "panels" | "bay";
   export type Size = "48in" | "60in" | "72in" | "specimen";
   export interface IPartParams {
-    readonly size?: Exclude<Size, "specimen">;
+    readonly size?: Size;
     readonly width?: IAutoMovieModelDeclaration.IBind<number, string>;
     readonly height?: IAutoMovieModelDeclaration.IBind<number, string>;
     readonly depth?: IAutoMovieModelDeclaration.IBind<number, string>;
@@ -29,9 +30,7 @@ export namespace AutoMovieArchetypeConsole {
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
     width: "m", height: "m", depth: "m", reach: "m", slab: "m", panel: "m", sheet: "m", mass: "kg",
   };
-  export const SIZES: Readonly<Record<Exclude<Size, "specimen">, Readonly<Partial<Record<Dimension, number>>>>> = {
-    "48in": { width: 48 * 0.0254 }, "60in": { width: 60 * 0.0254 }, "72in": { width: 72 * 0.0254 },
-  };
+  export const SIZES: Readonly<Record<Exclude<Size, "specimen">, Readonly<Partial<Record<Dimension, number>>>>> = CONSOLE_SIZES;
   export const CHOICES = { size: ["48in", "60in", "72in"] as const };
   export const REFERENCE: Readonly<Partial<Record<Dimension, number>>> = {
     height: 29 * 0.0254, depth: 34.625 * 0.0254, reach: 20 * 0.0254, slab: 1.125 * 0.0254,
@@ -39,7 +38,7 @@ export namespace AutoMovieArchetypeConsole {
   };
 
   /** Declare a console as a part whose sites and ports carry the names of {@link Affordance}. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareConsolePart(params, SIZES);
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareConsolePart(params);
   }
 }

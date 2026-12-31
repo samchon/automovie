@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCrab } from "../../models/animals/aquatic/AutoMovieArchetypeCrab";
+import type { AutoMovieArchetypeCrab } from "../models/animals/aquatic/AutoMovieArchetypeCrab";
 
 /** The sizes are estimates that an author can state over. */
 export const CRAB_REFERENCE: Readonly<

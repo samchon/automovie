@@ -32,3 +32,9 @@ test("builds a console to its author's own width and mass", (): void => {
   // A surface as deep as the whole console leaves no bay.
   refusePart(AutoMovieArchetypeConsole.part({ reach: 34.625 * INCH }), /positive/);
 });
+
+test("exposes console fit constraints and accepts specimen sizing", (): void => {
+  const custom = AutoMovieArchetypeConsole.part({ size: "specimen", width: 2.1, reach: 0.9 });
+  assert.equal(custom.draw?.constraints?.length, 2);
+  refusePart(custom, /The bay behind the work surface is hollow\./);
+});

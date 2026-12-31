@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFork } from "../../models/props/household/AutoMovieArchetypeFork";
+import type { AutoMovieArchetypeFork } from "../models/props/household/AutoMovieArchetypeFork";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";

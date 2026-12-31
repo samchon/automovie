@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArchetypeCannon";
+import type { AutoMovieArchetypeCannon } from "../models/weapons/AutoMovieArchetypeCannon";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { CANNON_PIECES_DRESS } from "../firearm-geometry/CANNON_PIECES_DRESS";
 import { NAVAL_CARRIAGE_FORMS } from "../firearm-geometry/NAVAL_CARRIAGE_FORMS";

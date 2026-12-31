@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeCigarette } from "../../models/props/equipment/AutoMovieArchetypeCigarette";
+import type { AutoMovieArchetypeCigarette } from "../models/props/equipment/AutoMovieArchetypeCigarette";
 import { touching } from "../contact-surfaces/touching";
 import { CIGARETTE_COLORS } from "./CIGARETTE_COLORS";
 import type { SmokingPropDrawDimension } from "./SmokingPropDrawDimension";

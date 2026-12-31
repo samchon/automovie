@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRitualProps } from "../../models/props/household/AutoMovieArchetypeRitualProps";
+import type { AutoMovieArchetypeRitualProps } from "../models/props/household/AutoMovieArchetypeRitualProps";
 import { createIncenseBurner } from "./createIncenseBurner";
 import { createIncenseStick } from "./createIncenseStick";
 import { createMeditationCushion } from "./createMeditationCushion";

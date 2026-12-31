@@ -19,17 +19,24 @@ export function declareBowlPart(
   const matter: IObjectPart.Matter = params.matter ?? "ceramic";
   const { size, kg } = ownSizes(VESSEL_MODELS.bowl[params.model ?? "ikea365"], params, [
     params.wall,
+    params.floor,
+    params.foot,
     params.matter,
   ]);
   const radius: IObjectPart.Measure = scaled<string>(0.5, size.diameter);
-  const foot: IObjectPart.Measure = scaled<string>(build.foot, radius);
+  const foot: IObjectPart.Measure = {
+    operator: "*",
+    left: params.foot ?? build.foot,
+    right: radius,
+  };
+  const floor: IObjectPart.Measure = params.floor ?? params.wall ?? build.floor;
   const vessel = roundVessel({
     outline: [
       { y: 0, radius: foot },
       { y: size.height, radius },
     ],
     wall: params.wall ?? build.wall,
-    floor: params.wall ?? build.floor,
+    floor,
     matter,
   });
   return declareObjectPart({

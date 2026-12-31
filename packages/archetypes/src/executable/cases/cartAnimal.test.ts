@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
-import { AutoMovieArchetypePony } from "../../models/animals/equid/AutoMovieArchetypePony";
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-import { AutoMovieArchetypeChariot } from "../../models/vehicles/land/AutoMovieArchetypeChariot";
-import { AutoMovieArchetypeHorseCart } from "../../models/vehicles/land/AutoMovieArchetypeHorseCart";
+import { AutoMovieArchetypeOx } from "../../internal/models/animals/domestic/AutoMovieArchetypeOx";
+import { AutoMovieArchetypePony } from "../../internal/models/animals/equid/AutoMovieArchetypePony";
+import { AutoMovieArchetypeCart } from "../../templates/vehicles/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeChariot } from "../../templates/vehicles/AutoMovieArchetypeChariot";
+import { AutoMovieArchetypeHorseCart } from "../../templates/vehicles/AutoMovieArchetypeHorseCart";
+import { asPartCase } from "./internal/asPartCase";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
 import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
 import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
@@ -50,13 +51,13 @@ function near(actual: number, expected: number, label: string): void {
 
 function gigOf(animal: AutoMovieArchetypeCart.IAnimal) {
   return compiler.model.compile(
-    AutoMovieArchetypeHorseCart.create({
+    asPartCase("horseCart", AutoMovieArchetypeHorseCart.part({
       ...CART_INPUTS.cart,
-      measurements: CART_SPECIMENS,
+      ...CART_SPECIMENS.dennettGig,
       model: "dennettGig",
       clearance: 0.3,
       animal,
-    }),
+    })),
   );
 }
 
@@ -127,8 +128,10 @@ describe("a cart made to the harness of its animal", (): void => {
 });
 
 describe("a pole made to the yoke of its animals", (): void => {
-  const chariot = (params: AutoMovieArchetypeChariot.IParams) =>
-    compiler.model.compile(AutoMovieArchetypeChariot.create({ model: "carter122", ...params }, 1));
+  const chariot = (params: AutoMovieArchetypeChariot.IPartParams) =>
+    compiler.model.compile(
+      asPartCase("chariot", AutoMovieArchetypeChariot.part({ model: "carter122", ...params }), { seed: 1 }),
+    );
 
   test("ends at the withers, or at the hook of a yoke", (): void => {
     const end = (animal: AutoMovieArchetypeCart.IAnimal): number =>
@@ -157,13 +160,13 @@ describe("a pole made to the yoke of its animals", (): void => {
   test("ends an own two-wheeler's pole there too", (): void => {
     const { model } = requireArchetypeFixture(
       compiler.model.compile(
-        AutoMovieArchetypeCart.create({
+        asPartCase("cart", AutoMovieArchetypeCart.part({
           kind: "own",
           carrier: { axles: 1, body: "platform", draught: "pole" },
           animal: cartAnimal({}, 1.4),
           mass: 35, wheelDiameter: 0.95, track: 1.7,
           floorWidth: 1, floorDepth: 0.5, railHeight: 0.8, poleLength: 2.5,
-        }),
+        })),
       ),
     );
     near(pointOf(model, "coupling").y, 1.4, "pole");

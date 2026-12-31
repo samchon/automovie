@@ -164,7 +164,7 @@ export namespace AutoMovieArchetypePart {
   }
 
   /** State one slot capability demand and optional caller name map. */
-  export function slot(input: IAutoMoviePartSlot = {}): IAutoMoviePartSlot {
+  export function slot(input?: IAutoMoviePartSlot): IAutoMoviePartSlot {
     return declarePartSlot(input);
   }
 
@@ -179,7 +179,7 @@ export namespace AutoMovieArchetypePart {
   }
 
   /** State one floor-support and horizontal-origin law for the settled occurrence. */
-  export function ground(input: IAutoMoviePartGround = {}): IAutoMoviePartGround {
+  export function ground(input?: IAutoMoviePartGround): IAutoMoviePartGround {
     return declarePartGround(input);
   }
 }

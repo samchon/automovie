@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeShot } from "../../models/sport/equipment/AutoMovieArchetypeShot";
+import type { AutoMovieArchetypeShot } from "../models/sport/equipment/AutoMovieArchetypeShot";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { SHOT_BANDS } from "../sport-implements/SHOT_BANDS";
 import { SHOT_REFERENCE } from "../sport-implements/SHOT_REFERENCE";

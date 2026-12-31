@@ -13,7 +13,7 @@ import { ownInput } from "./ownInput";
 import { readInput } from "./readInput";
 
 describe("ownInput single-pass plain ownership and defensive exotic guards", (): void => {
-  test.each([8, 16])("visits kept buffers once per charge across %i aliases", (size) => {
+  test.each([8, 16])("charges a kept answer by its root and never lists its buffers across %i aliases", (size) => {
     const db = createDatabase();
     try {
       const query = db.register<boolean, (number | Float64Array)[], never>({
@@ -45,21 +45,25 @@ describe("ownInput single-pass plain ownership and defensive exotic guards", ():
         try {
           const aliases = Array.from({ length: size }, () => curves);
           const input = ownInput(db.store, aliases);
-          const copies = visits;
           const spine = new Set<object>();
           const answer = measureValue(db.store, aliases, { spine, findings: aliases.slice() });
-          const totals = [copies, visits - copies];
+          assert.equal(visits, 0);
           assert.ok(answer.findings);
           for (const charge of [input, answer, answer.findings]) {
             assert.equal(charge.bytes, 8 * (size + 1));
-            assert.deepEqual([...charge.owners], [...table]);
+            assert.deepEqual([...charge.owners], [[curves, table.get(curves)]]);
           }
+          // The root leads to what it holds. The iterator above counts each listing of it.
+          const children = [...table.keys()].filter((owner) => owner !== curves);
+          assert.equal(children.length, binary ? size : 0);
+          assert.ok(children.every((owner) => db.store.charges.get(owner)?.references === 1));
+          assert.equal([...table].length, table.size);
+          assert.equal(visits, 1);
           assert.equal(spine.has(curves), binary);
           for (const list of [input.key.input, answer.value, answer.findings.value]) {
             assert.ok(Array.isArray(list) && list.every((entry) => entry === curves));
             if (list !== input.key.input) assert.equal(spine.has(list), binary);
           }
-          assert.deepEqual(totals, binary ? [1, 2] : [0, 0]);
         } finally {
           Reflect.deleteProperty(table, Symbol.iterator);
         }

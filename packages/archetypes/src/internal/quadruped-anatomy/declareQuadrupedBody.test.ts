@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { EQUID_INPUTS } from "../../executable/cases/internal/EQUID_INPUTS";
-import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeEquid } from "../../models/animals/equid/AutoMovieArchetypeEquid";
+import { AutoMovieArchetypeQuadrupedBody } from "../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeEquid } from "../models/animals/equid/AutoMovieArchetypeEquid";
 import { measureArchetypeJoin } from "../test/archetypes/measureArchetypeJoin";
 import { posedSkin } from "../test/archetypes/posedSkin";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";

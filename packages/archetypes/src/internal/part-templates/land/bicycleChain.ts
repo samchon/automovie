@@ -1,7 +1,7 @@
 import type { IAutoMovieModelDraw, IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
-import type { AutoMovieArchetypeBicycle } from "../../../models/vehicles/land/AutoMovieArchetypeBicycle";
+import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { scaled } from "../../authored-measures/scaled";
 import { pitchRadius } from "../../vehicle-structures/pitchRadius";
 import type { IStatedCount } from "../IStatedCount";

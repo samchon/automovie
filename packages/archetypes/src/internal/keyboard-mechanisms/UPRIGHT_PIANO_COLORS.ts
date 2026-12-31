@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUprightPiano } from "../../models/music/AutoMovieArchetypeUprightPiano";
+import type { AutoMovieArchetypeUprightPiano } from "../models/music/AutoMovieArchetypeUprightPiano";
 
 /** Authored colors of an upright piano; none was matched to a product. */
 export const UPRIGHT_PIANO_COLORS: Readonly<

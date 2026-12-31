@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLighter } from "../../models/props/household/AutoMovieArchetypeLighter";
+import type { AutoMovieArchetypeLighter } from "../models/props/household/AutoMovieArchetypeLighter";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";

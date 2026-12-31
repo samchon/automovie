@@ -4,11 +4,11 @@ import { describe, test } from "vitest";
 
 import { archetypeFamilyCompiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
 import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
-import { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieArchetypeLongGun";
-import { AutoMovieArchetypeStageMatchlock } from "../../models/weapons/AutoMovieArchetypeStageMatchlock";
-import { AutoMovieArchetypeStagePercussionRifle } from "../../models/weapons/AutoMovieArchetypeStagePercussionRifle";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
+import { AutoMovieArchetypeLongGun } from "../models/weapons/AutoMovieArchetypeLongGun";
+import { AutoMovieArchetypeStageMatchlock } from "../models/weapons/AutoMovieArchetypeStageMatchlock";
+import { AutoMovieArchetypeStagePercussionRifle } from "../models/weapons/AutoMovieArchetypeStagePercussionRifle";
 import { assertDetailNear } from "../test/archetypes/assertDetailNear";
 import { prepareArchetype } from "../test/archetypes/prepareArchetype";
 

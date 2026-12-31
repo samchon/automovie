@@ -1,6 +1,6 @@
-import type { AutoMovieArchetypeDetail } from "../../models/core/AutoMovieArchetypeDetail";
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeDie } from "../../models/props/equipment/AutoMovieArchetypeDie";
+import type { AutoMovieArchetypeDetail } from "../models/core/AutoMovieArchetypeDetail";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeDie } from "../models/props/equipment/AutoMovieArchetypeDie";
 import { quantity } from "../authored-measures/quantity";
 
 /** A tumbled cube, round by its edge all about its flat faces. */

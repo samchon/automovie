@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLungeWhip } from "../../models/animals/equid/AutoMovieArchetypeLungeWhip";
+import type { AutoMovieArchetypeLungeWhip } from "../models/animals/equid/AutoMovieArchetypeLungeWhip";
 import { touching } from "../contact-surfaces/touching";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";

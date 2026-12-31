@@ -211,6 +211,17 @@ export function declareFlowerPart(
         leaf: AutoMovieArchetypeDraw.limitPositive<"leaf">("m", "Leaf length must be positive."),
         mass: AutoMovieArchetypeDraw.limitPositive<"mass">("kg", "Flower mass must be positive."),
       },
+      constraints: [
+        AutoMovieArchetypeDraw.constraint({
+          terms: {
+            height: 1,
+            bloom: AutoMovieArchetypeMeasure.product([-0.5, AutoMovieArchetypeMeasure.sin(form.tilt)]),
+          },
+          minimum: 0,
+          open: "minimum",
+          reason: "The stem rises from the ground to the bloom.",
+        }),
+      ],
     }),
   });
 }

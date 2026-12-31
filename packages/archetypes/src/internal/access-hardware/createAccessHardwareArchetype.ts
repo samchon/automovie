@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
+import type { AutoMovieArchetypeAccessHardware } from "../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
 import { ACCESS_BUILD } from "./ACCESS_BUILD";
 import { ACCESS_COLORS } from "./ACCESS_COLORS";

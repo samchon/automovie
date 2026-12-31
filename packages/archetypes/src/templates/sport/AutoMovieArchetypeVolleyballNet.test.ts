@@ -57,6 +57,28 @@ test("sizes class height, posts, antennae, band and string mesh from stated valu
   });
 });
 
+test("attaches measured mesh as a limp sheet pinned to the top tape and bottom corners", () => {
+  const mesh = {
+    fabric: { bending: 2e-5, warp: 4000, weft: 3000 },
+    source: "Authored for this test.",
+    weight: 0.2,
+  } as const;
+  const fixture = openPartFixture({ net: AutoMovieArchetypeVolleyballNet.part({ mesh }) });
+  try {
+    const yields = requireArchetypeFixture(fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: "net" }, { type: "yields" },
+    ));
+    assert.deepEqual(Object.keys(yields), ["mesh"]);
+    const give = yields["mesh"];
+    assert.ok(give?.type === "sheet");
+    assert.deepEqual(give.fabric, mesh.fabric);
+    assert.deepEqual(give.held, ["hemTop", "hemFootLeft", "hemFootRight"]);
+    assert.ok(give.open! > 0.7 && give.open! < 1);
+  } finally {
+    fixture.close();
+  }
+});
+
 test("keeps physical dimensions, sites and ports in high detail while changing drawings", () => {
   assertPartDetail(AutoMovieArchetypeVolleyballNet.part(), {
     ports: ["top", "leftPost"], label: "volleyball-net",

@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMovieModelYieldSheet,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
@@ -39,6 +40,11 @@ export namespace AutoMovieArchetypeBasketballHoop {
     readonly twine: number;
   }
 
+  /** Measured netting that hangs limp from the rim loops and gives under a ball. */
+  export interface IMesh extends Pick<IAutoMovieModelYieldSheet, "fabric" | "source"> {
+    readonly mass: number;
+  }
+
   /** The unit of each size of a basketball hoop. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> = {
     bar: "m", board: "m", height: "m", mass: "kg", offset: "m", ring: "m",
@@ -67,6 +73,7 @@ export namespace AutoMovieArchetypeBasketballHoop {
     readonly hold?: Measure;
     readonly drop?: Measure;
     readonly basket?: Partial<IBasket> | null;
+    readonly mesh?: IMesh;
     readonly pole?: Readonly<{ readonly radius: Measure; readonly behind: Measure }>;
     readonly hemLoops?: boolean;
     readonly colors?: Readonly<Partial<Record<"board" | "ring" | "net" | "pole", string>>>;

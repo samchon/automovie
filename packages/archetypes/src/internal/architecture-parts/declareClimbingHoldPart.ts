@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeClimbingHold } from "../../models/architecture/structure/AutoMovieArchetypeClimbingHold";
+import { AutoMovieArchetypeClimbingHold } from "../models/architecture/structure/AutoMovieArchetypeClimbingHold";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { CLIMBING_HOLD_COLOR } from "../mounted-fixtures/CLIMBING_HOLD_COLOR";

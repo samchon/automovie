@@ -338,7 +338,8 @@ test("net resolves symbolic spacing and follows mirrored and rotated uses", () =
     }),
   );
   assert.deepEqual(rotated.errors, []);
-  assertTriple(rotated.ports?.anchor?.xyz ?? [0, 0, 0], [-0.5, 0.2, 0], "rotated net pin");
+  // panel.base faces +Z (along +X); root.mount turns +Y by +90 deg about Z, so [0.2, 0.5, 0] maps to [0, 0.2, -0.5].
+  assertTriple(rotated.ports?.anchor?.xyz ?? [0, 0, 0], [0, 0.2, -0.5], "rotated net pin");
 });
 
 test("net preserves faulty panel and look values for compiler findings", () => {

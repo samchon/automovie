@@ -159,6 +159,9 @@ export namespace AutoMovieArchetypeShower {
     /** Its mass, kilograms. */
     readonly mass?: number;
 
+    /** Whether sizes come from published standards or a specimen's own measurements. */
+    readonly source?: "published" | "specimen";
+
     /** The water of all holes together. Absent, nothing pours and there is no `pouring`. */
     readonly stream?: AutoMovieArchetypeMixer.IStream;
 
@@ -174,7 +177,7 @@ export namespace AutoMovieArchetypeShower {
    * {@link Affordance}, with the site `controlFace` on the valve. Its `base` port is on the floor
    * in the middle of its back edge.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareShowerPart(params);
   }
 }

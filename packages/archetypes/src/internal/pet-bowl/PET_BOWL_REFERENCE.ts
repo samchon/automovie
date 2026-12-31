@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePetBowl } from "../../models/props/household/AutoMovieArchetypePetBowl";
+import type { AutoMovieArchetypePetBowl } from "../models/props/household/AutoMovieArchetypePetBowl";
 
 /**
  * One layout of each kind for display and for callers without a measured

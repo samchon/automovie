@@ -97,3 +97,20 @@ test("an absent visor station leaves the crown and front contact without substit
     compiler.close();
   }
 });
+
+test("carries Stetson bands, pinch/crown constraints and style choice on brimHat", () => {
+  const published = AutoMovieArchetypeHat.part({
+    style: "brimHat",
+    sizes: "published",
+    width: 0.32,
+    height: 0.11,
+    depth: 0.176,
+    thickness: 0.003,
+    mass: 0.14,
+  });
+  assert.ok(published.draw?.bands?.headRound && published.draw.bands.brim && published.draw.bands.height);
+  assert.ok(published.draw?.choices?.style);
+  assert.equal(published.draw?.constraints?.some((row) => row.reason === "Leave a pinch on each side of the brim."), true);
+  assert.equal(published.draw?.constraints?.some((row) => row.reason === "The crown wall lies between brim and top."), true);
+  assert.equal(published.draw?.constraints?.some((row) => row.reason === "The crown wall leaves room for a head."), true);
+});

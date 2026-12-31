@@ -29,7 +29,7 @@ export namespace AutoMovieArchetypeCellFront {
   export type IInput = IPartParams;
 
   /** Declare a barred prison cell front as a composable part with `bar1..barN` grip sites. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareCellFrontPart(params);
   }
 }

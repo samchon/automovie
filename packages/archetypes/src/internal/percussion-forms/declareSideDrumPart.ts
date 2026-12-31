@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSideDrum } from "../../models/music/AutoMovieArchetypeSideDrum";
+import type { AutoMovieArchetypeSideDrum } from "../models/music/AutoMovieArchetypeSideDrum";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { SIDE_DRUM_BUILD } from "../instrument-construction/SIDE_DRUM_BUILD";
 import { sideDrumDress } from "../instrument-construction/sideDrumDress";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHarp } from "../../models/music/AutoMovieArchetypeHarp";
+import type { AutoMovieArchetypeHarp } from "../models/music/AutoMovieArchetypeHarp";
 
 /** The build of a harp whose author states none; all of it is an estimate. */
 export const HARP_BUILD: AutoMovieArchetypeHarp.IBuild = {

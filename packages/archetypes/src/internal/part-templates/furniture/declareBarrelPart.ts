@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeBarrel } from "../../../models/furniture/AutoMovieArchetypeBarrel";
+import { AutoMovieArchetypeBarrel } from "../../models/furniture/AutoMovieArchetypeBarrel";
 import { catalogueSizing } from "../../authored-measures/catalogueSizing";
 import { BARREL_BANDS } from "../../furniture-geometry/BARREL_BANDS";
 import { BARREL_DRUMS } from "../../furniture-geometry/BARREL_DRUMS";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTrousers } from "../../models/garment/AutoMovieArchetypeTrousers";
+import type { AutoMovieArchetypeTrousers } from "../models/garment/AutoMovieArchetypeTrousers";
 import { TITAN_BLOCK } from "./TITAN_BLOCK";
 
 /** The trouser block with what the author states in place of its shares. */

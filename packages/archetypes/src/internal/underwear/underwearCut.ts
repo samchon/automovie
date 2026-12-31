@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../models/garment/AutoMovieArchetypeUnderwear";
 import { UNDERWEAR_CUTS } from "./UNDERWEAR_CUTS";
 
 /** One garment's cut: the named one, with what the author states in place of its figures. */

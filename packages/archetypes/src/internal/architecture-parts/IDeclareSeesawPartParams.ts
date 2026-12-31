@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
+import type { AutoMovieArchetypeSeesaw } from "../models/architecture/structure/AutoMovieArchetypeSeesaw";
 import type { PartMeasure } from "../part-templates/mechanism/PartMeasure";
 
 /** Parameters for declaring a playground seesaw as a reusable part. */

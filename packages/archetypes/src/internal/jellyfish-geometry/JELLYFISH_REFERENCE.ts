@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeJellyfish } from "../../models/animals/aquatic/AutoMovieArchetypeJellyfish";
+import type { AutoMovieArchetypeJellyfish } from "../models/animals/aquatic/AutoMovieArchetypeJellyfish";
 
 /** The sizes are estimates that an author can state over. */
 export const JELLYFISH_REFERENCE: Readonly<

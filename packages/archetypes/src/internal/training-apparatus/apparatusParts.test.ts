@@ -3,8 +3,8 @@ import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
 import { SPORT_INPUTS } from "../../executable/cases/internal/SPORT_INPUTS";
-import { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
-import { AutoMovieArchetypeUnevenBars } from "../../models/gym/AutoMovieArchetypeUnevenBars";
+import { AutoMovieArchetypeStillRings } from "../models/gym/AutoMovieArchetypeStillRings";
+import { AutoMovieArchetypeUnevenBars } from "../models/gym/AutoMovieArchetypeUnevenBars";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeJumpRope } from "../../templates/gym/AutoMovieArchetypeJumpRope";
 import { AutoMovieArchetypeJumpRopeHandle } from "../../templates/gym/AutoMovieArchetypeJumpRopeHandle";

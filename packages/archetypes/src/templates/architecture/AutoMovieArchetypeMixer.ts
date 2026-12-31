@@ -19,6 +19,7 @@ export namespace AutoMovieArchetypeMixer {
     readonly flow: Measure;
     readonly speed: Measure;
     readonly falls: Measure;
+    readonly color?: string;
     readonly material?: string;
   }
 
@@ -55,12 +56,12 @@ export namespace AutoMovieArchetypeMixer {
   }
 
   /** Declare a deck-mounted mixer with coupled tap and lift hinges and a fixed mouth. */
-  export function compose(params: IParams = {}): IAutoMoviePartAssembly {
+  export function compose(params?: IParams): IAutoMoviePartAssembly {
     return declareMixerCompose(params);
   }
 
   /** Mount a reusable or supplied mixer on a basin or sink deck. */
-  export function deck(params: IDeckParams = {}): IAutoMoviePartAssembly {
+  export function deck(params?: IDeckParams): IAutoMoviePartAssembly {
     return declareMixerDeck(params);
   }
 }

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeUnderwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
+import type { AutoMovieArchetypeUnderwear } from "../models/garment/AutoMovieArchetypeUnderwear";
 import { UNDERWEAR_BLOCKS } from "./UNDERWEAR_BLOCKS";
 
 /** One garment's block with what the author states in place of its proportions. */

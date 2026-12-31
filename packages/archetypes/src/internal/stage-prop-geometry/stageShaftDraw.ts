@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
+import type { AutoMovieArchetypeStageWeaponProp } from "../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { scaled } from "../authored-measures/scaled";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { STAGE_SHAFT_LAWS } from "./STAGE_SHAFT_LAWS";

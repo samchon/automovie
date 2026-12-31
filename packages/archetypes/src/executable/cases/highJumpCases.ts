@@ -1,30 +1,31 @@
 import { HIGH_JUMP_APPARATUS } from "../../internal/track-apparatus/HIGH_JUMP_APPARATUS";
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
-import { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
+import { AutoMovieArchetypeHighJump } from "../../templates/sport/equipment/AutoMovieArchetypeHighJump";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { partReaches } from "./internal/partReaches";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
+import { asPartCase } from "./internal/asPartCase";
 
 /** The bar with both its end pieces. */
-const BAR = ["crossbar", "barEnd-left", "barEnd-right"] as const;
+const BAR = ["crossbar/rod", "crossbar/leftEnd", "crossbar/rightEnd"] as const;
 
 /** Each end piece lies on what holds it. */
 const held = (by: string): IArchetypePromise[] =>
   (["left", "right"] as const).map((hand) => ({
     name: `the ${hand} end of the bar lies on its ${by}`,
-    read: { type: "gap", from: [`barEnd-${hand}`], to: [`${by}-${hand}`] },
+    read: { type: "gap", from: [`crossbar/${hand}End`], to: [`${hand}${by}`] },
     equals: 0,
     within: 1e-6,
   }));
 
 /** A school's low high jump, every size its author's. */
 const schoolJump = (
-  changes: Partial<AutoMovieArchetypeHighJump.IParams> = {},
+  changes: Partial<AutoMovieArchetypeHighJump.IPartParams> = {},
 ) =>
-  AutoMovieArchetypeHighJump.create({
+  asPartCase("case", AutoMovieArchetypeHighJump.part({
     height: 1.1,
     length: 3,
     diameter: 0.025,
@@ -33,18 +34,17 @@ const schoolJump = (
     span: 3.06,
     above: 0.4,
     uprightDiameter: 0.04,
-    uprightDensity: 2,
-    barDensity: 0.4,
     supportLength: 0.05,
     supportWidth: 0.03,
     supportThickness: 0.004,
     baseLength: 0.6,
     baseWidth: 0.3,
     baseHeight: 0.01,
-    mass: 14,
+    massKg: 14,
+    barKg: 1.5,
     dislodge: 0.5,
     ...changes,
-  });
+  }), { seed: 1 });
 
 /** The box as World Athletics' figure states it, without its tolerance. */
 const BOX = {
@@ -60,9 +60,14 @@ const BOX = {
 export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
   "high-jump-2-m": {
     create: () =>
-      AutoMovieArchetypeHighJump.create({ kind: "highJump", ...SPORT_INPUTS.highJump, height: 2, length: 4, span: 4.02, diameter: 0.03 },
-        3,
-      ),
+      asPartCase("case", AutoMovieArchetypeHighJump.part({
+        kind: "highJump",
+        massKg: SPORT_INPUTS.highJump.mass,
+        height: 2,
+        length: 4,
+        span: 4.02,
+        diameter: 0.03,
+      }), { seed: 3 }),
     promises: [
       {
         name: "the crossbar is 4 m long",
@@ -75,7 +80,7 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["crossbar"], align: { y: "max" } },
+          to: { parts: ["crossbar/rod"], align: { y: "max" } },
           along: "y",
         },
         equals: 2,
@@ -83,7 +88,7 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the crossbar is 30 mm through",
-        read: { type: "extent", parts: ["crossbar"], along: "y" },
+        read: { type: "extent", parts: ["crossbar/rod"], along: "y" },
         equals: 0.03,
         within: 1e-9,
       },
@@ -98,26 +103,26 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["base-left"], align: { y: "min" } },
+          to: { parts: ["leftBase"], align: { y: "min" } },
           along: "y",
         },
         equals: 0,
         within: 1e-9,
       },
-      ...held("support"),
+      ...held("Support"),
       {
         name: "the bar's left end keeps 10 mm from its upright, as the rule's figure asks",
-        read: { type: "gap", from: ["barEnd-left"], to: ["upright-left"] },
+        read: { type: "gap", from: ["crossbar/leftEnd"], to: ["leftUpright"] },
         equals: HIGH_JUMP_APPARATUS.highJump.clear,
         within: 1e-6,
       },
       {
         name: "the uprights stand the span apart",
-        read: { type: "gap", from: ["upright-left"], to: ["upright-right"] },
+        read: { type: "gap", from: ["leftUpright"], to: ["rightUpright"] },
         equals: 4.02,
         within: 1e-6,
       },
-      partReaches("upright-left", "y", "max", 2.1),
+      partReaches("leftUpright", "y", "max", 2.1),
       MASS_PROMISE,
     ],
   },
@@ -126,17 +131,17 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
     promises: [
       MASS_PROMISE,
       spanPromise("x", "length", BAR),
-      spanPromise("y", "diameter", ["crossbar"]),
-      spanPromise("x", "endLength", ["barEnd-left"]),
-      spanPromise("z", "endWidth", ["barEnd-left"]),
-      spanPromise("x", "supportLength", ["support-right"]),
-      spanPromise("z", "supportWidth", ["support-right"]),
-      spanPromise("y", "supportThickness", ["support-right"]),
-      spanPromise("z", "baseLength", ["base-right"]),
-      partReaches("crossbar", "y", "max", 1.1),
-      partReaches("upright-right", "y", "max", 1.5),
-      partReaches("upright-right", "x", "max", -1.53),
-      ...held("support"),
+      spanPromise("y", "diameter", ["crossbar/rod"]),
+      spanPromise("x", "endLength", ["crossbar/leftEnd"]),
+      spanPromise("z", "endWidth", ["crossbar/leftEnd"]),
+      spanPromise("x", "supportLength", ["rightSupport"]),
+      spanPromise("z", "supportWidth", ["rightSupport"]),
+      spanPromise("y", "supportThickness", ["rightSupport"]),
+      spanPromise("z", "baseLength", ["rightBase"]),
+      partReaches("crossbar/rod", "y", "max", 1.1),
+      partReaches("rightUpright", "y", "max", 1.5),
+      partReaches("rightUpright", "x", "max", -1.53),
+      ...held("Support"),
     ],
   },
   "high-jump-school-on-pegs": {
@@ -146,29 +151,30 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
     }),
     promises: [
       MASS_PROMISE,
-      partReaches("crossbar", "z", "center", 0.2),
-      partReaches("upright-right", "x", "max", -1.65),
-      ...held("peg"),
+      partReaches("crossbar/rod", "z", "center", 0.2),
+      partReaches("rightUpright", "x", "max", -1.65),
+      ...held("Peg"),
     ],
   },
   ...faultyCases(schoolJump, {
-    "high-jump-bar-between-the-uprights": [{ span: 2.95 }, "into upright-"],
+    "high-jump-bar-between-the-uprights": [{ span: 2.95 }, "into leftUpright"],
     "high-jump-of-its-author-without-a-bar": [{ length: undefined }, "The bar reaches from one upright to the other."],
-    "high-jump-bar-in-the-feet": [{ height: 0.02 }, "into base-"],
+    "high-jump-bar-in-the-feet": [{ height: 0.02 }, "into leftBase"],
     "high-jump-bar-in-the-ground": [{ height: 0.02 }, "below what carries the model"],
-    "high-jump-bar-all-ends": [{ endLength: 1.6 }, "into barEnd-right"],
+    "high-jump-bar-all-ends": [{ endLength: 1.6 }, "into crossbar/rightEnd"],
   }),
   "pole-vault-4-m": {
     create: () =>
-      AutoMovieArchetypeHighJump.create({ ...SPORT_INPUTS.poleVault, kind: "poleVault",
-          height: 4,
-          length: 4.5,
-          span: 4.3,
-          diameter: 0.03,
-          setback: 0.5,
-          ...BOX, },
-        3,
-      ),
+      asPartCase("case", AutoMovieArchetypeHighJump.part({
+        kind: "poleVault",
+        massKg: SPORT_INPUTS.poleVault.mass,
+        height: 4,
+        length: 4.5,
+        span: 4.3,
+        diameter: 0.03,
+        setback: 0.5,
+        ...BOX,
+      }), { seed: 3 }),
     promises: [
       {
         name: "the crossbar is 4.5 m long",
@@ -180,8 +186,8 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the pegs are the set span apart",
         read: {
           type: "distance",
-          from: { parts: ["peg-right"], align: { x: "max" } },
-          to: { parts: ["peg-left"], align: { x: "min" } },
+          from: { parts: ["rightPeg"], align: { x: "max" } },
+          to: { parts: ["leftPeg"], align: { x: "min" } },
           along: "x",
         },
         equals: 4.3,
@@ -202,22 +208,22 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
         name: "the left standard stands clear of the bar's end",
         read: {
           type: "distance",
-          from: { parts: ["barEnd-left"], align: { x: "max" } },
-          to: { parts: ["upright-left"], align: { x: "min" } },
+          from: { parts: ["crossbar/leftEnd"], align: { x: "max" } },
+          to: { parts: ["leftUpright"], align: { x: "min" } },
           along: "x",
         },
         equals: 0.2,
         within: 1e-9,
       },
-      ...held("peg"),
-      ...held("backing"),
+      ...held("Peg"),
+      ...held("Backing"),
       MASS_PROMISE,
       {
         name: "the right standard stands clear of the bar's end",
         read: {
           type: "distance",
-          from: { parts: ["upright-right"], align: { x: "max" } },
-          to: { parts: ["barEnd-right"], align: { x: "min" } },
+          from: { parts: ["rightUpright"], align: { x: "max" } },
+          to: { parts: ["crossbar/rightEnd"], align: { x: "min" } },
           along: "x",
         },
         equals: 0.2,
@@ -229,7 +235,7 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
           type: "distance",
           from: { at: {} },
           to: {
-            parts: ["base-left", "base-right"],
+            parts: ["leftBase", "rightBase"],
             align: { y: "min" },
           },
           along: "y",
@@ -256,17 +262,17 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "the box is 0.6 m wide at its front",
-        read: { type: "extent", parts: ["box-floor"], along: "x" },
+        read: { type: "extent", parts: ["boxFloor"], along: "x" },
         equals: BOX.boxWidth,
       },
       {
         name: "the stop board is 0.408 m wide at the runway",
-        read: { type: "extent", parts: ["box-stop"], along: "x" },
+        read: { type: "extent", parts: ["boxStop"], along: "x" },
         equals: BOX.boxTop,
       },
       {
         name: "the box is 0.15 m wide where the pole is caught",
-        read: { type: "gap", from: ["box-side-left"], to: ["box-side-right"] },
+        read: { type: "gap", from: ["leftBoxSide"], to: ["rightBoxSide"] },
         equals: BOX.boxEnd,
         within: 1e-6,
       },
@@ -275,7 +281,7 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
         read: {
           type: "distance",
           from: { at: {} },
-          to: { parts: ["box-floor"], align: { z: "min" } },
+          to: { parts: ["boxFloor"], align: { z: "min" } },
           along: "z",
         },
         equals: -BOX.boxLength,
@@ -286,7 +292,7 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
           type: "distance",
           from: { at: {} },
           to: {
-            parts: ["box-floor", "box-stop", "box-side-left", "box-side-right"],
+            parts: ["boxFloor", "boxStop", "leftBoxSide", "rightBoxSide"],
             align: { y: "max" },
           },
           along: "y",
@@ -295,15 +301,15 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
       },
       {
         name: "each side closes the box against its floor",
-        read: { type: "gap", from: ["$"], to: ["box-floor"] },
-        each: "box-side-",
+        read: { type: "gap", from: ["$"], to: ["boxFloor"] },
+        each: "BoxSide",
         equals: 0,
         within: 1e-6,
       },
       {
         name: "each side closes the box against its stop board",
-        read: { type: "gap", from: ["$"], to: ["box-stop"] },
-        each: "box-side-",
+        read: { type: "gap", from: ["$"], to: ["boxStop"] },
+        each: "BoxSide",
         equals: 0,
         within: 1e-6,
       },
@@ -311,17 +317,14 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pole-vault-drawn-box": {
     create: () =>
-      AutoMovieArchetypeHighJump.create(
-        {
-          ...SPORT_INPUTS.poleVault,
-          kind: "poleVault",
-        },
-        5,
-      ),
+      asPartCase("case", AutoMovieArchetypeHighJump.part({
+        kind: "poleVault",
+        massKg: SPORT_INPUTS.poleVault.mass,
+      }), { seed: 5 }),
     promises: [
       {
         name: "the drawn stop board ends at the drawn width",
-        read: { type: "extent", parts: ["box-stop"], along: "x" },
+        read: { type: "extent", parts: ["boxStop"], along: "x" },
         equals: { read: { type: "dimension", id: "boxTop" } },
       },
       {
@@ -338,26 +341,20 @@ export const highJumpCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "pole-vault-wide-stop": {
     create: () =>
-      AutoMovieArchetypeHighJump.create(
-        {
-          ...SPORT_INPUTS.poleVault,
-          kind: "poleVault",
-          boxEnd: 0.375,
-        },
-        5,
-      ),
+      asPartCase("case", AutoMovieArchetypeHighJump.part({
+        kind: "poleVault",
+        massKg: SPORT_INPUTS.poleVault.mass,
+        boxEnd: 0.375,
+      }), { seed: 5 }),
     faults: true,
   },
   "high-jump-with-a-box": {
     create: () =>
-      AutoMovieArchetypeHighJump.create(
-        {
-          ...SPORT_INPUTS.highJump,
-          kind: "highJump",
-          boxDepth: BOX.boxDepth,
-        },
-        5,
-      ),
+      asPartCase("case", AutoMovieArchetypeHighJump.part({
+        kind: "highJump",
+        massKg: SPORT_INPUTS.highJump.mass,
+        boxDepth: BOX.boxDepth,
+      }), { seed: 5 }),
     faults: true,
   },
 };

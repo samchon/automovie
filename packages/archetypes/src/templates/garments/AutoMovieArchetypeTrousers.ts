@@ -1,9 +1,9 @@
 import type { AutoMovieArchetypeGarmentPiece } from "../../primitives/garment/AutoMovieArchetypeGarmentPiece";
-import { AutoMovieArchetypeGarmentDraft } from "../../primitives/garment/AutoMovieArchetypeGarmentDraft";
 import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration, IAutoMovieGarmentSolid } from "@automovie/interface";
 import { CHARLIE_POCKETS } from "../../internal/templates/garments/AutoMovieArchetypeTrousers/garment-pattern/CHARLIE_POCKETS";
 import { TITAN_BLOCK } from "../../internal/templates/garments/AutoMovieArchetypeTrousers/garment-trousers/TITAN_BLOCK";
 import { declareTrousers } from "../../internal/templates/garments/AutoMovieArchetypeTrousers/garment-trousers/declareTrousers";
+import { declareTrousersDraft } from "../../internal/templates/garments/AutoMovieArchetypeTrousers/garment-trousers/declareTrousersDraft";
 
 /** Four quarters with a cut-on waistband and optional waist darts. All lengths are in metres. */
 export namespace AutoMovieArchetypeTrousers {
@@ -320,12 +320,6 @@ export namespace AutoMovieArchetypeTrousers {
     location: IAutoMovieCompilerLocation | undefined,
     params: IParams<IAutoMovieGarmentDeclaration.Formula>,
   ): IAutoMovieGarmentDeclaration {
-    return AutoMovieArchetypeGarmentDraft.draft(location, {
-      id: "trousers",
-      density: params.density,
-      fabric: params.fabric,
-      spacing: params.spacing,
-      parts: [block(params)],
-    });
+    return declareTrousersDraft(location, params);
   }
 }

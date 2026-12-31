@@ -1,9 +1,10 @@
-import * as LegacyMicrophone from "../../models/music/AutoMovieArchetypeMicrophone";
 import { AutoMovieArchetypeMicrophone } from "../../templates/music/AutoMovieArchetypeMicrophone";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MICROPHONE_INPUTS } from "./internal/MICROPHONE_INPUTS";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
 import { asPartCase } from "./internal/asPartCase";
+
+const { mass: LAV_KG, ...LAV_SIZE } = AutoMovieArchetypeMicrophone.PART_REFERENCE.lavalier;
 
 /** What a hand, a lapel and a desk need of the microphone kinds. */
 export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
@@ -138,7 +139,7 @@ export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
     faults: "upper-tube",
   },
   "microphone-lavalier": {
-    create: () => LegacyMicrophone.AutoMovieArchetypeMicrophone.create({ kind: "lavalier", ...LegacyMicrophone.AutoMovieArchetypeMicrophone.REFERENCE.lavalier }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeMicrophone.part({ kind: "lavalier", ...LAV_SIZE, kg: LAV_KG }), { seed: 1 }),
     promises: [
       {
         name: "the clip's pinch faces out of its back",
@@ -197,11 +198,11 @@ export const microphoneCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "microphone-lavalier-reports-desk-dimension": {
-    create: () => LegacyMicrophone.AutoMovieArchetypeMicrophone.create({ kind: "lavalier", ...LegacyMicrophone.AutoMovieArchetypeMicrophone.REFERENCE.lavalier, baseDiameter: 0.14 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeMicrophone.part({ kind: "lavalier", ...LAV_SIZE, kg: LAV_KG, ...{ baseDiameter: 0.14 } }), { seed: 1 }),
     faults: true,
   },
   "microphone-desk-stand-reports-handheld-dimension": {
-    create: () => LegacyMicrophone.AutoMovieArchetypeMicrophone.create({ kind: "deskStand", ...LegacyMicrophone.AutoMovieArchetypeMicrophone.REFERENCE.deskStand, length: 0.18 }, 1),
+    create: () => asPartCase("case", AutoMovieArchetypeMicrophone.part({ ...MICROPHONE_INPUTS.deskStand, kg: MICROPHONE_INPUTS.deskStand.mass, ...{ length: 0.18 } }), { seed: 1 }),
     faults: true,
   },
 };

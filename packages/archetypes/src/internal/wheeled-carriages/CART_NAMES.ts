@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../models/vehicles/land/AutoMovieArchetypeCart";
 
 /** Each kind's model name. */
 export const CART_NAMES: Readonly<Record<AutoMovieArchetypeCart.Kind, string>> = {

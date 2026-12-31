@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
+import type { AutoMovieArchetypeOx } from "../models/animals/domestic/AutoMovieArchetypeOx";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { OX_COLORS } from "./OX_COLORS";

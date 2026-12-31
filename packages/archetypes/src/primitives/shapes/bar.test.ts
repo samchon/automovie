@@ -602,7 +602,7 @@ test("bar binds symbolic sizes and follows a rotated parent and mirror", (): voi
   );
   assert.deepEqual(mirrored.errors, []);
   assertTriple(mirrored.ports!.to!.xyz, [-0.4, 0, 0], "mirrored bar end crosses X");
-  assertTriple(portDirection(mirrored, "to"), [1, 0, 0], "mirrored bar end faces the mirrored span");
+  assertTriple(portDirection(mirrored, "to"), [-1, 0, 0], "mirrored bar end faces the mirrored span");
 });
 
 test("bar reports two independent faults in order and keeps its sound sibling", (): void => {

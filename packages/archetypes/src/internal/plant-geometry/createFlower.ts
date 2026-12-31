@@ -3,7 +3,7 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
+import type { AutoMovieArchetypeFlower } from "../models/nature/AutoMovieArchetypeFlower";
 import { angleLimit } from "../authored-measures/angleLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { FLOWER_BANDS } from "./FLOWER_BANDS";

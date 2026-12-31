@@ -56,3 +56,26 @@ test("keeps the lid stem ratio symbolic and seats the plate on the lip", () => {
     assertNear(extent("knob").y.low, 0.028, "stem top");
   });
 });
+
+test("requires diameter, height and mass for specimen cooking pots and supports grip override", () => {
+  const missing = AutoMovieArchetypeCookingPot.part({
+    sizes: "specimen",
+    kind: "stockpot",
+    height: 0.24,
+    mass: 3.1,
+  });
+  assert.equal(missing.draw?.limits?.diameter?.required, true);
+  assert.equal(missing.draw?.limits?.diameter?.source, "The specimen has a diameter.");
+  assert.equal(missing.draw?.fixed?.diameter, undefined);
+  const custom = AutoMovieArchetypeCookingPot.part({
+    sizes: "specimen",
+    kind: "saucepan",
+    diameter: 0.2,
+    height: 0.09,
+    mass: 1.4,
+    handleLength: 0.21,
+    grip: 0.02,
+  });
+  assert.equal(custom.totalKg, 1.4);
+  assert.equal(custom.draw?.fixed?.diameter, 0.2);
+});

@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBasketballHoop } from "../../models/sport/court/AutoMovieArchetypeBasketballHoop";
+import type { AutoMovieArchetypeBasketballHoop } from "../models/sport/court/AutoMovieArchetypeBasketballHoop";
 
 /** The unit of each size of a basketball hoop. */
 export const BASKETBALL_HOOP_UNITS: Readonly<

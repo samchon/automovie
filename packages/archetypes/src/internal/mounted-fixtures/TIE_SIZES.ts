@@ -1,5 +1,5 @@
-import type { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeCrosstie } from "../models/architecture/structure/AutoMovieArchetypeCrosstie";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 
 /**
  * A crosstie's section as laid, depth by face, and its length, metres.

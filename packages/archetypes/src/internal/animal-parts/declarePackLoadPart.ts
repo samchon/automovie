@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
-import { AutoMovieArchetypeLoadMount } from "../../models/animals/equid/AutoMovieArchetypeLoadMount";
+import { AutoMovieArchetypeLoadMount } from "../models/animals/equid/AutoMovieArchetypeLoadMount";
 import type { PartMeasure } from "./PartMeasure";
 
 /**

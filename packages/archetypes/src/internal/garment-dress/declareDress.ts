@@ -4,10 +4,10 @@ import type {
   IAutoMovieGarmentLimit,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDress } from "../../models/garment/AutoMovieArchetypeDress";
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
-import { AutoMovieArchetypeShirt } from "../../models/garment/AutoMovieArchetypeShirt";
-import { AutoMovieArchetypeSkirt } from "../../models/garment/AutoMovieArchetypeSkirt";
+import type { AutoMovieArchetypeDress } from "../models/garment/AutoMovieArchetypeDress";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeShirt } from "../models/garment/AutoMovieArchetypeShirt";
+import { AutoMovieArchetypeSkirt } from "../models/garment/AutoMovieArchetypeSkirt";
 import { sectionArc } from "../garment-pattern/sectionArc";
 import { sectionLimits } from "../garment-pattern/sectionLimits";
 import { shirtHemPlies } from "../garment-shirt/shirtHemPlies";

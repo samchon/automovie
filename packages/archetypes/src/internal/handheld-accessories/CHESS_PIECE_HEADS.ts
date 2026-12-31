@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeChessPiece } from "../../models/props/equipment/AutoMovieArchetypeChessPiece";
+import type { AutoMovieArchetypeChessPiece } from "../models/props/equipment/AutoMovieArchetypeChessPiece";
 
 /**
  * The authored head of each kind, by which it is known: a cross on a crown, a ball

@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
+import type { AutoMovieArchetypeRing } from "../models/gym/AutoMovieArchetypeRing";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { withReference } from "../authored-measures/withReference";
 import { RING_GUIDE } from "./RING_GUIDE";

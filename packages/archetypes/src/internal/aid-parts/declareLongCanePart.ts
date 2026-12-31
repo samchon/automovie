@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeLongCane } from "../../models/props/equipment/AutoMovieArchetypeLongCane";
+import type { AutoMovieArchetypeLongCane } from "../models/props/equipment/AutoMovieArchetypeLongCane";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { scaled } from "../authored-measures/scaled";
 import { LONG_CANE_DRESS } from "../handheld-accessories/LONG_CANE_DRESS";

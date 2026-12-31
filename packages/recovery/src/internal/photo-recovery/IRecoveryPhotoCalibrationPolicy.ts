@@ -45,8 +45,9 @@ export interface IRecoveryPhotoCalibrationPolicy {
 
   /**
    * Probability with which the board consensus shall have drawn four corners of
-   * its own support. Trials stop once the support found so far reaches it.
-   * Without it all allowed trials run unless every corner fits.
+   * its own support. Trials stop once the samples that fixed a homography reach
+   * it for the support found so far. Without it all allowed trials run unless
+   * every corner fits.
    *
    * @minimum 0
    * @maximum 1

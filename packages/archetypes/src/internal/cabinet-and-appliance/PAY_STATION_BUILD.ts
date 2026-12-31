@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePayStation } from "../../models/architecture/structure/AutoMovieArchetypePayStation";
+import type { AutoMovieArchetypePayStation } from "../models/architecture/structure/AutoMovieArchetypePayStation";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 /**

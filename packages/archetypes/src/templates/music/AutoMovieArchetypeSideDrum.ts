@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
@@ -114,7 +114,7 @@ export namespace AutoMovieArchetypeSideDrum {
   }
 
   /** A side drum as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareSideDrumPart(params);
   }
 }

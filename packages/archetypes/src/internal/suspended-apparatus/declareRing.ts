@@ -4,7 +4,7 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeRing } from "../../models/gym/AutoMovieArchetypeRing";
+import type { AutoMovieArchetypeRing } from "../models/gym/AutoMovieArchetypeRing";
 import { quantity } from "../authored-measures/quantity";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeVacuumCleaner } from "../../models/props/household/AutoMovieArchetypeVacuumCleaner";
+import type { AutoMovieArchetypeVacuumCleaner } from "../models/props/household/AutoMovieArchetypeVacuumCleaner";
 
 /** Authored colors of a cleaner; none was matched to a product. */
 export const VACUUM_CLEANER_COLORS: Readonly<

@@ -25,6 +25,7 @@ export function declarePercussionRiflePart(input: {
   const stockLength = AutoMovieArchetypeMeasure.difference(length, barrel);
   const stockColor = input.colors?.stock ?? "#6b4a2f";
   const steel = input.colors?.steel ?? "#55595f";
+  const lockColor = input.colors?.lock ?? steel;
   const breech = stockLength;
   const parts: Record<string, Part> = {
     stock: {
@@ -51,18 +52,18 @@ export function declarePercussionRiflePart(input: {
     hammer: {
       shape: { type: "box", width: 0.01, height: 0.02, depth: 0.02 },
       at: [-0.014, 0.044, AutoMovieArchetypeMeasure.difference(breech, 0.03)],
-      material: "steel", color: steel, weight: { type: "allocated" },
+      material: "steel", color: lockColor, weight: { type: "allocated" },
       motion: { type: "hinge", range: [0, 55], control: "cock" },
     },
     nipple: {
       shape: { type: "tube", stations: [{ y: 0, outer: 0.003 }, { y: 0.008, outer: 0.003 }] },
       at: [-0.012, 0.016, AutoMovieArchetypeMeasure.sum([breech, 0.01])],
-      material: "steel", color: steel, weight: { type: "allocated" },
+      material: "steel", color: lockColor, weight: { type: "allocated" },
     },
     ramrod: {
       shape: { type: "tube", stations: [{ y: 0, outer: 0.004 }, { y: AutoMovieArchetypeMeasure.difference(barrel, 0.03), outer: 0.004 }] },
       frame: AutoMovieArchetypeLocalFrame.turns([0, -0.0193, AutoMovieArchetypeMeasure.sum([stockLength, 0.03])], [{ axis: "x", degrees: 90 }]),
-      material: "steel", color: steel, weight: { type: "allocated" },
+      material: "steel", color: lockColor, weight: { type: "allocated" },
       motion: { type: "slide", range: [0, AutoMovieArchetypeMeasure.difference(barrel, 0.05)], control: "ramrod" },
     },
   };

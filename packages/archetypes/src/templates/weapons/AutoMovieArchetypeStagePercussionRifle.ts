@@ -37,7 +37,7 @@ export namespace AutoMovieArchetypeStagePercussionRifle {
   }
 
   /** Declare a percussion rifle with its hammer, nipple, ramrod and trigger places. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declarePercussionRiflePart(params);
   }
 }

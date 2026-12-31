@@ -193,7 +193,7 @@ export namespace AutoMovieArchetypeWateringCan {
    *
    * @param params What differs from the default can.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareWateringCanPart(params);
   }
 }

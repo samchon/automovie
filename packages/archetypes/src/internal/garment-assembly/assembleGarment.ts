@@ -3,7 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 import { garmentGroupBodies } from "./garmentGroupBodies";
 
 /** Concatenate each field independently. Keep even a part without panels. */

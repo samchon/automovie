@@ -3,6 +3,7 @@ import type { AutoMovieModelUnit, IAutoMovieModelBand, IAutoMovieModelDeclaratio
 import { KITCHEN_SINK_CONSTANTS } from "../../internal/templates/AutoMovieArchetypeKitchenSink/KITCHEN_SINK_CONSTANTS";
 const { KITCHEN_SINK_BANDS, KITCHEN_SINK_COLORS, KITCHEN_SINK_REFERENCE, KITCHEN_SINK_UNITS } = KITCHEN_SINK_CONSTANTS;
 import { declareKitchenSinkPart } from "../../internal/templates/AutoMovieArchetypeKitchenSink/declareKitchenSinkPart";
+import type { AutoMovieArchetypeMixer } from "./AutoMovieArchetypeMixer";
 
 /** Declares a kitchen sink worktop, bowl, cabinet and deck-mounted mixer tap. */
 export namespace AutoMovieArchetypeKitchenSink {
@@ -16,14 +17,14 @@ export namespace AutoMovieArchetypeKitchenSink {
   export const REFERENCE = KITCHEN_SINK_REFERENCE;
 
   export interface IPartParams extends Readonly<Partial<Record<Dimension, Measure>>> {
-    readonly stream?: boolean;
+    readonly stream?: boolean | (AutoMovieArchetypeMixer.IStream & { readonly color?: string });
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }
   export type IInput = IPartParams;
 
   /** Declare a kitchen sink with cabinet, bowl and mixer tap as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareKitchenSinkPart(params);
   }
 }

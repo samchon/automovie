@@ -1,7 +1,8 @@
 import { SPORT_INPUTS } from "./internal/SPORT_INPUTS";
-import { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
+import { AutoMovieArchetypeJumpPit } from "../../templates/sport/field/AutoMovieArchetypeJumpPit";
 import type { IArchetypeCase } from "./IArchetypeCase";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
+import { asPartCase } from "./internal/asPartCase";
 import { partReaches } from "./internal/partReaches";
 import { faultyCases } from "./internal/faultyCases";
 import { spanPromise } from "./internal/spanPromise";
@@ -10,13 +11,16 @@ import { spanPromise } from "./internal/spanPromise";
 export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
   "jump-pit-10-m": {
     create: () =>
-      AutoMovieArchetypeJumpPit.create({ ...SPORT_INPUTS.jumpPit, kind: "longJump", boardLength: 1.22,
-          boardWidth: 0.2,
-          gap: 2,
-          reach: 10,
-          width: 2.8, },
-        11,
-      ),
+      asPartCase("case", AutoMovieArchetypeJumpPit.part({
+        kind: "longJump",
+        boardLength: 1.22,
+        boardWidth: 0.2,
+        gap: 2,
+        reach: 10,
+        width: 2.8,
+        sandDepth: SPORT_INPUTS.jumpPit.sandDepth,
+        massKg: SPORT_INPUTS.jumpPit.mass,
+      }), { seed: 11 }),
     promises: [
       {
         name: "the board's far edge is on the take-off line",
@@ -118,14 +122,12 @@ export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "jump-pit-triple": {
     create: () =>
-      AutoMovieArchetypeJumpPit.create(
-        {
-          ...SPORT_INPUTS.jumpPit,
-          kind: "tripleJump",
-          reach: 24,
-        },
-        3,
-      ),
+      asPartCase("case", AutoMovieArchetypeJumpPit.part({
+        kind: "tripleJump",
+        reach: 24,
+        sandDepth: SPORT_INPUTS.jumpPit.sandDepth,
+        massKg: SPORT_INPUTS.jumpPit.mass,
+      }), { seed: 3 }),
     promises: [
       partReaches("sand", "z", "min", 13),
       partReaches("sand", "z", "max", 24),
@@ -135,7 +137,8 @@ export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
   },
   "jump-pit-school": {
     create: () =>
-      AutoMovieArchetypeJumpPit.create({
+      asPartCase("case", AutoMovieArchetypeJumpPit.part({
+        kind: undefined,
         boardLength: 1,
         boardWidth: 0.3,
         boardDepth: 0.05,
@@ -143,8 +146,8 @@ export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
         reach: 6,
         width: 2,
         sandDepth: 0.4,
-        mass: 7000,
-      }),
+        massKg: 7000,
+      }), { seed: 1 }),
     promises: [
       spanPromise("x", "boardLength", ["board"]),
       spanPromise("z", "boardWidth", ["board"]),
@@ -157,15 +160,13 @@ export const jumpPitCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   ...faultyCases(
-    (changes: Partial<AutoMovieArchetypeJumpPit.IParams>) =>
-      AutoMovieArchetypeJumpPit.create(
-        {
-          ...SPORT_INPUTS.jumpPit,
-          kind: "longJump",
-          ...changes,
-        },
-        3,
-      ),
+    (changes: Partial<AutoMovieArchetypeJumpPit.IPartParams>) =>
+      asPartCase("case", AutoMovieArchetypeJumpPit.part({
+        kind: "longJump",
+        sandDepth: SPORT_INPUTS.jumpPit.sandDepth,
+        massKg: SPORT_INPUTS.jumpPit.mass,
+        ...changes,
+      }), { seed: 3 }),
     {
       "jump-pit-short": [{ reach: 9 }, "World Athletics TR30.4"],
       "jump-pit-triple-short": [{ kind: "tripleJump", reach: 20 }, "World Athletics TR31.3"],

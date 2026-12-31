@@ -86,10 +86,11 @@ export namespace AutoMovieArchetypeFryingPan {
   /** Scalar measurement or symbolic expression bound to an enclosing draw. */
   export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
 
-  /** Sizes, helper handle, matter and mass of a skillet. */
+  /** Sizes, helper handle, build, matter and mass of a skillet. */
   export interface IPartParams
     extends Readonly<Partial<Record<Exclude<PrimaryDimension, "mass">, PartMeasure>>> {
     readonly helperHandle?: Readonly<Record<keyof IHelperHandle, PartMeasure>>;
+    readonly build?: Partial<IBuild>;
     readonly matter?: AutoMovieArchetypeMatter.Kind;
     readonly kg?: number;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;

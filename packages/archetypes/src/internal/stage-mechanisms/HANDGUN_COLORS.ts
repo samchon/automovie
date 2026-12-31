@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandgun } from "../../models/weapons/AutoMovieArchetypeHandgun";
+import type { AutoMovieArchetypeHandgun } from "../models/weapons/AutoMovieArchetypeHandgun";
 
 /** Authored colors of a handgun, which its author may replace. */
 export const HANDGUN_COLORS: Readonly<

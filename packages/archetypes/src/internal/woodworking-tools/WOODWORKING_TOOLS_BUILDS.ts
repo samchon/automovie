@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import type { AutoMovieArchetypeWoodworkingTool } from "../models/props/tool/AutoMovieArchetypeWoodworkingTool";
 
 /** The builds of the woodworking tools. The sizes are estimates that an author can state over. */
 export const WOODWORKING_TOOLS_BUILDS: AutoMovieArchetypeWoodworkingTool.IBuilds =

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSledgehammer } from "../../models/props/equipment/AutoMovieArchetypeSledgehammer";
+import type { AutoMovieArchetypeSledgehammer } from "../models/props/equipment/AutoMovieArchetypeSledgehammer";
 import { MEASURE } from "../authored-measures/MEASURE";
 import { HICKORY_HANDLE_DENSITY } from "../hand-tool-geometry/HICKORY_HANDLE_DENSITY";
 import { SLEDGEHAMMER_COLORS } from "../hand-tool-geometry/SLEDGEHAMMER_COLORS";

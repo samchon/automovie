@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import type { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchetypeSeat";
 
 /** Authored colors of a seat, which its author may replace. */
 export const SEAT_COLORS: Readonly<Record<AutoMovieArchetypeSeat.Colored, string>> = {

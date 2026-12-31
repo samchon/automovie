@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { AutoMovieArchetypeUnits } from "../models/core/AutoMovieArchetypeUnits";
 import type { ICreateDoorMeasuresPlate } from "./ICreateDoorMeasuresPlate";
 
 /** Estimated width and height of a push plate, metres. */

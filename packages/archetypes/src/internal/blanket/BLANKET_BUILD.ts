@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
+import type { AutoMovieArchetypeBlanket } from "../models/props/household/AutoMovieArchetypeBlanket";
 
 /**
  * The rounded edge of a blanket and its fold. The sizes are estimates that an

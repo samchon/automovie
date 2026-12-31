@@ -1,4 +1,4 @@
-﻿import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { AutoMovieModelUnit, IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { SECTIONAL_DOOR_CONSTANTS } from "../../internal/templates/sectional-door/SECTIONAL_DOOR_CONSTANTS";
 import { declareSectionalDoorPart } from "../../internal/templates/sectional-door/declareSectionalDoorPart";
@@ -39,7 +39,7 @@ export namespace AutoMovieArchetypeSectionalDoor {
   export type IInput = IPartParams;
 
   /** Declare a multi-panel sectional door as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareSectionalDoorPart(params);
   }
 }

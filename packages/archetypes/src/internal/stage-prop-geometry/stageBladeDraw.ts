@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeStageBladeProp } from "../../models/props/equipment/AutoMovieArchetypeStageBladeProp";
+import type { AutoMovieArchetypeStageBladeProp } from "../models/props/equipment/AutoMovieArchetypeStageBladeProp";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { STAGE_BLADE_LAWS } from "./STAGE_BLADE_LAWS";
 import { STAGE_BLADE_PART_LAWS } from "./STAGE_BLADE_PART_LAWS";

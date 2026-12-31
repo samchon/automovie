@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
@@ -119,7 +119,7 @@ export namespace AutoMovieArchetypeGuitar {
   }
 
   /** A guitar as a composable part. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareGuitarPart(params);
   }
 }

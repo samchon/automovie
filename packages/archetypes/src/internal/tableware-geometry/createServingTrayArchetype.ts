@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import type { AutoMovieArchetypeServingTray } from "../../models/props/household/AutoMovieArchetypeServingTray";
+import type { AutoMovieArchetypeServingTray } from "../models/props/household/AutoMovieArchetypeServingTray";
 import { sidesAlike } from "../contact-surfaces/sidesAlike";
 import { touching } from "../contact-surfaces/touching";
 import { TRAY_COLOR } from "./TRAY_COLOR";

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSqueezeTube } from "../../models/props/container/AutoMovieArchetypeSqueezeTube";
+import type { AutoMovieArchetypeSqueezeTube } from "../models/props/container/AutoMovieArchetypeSqueezeTube";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { bandMiddle } from "../authored-measures/bandMiddle";
 import { difference } from "../authored-measures/difference";

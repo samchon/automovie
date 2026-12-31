@@ -20,7 +20,7 @@ import { TREE_BANDS } from "../vegetation-geometry/TREE_BANDS";
 import { TREE_BREAST_HEIGHT } from "../vegetation-geometry/TREE_BREAST_HEIGHT";
 import { TREE_FORMS } from "../vegetation-geometry/TREE_FORMS";
 import { TREE_JENKINS } from "../vegetation-geometry/TREE_JENKINS";
-import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 
 type Measure = IStandingBodies.Measure;
 

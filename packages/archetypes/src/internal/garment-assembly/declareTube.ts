@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeGarment } from "../../models/garment/AutoMovieArchetypeGarment";
+import { AutoMovieArchetypeGarment } from "../models/garment/AutoMovieArchetypeGarment";
 
 /** Opposite side seams leave the two ends independent. */
 export function declareTube(

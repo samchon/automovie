@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeGuitar } from "../../models/music/AutoMovieArchetypeGuitar";
+import type { AutoMovieArchetypeGuitar } from "../models/music/AutoMovieArchetypeGuitar";
 
 /**
  * The build of a guitar whose author states none: a dreadnought. The frets and

@@ -7,6 +7,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -17,9 +18,9 @@ import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieA
 import { STANDING_BUILD } from "../transport/vehicle-structures/STANDING_BUILD";
 import { STANDING_COLORS } from "../transport/vehicle-structures/STANDING_COLORS";
 import type { E } from "./E";
-import { INCH } from "./INCH";
 import type { IRailCarriageBuild } from "./IRailCarriageBuild";
 import type { IRailCarriagePartInput } from "./IRailCarriagePartInput";
+import { RAIL_CARRIAGE_BANDS } from "./RAIL_CARRIAGE_BANDS";
 import { RAIL_CARRIAGE_BUILD } from "./RAIL_CARRIAGE_BUILD";
 import { RAIL_CARRIAGE_COLORS } from "./RAIL_CARRIAGE_COLORS";
 import type { RailCarriageColored } from "./RailCarriageColored";
@@ -53,7 +54,7 @@ const idFrame = (xyz: Pt = [0, 0, 0]): IAutoMoviePartPort["frame"] => AutoMovieA
 export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IAutoMoviePartAssembly {
   const build: IRailCarriageBuild = { ...RAIL_CARRIAGE_BUILD, ...params.build };
   const colors: Readonly<Record<RailCarriageColored, string>> = { ...RAIL_CARRIAGE_COLORS, ...params.colors };
-  const seatHeight: E = params.seatHeight ?? 18 * INCH;
+  const seatHeight: E = AutoMovieArchetypeMeasure.quantity("seatHeight");
   const drawings = params.drawings;
   const { standingFittings } = params;
   const { door, window: win, wall, floor, seat, pole, overhead, threshold, coupler, truck } = build;
@@ -212,6 +213,24 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
   }
 
   // Bogie trucks with steel wheelsets and rolling bands.
+  const relations: ReturnType<typeof AutoMovieArchetypeDraw.relation>[] = [];
+  for (const [side] of SIDES) {
+    const sideDoors = build.doorways[side];
+    const leafParts = (id: string) => [`${id}-lower`, `${id}-cap`, `${id}-pane`];
+    sideDoors.forEach(({ id }, index) => {
+      for (const leaf of [id, `${id}Follower`]) {
+        relations.push(AutoMovieArchetypeDraw.relation({
+          type: "apart",
+          things: leafParts(leaf),
+          from: [
+            `body-${leaf}Liner`,
+            ...sideDoors.slice(index + 1).flatMap((next) => [...leafParts(next.id), ...leafParts(`${next.id}Follower`)]),
+          ],
+        }));
+      }
+    });
+  }
+  const bogieParts: string[][] = [];
   for (const place of build.trucks) {
     const top = truck.foot + truck.height;
     const tFrame = AutoMovieArchetypeLocalFrame.facing([0, top, place.station], [0, 1, 0], [0, 0, 1]);
@@ -222,10 +241,17 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     joins[place.id] = AutoMovieArchetypePart.hinge(AutoMovieArchetypePart.ref("body", `${place.id}Pivot`), AutoMovieArchetypePart.ref(place.id, "root"), [-truck.swing, truck.swing]);
     controls[place.id] = { joint: place.id };
 
-    const count = Math.max(2, place.axles);
-    for (let ai = 0; ai < count; ai++) {
-      const along = -0.5 * truck.wheelbase + (truck.wheelbase * ai) / (count - 1);
-      const axName = ai === count - 1 ? `${place.id}FrontAxle` : ai === 0 ? `${place.id}RearAxle` : `${place.id}MiddleAxle${ai}`;
+    const count = typeof place.axles === "number" ? Math.max(2, place.axles) : 2;
+    const stations: readonly number[] = place.axles !== undefined && typeof place.axles !== "number"
+      ? place.axles
+      : Array.from(
+          { length: count },
+          (_, ai) => -0.5 * truck.wheelbase + (truck.wheelbase * ai) / (count - 1),
+        );
+    const axleWheelParts: string[][] = [];
+    for (let ai = 0; ai < stations.length; ai++) {
+      const along = stations[ai]!;
+      const axName = ai === stations.length - 1 ? `${place.id}FrontAxle` : ai === 0 ? `${place.id}RearAxle` : `${place.id}MiddleAxle${ai}`;
       const z = place.station + along;
       const across = AutoMovieArchetypeLocalFrame.facing([0, truck.wheel, z], [1, 0, 0], [0, 0, 1]);
       const leftX = 0.5 * (truck.gauge - truck.tread);
@@ -245,8 +271,24 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
       pubPorts[`${axName}Mark`] = AutoMovieArchetypePart.ref(axName, `${axName}Mark`);
       bands[`${axName}LeftRoad`] = AutoMovieArchetypeBandRoll.of({ at: AutoMovieArchetypePart.ref(axName, "leftTread"), axis: { joint: axName }, coaxialGap: 0, coaxialAngle: 0, radius: truck.wheel, interval: [0, truck.tread], material: "steel" });
       bands[`${axName}RightRoad`] = AutoMovieArchetypeBandRoll.of({ at: AutoMovieArchetypePart.ref(axName, "rightTread"), axis: { joint: axName }, coaxialGap: 0, coaxialAngle: 0, radius: truck.wheel, interval: [0, truck.tread], material: "steel" });
+      axleWheelParts.push([`${axName}-wheelLeft`, `${axName}-wheelRight`]);
     }
+    axleWheelParts.forEach((wheels, index) => {
+      relations.push(AutoMovieArchetypeDraw.relation({
+        type: "apart",
+        things: wheels,
+        from: [`${place.id}-frame`, ...axleWheelParts.slice(index + 1).flat()],
+      }));
+    });
+    bogieParts.push([`${place.id}-frame`, ...axleWheelParts.flat()]);
   }
+  bogieParts.forEach((parts, index) => {
+    relations.push(AutoMovieArchetypeDraw.relation({
+      type: "apart",
+      things: parts,
+      from: ["body-floor", "body-farEdge", "body-platformEdge", ...bogieParts.slice(index + 1).flat()],
+    }));
+  });
 
   // Principal doorway, threshold, and grab rail sites.
   const principal = build.doorways.platform.find(({ id }) => id === (params.principal ?? "door"));
@@ -394,10 +436,11 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
     uses[owner] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(ports, frameSites[owner]));
   }
 
-  return AutoMovieArchetypePart.assemble({
+  const inner = AutoMovieArchetypePart.assemble({
     base: "body",
     uses,
     joins,
+    relations,
     ports: pubPorts,
     sites: pubSites,
     controls,
@@ -417,5 +460,63 @@ export function declareRailCarriagePart(params: IRailCarriagePartInput = {}): IA
       } : {}),
     },
     totalKg: build.mass,
+  });
+  const isSpecimen = params.sizes === "specimen";
+  const draw = AutoMovieArchetypeDraw.draw<"seatHeight">({
+    family: "railCarriage",
+    units: { seatHeight: "m" },
+    choices: {
+      sizes: AutoMovieArchetypeDraw.choice<"seatHeight", "published" | "specimen">({
+        value: params.sizes ?? "published",
+        options: {
+          published: { bands: RAIL_CARRIAGE_BANDS },
+          specimen: {
+            limits: {
+              seatHeight: AutoMovieArchetypeDraw.limitRange<"seatHeight">("m", 0, null, "The specimen has a seatHeight.", { open: "minimum", required: true }),
+            },
+          },
+        },
+      }),
+    },
+    constraints: [
+      AutoMovieArchetypeDraw.constraint<"seatHeight">({
+        terms: { seatHeight: 1 },
+        minimum: seat.pad,
+        reason: "A seat's pad lies on its base.",
+      }),
+    ],
+    ...(isSpecimen ? {} : { unseeded: "midpoint" }),
+  });
+  const standingPorts: Record<string, IAutoMoviePartAssembly.IRef> = {};
+  const standingSites: Record<string, IAutoMoviePartAssembly.IRef> = {};
+  const standingControls: Record<string, IAutoMoviePartAssembly.Control> = {};
+  if (standingFittings !== undefined) {
+    for (let si = 1; si <= standingFittings.straps; si++) {
+      standingPorts[`strapGrip${si}`] = AutoMovieArchetypePart.ref("drawn", `strapGrip${si}`);
+      standingSites[`strapGrip${si}`] = AutoMovieArchetypePart.ref("drawn", `strapGrip${si}`);
+      standingControls[`strapPendulum${si}`] = AutoMovieArchetypePart.ref("drawn", `strapPendulum${si}`);
+    }
+  }
+  return AutoMovieArchetypePart.assemble({
+    base: "drawn",
+    uses: {
+      drawn: AutoMovieArchetypePart.use(inner, {
+        draw,
+        ...(params.seatHeight === undefined ? {} : { bindings: { seatHeight: params.seatHeight } }),
+      }),
+    },
+    joins: {},
+    ports: {
+      ...Object.fromEntries(Object.keys(pubPorts).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+      ...standingPorts,
+    },
+    sites: {
+      ...Object.fromEntries(Object.keys(pubSites).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+      ...standingSites,
+    },
+    controls: {
+      ...Object.fromEntries(Object.keys(controls).map((k) => [k, AutoMovieArchetypePart.ref("drawn", k)])),
+      ...standingControls,
+    },
   });
 }

@@ -7,7 +7,7 @@ const MECHANISMS_ROOT = path.resolve(__dirname);
 const TEMPLATES_ROOT = path.resolve(__dirname, "..");
 const PRIMITIVES_ROOT = path.resolve(__dirname, "../../primitives");
 const INTERNAL_TEMPLATES_ROOT = path.resolve(__dirname, "../../internal/templates");
-const MODELS_ROOT = path.resolve(__dirname, "../../models");
+const MODELS_ROOT = path.resolve(__dirname, "../../internal/models");
 
 const EXPECTED_EXPORTS = [
   "AutoMovieArchetypeArticulatedBody",

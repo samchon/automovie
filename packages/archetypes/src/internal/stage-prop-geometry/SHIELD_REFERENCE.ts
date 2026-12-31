@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeShield } from "../../models/weapons/AutoMovieArchetypeShield";
+import type { AutoMovieArchetypeShield } from "../models/weapons/AutoMovieArchetypeShield";
 
 const EVERY = {
   bossRadius: 0.07,

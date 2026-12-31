@@ -1,6 +1,6 @@
 import type { AutoMovieModelUnit } from "@automovie/interface";
 
-import type { AutoMovieArchetypeHairTie } from "../../models/props/equipment/AutoMovieArchetypeHairTie";
+import type { AutoMovieArchetypeHairTie } from "../models/props/equipment/AutoMovieArchetypeHairTie";
 
 /** Units of every hair tie measurement. */
 export const HAIR_TIE_UNITS: Readonly<

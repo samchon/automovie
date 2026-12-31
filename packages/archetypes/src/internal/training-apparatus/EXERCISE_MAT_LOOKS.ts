@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
+import type { AutoMovieArchetypeExerciseMat } from "../models/gym/AutoMovieArchetypeExerciseMat";
 
 /** What a mat of each kind is called, and its colour where the author states none. */
 export const EXERCISE_MAT_LOOKS: Readonly<

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeAccessHardware } from "../../models/architecture/interior/AutoMovieArchetypeAccessHardware";
+import type { AutoMovieArchetypeAccessHardware } from "../models/architecture/interior/AutoMovieArchetypeAccessHardware";
 import { KEY_BLADE_CORNERS } from "../device-parts/KEY_BLADE_CORNERS";
 
 /**

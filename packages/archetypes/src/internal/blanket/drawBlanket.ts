@@ -1,6 +1,6 @@
 import type { IAutoMovieModelDraw } from "@automovie/interface";
 
-import type { AutoMovieArchetypeBlanket } from "../../models/props/household/AutoMovieArchetypeBlanket";
+import type { AutoMovieArchetypeBlanket } from "../models/props/household/AutoMovieArchetypeBlanket";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { scaled } from "../authored-measures/scaled";
 import { BLANKET_UNITS } from "./BLANKET_UNITS";

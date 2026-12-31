@@ -1,9 +1,10 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
 import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
 import { readPart } from "../../internal/test/archetypes/readPart";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeBookcase } from "./AutoMovieArchetypeBookcase";
 import { AutoMovieArchetypeDrawerUnit } from "./AutoMovieArchetypeDrawerUnit";
 import { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
@@ -162,4 +163,37 @@ test("drawer unit couples each slide at half the travel of its drawer", (): void
     assertNear(part.follows("slide1", "drawer1", 0.2), 0.1, "slide1 follows drawer1");
     assertNear(part.weigh().mass, 35, "chest mass");
   });
+});
+
+test("exposes storage fit constraints and omits catalogue choices for specimen", (): void => {
+  const chest = AutoMovieArchetypeStorage.part({ kind: "chest", model: "specimen", travel: 1 });
+  assert.equal(chest.draw?.choices, undefined);
+  assert.equal(chest.draw?.constraints?.length, 8);
+  refusePart(chest, /The middle member keeps hold of the drawer and the case\./);
+  refusePart(
+    AutoMovieArchetypeStorage.part({ kind: "chest", slideMember: 0.005 }),
+    /Three slide members lie side by side beside a drawer\./,
+  );
+  refusePart(
+    AutoMovieArchetypeStorage.part({ kind: "locker", shelfHeight: 1.9 }),
+    /The hat shelf stands under the roof\./,
+  );
+  refusePart(
+    AutoMovieArchetypeStorage.part({ kind: "bookcase", shelves: 120 }),
+    /Every shelf has room above it\./,
+  );
+  for (const params of [
+    { kind: "wardrobe", plinth: 0.1 },
+    { kind: "locker", travel: 0.3 },
+    { kind: "chest", shelfHeight: 0.5 },
+    { kind: "bookcase", swing: 90 },
+  ] as const) {
+    refusePart(
+      AutoMovieArchetypeStorage.part(params),
+      /Only an option that is not chosen has this measurement\./,
+    );
+  }
+  const mismatchedWardrobe = AutoMovieArchetypeStorage.part({ kind: "wardrobe", model: "CLIP top 110", swing: 100 });
+  assert.equal(mismatchedWardrobe.draw?.choices?.model?.value, "CLIP top 110");
+  assert.equal(mismatchedWardrobe.draw?.fixed?.swing, 100);
 });

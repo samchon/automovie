@@ -1,4 +1,4 @@
-﻿import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { declareFieldHockeyStickPart } from "../../../internal/templates/sport-equipment/declareFieldHockeyStickPart";
 
@@ -21,7 +21,7 @@ export namespace AutoMovieArchetypeFieldHockeyStick {
     extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "across" | "gauge"> | "massKg", IAutoMovieModelDeclaration.IExpression<string>>>> {
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareFieldHockeyStickPart(params);
   }
 }

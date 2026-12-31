@@ -1,6 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
-import type { AutoMovieArchetypeSeesaw } from "../../models/architecture/structure/AutoMovieArchetypeSeesaw";
+import type { AutoMovieArchetypeSeesaw } from "../models/architecture/structure/AutoMovieArchetypeSeesaw";
 
 type Dimension = AutoMovieArchetypeSeesaw.Dimension;
 

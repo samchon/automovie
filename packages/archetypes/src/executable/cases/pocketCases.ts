@@ -9,9 +9,9 @@ import { AutoMovieArchetypeFireExtinguisher } from "../../templates/props/AutoMo
 import { AutoMovieArchetypeToothbrush } from "../../templates/props/AutoMovieArchetypeToothbrush";
 import { AutoMovieArchetypeChopsticks } from "../../templates/props/AutoMovieArchetypeChopsticks";
 import { AutoMovieArchetypeLighter } from "../../templates/props/AutoMovieArchetypeLighter";
-import { AutoMovieArchetypeScissors } from "../../models/props/tool/AutoMovieArchetypeScissors";
+import { AutoMovieArchetypeScissors } from "../../internal/models/props/tool/AutoMovieArchetypeScissors";
 import { AutoMovieArchetypeProjectile } from "../../templates/weapons/AutoMovieArchetypeProjectile";
-import { AutoMovieArchetypeStageCasing } from "../../models/weapons/AutoMovieArchetypeStageCasing";
+import { AutoMovieArchetypeStageCasing } from "../../internal/models/weapons/AutoMovieArchetypeStageCasing";
 import { OTHER_KIND_REASON } from "./internal/OTHER_KIND_REASON";
 import { faultyCases } from "./internal/faultyCases";
 import { travelEndState } from "./internal/travelEndState";

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeAtm } from "../../models/architecture/structure/AutoMovieArchetypeAtm";
+import type { AutoMovieArchetypeAtm } from "../models/architecture/structure/AutoMovieArchetypeAtm";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 
 /**

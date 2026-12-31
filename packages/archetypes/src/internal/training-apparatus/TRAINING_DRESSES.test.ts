@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
-import { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
-import { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
+import { AutoMovieArchetypeBalanceBeam } from "../models/gym/AutoMovieArchetypeBalanceBeam";
+import { AutoMovieArchetypeSpringboard } from "../models/gym/AutoMovieArchetypeSpringboard";
+import { AutoMovieArchetypeStillRings } from "../models/gym/AutoMovieArchetypeStillRings";
 import { AutoMovieArchetypePart } from "../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBalancePole } from "../../templates/gym/AutoMovieArchetypeBalancePole";
 import { AutoMovieArchetypeBoxingGlove } from "../../templates/gym/AutoMovieArchetypeBoxingGlove";

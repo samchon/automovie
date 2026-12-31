@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import { AutoMovieArchetypeWashbasin } from "../../../models/architecture/interior/AutoMovieArchetypeWashbasin";
+import { AutoMovieArchetypeWashbasin } from "../../models/architecture/interior/AutoMovieArchetypeWashbasin";
 import { BASIN_MIXER } from "../../plumbing-fixtures/BASIN_MIXER";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { blockSolid } from "../mechanism/blockSolid";

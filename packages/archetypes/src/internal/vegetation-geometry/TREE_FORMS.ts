@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeTree } from "../../models/nature/AutoMovieArchetypeTree";
+import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import { scaled } from "../authored-measures/scaled";
 import { TREE_FIR_LEAF } from "./TREE_FIR_LEAF";
 import { TREE_FIR_WOOD } from "./TREE_FIR_WOOD";

@@ -1,6 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
-import type { AutoMovieArchetypeMop } from "../../models/props/tool/AutoMovieArchetypeMop";
+import type { AutoMovieArchetypeMop } from "../models/props/tool/AutoMovieArchetypeMop";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "../object-parts/IObjectPart";

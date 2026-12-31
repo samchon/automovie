@@ -1,6 +1,6 @@
 import type { IAutoMovieModelBand } from "@automovie/interface";
 
-import type { AutoMovieArchetypeArmour } from "../../models/weapons/AutoMovieArchetypeArmour";
+import type { AutoMovieArchetypeArmour } from "../models/weapons/AutoMovieArchetypeArmour";
 import { ARMOUR_PLATE_THICKNESS } from "./ARMOUR_PLATE_THICKNESS";
 
 /** The breastplate is the only profile with a sourced gauge range. */

@@ -18,8 +18,8 @@ import { passedOn } from "../part-templates/mechanism/passedOn";
 import { roundRod } from "../part-templates/roundRod";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
-import { AutoMovieArchetypeSketch } from "../../models/core/AutoMovieArchetypeSketch";
-import type { AutoMovieArchetypeTent } from "../../models/nature/AutoMovieArchetypeTent";
+import { AutoMovieArchetypeSketch } from "../models/core/AutoMovieArchetypeSketch";
+import type { AutoMovieArchetypeTent } from "../models/nature/AutoMovieArchetypeTent";
 
 type Measure = IStandingBodies.Measure;
 

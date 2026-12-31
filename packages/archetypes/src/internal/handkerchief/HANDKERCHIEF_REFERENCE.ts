@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeHandkerchief } from "../../models/props/household/AutoMovieArchetypeHandkerchief";
+import type { AutoMovieArchetypeHandkerchief } from "../models/props/household/AutoMovieArchetypeHandkerchief";
 
 /**
  * One cotton square for display and for callers without a measured one. The

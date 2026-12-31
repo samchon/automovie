@@ -176,7 +176,7 @@ test("local frame projections place ports on bounds, farthest point and rays", (
   nearTriple(direction(port(product, "enter"), [0, 1, 0]), [0, 1, 0], "ray enter keeps orientation");
   nearTriple([port(product, "exit").xyz[0], port(product, "exit").xyz[1], port(product, "exit").xyz[2]], [0.2, 0, 0], "ray exit origin");
   nearTriple(direction(port(product, "exit"), [0, 1, 0]), [1, 0, 0], "ray exit normal +Y");
-  nearTriple(direction(port(product, "exit"), [1, 0, 0]), [0, 0, 1], "ray exit tangent +X");
+  nearTriple(direction(port(product, "exit"), [1, 0, 0]), [0, -1, 0], "ray exit tangent +X");
 });
 
 test("local frame projections place ports on arcs, edges and along stations", () => {

@@ -31,7 +31,7 @@ export namespace AutoMovieArchetypeFireHydrant {
   export type IInput = IPartParams;
 
   /** Declare a fire hydrant as a reusable part exposing `nut` control/site and outlet mouth sites. */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareFireHydrantPart(params);
   }
 }

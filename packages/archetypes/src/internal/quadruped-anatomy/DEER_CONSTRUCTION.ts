@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
+import type { AutoMovieArchetypeDeer } from "../models/animals/wildlife/AutoMovieArchetypeDeer";
 
 /**
  * Estimated lean of the beams' roots, tines per beam, their length/main-beam and

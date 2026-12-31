@@ -294,7 +294,7 @@ export namespace AutoMovieArchetypeVendingMachine {
    * {@link Affordance}. A finger presses each key on its `key1Face` and on. Its `base` port is on
    * the floor under its middle.
    */
-  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
     return declareVendingMachinePart(params);
   }
 }

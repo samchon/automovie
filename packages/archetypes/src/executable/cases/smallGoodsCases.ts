@@ -2,7 +2,6 @@ import { CARE_INPUTS } from "./internal/CARE_INPUTS";
 import { TABLETOP_INPUTS } from "./internal/TABLETOP_INPUTS";
 import { STATIONERY_INPUTS } from "./internal/STATIONERY_INPUTS";
 import { AutoMovieArchetypeFeedingBottle } from "../../templates/props/AutoMovieArchetypeFeedingBottle";
-import * as OriginalFeedingBottle from "../../models/props/container/AutoMovieArchetypeFeedingBottle";
 import { AutoMovieArchetypeEasel } from "../../templates/props/AutoMovieArchetypeEasel";
 import { AutoMovieArchetypePaper } from "../../templates/props/AutoMovieArchetypePaper";
 import { AutoMovieArchetypeComb } from "../../templates/props/AutoMovieArchetypeComb";
@@ -73,15 +72,18 @@ function wideComb(change: Partial<AutoMovieArchetypeComb.IParams>) {
 
 /** A large bottle half full of this much milk, kilograms. */
 function fullBottle(milk: number) {
-  return OriginalFeedingBottle.AutoMovieArchetypeFeedingBottle.create({
-    height: 0.24,
-    diameter: 0.07,
-    teatLength: 0.04,
-    teatDiameter: 0.03,
-    mass: 0.2,
-    teatMass: 0.015,
-    milk: { mass: milk, level: 0.5 },
-  });
+  return asPartCase(
+    "case",
+    AutoMovieArchetypeFeedingBottle.part({
+      height: 0.24,
+      diameter: 0.07,
+      teatLength: 0.04,
+      teatDiameter: 0.03,
+      kg: 0.2,
+      teatMass: 0.015,
+      milk: { mass: milk, level: 0.5 },
+    }),
+  );
 }
 
 /** The facts that make each small good right. */

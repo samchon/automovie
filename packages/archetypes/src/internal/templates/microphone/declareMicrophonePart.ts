@@ -1,5 +1,8 @@
 import type {
+  AutoMovieModelUnit,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
   IAutoMoviePartFixed,
@@ -9,6 +12,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
+import { AutoMovieArchetypeDraw } from "../../../primitives/assembly/AutoMovieArchetypeDraw";
 import { AutoMovieArchetypeLocalFrame } from "../../../primitives/assembly/AutoMovieArchetypeLocalFrame";
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
@@ -28,17 +32,67 @@ const PLASTIC = AutoMovieArchetypeMatter.weighed("plastic");
 const RUBBER = AutoMovieArchetypeMatter.weighed("rubber");
 const FOAM = AutoMovieArchetypeMatter.weighed("foam");
 
+const MIC_KIND_KEYS: Readonly<Record<AutoMovieArchetypeMicrophone.Kind, readonly Exclude<AutoMovieArchetypeMicrophone.Dimension, "mass">[]>> = {
+  handheld: ["length", "head", "tail"],
+  boomStand: ["lower", "upper", "leg", "hub", "overlap", "clip", "clipWidth", "tilt", "minHeight", "maxHeight", "boom", "spread", "baseDiameter", "baseHeight"],
+  straightStand: ["lower", "upper", "leg", "hub", "overlap", "clip", "clipWidth", "tilt", "minHeight", "maxHeight", "boom", "spread", "baseDiameter", "baseHeight"],
+  lavalier: ["capsuleLength", "capsuleDiameter", "windscreenDiameter", "mountLength", "clipWidth", "clipHeight", "clipThickness", "jawGap", "cableLength", "cableDiameter"],
+  deskStand: ["baseDiameter", "topDiameter", "baseHeight", "baseMass", "rubberThickness", "neckReach", "neckRise", "neckDiameter", "capsuleLength", "capsuleDiameter", "grilleDiameter", "grilleLength", "muteDiameter", "muteHeight", "muteReach", "muteTravel"],
+};
+
+const MIC_UNITS: Readonly<Record<Exclude<AutoMovieArchetypeMicrophone.Dimension, "mass">, AutoMovieModelUnit>> = {
+  length: "m", head: "m", tail: "m", minHeight: "m", maxHeight: "m", boom: "m", spread: "m",
+  lower: "m", upper: "m", leg: "m", hub: "m", overlap: "m", clip: "m", tilt: "degrees",
+  capsuleLength: "m", capsuleDiameter: "m", windscreenDiameter: "m", mountLength: "m",
+  clipWidth: "m", clipHeight: "m", clipThickness: "m", jawGap: "m", cableLength: "m", cableDiameter: "m",
+  baseDiameter: "m", topDiameter: "m", baseHeight: "m", baseMass: "kg", rubberThickness: "m",
+  neckReach: "m", neckRise: "m", neckDiameter: "m", grilleDiameter: "m", grilleLength: "m",
+  muteDiameter: "m", muteHeight: "m", muteReach: "m", muteTravel: "m",
+};
+
+function microphoneDraw(params: AutoMovieArchetypeMicrophone.IPartParams): IAutoMovieModelDraw<string> | undefined {
+  const fixed: Record<string, number> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (key in MIC_UNITS && typeof value === "number") fixed[key] = value;
+  }
+  const hasForeign = Object.keys(fixed).some((key) => !MIC_KIND_KEYS[params.kind].includes(key as Exclude<AutoMovieArchetypeMicrophone.Dimension, "mass">));
+  if (!hasForeign) return undefined;
+  const options = Object.fromEntries(
+    (Object.keys(MIC_KIND_KEYS) as AutoMovieArchetypeMicrophone.Kind[]).map((kind) => [
+      kind,
+      {
+        limits: Object.fromEntries(
+          MIC_KIND_KEYS[kind].map((dim): [string, IAutoMovieModelLimit<string>] => [
+            dim,
+            AutoMovieArchetypeDraw.limitRange(MIC_UNITS[dim], 0, null, `A ${kind} has a ${dim}.`, { open: "minimum" }),
+          ]),
+        ),
+      },
+    ]),
+  );
+  return AutoMovieArchetypeDraw.draw<keyof typeof MIC_UNITS>({
+    family: "microphone",
+    units: MIC_UNITS,
+    fixed,
+    choices: { kind: { value: params.kind, options } },
+  });
+}
+
 /** Declare a microphone or microphone stand as a composable part. */
 export function declareMicrophonePart(
   params: AutoMovieArchetypeMicrophone.IPartParams = { kind: "handheld" },
 ): IAutoMoviePartAssembly {
-  switch (params.kind) {
-    case "handheld": return declareHandheld(params);
-    case "boomStand":
-    case "straightStand": return declareStand(params);
-    case "lavalier": return declareLavalier(params);
-    case "deskStand": return declareDeskStand(params);
-  }
+  const assembly = (() => {
+    switch (params.kind) {
+      case "handheld": return declareHandheld(params);
+      case "boomStand":
+      case "straightStand": return declareStand(params);
+      case "lavalier": return declareLavalier(params);
+      case "deskStand": return declareDeskStand(params);
+    }
+  })();
+  const draw = microphoneDraw(params);
+  return draw === undefined ? assembly : { ...assembly, draw };
 }
 
 function declareHandheld(params: AutoMovieArchetypeMicrophone.IPartParams<"handheld">): IAutoMoviePartAssembly {
@@ -327,7 +381,7 @@ function declareLavalier(params: AutoMovieArchetypeMicrophone.IPartParams<"laval
       },
       ports: { origin: AutoMovieArchetypeLocalFrame.port(IDENTITY_FRAME, "base") },
       sites: { cableEnd: cableEndSite },
-      yields: { type: "cord", matter: params.cable },
+      ...(params.cable === undefined ? {} : { yields: { type: "cord", matter: params.cable } }),
     })),
   };
   return AutoMovieArchetypePart.assemble({

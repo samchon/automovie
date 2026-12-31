@@ -10,7 +10,6 @@ import { AutoMovieArchetypeDrumstick } from "../../templates/music/AutoMovieArch
 import { AutoMovieArchetypeGuitar } from "../../templates/music/AutoMovieArchetypeGuitar";
 import { AutoMovieArchetypeSideDrum } from "../../templates/music/AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeUprightPiano } from "../../templates/music/AutoMovieArchetypeUprightPiano";
-import * as LegacyViolin from "../../models/music/AutoMovieArchetypeViolin";
 import { AutoMovieArchetypeViolin } from "../../templates/music/AutoMovieArchetypeViolin";
 import { AutoMovieArchetypeViolinBow } from "../../templates/music/AutoMovieArchetypeViolinBow";
 import type { IArchetypeCase } from "./IArchetypeCase";
@@ -269,7 +268,7 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
       {
         name: "the bow crosses midway between the bridge and the fingerboard's end",
         read: { type: "distance", from: { parts: ["bridge"] }, to: { site: "string1Bow" }, along: "x" },
-        equals: (0.287 * (1 - LegacyViolin.AutoMovieArchetypeViolin.BUILD.neck.length)) / 2,
+        equals: (0.287 * (1 - AutoMovieArchetypeViolin.BUILD.neck.length)) / 2,
         within: 1e-6,
       },
       {
@@ -281,10 +280,10 @@ export const instrumentCases: Readonly<Record<string, IArchetypeCase>> = {
     ],
   },
   "instrument-violin-of-its-author": {
-    create: () => LegacyViolin.AutoMovieArchetypeViolin.create({
-      ...INSTRUMENT_INPUTS.violin, lowerBout: 0.215, rib: 0.034, bridgeHeight: 0.036,
+    create: () => asPartCase("case", AutoMovieArchetypeViolin.part({
+      ...INSTRUMENT_INPUTS.violin, kg: INSTRUMENT_INPUTS.violin.mass, lowerBout: 0.215, rib: 0.034, bridgeHeight: 0.036,
       build: { soundHole: { across: 0.34, width: 0.05, length: 0.22 } },
-    }, 1),
+    }), { seed: 1 }),
     promises: [
       {
         name: "the belly is as wide as its author states",

@@ -1,4 +1,4 @@
-import type { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
+import type { AutoMovieArchetypePalette } from "../models/props/equipment/AutoMovieArchetypePalette";
 
 /** What each kind is built of where its author says nothing. */
 export const PALETTE_FORMS: Readonly<
