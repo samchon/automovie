@@ -29,6 +29,8 @@ To vary one moment independently, offset it from its planned instant and time la
 
 Never add goals through a manner. Preserve required events, contacts and goals for every draw and at every display level of detail.
 
-Compare each shifted wish with its original statement. Trace indirect effects through declared dependencies without requiring an unselected dependent touch report to name the manner.
+Compare each shifted wish with its original statement. Verify each occurrence's opponents against the shift-report rules in the `prepareShifts` JSDoc in `@automovie/kinematics`.
+
+Trace indirect effects through declared dependencies without requiring an unselected dependent touch report to name the manner.
 
 For a free shift without a selected wish, compare the body's pose against the unshifted performance.
