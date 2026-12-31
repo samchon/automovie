@@ -35,6 +35,15 @@ export interface IPartProducts {
   /** Relations of the rig with their required gaps, or those of an older model declaration. */
   readonly relations: StatedRig["relations"] | IAutoMovieModelDeclaration["relations"] | null;
 
+  /** Resolved allowance fits with their overlap findings. */
+  readonly fits: Products["fits"] | null;
+
+  /** Bound relations with their sampled gaps and findings. */
+  readonly boundRelations: Products["relations"] | null;
+
+  /** Named contact points and unit outward normals at rest. */
+  readonly contacts: Products["contacts"] | null;
+
   /** What else is stated for the rig, such as its channels and coordinates. */
   readonly rig: Omit<StatedRig, "couplings" | "symmetries" | "relations"> | null;
 

@@ -11,7 +11,8 @@ type Row = Readonly<Record<string, unknown>>;
 /** Every product, so that a comparison names the equal ones too. */
 const FIELDS: Readonly<Record<Field, true>> = {
   bounds: true, solids: true, ports: true, sites: true, controls: true, joints: true,
-  couplings: true, symmetries: true, relations: true, rig: true, weight: true, masses: true,
+  couplings: true, symmetries: true, relations: true, fits: true, boundRelations: true,
+  contacts: true, rig: true, weight: true, masses: true,
   looks: true, yields: true, lines: true, drag: true, restitution: true, outcome: true,
   fractures: true, limits: true, dimensions: true, errors: true, warnings: true,
 };
@@ -64,7 +65,11 @@ export function comparePartProducts(
 
     /** @param extent Of the feature that stands there; absent where nothing may be missed. */
     const walk = (left: unknown, right: unknown, at: string, key: string, extent?: number): void => {
-      if (left === right || (Number.isNaN(left) && Number.isNaN(right))) return;
+      if (Object.is(left, right)) return;
+      if (left === right) {
+        out.push({ at, expected: left, actual: right });
+        return;
+      }
       if (extent !== undefined) {
         if (within(left, right, key, extent)) return;
         // A place is missed as a whole. One coordinate says nothing about the feature.

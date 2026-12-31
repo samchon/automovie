@@ -24,11 +24,13 @@ const ID: string = "thing";
  * compilation. A finding that several products tell counts once, as often as one of them tells it.
  *
  * @param state Values of the public controls at which its ports are read; at rest when absent.
+ * @param dependencies Registered part-models installed beside the root, in the same forest.
  */
 export function readPartProducts(
   compiler: AutoMovieCompiler,
   thing: IAutoMoviePart | IAutoMoviePartUse | IAutoMovieModelDeclaration,
   state: Readonly<Record<string, number>> = {},
+  dependencies: readonly IAutoMoviePartModel[] = [],
 ): IPartProducts {
   const errors: IPartProducts.IFinding[] = [];
   const warnings: IPartProducts.IFinding[] = [];
@@ -60,7 +62,7 @@ export function readPartProducts(
     : thing.type === "model" ? null : AutoMovieArchetypePart.use(thing);
   if (use !== null) {
     const root: IAutoMoviePartModel = AutoMovieArchetypePart.model(ID, use);
-    take(compiler.parts.replace([root]));
+    take(compiler.parts.replace([...dependencies, root]));
   }
   const source = model ?? ({ type: "reference", target: "part-model", id: ID } as const);
 
@@ -70,6 +72,9 @@ export function readPartProducts(
   const extent = take(compiler.model.product(source, { type: "restExtent" }));
   const statedRig = take(compiler.model.product(source, { type: "statedRig" }));
   const { couplings, symmetries, relations, ...rig } = statedRig ?? {};
+  const fits = take(compiler.model.product(source, { type: "fits" }));
+  const boundRelations = take(compiler.model.product(source, { type: "relations" }));
+  const contacts = take(compiler.model.product(source, { type: "contacts" }));
   const scene = take(compiler.model.product(source, { type: "scene" }));
   const materials = new Map(scene?.materials.map((material) => [material.id, material]));
 
@@ -133,6 +138,9 @@ export function readPartProducts(
     couplings: couplings ?? null,
     symmetries: symmetries ?? null,
     relations: relations ?? model?.relations ?? null,
+    fits,
+    boundRelations,
+    contacts,
     rig: Object.keys(rig).length ? rig : null,
     weight: take(compiler.model.product(source, { type: "properties" })),
     masses: take(compiler.model.product(source, { type: "masses" })),

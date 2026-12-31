@@ -54,9 +54,9 @@ export function comparePartPhysics(input: {
 
 type IFinding = Pick<IAutoMovieErrorBase, "severity" | "kind" | "path" | "value" | "reason">;
 
-/** The same fields with the same values, where zero has no sign. */
+/** The same fields with the same values, signed zero included. */
 function same(a: unknown, b: unknown, skip?: ReadonlySet<string>): boolean {
-  if (a === b || (a !== a && b !== b)) return true;
+  if (Object.is(a, b)) return true;
   if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
   if (Array.isArray(a) !== Array.isArray(b)) return false;
   const [left, right] = [a, b] as [Record<string, unknown>, Record<string, unknown>];

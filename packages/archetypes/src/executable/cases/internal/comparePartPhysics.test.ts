@@ -54,10 +54,10 @@ test("reports a small change of mass or site", () => {
   assert.deepEqual(compare({
     highSites: [{ ...site, frame: { ...frame, translation: { x: 5e-7, y: 0, z: 0 } } }],
   }), ["sites-mismatch"]);
-  // A zero has no sign.
+  // A zero keeps its sign: -0 and +0 are different values.
   assert.deepEqual(compare({
     highSites: [{ ...site, frame: { ...frame, translation: { x: -0, y: 0, z: 0 } } }],
-  }), []);
+  }), ["sites-mismatch"]);
 });
 
 test("reports findings that one detail lacks or tells in another order", () => {
