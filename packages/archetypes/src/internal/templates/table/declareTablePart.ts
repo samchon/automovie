@@ -83,7 +83,7 @@ export function declareTablePart(params: AutoMovieArchetypeTable.IPartParams = {
   const sites: Record<string, IAutoMoviePartRef> = {};
 
   const addBlock = (key: string, low: Point, high: Point, share: number): void => {
-    const id = `body-${key}`;
+    const id = key;
     const drawing = drawings?.[id];
     uses[id] = AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
       element: {
@@ -140,7 +140,7 @@ export function declareTablePart(params: AutoMovieArchetypeTable.IPartParams = {
     const cx = AutoMovieArchetypeMeasure.difference(x, merged.legInset);
     const cz = AutoMovieArchetypeMeasure.difference(z, merged.legInset);
     const legDrawing = drawings?.["body-leg"];
-    uses["body-leg"] = AutoMovieArchetypePart.repeat(
+    uses["leg"] = AutoMovieArchetypePart.repeat(
       AutoMovieArchetypePart.use(AutoMovieArchetypePart.leaf({
         element: {
           ...oak,
@@ -162,7 +162,7 @@ export function declareTablePart(params: AutoMovieArchetypeTable.IPartParams = {
       bodyPorts[mount] = AutoMovieArchetypeLocalFrame.port(AutoMovieArchetypeLocalFrame.quaternion([sx, 0, sz], [0, 0, 0, 1]), "support");
       joins[`body-leg-${copy}`] = AutoMovieArchetypePart.fixed(
         AutoMovieArchetypePart.ref("body", mount),
-        AutoMovieArchetypePart.ref("body-leg", "origin", copy),
+        AutoMovieArchetypePart.ref("leg", "origin", copy),
       );
     }
   } else if (support === "pedestals") {
@@ -170,8 +170,8 @@ export function declareTablePart(params: AutoMovieArchetypeTable.IPartParams = {
     const inner = AutoMovieArchetypeMeasure.difference(outer, merged.pedestalWidth);
     const half = AutoMovieArchetypeMeasure.product([0.5, merged.pedestalDepth]);
     const negHalf = AutoMovieArchetypeMeasure.product([-1, half]);
-    addCase("pedestalLeft", [inner, 0, negHalf], [outer, under, half], merged.panel, 0.4);
-    addCase("pedestalRight", [AutoMovieArchetypeMeasure.product([-1, outer]), 0, negHalf], [AutoMovieArchetypeMeasure.product([-1, inner]), under, half], merged.panel, 0.4);
+    addCase("pedestal-left", [inner, 0, negHalf], [outer, under, half], merged.panel, 0.4);
+    addCase("pedestal-right", [AutoMovieArchetypeMeasure.product([-1, outer]), 0, negHalf], [AutoMovieArchetypeMeasure.product([-1, inner]), under, half], merged.panel, 0.4);
   } else {
     addCase("base", [negX, 0, negZ], [x, under, AutoMovieArchetypeMeasure.difference(z, merged.knee)], merged.panel, 0.6);
   }
@@ -240,9 +240,9 @@ export function declareTablePart(params: AutoMovieArchetypeTable.IPartParams = {
       ? AutoMovieArchetypeDraw.choice<Dimension, "length30" | "length36" | "length50">({
           value: catalogue as "length30" | "length36" | "length50",
           options: {
-            length30: { bands: { length: AutoMovieArchetypeDraw.value("m", 30 * INCH, { type: "estimate", reason: "Nominal 30 in service counter length." }) } },
-            length36: { bands: { length: AutoMovieArchetypeDraw.value("m", 36 * INCH, { type: "estimate", reason: "Nominal 36 in service counter length." }) } },
-            length50: { bands: { length: AutoMovieArchetypeDraw.value("m", 50 * INCH, { type: "estimate", reason: "Nominal 50 in service counter length." }) } },
+            length30: { figures: { length: 30 * INCH } },
+            length36: { figures: { length: 36 * INCH } },
+            length50: { figures: { length: 50 * INCH } },
           },
         })
       : AutoMovieArchetypeDraw.choice<Dimension, "height19" | "height20" | "height21" | "height22" | "height23" | "height24" | "height25" | "height26" | "height27" | "height28" | "height29" | "height30" | "height31">({
@@ -250,9 +250,9 @@ export function declareTablePart(params: AutoMovieArchetypeTable.IPartParams = {
           options: Object.fromEntries(
             Array.from({ length: 13 }, (_, i) => [
               `height${19 + i}`,
-              { bands: { height: AutoMovieArchetypeDraw.value("m", (19 + i) * INCH, { type: "estimate", reason: `Nominal ${19 + i} in pupil desk height.` }) } },
+              { figures: { height: (19 + i) * INCH } },
             ]),
-          ) as Record<"height19" | "height20" | "height21" | "height22" | "height23" | "height24" | "height25" | "height26" | "height27" | "height28" | "height29" | "height30" | "height31", { bands: { height: ReturnType<typeof AutoMovieArchetypeDraw.value> } }>,
+          ) as Record<"height19" | "height20" | "height21" | "height22" | "height23" | "height24" | "height25" | "height26" | "height27" | "height28" | "height29" | "height30" | "height31", { figures: { height: number } }>,
         });
   const kindChoice = Object.keys(foreignTable).length === 0
     ? undefined
@@ -377,6 +377,18 @@ export function declareTablePart(params: AutoMovieArchetypeTable.IPartParams = {
     joins,
     ports,
     sites,
+    relations: support === "legs"
+      ? [
+          { type: "on", things: ["leg"], of: "top" },
+          { type: "apart", things: ["leg"], from: ["leg"] },
+        ]
+      : support === "pedestals"
+        ? [
+            { type: "apart",
+              things: ["pedestal-leftLeft", "pedestal-leftRight", "pedestal-leftBack", "pedestal-leftFront", "pedestal-leftBottom", "pedestal-leftRoof"],
+              from: ["pedestal-rightLeft", "pedestal-rightRight", "pedestal-rightBack", "pedestal-rightFront", "pedestal-rightBottom", "pedestal-rightRoof"] },
+          ]
+        : [],
     rig: {
       symmetries: [
         AutoMovieArchetypeLocalFrame.mirrorSides({

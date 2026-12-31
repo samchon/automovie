@@ -104,7 +104,7 @@ function steelLeaf(shape: Shape, color: string, share: number, drawing?: IAutoMo
 }
 
 /** Declare a passenger elevator car with sliding door leaves, landing call station and optional floor panel. */
-export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartParams = {}): IAutoMoviePartAssembly {
+export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartParams = {}, seed?: number, includeCall: boolean = true, includeLandingTrim: boolean = true, doorBand: boolean = true): IAutoMoviePartAssembly {
   const r = ELEVATOR_REFERENCE;
   const wall: M = params.wall ?? ELEVATOR_BUILD.wall;
   const leafT: M = params.leaf ?? ELEVATOR_BUILD.leaf;
@@ -115,7 +115,8 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
   const width: M = params.width ?? r.width;
   const depth: M = params.depth ?? r.depth;
   const returnDepth: M = params.returnDepth ?? r.returnDepth;
-  const door: M = params.door ?? r.door;
+  const doorAuthored = params.door;
+  const door: M = doorAuthored ?? { dimension: "door" };
   const height: M = params.height ?? r.height;
   const doorHeight: M = params.doorHeight ?? r.doorHeight;
   const callHeight: M = params.callHeight ?? r.callHeight;
@@ -144,9 +145,11 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
 
   const entranceSite = AutoMovieArchetypeContact.opening({ width: door, height: doorHeight, depth: wall, frame: place([aside, 0, 0]) });
   const insideSite = AutoMovieArchetypeContact.pad({ width, depth, frame: place([0, 0, mul([-1, halfD])], [0, 1, 0], [1, 0, 0]) });
+  const sillEdgeSite = AutoMovieArchetypeContact.point({ frame: place([aside, 0, 0], [0, 0, 1], [1, 0, 0]), material: "steel" });
   const bodySites: Record<string, ReturnType<typeof AutoMovieArchetypeContact.of>> = {
     entrance: entranceSite,
     inside: insideSite,
+    sillEdge: sillEdgeSite,
     ...(rear
       ? { rearEntrance: AutoMovieArchetypeContact.opening({ width: door, height: doorHeight, depth: wall, frame: place([aside, 0, behind], [0, 1, 0], [-1, 0, 0]) }) }
       : {}),
@@ -159,10 +162,13 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
     "side-left": { frame: place([sum([halfW, mul([0.5, wall])]), halfH, mul([-1, halfD])]), accepts: "support" },
     "side-right": { frame: place([mul([-1, sum([halfW, mul([0.5, wall])])]), halfH, mul([-1, halfD])]), accepts: "support" },
     header: { frame: place([aside, headerY, sum([diff(returnDepth, depth), mul([0.5, wall])])]), accepts: "support" },
-    "frame-head": { frame: place([aside, sum([doorHeight, mul([0.5, frame])]), sum([landingFaceZ, mul([0.5, wall])])]), accepts: "support" },
-    "landing-head": { frame: place([aside, sum([headerY, mul([0.5, frame])]), sum([landingFaceZ, mul([0.5, wall])])]), accepts: "support" },
+    ...(includeLandingTrim ? {
+      "frame-head": { frame: place([aside, sum([doorHeight, mul([0.5, frame])]), sum([landingFaceZ, mul([0.5, wall])])]), accepts: "support" },
+      "landing-head": { frame: place([aside, sum([headerY, mul([0.5, frame])]), sum([landingFaceZ, mul([0.5, wall])])]), accepts: "support" },
+    } : {}),
     entrance: { frame: entranceSite.frame, accepts: "support" },
     inside: { frame: insideSite.frame, accepts: "support" },
+    sillEdge: { frame: sillEdgeSite.frame, accepts: "support" },
     ...(rear ? { rearEntrance: { frame: bodySites.rearEntrance.frame, accepts: "support" } } : {}),
   };
   const uses: Record<string, IAutoMoviePartUse> = {
@@ -171,8 +177,10 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
     "side-left": AutoMovieArchetypePart.use(steelLeaf({ type: "box", width: wall, height, depth }, colors.walls, 3, SHEET_DRAWING)),
     "side-right": AutoMovieArchetypePart.use(steelLeaf({ type: "box", width: wall, height, depth }, colors.walls, 3, SHEET_DRAWING)),
     header: AutoMovieArchetypePart.use(steelLeaf({ type: "box", width: door, height: headerH, depth: wall }, colors.walls, 1, SHEET_DRAWING)),
-    "frame-head": AutoMovieArchetypePart.use(steelLeaf({ type: "box", width: door, height: frame, depth: wall }, colors.doors, 0.1, SHEET_DRAWING)),
-    "landing-head": AutoMovieArchetypePart.use(steelLeaf({ type: "box", width: door, height: diff(headerH, frame), depth: wall }, colors.landing, 1, SHEET_DRAWING)),
+    ...(includeLandingTrim ? {
+      "frame-head": AutoMovieArchetypePart.use(steelLeaf({ type: "box", width: door, height: frame, depth: wall }, colors.doors, 0.1, SHEET_DRAWING)),
+      "landing-head": AutoMovieArchetypePart.use(steelLeaf({ type: "box", width: door, height: diff(headerH, frame), depth: wall }, colors.landing, 1, SHEET_DRAWING)),
+    } : {}),
   };
   const joins: Record<string, IAutoMoviePartFixed | ReturnType<typeof AutoMovieArchetypePart.slide>> = {
     floor: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", "floor"), AutoMovieArchetypePart.ref("floor", "origin")),
@@ -180,8 +188,10 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
     "side-left": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", "side-left"), AutoMovieArchetypePart.ref("side-left", "origin")),
     "side-right": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", "side-right"), AutoMovieArchetypePart.ref("side-right", "origin")),
     header: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", "header"), AutoMovieArchetypePart.ref("header", "origin")),
-    "frame-head": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", "frame-head"), AutoMovieArchetypePart.ref("frame-head", "origin")),
-    "landing-head": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", "landing-head"), AutoMovieArchetypePart.ref("landing-head", "origin")),
+    ...(includeLandingTrim ? {
+      "frame-head": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", "frame-head"), AutoMovieArchetypePart.ref("frame-head", "origin")),
+      "landing-head": AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", "landing-head"), AutoMovieArchetypePart.ref("landing-head", "origin")),
+    } : {}),
   };
   const controls: Record<string, { readonly joint: string }> = {};
   const returnZ: M = sum([diff(returnDepth, depth), mul([0.5, wall])]);
@@ -192,14 +202,18 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
     const landW: M = diff(sum([retW, wall]), frame);
     const landX: M = sum([sum([jamb, mul([sign, frame])]), mul([sign * 0.5, landW])]);
     framePorts[`return-${side}`] = { frame: place([retX, halfH, returnZ]), accepts: "support" };
-    framePorts[`frame-${side}`] = { frame: place([sum([jamb, mul([sign * 0.5, frame])]), halfH, sum([landingFaceZ, mul([0.5, wall])])]), accepts: "support" };
-    framePorts[`landing-${side}`] = { frame: place([landX, halfH, sum([landingFaceZ, mul([0.5, wall])])]), accepts: "support" };
+    if (includeLandingTrim) {
+      framePorts[`frame-${side}`] = { frame: place([sum([jamb, mul([sign * 0.5, frame])]), halfH, sum([landingFaceZ, mul([0.5, wall])])]), accepts: "support" };
+      framePorts[`landing-${side}`] = { frame: place([landX, halfH, sum([landingFaceZ, mul([0.5, wall])])]), accepts: "support" };
+    }
     uses[`return-${side}`] = AutoMovieArchetypePart.use(steelLeaf({ type: "box", width: retW, height, depth: wall }, colors.walls, 1.5, SHEET_DRAWING));
-    uses[`frame-${side}`] = AutoMovieArchetypePart.use(steelLeaf({ type: "box", width: frame, height, depth: wall }, colors.doors, 0.2, SHEET_DRAWING));
-    uses[`landing-${side}`] = AutoMovieArchetypePart.use(steelLeaf({ type: "box", width: landW, height, depth: wall }, colors.landing, 2, SHEET_DRAWING));
     joins[`return-${side}`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", `return-${side}`), AutoMovieArchetypePart.ref(`return-${side}`, "origin"));
-    joins[`frame-${side}`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", `frame-${side}`), AutoMovieArchetypePart.ref(`frame-${side}`, "origin"));
-    joins[`landing-${side}`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", `landing-${side}`), AutoMovieArchetypePart.ref(`landing-${side}`, "origin"));
+    if (includeLandingTrim) {
+      uses[`frame-${side}`] = AutoMovieArchetypePart.use(steelLeaf({ type: "box", width: frame, height, depth: wall }, colors.doors, 0.2, SHEET_DRAWING));
+      uses[`landing-${side}`] = AutoMovieArchetypePart.use(steelLeaf({ type: "box", width: landW, height, depth: wall }, colors.landing, 2, SHEET_DRAWING));
+      joins[`frame-${side}`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", `frame-${side}`), AutoMovieArchetypePart.ref(`frame-${side}`, "origin"));
+      joins[`landing-${side}`] = AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("car", `landing-${side}`), AutoMovieArchetypePart.ref(`landing-${side}`, "origin"));
+    }
   }
   if (!rear) {
     framePorts.back = { frame: place([0, halfH, diff(behind, mul([0.5, wall]))]), accepts: "support" };
@@ -246,6 +260,7 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
     controls,
   );
 
+  if (includeCall) {
   // Landing call station & button
   const leftRetW: M = diff(mul([0.5, diff(width, door)]), aside);
   const callX: M = sum([sum([halfDoor, aside]), mul([0.5, sum([leftRetW, wall])])]);
@@ -270,6 +285,8 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
   );
   joins.call = AutoMovieArchetypePart.slide(AutoMovieArchetypePart.ref("car", "call"), AutoMovieArchetypePart.ref("call", "press"), [0, callTravel]);
   controls.call = { joint: "call" };
+
+  }
 
   // Riders' floor button panel on the inner face of the +X front return
   const groups: IAutoMoviePartAssembly.IGroup[] = [];
@@ -336,9 +353,10 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
   uses.car = AutoMovieArchetypePart.use(AutoMovieArchetypePart.frame(framePorts, bodySites));
 
   const numeric: Record<string, number> = {};
-  for (const [k, v] of Object.entries({ width, depth, returnDepth, door, height, doorHeight, callHeight, frame, leafGap, stationWidth, stationHeight, stationDepth, callButton, callTravel, buttonGap, panelPlate, panelMargin, mass })) {
+  for (const [k, v] of Object.entries({ width, depth, returnDepth, height, doorHeight, callHeight, frame, leafGap, stationWidth, stationHeight, stationDepth, callButton, callTravel, buttonGap, panelPlate, panelMargin, mass })) {
     if (typeof v === "number") numeric[k] = v;
   }
+  if (typeof doorAuthored === "number") numeric.door = doorAuthored;
 
   const constraints = [
     AutoMovieArchetypeDraw.constraint<Dimension>({
@@ -377,7 +395,9 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
     draw: AutoMovieArchetypeDraw.draw<Dimension>({
       family: "elevator",
       units: ELEVATOR_UNITS,
-      bands: ELEVATOR_BANDS,
+      bands: doorBand ? ELEVATOR_BANDS : Object.fromEntries(Object.entries(ELEVATOR_BANDS).filter(([key]) => key !== "door")),
+      ...(seed === undefined ? {} : { seed }),
+      unseeded: "midpoint",
       fixed: numeric,
       constraints,
       limits: {
@@ -397,13 +417,15 @@ export function declareElevatorPart(params: AutoMovieArchetypeElevator.IPartPara
       base: AutoMovieArchetypePart.ref("car", "base"),
       entrance: AutoMovieArchetypePart.ref("car", "entrance"),
       inside: AutoMovieArchetypePart.ref("car", "inside"),
-      call: AutoMovieArchetypePart.ref("call", "call"),
+      sillEdge: AutoMovieArchetypePart.ref("car", "sillEdge"),
+      ...(includeCall ? { call: AutoMovieArchetypePart.ref("call", "call") } : {}),
       ...(rear ? { rearEntrance: AutoMovieArchetypePart.ref("car", "rearEntrance") } : {}),
     },
     sites: {
       entrance: AutoMovieArchetypePart.ref("car", "entrance"),
       inside: AutoMovieArchetypePart.ref("car", "inside"),
-      call: AutoMovieArchetypePart.ref("call", "call"),
+      sillEdge: AutoMovieArchetypePart.ref("car", "sillEdge"),
+      ...(includeCall ? { call: AutoMovieArchetypePart.ref("call", "call") } : {}),
       ...(rear ? { rearEntrance: AutoMovieArchetypePart.ref("car", "rearEntrance") } : {}),
     },
     totalKg: mass,

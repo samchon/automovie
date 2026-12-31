@@ -47,6 +47,7 @@ const ELEVATOR_REFERENCE = {
   mass: 750,
 } as const;
 const ELEVATOR_BANDS: Readonly<Partial<Record<keyof typeof ELEVATOR_UNITS, IAutoMovieModelBand>>> = {
+  door: AutoMovieArchetypeDraw.band("m", 1.049, 1.065, { ...ADA, reads: "407.4.1 power-operated door clear width" }),
   callHeight: AutoMovieArchetypeDraw.band("m", 0.38, 1.22, { ...ADA, reads: "407.2.1.1 call controls within reach range" }),
   width: AutoMovieArchetypeDraw.band("m", 2.03, 2.5, KONE),
   depth: AutoMovieArchetypeDraw.band("m", 1.37, 2.4, KONE),

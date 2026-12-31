@@ -123,6 +123,48 @@ test("places every keyed packet on its tray and removes the goods when either co
   }
 });
 
+test("cycles the packet palette across compiled lanes and scales occurrences with lanes and trays", (): void => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const make = (levels: number, lanes: number) => AutoMovieArchetypeVendingMachine.part({
+      width: 1,
+      packetColors: ["#aa0000", "#00aa00", "#0000aa"],
+      build: {
+        trays: { ...AutoMovieArchetypeVendingMachine.BUILD.trays, count: levels },
+        goods: { columns: lanes, width: 0.06, height: 0.14, depth: 0.04 },
+      },
+    });
+    for (const [levels, lanes] of [[2, 5], [4, 5], [2, 0], [0, 5]] as const) {
+      const result = buildPart(compiler, make(levels, lanes));
+      assert.deepEqual(result.told, []);
+      const packets = result.model.parts.filter(({ id }) => id.includes("packets"));
+      assert.equal(packets.length, levels * lanes);
+    }
+    const base = AutoMovieArchetypeVendingMachine.part({ width: 1, packetColors: ["#aa0000", "#00aa00", "#0000aa"] });
+    for (const [id, count] of [["body-packets", 0], ["body-packets-1", 0], ["body-packets-2", 0]] as const) {
+      const use = base.uses[id]!;
+      assert.equal(use.part.type, "leaf");
+      assert.equal(use.copies?.length, count);
+    }
+    const result = buildPart(compiler, make(2, 5));
+    const packets = result.model.parts.filter(({ id }) => id.includes("packets"));
+    const colourOf = (tray: number, lane: number): string => {
+      const part = packets.find(({ id }) => id.includes(`tray${tray}lane${lane}`));
+      assert.ok(part, `tray${tray}lane${lane}`);
+      const material = result.model.materials.find(({ id }) => id === part.material);
+      assert.ok(material, part.material ?? "no material");
+      return JSON.stringify(material.baseColor);
+    };
+    const lanes = [1, 2, 3, 4, 5].map((lane) => colourOf(1, lane));
+    assert.equal(lanes[0], lanes[3]);
+    assert.equal(lanes[1], lanes[4]);
+    assert.equal(new Set([lanes[0], lanes[1], lanes[2]]).size, 3);
+    for (let lane = 1; lane <= 5; ++lane) assert.equal(colourOf(2, lane), colourOf(1, lane));
+  } finally {
+    compiler.close();
+  }
+});
+
 test("wires custom colors, packetColors and specimen sizing onto a vending machine declaration", (): void => {
   const custom = AutoMovieArchetypeVendingMachine.part({
     colors: {

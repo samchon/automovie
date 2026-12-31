@@ -8,8 +8,13 @@ test("Elevator car and landing doors with interior and call contacts composes a 
   const assembly = AutoMovieArchetypeElevator.part();
   assert.equal(assembly.type, "assembly");
   assert.ok(assembly.uses[assembly.base], "base use exists");
-  for (const port of ["base", "entrance", "inside", "call", "rearEntrance"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
-  for (const site of ["entrance", "inside", "call", "rearEntrance"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
+  for (const port of ["base", "entrance", "inside", "call"] as const) assert.ok(assembly.ports?.[port], "missing port " + port);
+  for (const site of ["entrance", "inside", "call"] as const) assert.ok(assembly.sites?.[site], "missing site " + site);
+  assert.equal(assembly.ports?.rearEntrance, undefined);
+  assert.equal(assembly.sites?.rearEntrance, undefined);
+  const rear = AutoMovieArchetypeElevator.part({ rear: true });
+  for (const port of ["base", "entrance", "inside", "call", "rearEntrance"] as const) assert.ok(rear.ports?.[port], "missing rear port " + port);
+  for (const site of ["entrance", "inside", "call", "rearEntrance"] as const) assert.ok(rear.sites?.[site], "missing rear site " + site);
   for (const control of [] as const) assert.ok(assembly.controls?.[control], "missing control " + control);
 });
 

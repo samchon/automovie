@@ -207,7 +207,7 @@ export const elevatorCases: Readonly<Record<string, IArchetypeCase>> = {
   "elevator-doors-at-both-ends": {
     create: () => AutoMovieArchetypeElevator.part({ ...HOME, rear: true }),
     promises: [
-      facingPromise("rearEntrance", "z", 180),
+      { name: "rearEntrance points 180 degrees from z through its sill", read: { type: "angle", from: { site: "rearEntrance", axis: "z" }, to: "z" }, equals: 180, within: 1e-6 },
       {
         name: "the rear door closes the car at its depth",
         read: { type: "distance", from: { parts: ["rearLeftDoor-leaf"], align: { z: "max" } }, to: { at: {} }, along: "z" },
