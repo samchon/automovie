@@ -121,6 +121,7 @@ jobs:
           import path from "node:path";
           import { execFileSync } from "node:child_process";
           import { judgeUnitLane } from "./config/src/internal/ledger/judgeUnitLane.ts";
+          import { readUnitElapsed } from "./config/src/internal/ledger/readUnitElapsed.ts";
           import { readJsonLines } from "./config/src/internal/ledger/readJsonLines.ts";
           import { unitLanes } from "./config/src/internal/workspace/unitLanes.ts";
           import { readWorkspaceMembers } from "./config/src/internal/workspace/readWorkspaceMembers.ts";
@@ -135,9 +136,16 @@ jobs:
           const tracked = execFileSync("git", ["ls-files", "-z", "--", ...selected.map(m => m.folder)],
             { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 }).split("\0");
           const reports = new Map();
-          for (const member of fs.existsSync(directory) ? fs.readdirSync(directory) : []) {
+          const folders = new Set(fs.existsSync(directory) ? fs.readdirSync(directory) : []);
+          const members = new Set([...selected.map(({ folder }) => path.basename(folder)), ...folders]);
+          const summary = ["### Unit tests (" + suite + ")", ""];
+          for (const member of members) {
             const recap = recaps["unit_" + member];
-            console.log("Unit", member, "|", recap ?? "incomplete (no final ledger summary)");
+            const elapsed = readUnitElapsed(path.join(directory, member));
+            const result = recap ?? "incomplete (no final ledger summary)";
+            console.log("Unit", member, "|", result, "|", elapsed);
+            summary.push("- **" + member + "** | " + elapsed + " | " + result);
+            if (!folders.has(member)) continue;
             const issues = recaps["issues_" + member];
             if (issues) console.log("Unit", member, "issues |", issues);
             reports.set(member, {
@@ -145,6 +153,7 @@ jobs:
               collected: readJsonLines(path.join(directory, member, "cases.jsonl")),
             });
           }
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join("\n") + "\n");
           const errors = judgeUnitLane(suite, expected, tracked, reports);
           for (const error of errors) console.error(error);
           if (errors.length) process.exitCode = 1;

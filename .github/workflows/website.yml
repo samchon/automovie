@@ -139,7 +139,18 @@ jobs:
       - name: Unit tests
         id: unit
         if: ${{ !cancelled() }}
-        run: pnpm --filter @automovie/website test
+        run: |
+          $timer = [System.Diagnostics.Stopwatch]::StartNew()
+          try {
+            pnpm --filter @automovie/website test
+            $code = $LASTEXITCODE
+          } finally {
+            $timer.Stop()
+            $line = "Unit website | elapsed $($timer.ElapsedMilliseconds) ms"
+            Write-Output $line
+            $line | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          }
+          exit $code
 
       # The scripts report individual failures by case number and stage.
       # Never copy console output, private measurements or browser inputs.

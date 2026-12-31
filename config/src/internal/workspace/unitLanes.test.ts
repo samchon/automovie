@@ -26,6 +26,10 @@ test("every member with tests runs in exactly one lane", (): void => {
   assert.deepEqual(lanes.compiler!.map(({ name }) => name), ["@automovie/compiler"]);
   assert.deepEqual(lanes.engine!.map(({ name }) => name),
     ["@automovie/geometry", "@automovie/kinematics", "@automovie/physics"]);
+  assert.match(workflow, /const elapsed = readUnitElapsed\(path\.join\(directory, member\)\)/u);
+  assert.match(workflow, /console\.log\("Unit", member, "\|", result, "\|", elapsed\)/u);
+  assert.match(workflow, /summary\.push\([^\n]*elapsed/u);
+  assert.match(workflow, /fs\.appendFileSync\(process\.env\.GITHUB_STEP_SUMMARY, summary\.join/u);
   assert.equal(workflow.match(/pnpm @filters /gu)?.length, 1);
   assert.match(workflow, /pnpm @filters -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test\s+exit \$LASTEXITCODE/u);
   const patterns = Array.from(workflow.matchAll(/^      - "([^"]+)"\r?$/gmu), (match) => match[1]!);

@@ -34,6 +34,8 @@ import { relativeFile } from "./relativeFile.ts";
  */
 export function createUnitLedger(folder: string, output?: string): Reporter {
   const ledger: string = path.join(folder, "units.jsonl");
+  const timing = path.join(folder, "timing.jsonl");
+  let started: number | undefined;
   let log: (line: string) => void = () => {};
   function record(row: IUnitRow): void {
     appendJsonLine(ledger, row);
@@ -42,6 +44,8 @@ export function createUnitLedger(folder: string, output?: string): Reporter {
     onInit(vitest: Vitest): void {
       log = (line: string): void => vitest.logger.log(line);
       fs.mkdirSync(folder, { recursive: true });
+      started = performance.now();
+      appendJsonLine(timing, { startedAt: Date.now() });
       log(describeMachine());
     },
     onTestRunStart(specifications: readonly TestSpecification[]): void {
@@ -57,6 +61,12 @@ export function createUnitLedger(folder: string, output?: string): Reporter {
     onTestCaseResult: (test: TestCase): void => record(createTestRow(test)),
     onTestModuleEnd: (module: TestModule): void => record(createModuleRow(module)),
     onTestRunEnd(modules, unhandled, reason): void {
+      // Workers overlap. Measure the package once, even when its tests fail.
+      if (started !== undefined) {
+        const elapsedMs = performance.now() - started;
+        appendJsonLine(timing, { elapsedMs });
+        log(`Unit ${path.basename(folder)} | elapsed ${(elapsedMs / 1000).toFixed(3)} s`);
+      }
       const rows: IUnitRow[] = readJsonLines<IUnitRow>(ledger);
       // A stopped worker can leave Vitest a result without its finish event.
       // Keep every streamed verdict even if the final module still says pending.

@@ -22,6 +22,7 @@ import { createUnitLedger } from "./createUnitLedger.ts";
 import { describeUnits } from "./describeUnits.ts";
 import { readHeapUse } from "./readHeapUse.ts";
 import { readJsonLines } from "./readJsonLines.ts";
+import { readUnitElapsed } from "./readUnitElapsed.ts";
 
 const MIB: number = 1024 * 1024;
 
@@ -175,7 +176,10 @@ test("lists what passed, failed and never ran after a worker died, and what fill
     }));
     await ledger.onTestRunEnd?.(modules, [], "failed");
     assert.match(log.shift()!, /^Processor: .+, \d+ cores, \d+\.\d\d ms for the fixed calculation\.$/u);
+    const elapsed = readUnitElapsed(folder);
+    assert.match(elapsed, /^elapsed \d+\.\d{3} s$/u);
     assert.deepEqual(log, [
+      `Unit ${path.basename(folder)} | ${elapsed}`,
       "Test files: 0 passed, 1 failed, 0 not finished, 0 skipped, 2 not run.",
       "Tests: 2 passed, 1 failed, 0 not finished, 0 skipped, 2 not run. A file that never loaded has no test names.",
       "failed: src/done.test.ts, 1 of 2 tests passed, heap peak 30 MiB, kept 10 MiB",
@@ -198,6 +202,24 @@ test("lists what passed, failed and never ran after a worker died, and what fill
     assert.ok(rows.some((row: IUnitRow): boolean => row.test === "adds" && row.state === "passed" && row.ms === 5));
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("package time uses the run interval and labels interrupted work separately", () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "unit-elapsed-"));
+  try {
+    const timing = path.join(folder, "timing.jsonl");
+    const units = path.join(folder, "units.jsonl");
+    assert.equal(readUnitElapsed(folder), "elapsed unavailable");
+    appendJsonLine(timing, { startedAt: 100000 });
+    assert.equal(readUnitElapsed(folder), "elapsed unavailable");
+    for (const file of ["a", "b"]) appendJsonLine(units, { file, state: "passed", ms: 4000 });
+    fs.utimesSync(units, 104, 104);
+    assert.equal(readUnitElapsed(folder), "elapsed at least 4000 ms (partial)");
+    appendJsonLine(timing, { elapsedMs: 4321 });
+    assert.equal(readUnitElapsed(folder), "elapsed 4.321 s");
+  } finally {
+    fs.rmSync(folder, { recursive: true });
   }
 });
 
@@ -247,7 +269,8 @@ test("recovers missing results by file and ID without replacing a streamed verdi
       ...Array.from({ length: 15 }, (_, index: number): string[] => [String(index + 2), "not run"]),
     ]);
     assert.equal(tests.find((row: IUnitRow): boolean => row.file === stop.file && row.id === "1")?.reason, "miss");
-    assert.deepEqual(log.slice(1, 6), [
+    assert.equal(log[1], `Unit ${path.basename(folder)} | ${readUnitElapsed(folder)}`);
+    assert.deepEqual(log.slice(2, 7), [
       "Test files: 0 passed, 0 failed, 1 not finished, 0 skipped, 2 not run.",
       "Tests: 2 passed, 2 failed, 0 not finished, 1 skipped, 15 not run. A file that never loaded has no test names.",
       "not finished: src/first.test.ts, 1 of 17 tests passed, heap unknown",
