@@ -62,6 +62,7 @@ test("camera projection scales the shifted sensor at the near plane and rejects 
   }), { near: 2, far: 64, left: -0.75, right: 0.25, bottom: -0.5, top: 1.5 });
   for (const invalid of [{ near: 0 }, { far: 1 }, { sensorWidth: 0 }, { focalLength: -1 }])
     assert.equal(AutoMovieFilmCamera.projection({ ...lens, ...invalid }), null);
+  assert.equal(AutoMovieFilmCamera.projection({ ...lens, far: Infinity })?.far, Infinity);
 });
 
 test("camera exposure uses independent ISO, shutter, aperture and focal length", (): void => {

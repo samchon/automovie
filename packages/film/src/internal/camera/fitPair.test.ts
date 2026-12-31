@@ -1,8 +1,9 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type { IAutoMovieFilmView, IAutoMovieResolvedCamera, IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { axialDepth } from "./axialDepth";
 import { fitPair } from "./fitPair";
 import { picturePoint } from "./picturePoint";
 import { preparePair } from "./preparePair";
@@ -60,9 +61,21 @@ test("both centres project to the asked points over the whole legal range", (): 
     const theta: number = (0.05 + 0.9 * next()) * 2 * (Math.PI - angle(goal));
     const [first, second] = [world(), world()];
     const camera: IAutoMovieResolvedCamera | null = solve({ ...goal, theta }, first, second);
-    // The clipping plane may refuse a camera that touches a centre.
     if (!camera) {
-      assert.ok(v.length(v.subtract(first, second)) < 10);
+      // Accept a refusal only when relaxing the clipping planes yields a camera
+      // whose target depth lies outside the original near and far planes.
+      const relaxedProjection: IAutoMovieFilmView.IProjection = {
+        ...projection, near: Number.MIN_VALUE, far: Infinity,
+      };
+      const relaxedGate: ReturnType<typeof preparePair> = preparePair(relaxedProjection, { ...goal, theta });
+      assert.ok(relaxedGate);
+      const relaxed = fitPair({ projection: relaxedProjection, gate: relaxedGate, points: [[first], [second]] });
+      assert.ok(relaxed, "no camera even without clipping");
+      const clipped: boolean = [first, second].some((centre: IAutoMovieVector3): boolean => {
+        const depth: number = axialDepth(relaxed, centre);
+        return depth < projection.near || depth > projection.far;
+      });
+      assert.ok(clipped, "clipping must be the cause of a null camera");
       continue;
     }
     for (const [i, centre] of [first, second].entries()) {
@@ -133,6 +146,97 @@ test("exchanging the regions with their points and mirroring theta keeps the cam
   near(v.length(v.subtract(a.position, b.position)), 0, 1e-9);
   const { x, y, z, w } = a.rotation;
   near(Math.abs(x * b.rotation.x + y * b.rotation.y + z * b.rotation.z + w * b.rotation.w), 1, 1e-12);
+});
+
+test("accepts unit endpoints and refuses singular gates and overflowing arithmetic", (): void => {
+  const endpoints: Goal = {
+    points: [{ x: 0, y: 0 }, { x: 1, y: 1 }], theta: 1, phi: 0, up,
+  };
+  assert.ok(preparePair(projection, endpoints));
+  for (const outside of [{ x: -Number.EPSILON, y: 0.5 }, { x: 1 + Number.EPSILON, y: 0.5 }])
+    assert.equal(preparePair(projection, { ...endpoints, points: [outside, endpoints.points[1]] }), null);
+  assert.equal(solve({ ...endpoints, up: { x: 0, y: 0, z: 0 } }, { x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 }), null);
+  const gate = preparePair(projection, { points, theta: 1, phi: 0, up });
+  assert.ok(gate);
+  assert.equal(fitPair({
+    projection,
+    gate: { ...gate, rays: [{ x: 0, y: 0, z: -1 }, { x: 0, y: 0, z: 1 }] },
+    points: [[{ x: 0, y: 0, z: 0 }], [{ x: 2, y: 0, z: 0 }]],
+  }), null);
+  assert.equal(fitPair({
+    projection,
+    gate: { ...gate, rays: [{ x: 1, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }] },
+    points: [[{ x: 0, y: 0, z: 0 }], [{ x: 2, y: 0, z: 0 }]],
+  }), null);
+  assert.equal(solve({ points, theta: 1, phi: 0, up }, { x: Number.MAX_VALUE, y: 0, z: 0 }, { x: -Number.MAX_VALUE, y: 0, z: 0 }), null);
+  assert.equal(solve({ points, theta: 1, phi: 0, up }, { x: 0, y: 0, z: 0 }, { x: 1e308, y: 0, z: 0 }), null);
+});
+
+test("checks exact and adjacent clipping bounds and refuses a point behind the camera", (): void => {
+  const lens: IAutoMovieFilmView.IProjection = {
+    left: -0.1, right: 0.3, top: 0.1, bottom: -0.3, near: 0.1, far: 5,
+  };
+  const gate = preparePair(lens, {
+    points: [{ x: 0.25, y: 0.25 }, { x: 0.5, y: 0.25 }], theta: Math.PI, phi: 0, up,
+  });
+  assert.ok(gate);
+  const place = (d: number): IAutoMovieResolvedCamera | null => fitPair({
+    projection: lens, gate, points: [[{ x: 0, y: 0, z: -2 * d }], [{ x: d, y: 0, z: -d }]],
+  });
+  assert.ok(place(0.1));
+  assert.ok(place(0.1 * (1 + 1e-9)));
+  assert.equal(place(0.1 * (1 - 1e-9)), null);
+  assert.ok(place(AutoMovieGeometryMath.adjacentFloat64(2.5, false)));
+  assert.ok(place(2.5 * (1 - 1e-9)));
+  assert.equal(place(AutoMovieGeometryMath.adjacentFloat64(2.5, true)), null);
+  assert.equal(place(2.5 * (1 + 1e-9)), null);
+  const camera = place(1);
+  assert.ok(camera);
+  assert.equal(picturePoint({ camera, projection: lens }, { x: 0, y: 0, z: 1 }), null);
+});
+
+test("reprojects both centres under each side's projection after a lens change", (): void => {
+  const first: IAutoMovieVector3 = { x: 0, y: 0, z: -2 };
+  const second: IAutoMovieVector3 = { x: 1, y: 0, z: -1 };
+  const goal: Goal = { points: [{ x: 0.25, y: 0.25 }, { x: 0.5, y: 0.25 }], theta: 1, phi: 0, up };
+  const lenses: readonly IAutoMovieFilmView.IProjection[] = [
+    { left: -0.1, right: 0.3, top: 0.1, bottom: -0.3, near: 0.1, far: 5 },
+    { left: -0.2, right: 0.4, top: 0.2, bottom: -0.4, near: 0.05, far: 8 },
+  ];
+  for (const projection of lenses) {
+    const gate = preparePair(projection, goal);
+    assert.ok(gate);
+    const camera = fitPair({ projection, gate, points: [[first], [second]] });
+    assert.ok(camera);
+    for (const [i, centre] of [first, second].entries()) {
+      const seen = picturePoint({ camera, projection }, centre);
+      assert.ok(seen);
+      near(seen.x, goal.points[i]!.x, 1e-9);
+      near(seen.y, goal.points[i]!.y, 1e-9);
+    }
+  }
+});
+
+test("uses the angle between image rays for an orthogonal pair of near-plane vectors", (): void => {
+  const lens: IAutoMovieFilmView.IProjection = {
+    left: -2, right: 2, top: 2, bottom: -2, near: 1, far: 100,
+  };
+  const goal: Goal = {
+    points: [{ x: 0.75, y: 0.25 }, { x: 0.75, y: 1 }], theta: 1, phi: 0, up,
+  };
+  const gate = preparePair(lens, goal);
+  assert.ok(gate);
+  near(gate.angle, Math.PI / 2, 1e-15);
+  const first: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const second: IAutoMovieVector3 = { x: 10, y: 0, z: 0 };
+  const camera = fitPair({ projection: lens, gate, points: [[first], [second]] });
+  assert.ok(camera);
+  for (const [i, centre] of [first, second].entries()) {
+    const seen = picturePoint({ camera, projection: lens }, centre);
+    assert.ok(seen);
+    near(seen.x, goal.points[i]!.x, 1e-9);
+    near(seen.y, goal.points[i]!.y, 1e-9);
+  }
 });
 
 test("refuses goals and regions that fix no camera", (): void => {

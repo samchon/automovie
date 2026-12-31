@@ -39,6 +39,13 @@ export function fitPair(
   const second: IAutoMovieVector3 | null = regionCentre(input.points[1]);
   if (!first || !second) return null;
   const line: IAutoMovieVector3 = v.subtract(second, first);
+  // Detects overflow of the local centre difference before normalization.
+  if (
+    Math.abs(line.x) === Infinity ||
+    Math.abs(line.y) === Infinity ||
+    Math.abs(line.z) === Infinity
+  )
+    return null;
   const length: number = v.length(line);
   if (length === 0) return null;
   const along: IAutoMovieVector3 =
@@ -46,6 +53,13 @@ export function fitPair(
       ? { x: line.x / length, y: line.y / length, z: line.z / length }
       : v.normalize(line);
   const beside: IAutoMovieVector3 = v.cross(along, up);
+  // Detects overflow of the transverse basis before normalization.
+  if (
+    Math.abs(beside.x) === Infinity ||
+    Math.abs(beside.y) === Infinity ||
+    Math.abs(beside.z) === Infinity
+  )
+    return null;
   const besideLength: number = v.length(beside);
   if (besideLength === 0) return null;
   const besideUnit: IAutoMovieVector3 =
@@ -77,6 +91,8 @@ export function fitPair(
       ? length * input.gate.radiusRatio
       : (length * AutoMovieGeometryMath.sin(theta / 2)) /
         AutoMovieGeometryMath.sin(angle);
+  // Detects overflow of the arc radius before positioning the camera.
+  if (Math.abs(radius) === Infinity) return null;
   const position: IAutoMovieVector3 = v.add(
     first,
     v.scale(v.add(v.scale(along, cosInner), v.scale(away, sinInner)), radius),
@@ -93,12 +109,33 @@ export function fitPair(
   function frame(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
-  ): IAutoMovieQuaternion {
-    const n: IAutoMovieVector3 = v.normalize(v.cross(a, b));
+  ): IAutoMovieQuaternion | null {
+    const cross: IAutoMovieVector3 = v.cross(a, b);
+    // Detects overflow of the basis cross before normalization.
+    if (
+      Math.abs(cross.x) === Infinity ||
+      Math.abs(cross.y) === Infinity ||
+      Math.abs(cross.z) === Infinity
+    )
+      return null;
+    const crossLength: number = v.length(cross);
+    const openCross: boolean = crossLength > 0;
+    if (!openCross) return null;
+    const n: IAutoMovieVector3 = v.normalize(cross);
     return AutoMovieGeometryMath.quaternionFromBasis(a, v.cross(n, a), n);
   }
   const toFirst: IAutoMovieVector3 = v.subtract(first, position);
   const toSecond: IAutoMovieVector3 = v.subtract(second, position);
+  // Detects overflow of the target differences before normalization.
+  if (
+    Math.abs(toFirst.x) === Infinity ||
+    Math.abs(toFirst.y) === Infinity ||
+    Math.abs(toFirst.z) === Infinity ||
+    Math.abs(toSecond.x) === Infinity ||
+    Math.abs(toSecond.y) === Infinity ||
+    Math.abs(toSecond.z) === Infinity
+  )
+    return null;
   const firstLength: number = v.length(toFirst);
   const secondLength: number = v.length(toSecond);
   const dirFirst: IAutoMovieVector3 =
@@ -117,18 +154,27 @@ export function fitPair(
           z: toSecond.z / secondLength,
         }
       : v.normalize(toSecond);
-  const inverseRayFrame: IAutoMovieQuaternion =
-    input.gate.inverseRayFrame ??
-    AutoMovieGeometryQuaternion.inverse(frame(rays[0], rays[1]));
+  const rayFrame: IAutoMovieQuaternion | null = frame(rays[0], rays[1]);
+  if (rayFrame === null) return null;
+  const inverseRayFrame: IAutoMovieQuaternion = input.gate.inverseRayFrame ??
+    AutoMovieGeometryQuaternion.inverse(rayFrame);
+  const dirFrame: IAutoMovieQuaternion | null = frame(dirFirst, dirSecond);
+  if (dirFrame === null) return null;
   const rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.normalize(
     AutoMovieGeometryQuaternion.multiply(
-      frame(dirFirst, dirSecond),
+      dirFrame,
       inverseRayFrame,
     ),
   );
   const { near, far } = input.projection;
   const depthFirst: number = -rays[0].z * firstLength;
   const depthSecond: number = -rays[1].z * secondLength;
+  // Detects overflow of the depth products before clipping comparisons.
+  if (
+    Math.abs(depthFirst) === Infinity ||
+    Math.abs(depthSecond) === Infinity
+  )
+    return null;
   return depthFirst >= near && depthFirst <= far &&
     depthSecond >= near && depthSecond <= far
     ? { position, rotation }

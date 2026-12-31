@@ -12,7 +12,9 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieFilmOperations } from "../../operations/AutoMovieFilmOperations";
+import { AutoMovieFilmCamera } from "../../services/AutoMovieFilmCamera";
 import { frameInputs } from "../camera/frameInputs";
+import { preparePair } from "../camera/preparePair";
 import { prepareCameraPush } from "../reader/prepareCameraPush";
 import { pairMotion } from "../test/staged/pairMotion";
 import { postMotion } from "../test/staged/postMotion";
@@ -95,6 +97,37 @@ test("a body of a staging hides what stands behind it, unless the author allows 
   assert.deepEqual(inspect(between, { check: "visibility", occlusions }), { result: "excepted", blocker: "wall/post" });
   assert.deepEqual(inspect(between, { check: "visibility", occlusions: [{ ...occlusions[0]!, interval: [0, 1] }] }),
     { result: "violated", blocker: "wall/post" });
+});
+
+test("pair placement ignores an obstruction while visibility reports it separately", (): void => {
+  const projection: IAutoMovieFilmView.IProjection = { left: -1, right: 1, top: 1, bottom: -1, near: 1, far: 10 };
+  const base: IAutoMovieVector3 = { x: 0, y: -0.5, z: -4 };
+  const top: IAutoMovieVector3 = { x: 0, y: 0.5, z: -4 };
+  const gate = preparePair(projection, {
+    points: [{ x: 0.4, y: 0.5 }, { x: 0.6, y: 0.5 }],
+    theta: 1, phi: 0, up: { x: 0, y: 0, z: 1 },
+  });
+  assert.ok(gate);
+  const placement: Parameters<typeof AutoMovieFilmCamera.frame>[0] = {
+    type: "pair", gate, projection, points: [[base], [top]],
+  };
+  const camera = AutoMovieFilmCamera.frame(placement);
+  assert.ok(camera);
+  const between: IAutoMovieVector3 = {
+    x: (camera.position.x + base.x) / 2,
+    y: (camera.position.y + base.y) / 2,
+    z: (camera.position.z + base.z) / 2,
+  };
+  const obstructed = inspect(between, { check: "visibility" }, undefined, 1, undefined, { camera });
+  assert.deepEqual([obstructed.result, obstructed.blocker], ["violated", "wall/post"]);
+  const clear = inspect({ x: 3, y: 3, z: 3 }, { check: "visibility" }, undefined, 1, undefined, { camera });
+  assert.deepEqual([clear.result, clear.blocker], ["passed", null]);
+  const excepted = inspect(between, {
+    check: "visibility",
+    occlusions: [{ blocker: "wall/post", interval: [0, 2], reason: "It opens." }],
+  }, undefined, 1, undefined, { camera });
+  assert.deepEqual([excepted.result, excepted.blocker], ["excepted", "wall/post"]);
+  assert.deepEqual(AutoMovieFilmCamera.frame(placement), camera);
 });
 
 test("a thing of the environment hides by its own id, but not what stands on it", (): void => {

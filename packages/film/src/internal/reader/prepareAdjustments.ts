@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryAnimationChannelsOperations,
   AutoMovieGeometryKeyframesOperations,
+  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -133,7 +134,11 @@ export function prepareAdjustments(
     combined
       ? (second, side) => {
           // The limit from the left is read at the number right before the second.
-          const at: number = side === "left" ? second * (1 - Number.EPSILON) : second;
+          const at: number = side === "left"
+            ? second > 0
+              ? AutoMovieGeometryMath.adjacentFloat64(second, false)
+              : second
+            : second;
           const samples = combined.sample(at);
           const write = prepareChannelWriter(rest);
           let state: IState = rest;

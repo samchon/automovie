@@ -166,6 +166,44 @@ test("a move blends from one region to a pair of regions", (): void => {
   }, 1e-12));
 });
 
+test("pair placement reprojects both regions under each side's projection", (): void => {
+  const both: ReturnType<typeof frameInputs> = frameInputs({
+    placement: move, focus: { type: "distance", metres: 4 }, clearance: { type: "refuse", radius: 0.1 },
+    subjects: [region("body", "actor"), region("other", "second")],
+  });
+  const requested = [{ x: 0.25, y: 0.5 }, { x: 0.75, y: 0.5 }] as const;
+  const pair: Extract<Placement, { type: "pair" }> = {
+    type: "pair", regions: ["body", "other"], points: [requested[0], requested[1]],
+    theta: 2, phi: 0, up: { x: 0, y: 1, z: 0 },
+  };
+  const plan: ReturnType<typeof preparePlacement> = preparePlacement(pair, both, gate, 10, [10, 14]);
+  assert.ok(plan.success);
+  const at = sample(12, [0, 3], undefined, both);
+  const centres: readonly IAutoMovieVector3[] = [{ x: 0, y: 1, z: 0 }, { x: 3, y: 1, z: 0 }];
+  function reproject(reader: NonNullable<typeof plan.value>, projection: IAutoMovieFilmView.IProjection): IAutoMovieResolvedCamera {
+    const camera = reader(at, NO_PARENT, placeCamera);
+    assert.ok(camera);
+    for (const [i, centre] of centres.entries()) {
+      const seen = picturePoint({ camera, projection }, centre);
+      assert.ok(seen);
+      assert.ok(Math.abs(seen.x - requested[i]!.x) <= 1e-9);
+      assert.ok(Math.abs(seen.y - requested[i]!.y) <= 1e-9);
+    }
+    return camera;
+  }
+  const base = reproject(plan.value, gate);
+  const wideGate: IAutoMovieFilmView.IProjection = {
+    left: -2, right: 2, top: 1, bottom: -1, near: 1, far: 20,
+  };
+  const rebound = plan.value.forProjection(wideGate);
+  assert.ok(rebound);
+  const wide = reproject(rebound, wideGate);
+  assert.ok(!vclose(base.position, wide.position, 1e-12), "the projection change moves the pair camera");
+  const fresh = preparePlacement(pair, both, wideGate, 10, [10, 14]);
+  assert.ok(fresh.success);
+  reproject(fresh.value, wideGate);
+});
+
 test("a pair names the part of its goal that fixes no camera", (): void => {
   const pair: Extract<Placement, { type: "pair" }> = {
     type: "pair", regions: ["body", "body"], points: [{ x: 0.25, y: 0.5 }, { x: 0.75, y: 0.5 }],
