@@ -105,6 +105,40 @@ describe("searchIllinoisRoot", () => {
     }
   });
 
+  test("reports the root and its termination independently, including invalid finite tolerances", () => {
+    const evaluated: number[] = [];
+    const found = searchIllinoisRoot(
+      (x: number): number => {
+        evaluated.push(x);
+        return x * x - 2;
+      },
+      0,
+      2,
+      1e-12,
+      100,
+    );
+    assert.equal(found.success, true);
+    if (found.success) {
+      assert.ok(Math.abs(found.value - Math.SQRT2) <= 1e-12);
+      assert.ok(Math.abs(evaluated.at(-1)! - found.value) <= 1e-12, "success ends at the returned root");
+    }
+    // Invalid finite tolerance cannot certify a residual stop; the search ends at its iteration limit.
+    for (const tolerance of [-1, Number.NaN]) {
+      const invalid = searchIllinoisRoot((x: number): number => x * x - 2, 0, 2, tolerance, 3);
+      assert.equal(invalid.success, false);
+      if (!invalid.success) {
+        assert.equal(invalid.value.type, "limit");
+        assert.equal(invalid.errors[0]!.kind, "coverage");
+      }
+    }
+    // Reversed bracket and endpoint root keep distinct causes.
+    const reversed = searchIllinoisRoot((x: number): number => x * x - 2, 2, 0, 1e-12, 100);
+    assert.equal(reversed.success, true);
+    if (reversed.success) assert.ok(Math.abs(reversed.value - Math.SQRT2) <= 1e-12);
+    const endpoint = searchIllinoisRoot((x: number): number => x - 1, 1, 3, 1e-12, 10);
+    assert.deepEqual(endpoint, { success: true, value: 1 });
+  });
+
   test("refuses same-sign ends and stops at the first unread argument", () => {
     const asked: number[] = [];
     const refused: IAutoMovieRootSearch[] = [

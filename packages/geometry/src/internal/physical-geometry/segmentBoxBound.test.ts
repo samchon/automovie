@@ -56,4 +56,30 @@ describe("segmentBoxBound", () => {
       assert.ok(bound < 2 * size && bound > 1.99 * size, size + " at " + away);
     }
   });
+
+  test("keeps a zero-length segment and never exceeds an independent point-to-box distance", (): void => {
+    const point = { x: 3, y: 0.5, z: 0.5 };
+    // Zero-length segment: distance to the unit box is 2 on x; the bound is strictly below it.
+    const bound: number = segmentBoxBound(UNIT, point, point);
+    assert.ok(bound <= 2 && bound > 1.99, `zero-length bound ${bound}`);
+    // Independent distance from a diagonal segment to the unit box at many scales and places.
+    for (const scale of [1e-3, 1, 1e3])
+      for (const shift of [0, 1e3]) {
+        const boxMin = { x: shift, y: shift, z: shift };
+        const boxMax = { x: shift + scale, y: shift + scale, z: shift + scale };
+        const a = { x: shift + 3 * scale, y: shift - 4 * scale, z: shift + 0.5 * scale };
+        const b = { x: shift + 7 * scale, y: shift + 6 * scale, z: shift + 0.5 * scale };
+        const lower: number = segmentBoxBound({ min: boxMin, max: boxMax }, a, b);
+        // Independent lower bound: both segment endpoints are at least the box clearance away.
+        const clearance = (p: { x: number; y: number; z: number }): number => Math.hypot(
+          Math.max(boxMin.x - p.x, 0, p.x - boxMax.x),
+          Math.max(boxMin.y - p.y, 0, p.y - boxMax.y),
+          Math.max(boxMin.z - p.z, 0, p.z - boxMax.z),
+        );
+        assert.ok(lower <= Math.max(clearance(a), clearance(b)) + 1e-9 * scale, `bound ${lower}`);
+        // A point on the segment at its middle has its own independent distance.
+        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 };
+        assert.ok(lower <= clearance(mid) + 1e-9 * scale, `bound ${lower} vs mid ${clearance(mid)}`);
+      }
+  });
 });

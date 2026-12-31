@@ -123,6 +123,46 @@ test("groups many independent unknowns in linear time without quadratic scanning
   assert.ok(idReads <= 5 * count, `expected <= ${5 * count} unknown.id reads, got ${idReads}`);
 });
 
+test("scales evaluations, identifier reads and equation reads linearly at N and 2N with contrasting sparsity", (): void => {
+  const measure = (count: number, sparse: boolean): { idReads: number; eqReads: number } => {
+    let idReads: number = 0;
+    let eqReads: number = 0;
+    const unknowns = Array.from({ length: count }, (_, i) => {
+      const name: string = `u_${i}`;
+      return {
+        get id(): string {
+          ++idReads;
+          return name;
+        },
+        min: 0,
+        max: 4,
+        start: 1,
+      };
+    });
+    const result = solveUnknowns(unknowns, count, (i, vals) => {
+      ++eqReads;
+      const name: string = `u_${i}`;
+      if (sparse) return { reads: new Set([name]), rows: [vals.get(name)! - 2] };
+      const next: string = `u_${(i + 1) % count}`;
+      return { reads: new Set([name, next]), rows: [vals.get(name)! + 0.5 * vals.get(next)! - 3] };
+    });
+    assert.deepEqual(result.open, []);
+    for (let i = 0; i < count; ++i)
+      assert.ok(nclose(result.values.get(`u_${i}`)!, 2, 1e-9), `${sparse ? "sparse" : "dense"} u_${i}`);
+    return { idReads, eqReads };
+  };
+  for (const sparse of [true, false]) {
+    const small = measure(8, sparse);
+    const large = measure(16, sparse);
+    assert.ok(small.idReads <= 40 * 8, `small idReads ${small.idReads}`);
+    assert.ok(large.idReads <= 40 * 16, `large idReads ${large.idReads}`);
+    assert.ok(large.idReads <= 3 * small.idReads, `idReads growth ${small.idReads} -> ${large.idReads}`);
+    assert.ok(small.eqReads <= 60 * 8, `small eqReads ${small.eqReads}`);
+    assert.ok(large.eqReads <= 60 * 16, `large eqReads ${large.eqReads}`);
+    assert.ok(large.eqReads <= 3 * small.eqReads, `eqReads growth ${small.eqReads} -> ${large.eqReads}`);
+  }
+});
+
 test("solveUnknowns stops without damped iterations when coupled interior start already meets placement accuracy", (): void => {
   const eps: number = 1 / 4_294_967_296; // 2^-32 ≈ 2.328e-10 <= PLACEMENT_ACCURACY (1e-9)
   let eqReads: number = 0;

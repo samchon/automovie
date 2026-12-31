@@ -252,6 +252,60 @@ test("tilted visibility matches independent integration up to each clipped horiz
   }
 });
 
+test("a cube of linear density gives irradiance pi(1 + 2z/3) and the half slice at 0.5", () => {
+  const api = AutoMovieGeometryFilmShading;
+  const linearCube = (size: number): IAutoMovieProjectIrradianceProbe.IFace[] =>
+    CUBE_AXES.map((axes) => {
+      const radiance = new Float32Array(size * size * 4);
+      for (let j = 0; j < size; ++j)
+        for (let i = 0; i < size; ++i) {
+          const u = 2 * i / size - 1 + 1 / size;
+          const v = 2 * j / size - 1 + 1 / size;
+          const x = axes.forward.x + u * axes.right.x + v * axes.up.x;
+          const y = axes.forward.y + u * axes.right.y + v * axes.up.y;
+          const z = axes.forward.z + u * axes.right.z + v * axes.up.z;
+          const length = Math.hypot(x, y, z);
+          const value = 1 + z / length;
+          const at = 4 * (j * size + i);
+          radiance[at] = value;
+          radiance[at + 1] = value;
+          radiance[at + 2] = value;
+          radiance[at + 3] = 1;
+        }
+      return { ...axes, radiance, backFaces: new Uint8Array(size * size) };
+    });
+  const errors: number[] = [];
+  for (const size of [4, 8]) {
+    const probe = api.projectAutoMovieIrradianceProbe({ size, faces: linearCube(size) });
+    assert.equal(probe.valid, true);
+    const alongZ = api.autoMovieIrradianceOf(probe, { x: 0, y: 0, z: 1 });
+    const half = api.autoMovieIrradianceOf(probe, { x: Math.sqrt(3) / 2, y: 0, z: 0.5 });
+    const expectedZ: number = Math.PI * (1 + 2 / 3);
+    const expectedHalf: number = Math.PI * (1 + 2 * 0.5 / 3);
+    for (const channel of [0, 1, 2]) {
+      errors.push(Math.abs(alongZ[channel]! - expectedZ), Math.abs(half[channel]! - expectedHalf));
+      assert.ok(Math.abs(alongZ[channel]! - expectedZ) <= 2e-3, `size ${size} z ${alongZ[channel]}`);
+      assert.ok(Math.abs(half[channel]! - expectedHalf) <= 2e-3, `size ${size} half ${half[channel]}`);
+    }
+  }
+  // Control: a constant cube misses the linear-density irradiance.
+  const constant = api.projectAutoMovieIrradianceProbe({ size: 4, faces: uniformCube(4, 1, 1, 1) });
+  assert.ok(Math.abs(api.autoMovieIrradianceOf(constant, { x: 0, y: 0, z: 1 })[0]! - Math.PI) <= 1e-2);
+  // Own refusal reasons for invalid grids and probe sizes.
+  const origin = { x: 0, y: 0, z: 0 };
+  assert.throws(() => api.autoMovieIrradianceGrid({ min: origin, max: origin, spacing: 0 }), /spacing must be positive/);
+  assert.throws(() => api.autoMovieIrradianceGrid({ min: { x: 1, y: 0, z: 0 }, max: origin, spacing: 1 }), /min <= max/);
+  for (const size of [0, -1, 1.5, Number.NaN]) {
+    assert.throws(() => api.projectAutoMovieIrradianceProbe({ size, faces: uniformCube(1, 1, 1, 1) }), /positive safe integer/);
+  }
+  assert.deepEqual(api.sampleAutoMovieIrradianceVolume({
+    volume: { min: origin, spacing: 0, counts: { x: 1, y: 1, z: 1 }, probes: [constant] },
+    point: origin,
+    normal: { x: 0, y: 0, z: 1 },
+  }), [0, 0, 0]);
+  assert.equal(errors.length, 12);
+});
+
 test("directional cube agrees with separate integration and uses one basis buffer", () => {
   const api = AutoMovieGeometryFilmShading;
   const area = (u: number, v: number) => Math.atan2(u * v, Math.hypot(1, u, v));

@@ -135,7 +135,9 @@ test("each step of a flight keeps its own height, and steps that miss the climb 
   for (const [i, climb] of measured.entries()) assert.ok(near(climb, rises[i]!), `${i}: ${climb}`);
   const short = built({ run, steps: { rises: [1, 0.5] } });
   assert.equal(short.faults.length, 1);
-  assert.deepEqual(climbs(short).map((climb) => near(climb, 2) || near(climb, 1)), [true, true]);
+  const shortClimbs: number[] = climbs(short);
+  assert.deepEqual(shortClimbs.map((climb) => near(climb, 2) ? 2 : near(climb, 1) ? 1 : climb), [2, 1]);
+  assert.match(short.faults[0]!.message, /stretched alike/u);
   // A step without a height is none, so the count lays them alike.
   const flat = built({ run, steps: { rises: [1, 0], count: 4 } });
   assert.deepEqual([flat.faults.length, climbs(flat).length], [1, 4]);

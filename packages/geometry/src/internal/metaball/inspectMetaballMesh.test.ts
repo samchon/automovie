@@ -29,4 +29,43 @@ describe("inspectMetaballMesh", () => {
       assert.ok(reads <= 3 * indices.length + 12);
     }
   });
+
+  test("refuses each topology gate separately and calls onSimple only for eligible successes", (): void => {
+    const validPositions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
+    const validIndices: number[] = [0, 2, 1, 0, 1, 3, 1, 2, 3, 2, 0, 3];
+    const mesh = (positions: number[], indices: number[]): IAutoMovieMesh => ({
+      positions, indices, normals: null, uvs: null, skin: null,
+    });
+    let simple: number = 0;
+    assert.equal(inspectMetaballMesh(mesh(validPositions, validIndices), () => ++simple), null);
+    assert.equal(simple, 1);
+
+    // Collapsed or open incidence: one face missing leaves an open edge.
+    simple = 0;
+    assert.equal(inspectMetaballMesh(mesh(validPositions, validIndices.slice(0, 9)), () => ++simple),
+      "Welding collapses a face or breaks two-face edge incidence.");
+    assert.equal(simple, 0);
+
+    // Nonpositive volume: every face wound inward.
+    assert.equal(inspectMetaballMesh(mesh(validPositions, [0, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0])),
+      "The enclosed volume is not positive and representable.");
+    // Unrepresentable volume: the same closed tetrahedron scaled until its volume overflows.
+    const huge: number[] = validPositions.map((value) => value * 1e200);
+    assert.equal(inspectMetaballMesh(mesh(huge, validIndices)),
+      "The enclosed volume is not positive and representable.");
+
+    // Split fan or inconsistent winding: one face wound against its neighbours keeps positive volume.
+    simple = 0;
+    assert.equal(inspectMetaballMesh(mesh(validPositions, [0, 1, 2, 0, 1, 3, 1, 2, 3, 2, 0, 3]), () => ++simple),
+      "A connected piece has a split vertex fan or inconsistent winding.");
+    assert.equal(simple, 0);
+
+    // Strict self-crossing with valid incidence and positive volume: two overlapping sound tetrahedra.
+    const shifted: number[] = [0.2, 0.2, 0.2, 1.2, 0.2, 0.2, 0.2, 1.2, 0.2, 0.2, 0.2, 1.2];
+    const crossed: number[] = [...validIndices, ...validIndices.map((index) => index + 4)];
+    simple = 0;
+    assert.equal(inspectMetaballMesh(mesh([...validPositions, ...shifted], crossed), () => ++simple),
+      "The extracted surface crosses itself.");
+    assert.equal(simple, 0);
+  });
 });

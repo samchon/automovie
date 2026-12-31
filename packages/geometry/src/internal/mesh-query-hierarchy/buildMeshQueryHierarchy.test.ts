@@ -33,6 +33,37 @@ describe("buildMeshQueryHierarchy", () => {
     assert.deepEqual([node.low, node.high], [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]]);
   });
 
+  test("splits thirteen entries on the widest axis, ties to X before Y before Z, and keeps equal centres stable", () => {
+    interface IOrdinal extends IAutoMovieMeshQueryHierarchy.IEntry { readonly id: number }
+    const at = (id: number, x: number, y: number, z: number): IOrdinal => ({
+      id, low: [x - 0.5, y - 0.5, z - 0.5], high: [x + 0.5, y + 0.5, z + 0.5], centre: [x, y, z],
+    });
+    const ids = (node: IAutoMovieMeshQueryHierarchy<IOrdinal>): number[][] =>
+      node.type === "leaf" ? [node.triangles.map((e) => e.id)] : [...ids(node.left), ...ids(node.right)];
+    // Twelve entries stay in one leaf in input order; thirteen split.
+    const twelve = Array.from({ length: 12 }, (_, i) => at(i, 11 - i, 0, 0));
+    const leaf = buildMeshQueryHierarchy(twelve.slice());
+    assert.equal(leaf.type, "leaf");
+    assert.deepEqual(ids(leaf), [twelve.map((e) => e.id)]);
+    const thirteen = Array.from({ length: 13 }, (_, i) => at(i, 12 - i, 0, 0));
+    const byX = buildMeshQueryHierarchy(thirteen.slice());
+    assert.deepEqual(ids(byX), [[12, 11, 10, 9, 8, 7], [6, 5, 4, 3, 2, 1, 0]]);
+    // Y split: same x extent as Y extent would tie X, so make Y strictly wider.
+    const byY = buildMeshQueryHierarchy(Array.from({ length: 13 }, (_, i) => at(i, i % 2, i, 0)));
+    assert.deepEqual(ids(byY), [[0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10, 11, 12]]);
+    // Z split.
+    const byZ = buildMeshQueryHierarchy(Array.from({ length: 13 }, (_, i) => at(i, 0, 0, i)));
+    assert.deepEqual(ids(byZ), [[0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10, 11, 12]]);
+    // X before Y tie: equal X and Y spans split on X, so input order follows X.
+    const tied = Array.from({ length: 13 }, (_, i) => at(i, i, 12 - i, 0));
+    const onTie = buildMeshQueryHierarchy(tied.slice());
+    assert.deepEqual(ids(onTie), [[0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10, 11, 12]]);
+    // Equal centres keep input order across leaves.
+    const equal = Array.from({ length: 13 }, (_, i) => at(i, 0, 0, 0));
+    const flat = ids(buildMeshQueryHierarchy(equal.slice())).flat();
+    assert.deepEqual(flat, equal.map((e) => e.id));
+  });
+
   test("builds a 50,000-entry hierarchy with exact root bounds, <= 12 leaves, and complete coverage", () => {
     const n: number = 50_000;
     const entries: IAutoMovieMeshQueryHierarchy.IEntry[] = new Array<IAutoMovieMeshQueryHierarchy.IEntry>(n);

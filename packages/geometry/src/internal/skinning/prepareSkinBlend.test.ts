@@ -59,6 +59,57 @@ test("corrective offsets are asked for the read vertices and only a whole read k
   assert.deepEqual([...out], [2, 1, 1, 2, 3, 2, 3, 3, 4]);
 });
 
+test("sparse morph deformation after a weight edit matches a fresh full calculation and restores on undo", (): void => {
+  const identity: readonly IJointTransform[] = [
+    joint({ x: 0, y: 0, z: 0, w: 1 }, { x: 0, y: 0, z: 0 }),
+    joint({ x: 0, y: 0, z: 0, w: 1 }, { x: 0, y: 0, z: 0 }),
+  ];
+  const positions: number[] = Array.from({ length: 6 }, (_, v): number[] => [v, v + 1, v + 2]).flat();
+  for (const sparse of [false, true]) {
+    const mesh: IAutoMovieMesh = {
+      positions,
+      normals: null, uvs: null, indices: null,
+      skin: {
+        influences: 2, joints: ["a", "b"],
+        boneIndices: Array.from({ length: 6 }, (_, v): number[] => [v % 2, (v + 1) % 2]).flat(),
+        weights: Array.from({ length: 6 }, (): number[] => [0.25, 0.75]).flat(),
+      },
+      targets: [
+        { name: "dense", positions: positions.map((_, i): number => (i % 3 === 1 && i < 12 ? 0.5 : 0)), normals: null },
+        sparse
+          ? { name: "sparse", indices: [1, 4], positions: [0, 0.25, 0, 0, -0.5, 0.125], normals: null }
+          : { name: "sparse", positions: positions.map((_, i): number => (i === 4 || i === 13 ? 0.25 : 0)), normals: null },
+      ],
+    };
+    const evaluate = prepareSkinBlend(mesh, [], undefined, () => identity)([]);
+    const fresh = prepareSkinBlend(mesh, [], undefined, () => identity)([]);
+    const fullA = new Float64Array(positions.length);
+    const fullB = new Float64Array(positions.length);
+    const sparseOut = new Float64Array(positions.length);
+    evaluate(undefined, undefined, fullA, [0.5, -0.25]);
+    fresh(undefined, undefined, fullB, [0.5, -0.25]);
+    assert.deepEqual(fullA, fullB, "initial full read");
+    const subset = Int32Array.of(1, 4);
+    sparseOut.fill(42);
+    evaluate(subset, undefined, sparseOut, [-1, 0.75]);
+    const expected = new Float64Array(positions.length);
+    fresh(undefined, undefined, expected, [-1, 0.75]);
+    for (let v = 0; v < 6; ++v)
+      for (let k = 0; k < 3; ++k) {
+        const at = 3 * v + k;
+        if (v === 1 || v === 4) assert.ok(Object.is(sparseOut[at], expected[at]), `sparse vertex ${v} axis ${k}`);
+        else assert.equal(sparseOut[at], 42, `untouched vertex ${v} axis ${k}`);
+      }
+    // The next full read restores every component, and undo matches the first full read.
+    evaluate(undefined, undefined, sparseOut, [-1, 0.75]);
+    for (let at = 0; at < positions.length; ++at)
+      assert.ok(Object.is(sparseOut[at], expected[at]), `restored full at ${at}`);
+    evaluate(undefined, undefined, sparseOut, [0.5, -0.25]);
+    for (let at = 0; at < positions.length; ++at)
+      assert.ok(Object.is(sparseOut[at], fullA[at]), `undo at ${at}`);
+  }
+});
+
 test("a vertex whose dual quaternions cancel follows its joint with the greatest weight, the first one on a tie", (): void => {
   const third: number = 1 / 3;
   const rows: readonly { joints: number[]; weights: number[]; leads: number }[] = [

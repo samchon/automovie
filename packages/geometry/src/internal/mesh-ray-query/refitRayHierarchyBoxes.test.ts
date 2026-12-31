@@ -118,4 +118,47 @@ describe("refitRayHierarchyBoxes", (): void => {
         [...tree.box],
       );
   });
+
+  test("local repair of a clustered edit matches a full rebuild while reading fewer coordinates", (): void => {
+    const faces: number = 128;
+    const row: number[] = Array.from({ length: faces }, (_: unknown, t: number): number[] =>
+      [t, 0, 0, t + 0.5, 0, 0, t, 1, 0]).flat();
+    const indices: number[] = Array.from({ length: 3 * faces }, (_: unknown, i: number): number => i);
+    const tree: IRayHierarchy = buildRayHierarchy(row, indices);
+    const wholeBox: Float64Array = refitRayHierarchyBoxes(tree, row, indices);
+    const movedFlags: Uint8Array = new Uint8Array(3 * faces);
+    // Move a contiguous cluster of eight faces and rotate them locally about their own middle.
+    const posed: number[] = row.slice();
+    for (let t = 40; t < 48; ++t)
+      for (let k = 0; k < 3; ++k) {
+        const at = 9 * t + 3 * k;
+        const x: number = posed[at]! - (t + 0.25);
+        const y: number = posed[at + 1]! - 0.5;
+        posed[at] = t + 0.25 + x * Math.SQRT1_2 - y * Math.SQRT1_2;
+        posed[at + 1] = 0.5 + x * Math.SQRT1_2 + y * Math.SQRT1_2;
+      }
+    for (let t = 40; t < 48; ++t)
+      for (let k = 0; k < 3; ++k) movedFlags[t * 3 + k] = 1;
+    let dirtyReads: number = 0;
+    let wholeReads: number = 0;
+    const count = (box: Float64Array, moved: Uint8Array | undefined): number => {
+      let reads: number = 0;
+      const proxy: number[] = new Proxy(posed, {
+        get(target: number[], key: string | symbol, receiver: unknown): unknown {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      refitRayHierarchyBoxes(tree, proxy, indices, undefined, box, undefined, 3, moved);
+      return reads;
+    };
+    // Start from the rest boxes; the dirty repair updates only the moved cluster and its ancestors.
+    const dirtyBox: Float64Array = new Float64Array(wholeBox);
+    dirtyReads = count(dirtyBox, movedFlags);
+    const fresh: Float64Array = new Float64Array(6 * tree.leftChild.length);
+    wholeReads = count(fresh, undefined);
+    // The full refit reads every corner; the local repair reads only the dirty cluster's leaves.
+    assert.deepEqual([...dirtyBox], [...fresh]);
+    assert.ok(dirtyReads < wholeReads / 4, `dirty ${dirtyReads} vs whole ${wholeReads}`);
+  });
 });

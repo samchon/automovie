@@ -702,4 +702,29 @@ describe("AutoMovieGeometryTypography", (): void => {
       assert.equal(lookups, n);
     }
   });
+
+  test("flattens quadratic curves across scales with a straight control and both sides of the threshold", (): void => {
+    for (const scale of [1e-3, 1, 1e3]) {
+      const tolerance: number = 1e-4 * scale;
+      const straight = AutoMovieGeometryTypography.flattenQuadratic(
+        [0, 0], [scale, 0], [2 * scale, 0], tolerance,
+      );
+      assert.equal(straight.length - 1, 1, `straight at ${scale}`);
+      // |p0 - 2 p1 + p2| = B; equal spans miss by B / (4 k^2), so k = 2 holds up to B = 16 tolerance.
+      const bend: number = 16 * tolerance;
+      const below = AutoMovieGeometryTypography.flattenQuadratic(
+        [0, 0], [scale, (bend * 0.99) / 2], [2 * scale, 0], tolerance,
+      );
+      const above = AutoMovieGeometryTypography.flattenQuadratic(
+        [0, 0], [scale, (bend * 1.01) / 2], [2 * scale, 0], tolerance,
+      );
+      assert.equal(below.length - 1, 2, `below threshold at ${scale}`);
+      assert.equal(above.length - 1, 3, `above threshold at ${scale}`);
+      // Displacing the middle control point breaks the straight chord bound.
+      const displaced = AutoMovieGeometryTypography.flattenQuadratic(
+        [0, 0], [scale, bend / 2], [2 * scale, 0], tolerance,
+      );
+      assert.ok(displaced.length - 1 >= 2, `displaced middle at ${scale}`);
+    }
+  });
 });

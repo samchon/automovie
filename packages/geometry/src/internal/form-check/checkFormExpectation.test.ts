@@ -44,6 +44,11 @@ describe("checkFormExpectation", (): void => {
   test("checks expected pairs against the measured contacts", (): void => {
     const check = checkFormExpectation(TWO, { pairs: [{ part: "left", other: "right", relation: "touching" }], contact: 0.01, matches: ["box", "hull"] });
     assert.deepEqual(check.findings.map((finding) => finding.field), ["pairs"]);
+    const finding = check.findings[0]!;
+    assert.deepEqual([finding.subject, finding.expected, finding.measured.part, finding.measured.other, finding.measured.relation], [
+      "form", { part: "left", other: "right", relation: "touching" }, "left", "right", "apart",
+    ]);
+    assert.ok(Math.abs(finding.measured.gap - 3) <= 1e-12, `gap ${finding.measured.gap}`);
     assert.deepEqual(checkFormExpectation(TWO, { pairs: [{ part: "right", other: "left", relation: "apart" }], contact: 0.01 }).findings, []);
   });
 
@@ -51,5 +56,28 @@ describe("checkFormExpectation", (): void => {
     assert.throws(() => checkFormExpectation(TWO, { pairs: [{ part: "left", other: "right", relation: "apart" }] }), /^Error: A form expectation with pairs needs a contact distance\.$/);
     assert.throws(() => checkFormExpectation(TWO, { pairs: [{ part: "left", other: "ghost", relation: "apart" }], contact: 0.01 }), /^Error: A form expectation pair names no part "ghost"\.$/);
     assert.throws(() => checkFormExpectation(TWO, { pairs: [{ part: "left", other: "left", relation: "apart" }], contact: 0.01 }), /^Error: A form expectation pair names "left" twice\.$/);
+  });
+
+  test("orders pair-name checks before placement, placement before negative distance, and triangle admission last", (): void => {
+    const broken: IAutoMovieModelPart = {
+      ...part("broken", 0),
+      geometry: {
+        type: "mesh",
+        mesh: { positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: null, indices: [0, 1], skin: null },
+      },
+    };
+    const withBroken = model([part("left", -2), part("right", 2), broken]);
+    const pair = { part: "left", other: "right", relation: "apart" as const };
+    assert.throws(() => checkFormExpectation(withBroken, { pairs: [{ ...pair, other: "ghost" }] }), /needs a contact distance/);
+    assert.throws(() => checkFormExpectation(withBroken, { pairs: [{ ...pair, other: "ghost" }], contact: 0.01 }), /names no part "ghost"/);
+    assert.throws(() => checkFormExpectation(withBroken, { pairs: [pair], contact: 0.01 }), /form part "broken"/);
+    assert.throws(() => checkFormExpectation(TWO, { pairs: [pair], contact: -0.01 }), /nonnegative contact distance/);
+    const empty: IAutoMovieModelPart = {
+      ...part("empty", 0),
+      geometry: { type: "mesh", mesh: { positions: [], normals: null, uvs: null, indices: [], skin: null } },
+    };
+    assert.throws(() => checkFormExpectation(model([part("left", -2), empty]), {
+      pairs: [{ part: "left", other: "empty", relation: "apart" }], contact: 0.01,
+    }), /has no triangle/);
   });
 });

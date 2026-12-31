@@ -85,6 +85,31 @@ describe("prepareFitRigidMeshTransform", () => {
       { x: 4, y: 5, z: 6 },
     );
   });
+  test("fits a reflected asymmetric mesh with a proper rotation and a positive fixture residual", () => {
+    const reference: number[] = [0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3];
+    const reflected: number[] = reference.map((value, index): number => (index % 3 === 0 ? -value : value));
+    const fit = prepareFitRigidMeshTransform(reference, corners)(reflected);
+    const q = fit.rotation;
+    assert.ok(Math.abs(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w - 1) <= 1e-12);
+    // Rotation matrix from the quaternion must have determinant +1 (no reflection).
+    const xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
+    const xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
+    const wx = q.w * q.x, wy = q.w * q.y, wz = q.w * q.z;
+    const r = [
+      1 - 2 * (yy + zz), 2 * (xy - wz), 2 * (xz + wy),
+      2 * (xy + wz), 1 - 2 * (xx + zz), 2 * (yz - wx),
+      2 * (xz - wy), 2 * (yz + wx), 1 - 2 * (xx + yy),
+    ];
+    const det = r[0]! * (r[4]! * r[8]! - r[5]! * r[7]!) -
+      r[1]! * (r[3]! * r[8]! - r[5]! * r[6]!) +
+      r[2]! * (r[3]! * r[7]! - r[4]! * r[6]!);
+    assert.ok(Math.abs(det - 1) <= 1e-9, `determinant ${det}`);
+    // The asymmetric reflected fixture cannot be matched exactly by a proper rotation.
+    const mapped = transformed(reference, reflected);
+    let residual = 0;
+    for (let i = 0; i < mapped.length; ++i) residual = Math.max(residual, Math.abs(mapped[i]! - reflected[i]!));
+    assert.ok(residual > 1e-6, `residual ${residual}`);
+  });
 });
 
 function transformed(reference: number[], target: number[]): number[] {

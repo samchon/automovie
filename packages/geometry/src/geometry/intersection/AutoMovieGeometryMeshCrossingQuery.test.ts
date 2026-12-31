@@ -763,4 +763,28 @@ describe("AutoMovieGeometryMeshCrossingQuery", () => {
       /nonnegative margin/,
     );
   });
+
+  test("separates a shared corner from a proper crossing in both directions and tracks target edits", (): void => {
+    const blade = (corners: number[][]): IAutoMovieMesh => ({
+      positions: corners.flat(), indices: [0, 1, 2], normals: null, uvs: null, skin: null,
+    });
+    const flat: IAutoMovieMesh = blade([[0, 0, 0], [1, 0, 0], [0, 1, 0]]);
+    const corner: IAutoMovieMesh = blade([[0, 0, 0], [0, 1, 1], [1, 0, 1]]);
+    const through: IAutoMovieMesh = blade([[0.25, 0.25, -1], [0.25, 0.25, 1], [0.75, 0.25, 1]]);
+    const lifted: IAutoMovieMesh = blade([[0.25, 0.25, 1], [0.25, 0.25, 2], [0.75, 0.25, 2]]);
+    assert.deepStrictEqual(AutoMovieGeometryMeshCrossingQuery.measure(flat, corner), []);
+    assert.deepStrictEqual(AutoMovieGeometryMeshCrossingQuery.measure(corner, flat), []);
+    const expected: IAutoMovieMeshCrossing[] = [{ triangle: 0, other: 0, coplanar: false }];
+    assert.deepStrictEqual(AutoMovieGeometryMeshCrossingQuery.measure(flat, through), expected);
+    assert.deepStrictEqual(AutoMovieGeometryMeshCrossingQuery.measure(through, flat), expected);
+    const prepared = AutoMovieGeometryMeshCrossingQuery.prepare(lifted);
+    assert.equal(prepared.crosses(flat), false);
+    const edited = prepared.withPositions(through.positions);
+    assert.equal(edited.crosses(flat), true);
+    assert.deepStrictEqual(edited.measure(flat), expected);
+    const undone = edited.withPositions(lifted.positions);
+    assert.equal(undone.crosses(flat), false);
+    assert.deepStrictEqual(undone.measure(flat), []);
+    assert.deepStrictEqual(prepared.measure(flat), [], "original prepared target unchanged");
+  });
 });

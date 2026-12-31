@@ -28,4 +28,13 @@ describe("cubicHermiteValue", () => {
     assert.equal(cubicHermiteValue(5, 100, -7, -100, 3, 0), 5);
     assert.equal(cubicHermiteValue(5, 100, -7, -100, 3, 1), -7);
   });
+
+  test("matches the independently expanded polynomial 1.4765625 at 0.5 s for glTF triples", () => {
+    // Keys at 0 and 2 s: [inTangent, value, outTangent] = [9, 1, 0.5] and [-0.25, 3, 9].
+    const left = { inTangent: 9, value: 1, outTangent: 0.5 };
+    const right = { inTangent: -0.25, value: 3, outTangent: 9 };
+    assert.equal(cubicHermiteValue(left.value, left.outTangent, right.value, right.inTangent, 2, 0.25), 1.4765625);
+    assert.equal(cubicHermiteValue(left.value, left.outTangent, right.value, right.inTangent, 2, 0), 1);
+    assert.equal(cubicHermiteValue(left.value, left.outTangent, right.value, right.inTangent, 2, 1), 3);
+  });
 });

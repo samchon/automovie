@@ -18,7 +18,14 @@ import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
  */
 export function inspectMetaballMesh(mesh: IAutoMovieMesh, onSimple?: () => void): string | null {
   const welded: IWeldMeshCornersResult = weldMeshCorners(mesh, "mesh topology");
-  const topology: IAutoMovieMeshTopology = inspectMeshTopology(mesh, welded);
+  let topology: IAutoMovieMeshTopology;
+  try {
+    topology = inspectMeshTopology(mesh, welded);
+  } catch (error) {
+    if (error instanceof Error && error.message === "mesh topology signed volume overflows")
+      return "The enclosed volume is not positive and representable.";
+    throw error;
+  }
   if (topology.degenerate || !topology.watertight)
     return "Welding collapses a face or breaks two-face edge incidence.";
   // Enclosed mesh volume accumulation can overflow binary64.

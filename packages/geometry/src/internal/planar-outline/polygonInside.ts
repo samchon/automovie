@@ -11,11 +11,6 @@ import { segmentsMeet } from "./segmentsMeet";
 export function polygonInside(
   inner: readonly IAutoMovieVector2[],
   outer: readonly IAutoMovieVector2[],
-  observe?: {
-    readonly onBuild?: () => void;
-    readonly onVisit?: () => void;
-    readonly onEdgeTest?: () => void;
-  },
 ): boolean {
   if (!inner.length) return true;
   if (!outer.length) return false;
@@ -28,7 +23,6 @@ export function polygonInside(
   if (inner.length === 1) return placeInRing(inner[0]!, outer, rounding) >= 0;
 
   // The same vertical intervals serve horizontal rays and segment boxes.
-  observe?.onBuild?.();
   const edges = outer.map((from, i) => {
     const to: IAutoMovieVector2 = outer[(i + 1) % outer.length]!;
     const ax: number = from.x;
@@ -57,11 +51,9 @@ export function polygonInside(
     function range(lo: number, hi: number): boolean {
       if (lo >= hi || edges[lo]!.low > high) return false;
       const mid: number = Math.floor((lo + hi) / 2);
-      observe?.onVisit?.();
       if (highest[mid]! < low) return false;
       const edge = edges[mid]!;
       if (edge.low <= high && edge.high >= low && edge.left <= right && edge.right >= left) {
-        observe?.onEdgeTest?.();
         if (stop(edge.from, edge.to)) return true;
       }
       return range(lo, mid) || range(mid + 1, hi);

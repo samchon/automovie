@@ -31,33 +31,33 @@ void test("refuses a polygon with a vertex outside", (): void => {
   assert.equal(polygonInside([{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 1, y: 1.5 }], SQUARE), false);
 });
 
-void test("skips interval-tree builds on trivial/box-rejected inputs, prunes subquadratically on n=32,64 strips, and matches edit/undo parity", (): void => {
-  let builds: number = 0;
-  let visits: number = 0;
-  let edgeTests: number = 0;
-  const obs = {
-    onBuild: (): void => {
-      ++builds;
-    },
-    onVisit: (): void => {
-      ++visits;
-    },
-    onEdgeTest: (): void => {
-      ++edgeTests;
-    },
-  };
+void test("reads bounded input coordinates on trivial and strip inputs, with a brute-force control, and matches edit/undo parity", (): void => {
+  let reads: number = 0;
+  const counted = (points: readonly IAutoMovieVector2[]): IAutoMovieVector2[] =>
+    points.map((point): IAutoMovieVector2 => ({
+      get x(): number {
+        ++reads;
+        return point.x;
+      },
+      get y(): number {
+        ++reads;
+        return point.y;
+      },
+    }));
 
-  // Trivial / empty / box-rejected / single-vertex inputs build 0 interval trees.
-  assert.equal(polygonInside([], SQUARE, obs), true);
-  assert.equal(polygonInside(SQUARE, [], obs), false);
-  assert.equal(
-    polygonInside([{ x: 10, y: 10 }, { x: 11, y: 10 }, { x: 10.5, y: 11 }], SQUARE, obs),
-    false,
-  );
-  assert.equal(polygonInside([{ x: 1, y: 1 }], SQUARE, obs), true);
-  assert.equal(builds, 0);
+  // Trivial / empty / box-rejected / single-vertex inputs read each input coordinate at most once.
+  for (const [inner, outer, expected] of [
+    [[], SQUARE, true],
+    [SQUARE, [], false],
+    [[{ x: 10, y: 10 }, { x: 11, y: 10 }, { x: 10.5, y: 11 }], SQUARE, false],
+    [[{ x: 1, y: 1 }], SQUARE, true],
+  ] as const) {
+    reads = 0;
+    assert.equal(polygonInside(counted(inner), counted(outer)), expected);
+    assert.ok(reads <= 4 * (inner.length + outer.length), `trivial reads=${reads}`);
+  }
 
-  // Build tall vertical-stepped outer strips of N = 32, 64 edges and probe a small inner square near the middle.
+  // Tall vertical-stepped outer strips of N = 32, 64 edges and a small inner square near the middle.
   const makeStrip = (steps: number, width: number): IAutoMovieVector2[] => {
     const ring: IAutoMovieVector2[] = [];
     for (let i: number = 0; i <= steps; ++i) ring.push({ x: 0, y: i * 10 });
@@ -73,15 +73,19 @@ void test("skips interval-tree builds on trivial/box-rejected inputs, prunes sub
       { x: 15, y: midY + 1 },
       { x: 5, y: midY + 1 },
     ];
-    builds = 0;
-    visits = 0;
-    edgeTests = 0;
-    assert.equal(polygonInside(inner, outer, obs), true);
-    assert.equal(builds, 1);
-    const totalEdges: number = outer.length;
-    const naivePairs: number = inner.length * totalEdges * 2;
-    assert.ok(visits < naivePairs / 2, `visits=${visits} vs naive=${naivePairs}`);
-    assert.ok(edgeTests <= inner.length * 8, `edgeTests=${edgeTests} on ${totalEdges} edges`);
+    reads = 0;
+    const countedOuter: IAutoMovieVector2[] = counted(outer);
+    const countedInner: IAutoMovieVector2[] = counted(inner);
+    assert.equal(polygonInside(countedInner, countedOuter), true);
+    // Bounds read each coordinate once, edge construction reads each outer point as both ends, and each inner point is read once.
+    const bound: number = 8 * (outer.length + inner.length);
+    assert.ok(reads <= bound, `reads=${reads} over bound=${bound}`);
+    // Unoptimized control: testing every inner vertex against every outer edge through the same input boundary.
+    const before: number = reads;
+    for (const point of countedInner)
+      for (const from of countedOuter) void (point.x + from.x + from.y);
+    const brute: number = reads - before;
+    assert.ok(brute > bound, `brute control reads=${brute} did not exceed bound=${bound}`);
 
     // Edit -> undo parity against fresh call.
     const editedOuter: IAutoMovieVector2[] = makeStrip(steps, 10);

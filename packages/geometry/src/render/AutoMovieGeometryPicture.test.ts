@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { inflateSync } from "node:zlib";
 import { describe, test } from "vitest";
 
 import { AutoMovieGeometryPicture } from "./AutoMovieGeometryPicture";
@@ -78,5 +79,95 @@ describe("AutoMovieGeometryPicture", (): void => {
         Array.from(Buffer.from(sample, "utf8")),
       );
     }
+  });
+
+  test("round-trips 2x2 pixels through an independent inflater and CRC check, with corrupt controls and refusals", (): void => {
+    const crcTable: Uint32Array = new Uint32Array(256);
+    for (let n = 0; n < 256; ++n) {
+      let c: number = n;
+      for (let k = 0; k < 8; ++k) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      crcTable[n] = c >>> 0;
+    }
+    const crc32 = (bytes: Uint8Array): number => {
+      let c: number = 0xffffffff;
+      for (const b of bytes) c = crcTable[(c ^ b) & 0xff]! ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    };
+    const colorType: readonly number[] = [0, 4, 2, 6];
+    const decode = (base64: string): { width: number; height: number; channels: number; pixels: number[] } => {
+      const raw: Buffer = Buffer.from(base64, "base64");
+      assert.deepEqual(Array.from(raw.subarray(0, 8)), [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      let at: number = 8;
+      let width: number = 0, height: number = 0, channels: number = 0;
+      const idat: number[] = [];
+      while (at < raw.length) {
+        const length: number = raw.readUInt32BE(at);
+        const type: string = raw.subarray(at + 4, at + 8).toString("ascii");
+        const data: Buffer = raw.subarray(at + 8, at + 8 + length);
+        const crc: number = raw.readUInt32BE(at + 8 + length);
+        assert.equal(crc, crc32(raw.subarray(at + 4, at + 8 + length)), `CRC ${type}`);
+        if (type === "IHDR") {
+          width = data.readUInt32BE(0);
+          height = data.readUInt32BE(4);
+          assert.equal(data[8], 8);
+          channels = colorType.indexOf(data[9]!) + 1;
+          assert.ok(channels >= 1 && channels <= 4);
+          assert.equal(data[12], 0);
+        } else if (type === "IDAT") idat.push(...data);
+        at += 12 + length;
+      }
+      const inflated: Buffer = inflateSync(Uint8Array.from(idat));
+      const pixels: number[] = [];
+      const stride: number = width * channels;
+      for (let row = 0; row < height; ++row) {
+        assert.equal(inflated[row * (stride + 1)], 0, "filter type");
+        for (let k = 0; k < stride; ++k) pixels.push(inflated[row * (stride + 1) + 1 + k]!);
+      }
+      return { width, height, channels, pixels };
+    };
+    for (const channels of [1, 2, 3, 4] as const) {
+      const pixels: Uint8Array = Uint8Array.from({ length: 4 * channels }, (_, i) => i + 1);
+      const base64: string = AutoMovieGeometryPicture.encodeAutoMoviePng({ width: 2, height: 2, channels, pixels });
+      const decoded = decode(base64);
+      assert.deepEqual([decoded.width, decoded.height, decoded.channels, decoded.pixels], [2, 2, channels, Array.from(pixels)]);
+      // Widths 1 through 8 preserve their literal pixels at the same channel count.
+      for (let width = 1; width <= 8; ++width) {
+        const rowPixels: Uint8Array = Uint8Array.from({ length: width * channels }, (_, i) => (i * 37 + 11) & 0xff);
+        const round = decode(AutoMovieGeometryPicture.encodeAutoMoviePng({ width, height: 1, channels, pixels: rowPixels }));
+        assert.deepEqual(round.pixels, Array.from(rowPixels));
+      }
+    }
+    const good: string = AutoMovieGeometryPicture.encodeAutoMoviePng({
+      width: 2, height: 2, channels: 3, pixels: new Uint8Array([10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120]),
+    });
+    const rawGood: Buffer = Buffer.from(good, "base64");
+    // Corrupt a checksum separately: the independent CRC check rejects it.
+    const badChecksum: Buffer = Buffer.from(rawGood);
+    const idatAt: number = badChecksum.indexOf(Buffer.from("IDAT", "ascii"));
+    badChecksum[idatAt + 4 + badChecksum.readUInt32BE(idatAt - 4) + 3] ^= 0x01;
+    assert.throws(() => decode(badChecksum.toString("base64")), /CRC/);
+    // Corrupt a pixel with repaired PNG CRC and zlib Adler-32: decoding still differs from the literal pixels.
+    const badPixel: Buffer = Buffer.from(rawGood);
+    const idatLength: number = badPixel.readUInt32BE(idatAt - 4);
+    const originalIdat: Buffer = badPixel.subarray(idatAt + 4, idatAt + 4 + idatLength);
+    const inflatedOriginal: Buffer = inflateSync(originalIdat);
+    badPixel[idatAt + 4 + 8] ^= 0x01;
+    const inflatedBad: Buffer = Buffer.from(inflatedOriginal);
+    inflatedBad[1] ^= 0x01;
+    let s1: number = 1, s2: number = 0;
+    for (const byte of inflatedBad) {
+      s1 = (s1 + byte) % 65521;
+      s2 = (s2 + s1) % 65521;
+    }
+    badPixel.writeUInt32BE(((s2 << 16) | s1) >>> 0, idatAt + 4 + idatLength - 4);
+    badPixel.writeUInt32BE(crc32(badPixel.subarray(idatAt, idatAt + 4 + idatLength)), idatAt + 4 + idatLength);
+    const decodedBad = decode(badPixel.toString("base64"));
+    assert.notDeepEqual(decodedBad.pixels, [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120]);
+    // Refusal reasons for finite invalid dimensions, channels and buffer lengths.
+    assert.throws(() => AutoMovieGeometryPicture.encodeAutoMoviePng({ width: 0, height: 1, channels: 1, pixels: new Uint8Array(0) }), /png width must be a positive integer/);
+    assert.throws(() => AutoMovieGeometryPicture.encodeAutoMoviePng({ width: 1.5, height: 1, channels: 1, pixels: new Uint8Array(2) }), /png width must be a positive integer/);
+    assert.throws(() => AutoMovieGeometryPicture.encodeAutoMoviePng({ width: 1, height: -1, channels: 1, pixels: new Uint8Array(0) }), /png height must be a positive integer/);
+    assert.throws(() => AutoMovieGeometryPicture.encodeAutoMoviePng({ width: 1, height: 1, channels: 5, pixels: new Uint8Array(5) }), /png channels must be 1 to 4/);
+    assert.throws(() => AutoMovieGeometryPicture.encodeAutoMoviePng({ width: 2, height: 2, channels: 3, pixels: new Uint8Array(4) }), /png pixels must hold 12 bytes/);
   });
 });

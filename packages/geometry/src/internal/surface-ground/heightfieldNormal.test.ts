@@ -19,4 +19,19 @@ describe("heightfieldNormal", () => {
     assert.equal(normal.z, 0);
     assert.ok(normal.y > 0 && normal.y < 1e-300);
   });
+
+  test("derives the normal of x + 2z independently and keeps large footprints and cancelling slopes", () => {
+    // f(x, z) = x + 2z over the unit cell: corners (0, 1, 2, 3), gradient (1, 2).
+    const normal = heightfieldNormal([0, 1, 2, 3], 0.5, 0.5, 1, 1)!;
+    const scale: number = Math.sqrt(1 + 1 + 4);
+    assert.ok(Math.abs(normal.x! - -1 / scale) <= 1e-15);
+    assert.ok(Math.abs(normal.y! - 1 / scale) <= 1e-15);
+    assert.ok(Math.abs(normal.z! - -2 / scale) <= 1e-15);
+    // Large footprint: the same slope over a wide cell keeps the same normal.
+    const wide = heightfieldNormal([0, 1000, 2000, 3000], 0.5, 0.5, 1000, 1000)!;
+    assert.ok(Math.abs(wide.x! - normal.x!) <= 1e-15 && Math.abs(wide.z! - normal.z!) <= 1e-15);
+    // Cancelling slope: opposite edge rises cancel in both directions, so the normal faces straight up.
+    const flat = heightfieldNormal([0, 1, 1, 0], 0.5, 0.5, 1, 1)!;
+    assert.ok(Math.abs(flat.x!) <= 1e-15 && Math.abs(flat.z!) <= 1e-15 && Math.abs(flat.y! - 1) <= 1e-15);
+  });
 });

@@ -47,4 +47,54 @@ describe("prepareSampleClip", () => {
     doubled.tracks.push({ ...doubled.tracks[0]! });
     assert.throws(() => prepareSampleClip(doubled));
   });
+
+  test("samples the independent cubic value, 45 degree slerp and opposite large endpoints, and owns its inputs", () => {
+    const cubicClip: IAutoMovieClip = {
+      id: "cubic", name: null, duration: 2, loop: "none",
+      tracks: [{
+        channel: { kind: "node", node: "a", path: "translation" },
+        interpolation: "cubicspline",
+        times: [0, 2],
+        values: [
+          9, 9, 9,
+          1, 1, 1,
+          0.5, 0.5, 0.5,
+          -0.25, -0.25, -0.25,
+          3, 3, 3,
+          9, 9, 9,
+        ],
+      }],
+    };
+    const sampled = prepareSampleClip(cubicClip);
+    assert.deepEqual(sampled.sample(0.5)[0]!.value, [1.4765625, 1.4765625, 1.4765625]);
+    // Source edits after preparation do not change the prepared reader.
+    cubicClip.tracks[0]!.times[1] = 4;
+    cubicClip.tracks[0]!.values[4] = 99;
+    assert.deepEqual(sampled.sample(0.5)[0]!.value, [1.4765625, 1.4765625, 1.4765625]);
+
+    const rotationClip: IAutoMovieClip = {
+      id: "rotation", name: null, duration: 1, loop: "none",
+      tracks: [{
+        channel: { kind: "node", node: "a", path: "rotation" },
+        interpolation: "linear",
+        times: [0, 1],
+        values: [0, 0, 0, 1, Math.SQRT1_2, 0, 0, Math.SQRT1_2],
+      }],
+    };
+    const turned = prepareSampleClip(rotationClip).sample(0.5)[0]!.value;
+    assert.ok(Math.abs(turned[3]! - Math.cos(Math.PI / 8)) <= 1e-12, `${turned}`);
+    assert.ok(Math.abs(turned[0]! - Math.sin(Math.PI / 8)) <= 1e-12, `${turned}`);
+
+    const farClip: IAutoMovieClip = {
+      id: "far", name: null, duration: 1, loop: "none",
+      tracks: [{
+        channel: { kind: "node", node: "a", path: "translation" },
+        interpolation: "linear",
+        times: [0, 1],
+        values: [-Number.MAX_VALUE, 0, 0, Number.MAX_VALUE, 0, 0],
+      }],
+    };
+    const far = prepareSampleClip(farClip).sample(0.5)[0]!.value;
+    assert.equal(far[0], 0);
+  });
 });

@@ -34,6 +34,16 @@ describe("srgbHexToLinearColor", (): void => {
     }
   });
 
+  test("matches independently established channel values on both sides of the 0.04045 knee", (): void => {
+    // 10/255 <= 0.04045 (linear branch) and 11/255 > 0.04045 (power branch); literals worked out in decimal arithmetic.
+    const low = srgbHexToLinearColor("#0a0a0a");
+    const high = srgbHexToLinearColor("#0b0b0b");
+    assert.ok(Object.is(low.r, 0.003035269835488375), `${low.r}`);
+    // The power branch matches the independent decimal value within four binary64 ulps.
+    assert.ok(Math.abs(high.r - 0.0033465357638991585) <= 4 * Number.EPSILON * 0.0033465357638991585, `${high.r}`);
+    assert.ok(low.r < high.r);
+  });
+
   test("refuses malformed, shorthand, alpha-carrying, non-hexadecimal or empty strings", (): void => {
     assert.throws((): unknown => srgbHexToLinearColor("808080"), /six-digit #RRGGBB/);
     assert.throws((): unknown => srgbHexToLinearColor("#fff"), /six-digit #RRGGBB/);

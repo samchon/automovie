@@ -30,4 +30,23 @@ describe("refitMeshQueryHierarchy", () => {
     assert.equal(calls, 30);
     assert.deepEqual([source.low, source.high], [[0, 0, 0], [30, 1, 1]]);
   });
+
+  test("clustered edits match a full rebuild and keep every leaf entry in original ordinal order", () => {
+    const entries: Entry[] = Array.from({ length: 30 }, (_, i: number): Entry => ({ ...entry(i), id: i }));
+    const source = buildMeshQueryHierarchy(entries.slice());
+    const posed: Entry[] = entries.map((e, i) =>
+      i >= 10 && i < 16
+        ? { ...e, id: e.id, low: [e.low[0]!, e.low[1]! + 0.25, e.low[2]!], high: [e.high[0]!, e.high[1]! + 0.25, e.high[2]!], centre: [e.centre[0]!, e.centre[1]! + 0.25, e.centre[2]!] }
+        : e);
+    const refitted = refitMeshQueryHierarchy(source, (e: Entry): Entry => posed[e.id]!);
+    const rebuilt = buildMeshQueryHierarchy(posed.slice());
+    const flatten = (node: IAutoMovieMeshQueryHierarchy<Entry>): number[] =>
+      node.type === "leaf" ? node.triangles.map((e) => e.id) : [...flatten(node.left), ...flatten(node.right)];
+    assert.deepEqual(flatten(refitted), flatten(rebuilt));
+    assert.deepEqual([refitted.low, refitted.high], [rebuilt.low, rebuilt.high]);
+    const collectLeaves = (node: IAutoMovieMeshQueryHierarchy<Entry>): [number[], number[]][] =>
+      node.type === "leaf" ? [[node.low, node.high]] : [...collectLeaves(node.left), ...collectLeaves(node.right)];
+    assert.deepEqual(collectLeaves(refitted), collectLeaves(rebuilt));
+    for (const id of flatten(refitted)) assert.equal(posed[id]!.id, id);
+  });
 });

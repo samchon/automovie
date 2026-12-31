@@ -28,12 +28,13 @@ describe("solveQuadraticInterior", () => {
     );
   };
 
-  test("solves to the active bound with its multiplier", () => {
-    // min x^2 - 4 x subject to x <= 1: x = 1, priced by |y| = 2.
+  test("solves to the active bound with its signed multiplier", () => {
+    // min x^2 - 4 x subject to x <= 1: stationarity 2 x - 4 + y = 0 gives y = +2.
     const result = solve([-QUADRATIC_INFINITY], [1]);
     assert.equal(result.status, 1);
     assert.ok(Math.abs(result.primal[0]! - 1) < 1e-6);
-    assert.ok(Math.abs(Math.abs(result.dual[0]!) - 2) < 1e-6);
+    assert.ok(Math.abs(result.dual[0]! - 2) < 1e-6, `signed dual ${result.dual[0]}`);
+    assert.ok(Math.abs(result.dual[0]! * (1 - result.primal[0]!)) < 1e-6, "complementarity");
     assert.ok(Math.abs(result.objective - -3) < 1e-6);
     assert.ok(result.iterations > 0);
   });

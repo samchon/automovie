@@ -140,6 +140,44 @@ test("AutoMovieGeometrySpectralField draws travelling waves from a spectrum and 
   );
 });
 
+test("spectral draws keep the declared mean direction, normal plane, spread and total energy", (): void => {
+  const density: number = 4;
+  const lowest: number = 1;
+  const highest: number = 3;
+  const spreadDegrees: number = 30;
+  const count: number = 64;
+  const spectrum: AutoMovieGeometrySpectralField.ISpectrum = {
+    density: (): number => density,
+    dispersion: (k: number): number => k,
+    lowest,
+    highest,
+    count,
+    direction: { x: 0, y: 0, z: 1 },
+    normal: { x: 0, y: 1, z: 0 },
+    spread: spreadDegrees,
+    seed: "moments",
+  };
+  const waves: readonly AutoMovieGeometrySpectralField.IWave[] = AutoMovieGeometrySpectralField.draw(spectrum);
+  const variance: number = density * (highest - lowest);
+  const energy: number = waves.reduce((sum, wave) => sum + wave.amplitude ** 2, 0);
+  assert.ok(Math.abs(energy - 2 * variance) <= 1e-12, `energy ${energy} vs ${2 * variance}`);
+  let sumX: number = 0, sumY: number = 0, sumZ: number = 0, weight: number = 0;
+  for (const wave of waves) {
+    const length: number = Math.hypot(wave.vector.x, wave.vector.y, wave.vector.z);
+    assert.ok(Math.abs(wave.vector.y) <= 1e-12, "normal plane");
+    assert.ok(wave.vector.z / length >= Math.cos((spreadDegrees * Math.PI) / 180) - 1e-12, "spread cone");
+    assert.ok(wave.frequency >= lowest && wave.frequency <= highest, "frequency band");
+    sumX += wave.amplitude * wave.vector.x;
+    sumY += wave.amplitude * wave.vector.y;
+    sumZ += wave.amplitude * wave.vector.z;
+    weight += wave.amplitude;
+  }
+  assert.ok(Math.abs(sumY) <= 1e-12);
+  assert.ok(sumZ > 0 && sumZ / weight >= Math.cos((spreadDegrees * Math.PI) / 180) - 1e-12);
+  assert.ok(Math.abs(sumX) / weight <= Math.sin((spreadDegrees * Math.PI) / 180) + 1e-12);
+  assert.deepEqual(AutoMovieGeometrySpectralField.draw(spectrum), waves, "repeatable");
+});
+
 test("AutoMovieGeometrySpectralField handles arbitrary directions, normals, wide bands and zero-wave/zero-vector cases", (): void => {
   const empty: AutoMovieGeometrySpectralField.ISample =
     AutoMovieGeometrySpectralField.prepareSample([])({ x: 3, y: -2, z: 5 }, 1.5);

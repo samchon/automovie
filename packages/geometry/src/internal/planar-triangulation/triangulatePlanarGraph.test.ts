@@ -74,6 +74,35 @@ describe("triangulatePlanarGraph", (): void => {
     assert.deepEqual(triangulatePlanarGraph([[0, 0], [1, 0], [2, 0]], [[0, 1], [1, 2], [2, 0]]).triangles, []);
   });
 
+  test("chooses the Delaunay diagonal of a convex quadrilateral and rejects the wrong diagonal by the circumcircle test", (): void => {
+    const points: AutoMovieVector2Tuple[] = [[0, 0], [2, 0], [2, 1], [0, 1.5]];
+    const { triangles } = triangulatePlanarGraph(points, ringOf(0, 4));
+    assert.equal(triangles.length, 2);
+    const hasEdge = (a: number, b: number): boolean =>
+      triangles.some((corners) => {
+        for (let k = 0; k < 3; ++k) {
+          const from = corners[k]!;
+          const to = corners[(k + 1) % 3]!;
+          if ((from === a && to === b) || (from === b && to === a)) return true;
+        }
+        return false;
+      });
+    // The valid diagonal 0-2 keeps vertex 3 outside the circumcircle of (0,1,2); diagonal 1-3 keeps 0 inside (1,2,3).
+    assert.ok(incircleSolidChart(points[0]!, points[1]!, points[2]!, points[3]!) <= 0);
+    assert.ok(incircleSolidChart(points[1]!, points[2]!, points[3]!, points[0]!) > 0);
+    assert.ok(hasEdge(0, 2) && !hasEdge(1, 3));
+    // Every internal edge of the output has its opposite vertex on or outside the circumcircle.
+    const across: Map<string, number> = new Map(
+      triangles.flatMap((corners) => corners.map((v, k): [string, number] => [`${v}:${corners[(k + 1) % 3]}`, corners[(k + 2) % 3]!])),
+    );
+    for (const [edge, tip] of across) {
+      const [a, b] = edge.split(":").map(Number) as [number, number];
+      const other: number | undefined = across.get(`${b}:${a}`);
+      if (other === undefined) continue;
+      assert.ok(incircleSolidChart(points[a]!, points[b]!, points[tip]!, points[other]!) <= 0, edge);
+    }
+  });
+
   test("triangulates large rings and grids with exact Delaunay property and reduced orientation work", (): void => {
     for (const sides of [32, 64]) {
       const points: AutoMovieVector2Tuple[] = Array.from({ length: sides }, (_, i): AutoMovieVector2Tuple => {
