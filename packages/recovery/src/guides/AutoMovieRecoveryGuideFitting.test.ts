@@ -198,7 +198,11 @@ test("held-out tolerance is inclusive at the boundary and refuses only above it"
     assert.equal(result.success, success);
     assert.ok(result.value);
     assert.ok(Math.abs(result.value.heldOutErrorMm! - delta) <= 1e-12);
-    assert.deepEqual((result.errors ?? []).map(({ path }) => path), success ? [] : ["$input.heldOut[0]"]);
+    if (result.success) assert.equal(success, true);
+    else {
+      assert.equal(success, false);
+      assert.deepEqual(result.errors.map(({ path }) => path), ["$input.heldOut[0]"]);
+    }
   }
   const absent = AutoMovieRecoveryGuideFitting.discover({ sections: [diamond(0, 8), diamond(1, 8)], toleranceMm: 0.25 });
   assert.ok(absent.success);

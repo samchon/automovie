@@ -151,6 +151,7 @@ describe("observeRecoverySlabs", (): void => {
       savedSections: [failedFirst, saved],
     });
     assert.equal(recovered.type, "partial");
+    if (recovered.success) assert.fail("expected a partial failure");
     assert.deepEqual(recovered.errors.map(({ path }) => path), ["$input.savedSections[0]"]);
     assert.deepEqual(recovered.value?.sections.map(({ coordinateMm }) => coordinateMm), [1]);
   });

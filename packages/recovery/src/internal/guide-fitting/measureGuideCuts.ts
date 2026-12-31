@@ -25,7 +25,7 @@ export function measureGuideCuts(
   const work = { boundaryChecks: 0 };
   for (const [i, row] of rows.entries()) {
     const read = readGuideSection(model, row.stationMm);
-    if (!read.success || read.value === null) {
+    if (!read.success) {
       modelErrors.push(...read.errors);
       continue;
     }
