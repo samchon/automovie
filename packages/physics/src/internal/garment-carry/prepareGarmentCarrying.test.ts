@@ -1575,4 +1575,43 @@ describe("garment carrying", () => {
     for (let i: number = 2; i < out2Raised.length; i += 3)
       assert.ok(out2Raised[i]! >= 0.015 - 1e-6, `raised layer2 z=${out2Raised[i]}`);
   });
+
+  it("skips carry reads on an identical neutral pose and bounds pose reads at 8 and 16 cells", (): void => {
+    for (const side of [8, 16]) {
+      const support = grid(side, 0.02, 0);
+      const cloth = grid(4, 0.02, 0.003);
+      const carrier = prepareGarmentCarrying(support);
+      assert.ok(carrier.success);
+      const bound = carrier.value.bind(wear(cloth));
+      assert.ok(bound.success);
+      const identity = support.positions.slice();
+      const stretched = support.positions.map((v, i) => i % 3 === 0 ? 1.5 * v : v);
+      const count = (posed: Float64Array): { reads: number; places: Float64Array } => {
+        let reads = 0;
+        const watched: ArrayLike<number> = new Proxy(posed, {
+          get(target: Float64Array, prop: string | symbol): unknown {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++reads;
+            const value: unknown = Reflect.get(target, prop, target);
+            return typeof value === "function" ? value.bind(target) : value;
+          },
+        });
+        const places = bound.value(watched as Float64Array, []);
+        return { reads, places };
+      };
+      const same = count(identity);
+      // The identity pose takes the neutral chart without carrying or settling it.
+      assert.equal(same.places.length, cloth.positions.length);
+      for (let k = 0; k < same.places.length; ++k)
+        assert.equal(same.places[k], cloth.positions[k], `side ${side}: identity ${k}`);
+      // Repeating the identical pose reads no more than the first.
+      assert.equal(count(identity).reads, same.reads);
+      const moved = count(stretched);
+      assert.ok(moved.reads > same.reads, `side ${side}: identical ${same.reads}, moved ${moved.reads}`);
+      assert.ok(moved.places.some((value, k) => value !== same.places[k]), `side ${side}: moved cloth`);
+      // Undo after the moved pose returns the exact neutral chart.
+      const undone = count(identity);
+      for (let k = 0; k < undone.places.length; ++k)
+        assert.equal(undone.places[k], cloth.positions[k], `side ${side}: undo ${k}`);
+    }
+  });
 });

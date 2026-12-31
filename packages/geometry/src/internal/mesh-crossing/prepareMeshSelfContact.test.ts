@@ -603,4 +603,80 @@ describe("prepareMeshSelfContact", () => {
     assert.deepStrictEqual(near.crossings, strict.crossings);
     assert.ok(near.facing.length > 0);
   });
+
+  it("keeps rest welds through a pose and records that a changed rest needs a new preparation", (): void => {
+    // Two triangles share a corner at rest through distinct copies (vertices 1 and 3).
+    const rest: IAutoMovieMesh = {
+      positions: [
+        0, 0, 0, 1, 0, 0, 0, 1, 0,
+        1, 0, 0, 0.4, 0.4, -1, 0.7, 0.4, 1,
+      ],
+      indices: [0, 1, 2, 3, 4, 5],
+      normals: null, uvs: null, skin: null,
+    };
+    // The copy moves away so the blade crosses the first triangle's interior.
+    const parted: number[] = [
+      0, 0, 0, 1, 0, 0, 0, 1, 0,
+      0.4, 0.4, 0.2, 0.4, 0.4, -1, 0.7, 0.4, 1,
+    ];
+    const measure = prepareMeshSelfContact(rest);
+    // The rest weld keeps the pair neighbours although the pose parts the copies.
+    assert.deepStrictEqual(measure(parted).crossings, []);
+    // A fresh preparation at the changed rest sees distinct copies and reports the crossing.
+    const changed = prepareMeshSelfContact({ ...rest, positions: parted });
+    assert.deepStrictEqual(changed(parted).crossings, [{ triangle: 0, other: 1, coplanar: false }]);
+    // Rejoining the copies keeps them neighbours again.
+    assert.deepStrictEqual(measure(rest.positions).crossings, []);
+  });
+
+  it("revisits only changed faces for one deformed piece among 8 and 16", (): void => {
+    for (const pieces of [8, 16]) {
+      // Each piece is two unit triangles far apart, with one stationary crossing pair beyond them.
+      const positions: number[] = [];
+      const indices: number[] = [];
+      for (let k: number = 0; k < pieces; ++k) {
+        const x: number = 4 * k;
+        const base: number = positions.length / 3;
+        positions.push(x, 0, 0, x + 1, 0, 0, x, 1, 0, x + 1, 0, 0, x + 1, 1, 0, x, 1, 0);
+        indices.push(base, base + 1, base + 2, base + 3, base + 4, base + 5);
+      }
+      const far: number = positions.length / 3;
+      positions.push(100, 100, 0, 101, 100, 0, 100, 101, 0, 100.25, 100.25, -1, 100.25, 100.25, 1, 100.75, 100.25, 1);
+      indices.push(far, far + 1, far + 2, far + 3, far + 4, far + 5);
+      const mesh: IAutoMovieMesh = { positions, indices, normals: null, uvs: null, skin: null };
+      const posed: number[] = positions.slice();
+      const measure = prepareMeshSelfContact(mesh);
+      const first = measure(posed, { retain: true });
+      assert.equal(first.crossings.length, 1);
+      // Move one vertex of the first piece; the stationary crossing keeps its answer.
+      const moved: number[] = positions.slice();
+      moved[2] = 0.25;
+      let retainedReads: number = 0;
+      const retainedPose: number[] = new Proxy(moved, {
+        get(target, key, receiver): unknown {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++retainedReads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const second = measure(retainedPose, { retain: true });
+      assert.equal(second.crossings.length, 1);
+      // A fresh preparation and measurement at the moved pose reads the whole mesh again.
+      let freshReads: number = 0;
+      const watched = (values: number[]): number[] => new Proxy(values, {
+        get(target, key, receiver): unknown {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++freshReads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const rebuilt = prepareMeshSelfContact({ ...mesh, positions: watched(moved), indices: watched(indices) });
+      const fromFresh = rebuilt(watched(moved), { retain: true });
+      assert.deepStrictEqual(second, fromFresh);
+      // The retained follow-up scans the pose once and refits only the changed leaf and its ancestors.
+      assert.ok(retainedReads <= moved.length, `retained ${retainedReads} reads for ${moved.length} coordinates`);
+      assert.ok(freshReads > retainedReads, `fresh ${freshReads} vs retained ${retainedReads}`);
+      // With nothing moved the retained answer is copied without a new walk.
+      const unchanged = measure(moved, { retain: true });
+      assert.deepStrictEqual(unchanged, second);
+    }
+  });
 });

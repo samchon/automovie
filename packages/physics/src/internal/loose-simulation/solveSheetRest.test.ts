@@ -10,6 +10,8 @@ import { readGarmentNear } from "../garment-wear/readGarmentNear";
 import { requestGarment } from "../garment-wear/requestGarment";
 import { createCloseCollector } from "./createCloseCollector";
 import { createState } from "./createState";
+import { boundLooseLinks } from "./boundLooseLinks";
+import { placeLooseLinks } from "./placeLooseLinks";
 import { divideMesh } from "./divideMesh";
 import { layStart } from "./layStart";
 import { listClose } from "./listClose";
@@ -583,6 +585,119 @@ describe("solveSheetRest", (): void => {
       assert.equal(rests, true);
       assert.deepEqual([one.rest, places].map((all) => listPierced(one, crosses, all).length), [0, 0]);
     }
+  });
+
+  test.each([8, 16])("only solids receive boxes for %i solids with a thousand points each", (count: number): void => {
+    const points: number = 1000 * (count / 8);
+    const cell: number = 0.001;
+    const cloth: IAutoMovieRigLooseSheet = grid(points / 2 - 1, 1, [cell, cell], 0.001, 0.2, (i, j) => [i * cell, j * cell, 0.1]);
+    const solids: IGarmentObstacle[] = Array.from({ length: count }, (_, k) => {
+      const base = bar(0.02, 8, 0.05, 0.001);
+      return { ...base, positions: base.positions.map((value, index) => index % 3 === 0 ? value + 0.05 * k : value) };
+    });
+    const props = requestGarment(cloth, 0.001, raiseObstacles(solids, 0.001), [], [], NONE, 0.5);
+    // The first solid moves along x, so a changed pose can be compared with a fresh preparation.
+    const first = props.led[1]!;
+    const moving = {
+      ...props,
+      led: [
+        props.led[0]!,
+        {
+          ...first,
+          move: {
+            ...first.move,
+            place: {
+              kind: "place", width: 3, times: Float64Array.of(0, 1),
+              coefficients: Float64Array.of(0, 0.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+            },
+          },
+        },
+        ...props.led.slice(2),
+      ],
+    };
+    const one = prepareLoose(createFindingReport("walls"), moving);
+    const state = createState(one, layStart(one, 0), 0, one.rest.slice());
+    const active = Uint32Array.from({ length: points }, (_, i) => i);
+    const own = { activePoints: active, walls: new Map(), solidTreeCache: { tree: null } };
+    const read = (
+      givenPoses?: Float64Array,
+      givenBoxes?: Float64Array,
+      second: number = 0,
+      givenOwn: typeof own = own,
+    ) => {
+      let carriers: number = 0;
+      let placeReads: number = 0;
+      let faultReads: number = 0;
+      const watched = {
+        ...one,
+        carriers: new Proxy(one.carriers, {
+          get(target, key, receiver): unknown {
+            if (typeof key === "string" && /^\d+$/.test(key)) ++carriers;
+            return Reflect.get(target, key, receiver);
+          },
+        }),
+        links: {
+          ...one.links!,
+          faults: new Proxy(one.links!.faults, {
+            get(target, key, receiver): unknown {
+              if (typeof key === "string" && /^\d+$/.test(key)) ++faultReads;
+              return Reflect.get(target, key, receiver);
+            },
+          }),
+        },
+      };
+      const places: Float64Array = new Proxy(state.places, {
+        get(target, key, receiver): unknown {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++placeReads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const result = readWalls(
+        watched,
+        givenOwn,
+        places,
+        state.rigids,
+        second,
+        0.001,
+        { gaps: new Float64Array(0), spots: new Float64Array(0), points: new Map(), facets: new Map() },
+        givenPoses,
+        givenBoxes,
+      );
+      return { result, carriers, placeReads, faultReads };
+    };
+    const plain = read();
+    const poses: Float64Array = placeLooseLinks(one, state.places, state.rigids, 0);
+    const boxes: Float64Array = boundLooseLinks(one, state.places, state.rigids, 0, poses, one.solids.length);
+    const shared = read(poses, boxes);
+    // The same ordered readings with shared poses and boxes.
+    assert.deepEqual(shared.result, plain.result);
+    assert.equal(shared.carriers, 0);
+    assert.equal(shared.faultReads, 0);
+    // One carrier read per solid, one point triple per point, one fault read per solid.
+    assert.equal(plain.carriers, count);
+    assert.equal(plain.faultReads, count);
+    assert.equal((plain.placeReads - shared.placeReads) / 3, points,
+      JSON.stringify({ plain: plain.placeReads, shared: shared.placeReads }));
+    const placements: number = plain.carriers + (plain.placeReads - shared.placeReads) / 3;
+    assert.ok(placements <= count + points, `${placements} placements for ${count} solids and ${points} points`);
+    assert.equal(placements, count + points);
+    assert.ok(plain.faultReads <= count);
+    // One link per solid and one per point; only the leading solids receive boxes.
+    assert.equal(one.links!.links.length, count + points);
+    // A changed support pose and its undo keep the same bounds and match a fresh preparation.
+    const later = read(undefined, undefined, 0.5);
+    const freshLater = read(undefined, undefined, 0.5, {
+      activePoints: active, walls: new Map(), solidTreeCache: { tree: null },
+    });
+    assert.deepEqual(freshLater.result, later.result);
+    assert.equal(later.carriers, count);
+    assert.equal(later.faultReads, count);
+    assert.equal(later.placeReads, plain.placeReads);
+    const posesLater: Float64Array = placeLooseLinks(one, state.places, state.rigids, 0.5);
+    assert.ok(posesLater.some((value, k) => value !== poses[k]), "the solid pose changed");
+    const undone = read(undefined, undefined, 0);
+    assert.deepEqual(undone.result, plain.result);
+    assert.equal(undone.placeReads, plain.placeReads);
   });
 
   test("a tube that is too narrow for the bar in it rests drawn around it", (): void => {

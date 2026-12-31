@@ -567,3 +567,116 @@ test("the deepest point at an open rim projects onto the slope, while an enclose
   near(closed(sheet(0.4, () => 1)).distance, 0);
   assert.deepEqual(closed(cloth), buried);
 });
+
+/** A box x, y in [0, 1] and z in [-1, 1] with outward faces. */
+function column(): IAutoMovieGarmentSolver.ISurface {
+  const positions: number[] = [];
+  for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [-1, 1]) positions.push(x, y, z);
+  return {
+    positions,
+    indices: [
+      0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1,
+      2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3,
+    ],
+  };
+}
+
+/** Two triangles sharing a sewn diagonal whose copies start at the same places. */
+function sewnSquare(): { positions: number[]; indices: number[] } {
+  return {
+    positions: [
+      0, 0, 0.9, 2, 0, 0.9, 2, 2, 0.9,
+      0, 0, 0.9, 2, 2, 0.9, 0, 2, 0.9,
+    ],
+    indices: [0, 1, 2, 3, 4, 5],
+  };
+}
+
+test("a changed weld recomputes the cloth rim while index components are reused", (): void => {
+  const inner = column();
+  for (const incidence of [undefined, "indices"] as const) {
+    const base = sewnSquare();
+    const positions: number[] = [...base.positions];
+    const indices: number[] = [...base.indices];
+    const original: typeof Array.from = Array.from;
+    let positionReads: number = 0;
+    let indexReads: number = 0;
+    const countedPositions: number[] = new Proxy(positions, {
+      get(target, key, receiver): unknown {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++positionReads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const countedIndices: number[] = new Proxy(indices, {
+      get(target, key, receiver): unknown {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++indexReads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const counted = (source: ArrayLike<unknown>, mapFn?: unknown, thisArg?: unknown): unknown[] => {
+      const copy: unknown[] = original(source, mapFn as never, thisArg);
+      if (source !== countedPositions && source !== countedIndices) return copy;
+      const positionsSource: boolean = source === countedPositions;
+      return new Proxy(copy, {
+        get(values, key, receiver): unknown {
+          if (typeof key === "string" && /^\d+$/.test(key)) {
+            if (positionsSource) ++positionReads;
+            else ++indexReads;
+          }
+          return Reflect.get(values, key, receiver);
+        },
+      });
+    };
+    const outer = (): IAutoMovieGarmentSolver.ISurface => ({
+      positions: countedPositions,
+      indices: countedIndices,
+      ...(incidence ? { incidence } : {}),
+    });
+    const read = prepareGarmentGap({ inner, solid: true });
+    const call = (measure: typeof read): { result: ReturnType<typeof read>; index: number; position: number } => {
+      positionReads = 0;
+      indexReads = 0;
+      try {
+        Array.from = counted as typeof Array.from;
+        const result = measure(outer());
+        return { result, index: indexReads, position: positionReads };
+      } finally {
+        Array.from = original;
+      }
+    };
+    // Closed seam: the box top corner (1, 1, 1) is 0.1 m above the cloth at z = 0.9.
+    const closed = call(read);
+    const freshClosed = call(prepareGarmentGap({ inner: column(), solid: true }));
+    // Move one copy of the seam so the exact-coordinate weld opens.
+    positions[3 * 4] = 2.1;
+    positions[3 * 4 + 1] = 2.1;
+    const open = call(read);
+    const freshOpen = call(prepareGarmentGap({ inner: column(), solid: true }));
+    // Move it back so the weld closes again.
+    positions[3 * 4] = 2;
+    positions[3 * 4 + 1] = 2;
+    const again = call(read);
+    const freshAgain = call(prepareGarmentGap({ inner: column(), solid: true }));
+    // A fresh preparation at each pose agrees with the cached one.
+    assert.deepEqual(freshClosed.result, closed.result);
+    assert.deepEqual(freshOpen.result, open.result);
+    assert.deepEqual(freshAgain.result, again.result);
+    assert.deepEqual(closed.result, again.result);
+    if (incidence === undefined) {
+      // The coordinate weld closes the seam, so only the outer rim exists and the top corner is counted.
+      near(closed.result.distance, -0.1);
+      // With the seam open the rim lies under the corner, which is then past the surface.
+      near(open.result.distance, 0);
+      // Index-based components and neighbours are kept: a later pose reads fewer indices than a fresh preparation.
+      assert.ok(open.index < freshOpen.index, `cached ${open.index} vs fresh ${freshOpen.index}`);
+      assert.equal(again.index, open.index);
+    } else {
+      // Explicit index incidence fixes the seam as two pieces: the diagonal is always a rim.
+      near(closed.result.distance, 0);
+      near(open.result.distance, 0);
+      // The rim is cached too, so a later pose reads no more indices than the first check of the snapshot.
+      assert.ok(open.index < freshOpen.index, `cached ${open.index} vs fresh ${freshOpen.index}`);
+      assert.equal(again.index, open.index);
+    }
+  }
+});

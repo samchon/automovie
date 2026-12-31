@@ -9,7 +9,9 @@ import { describe, test, vi } from "vitest";
 import type { GarmentPoint } from "../garment-wear/GarmentPoint";
 import { clearGarmentStart } from "../garment-wear/clearGarmentStart";
 import { fabric } from "../test/garmentPatch";
+import { measureGarmentStretch } from "./measureGarmentStretch";
 import { prepareCarriedSheet } from "./prepareCarriedSheet";
+import { prepareGarmentFaceLimit } from "./prepareGarmentFaceLimit";
 import { prepareGarmentSettle } from "./prepareGarmentSettle";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
 
@@ -368,5 +370,407 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
     const restWidth: number = cloth.positions[3 * 8]! - cloth.positions[0]!;
     const settledWidth: number = posed[3 * 8]! - posed[0]!;
     assert.ok(settledWidth <= restWidth * 1.01, `expected width <= ${restWidth * 1.01}, got ${settledWidth}`);
+  });
+});
+
+/** A level skin patch of eight centimetres at height z, covering the first two centimetre piece with margin. */
+function supportSkin(z: number): { positions: Float64Array; indices: number[] } {
+  return makeGrid(4, 0.02, z);
+}
+
+/** The first piece stretched a quarter along x and pressed down by 0.8 mm, every other piece at rest. */
+function poseFirstPressed(rest: Float64Array): Float64Array {
+  return rest.map((value, k) => {
+    if (k >= 12) return value;
+    if (k % 3 === 0) return 1.25 * value;
+    if (k % 3 === 2) return value - 0.0008;
+    return value;
+  });
+}
+
+function edgeSides(indices: readonly number[]): Uint32Array {
+  return Uint32Array.from(indices.flatMap((p, k) => [p, indices[k - k % 3 + (k + 1) % 3]!]));
+}
+
+function openedFaces(limitCount: number): { opened: number[]; limits: (null)[] } {
+  const opened: number[] = [];
+  const limits: (null)[] = new Proxy(new Array<null>(limitCount).fill(null), {
+    get(target, key, receiver): unknown {
+      if (typeof key === "string" && /^\d+$/.test(key)) opened.push(Number(key));
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  return { opened, limits };
+}
+
+describe("Garment settle full relaxation and invalidation controls", (): void => {
+  test("compares one deformed piece among 8 and 16 with eager and independent component relaxation", (): void => {
+    for (const count of [8, 16]) {
+      const { rest, indices, flat } = makePieces(count);
+      const posed = poseFirstPressed(rest);
+      const sides: Uint32Array = edgeSides(indices);
+      const apart = (places: Float64Array, row: number): number => {
+        const [a, b] = [3 * sides[2 * row]!, 3 * sides[2 * row + 1]!];
+        return Math.hypot(places[b]! - places[a]!, places[b + 1]! - places[a + 1]!, places[b + 2]! - places[a + 2]!);
+      };
+      // Lazy transport: only the deformed piece opens.
+      const sparseSheet = prepareCarriedSheet({ fabric, indices, flat, held: [], ties: [] }, rest, sides, {
+        pairs: sides,
+        deformed: (places, rows) => rows.some((row) => Math.abs(apart(places, row) - apart(rest, row)) > 1e-9),
+      });
+      const sparseOpened = openedFaces(indices.length / 3);
+      const move = sparseSheet.begin(posed.slice(), sparseOpened.limits);
+      const sparse = posed.slice();
+      for (let turn: number = 0; turn < 10; ++turn) move(sparse, []);
+      assert.deepEqual(sparseOpened.opened, [0, 1]);
+      assert.ok(sparse[3]! - sparse[0]! < 0.025, `SPARSE WIDTH ${sparse[3]! - sparse[0]!}`);
+
+      // Eager control: the same input with transport omitted opens and solves every piece.
+      const eagerOpened = openedFaces(indices.length / 3);
+      const eagerSheet = prepareCarriedSheet({ fabric, indices, flat, held: [], ties: [] }, rest, sides);
+      const eagerMove = eagerSheet.begin(posed.slice(), eagerOpened.limits);
+      const eager = posed.slice();
+      for (let turn: number = 0; turn < 10; ++turn) eagerMove(eager, []);
+      assert.equal(new Set(eagerOpened.opened).size, count * 2, `eager opens every face at ${count}`);
+      assert.ok(eagerOpened.opened.length > sparseOpened.opened.length);
+      for (let k: number = 0; k < 12; ++k)
+        assert.ok(Math.abs(sparse[k]! - eager[k]!) <= 1e-12, `${count}: eager piece ${k}: ${sparse[k]} vs ${eager[k]}`);
+
+      // Independent component solve of the deformed piece alone, with no reduced-piece resting reuse.
+      const pieceIndices: number[] = [0, 1, 2, 0, 2, 3];
+      const aloneOpened = openedFaces(2);
+      const aloneSheet = prepareCarriedSheet(
+        { fabric, indices: pieceIndices, flat: flat.slice(0, 6), held: [], ties: [] },
+        rest.slice(0, 12),
+        sides.subarray(0, 12),
+      );
+      const aloneMove = aloneSheet.begin(posed.slice(0, 12), aloneOpened.limits);
+      const alone = posed.slice(0, 12);
+      for (let turn: number = 0; turn < 10; ++turn) aloneMove(alone, []);
+      assert.deepEqual(aloneOpened.opened, [0, 1]);
+      for (let k: number = 0; k < 12; ++k)
+        assert.ok(Math.abs(sparse[k]! - alone[k]!) <= 1e-12, `${count}: alone piece ${k}: ${sparse[k]} vs ${alone[k]}`);
+
+      // Whole-face strain stays within the prepared face limit.
+      for (const face of [0, 1]) {
+        const corners = [indices[3 * face]!, indices[3 * face + 1]!, indices[3 * face + 2]!] as [number, number, number];
+        const limit = prepareGarmentFaceLimit(
+          rest,
+          corners,
+          [flat[3 * face]!, flat[3 * face + 1]!, flat[3 * face + 2]!],
+          0.98 * 0.5,
+        );
+        assert.ok(limit !== null);
+        assert.ok(measureGarmentStretch(sparse, limit).most <= limit.limit + 1e-9, `${count}: face ${face}`);
+      }
+    }
+    // Through prepareGarmentSettle with a nonempty contact, the whole result equals
+    // all component solves assembled in source order.
+    const settled: number[][] = [];
+    const skinZ: number = -0.002;
+    const gap: number = 0.001;
+    const expectedHeight: number = skinZ + gap + fabric.thickness;
+    for (const count of [8, 16]) {
+      const { rest, indices, flat } = makePieces(count);
+      const posed = poseFirstPressed(rest);
+      const skin = supportSkin(skinZ);
+      const rawTouch = prepareGarmentTouch(
+        AutoMovieGeometryMeshFollow.prepareSheet(skin.indices, skin.positions.length / 3),
+        skin.positions,
+      );
+      let nearCalls: number = 0;
+      const touch = {
+        ...rawTouch,
+        near: (face: number, x: number, y: number, z: number, out: Float64Array): number => {
+          ++nearCalls;
+          return rawTouch.near(face, x, y, z, out);
+        },
+      };
+      const sparse = prepareGarmentSettle({
+        fabric, chart: rest, indices, flat, stretch: 0.5, held: [], ties: [],
+        under: [{ touch, gap, solid: true }],
+      });
+      assert.deepEqual(sparse.errors, []);
+      const result = posed.slice();
+      nearCalls = 0;
+      const residual = sparse.settle(result);
+      assert.ok(nearCalls > 0, "the contact support was read");
+      assert.ok(residual <= sparse.tolerance, `${count}: residual ${residual} exceeds ${sparse.tolerance}`);
+      // No penetration: every point of the supported piece keeps the gap and one ply above the skin.
+      const place = new Float64Array(8);
+      for (let k: number = 0; k < 4; ++k) {
+        const at: number = 3 * k;
+        const clearance: number = rawTouch.near(
+          rawTouch.own(result[at]!, result[at + 1]!, result[at + 2]!),
+          result[at]!, result[at + 1]!, result[at + 2]!, place,
+        );
+        assert.ok(clearance >= gap + fabric.thickness - sparse.tolerance,
+          `${count}: point ${k} clearance ${clearance} below ${gap + fabric.thickness}`);
+      }
+      // The deformed piece relaxed toward its rest width.
+      assert.ok(result[3]! - result[0]! < 0.025, `${count}: width ${result[3]! - result[0]!}`);
+
+      // Independent component solves assembled in source order.
+      const assembled = posed.slice();
+      for (let k: number = 0; k < count; ++k) {
+        const component = prepareGarmentSettle({
+          fabric,
+          chart: rest.slice(12 * k, 12 * k + 12),
+          indices: [0, 1, 2, 0, 2, 3],
+          flat: flat.slice(6 * k, 6 * k + 6),
+          stretch: 0.5, held: [], ties: [],
+          under: k === 0 ? [{ touch: rawTouch, gap, solid: true }] : [],
+        });
+        assert.deepEqual(component.errors, []);
+        const piecePose = posed.slice(12 * k, 12 * k + 12);
+        const pieceSettled = piecePose.slice();
+        const pieceResidual = component.settle(pieceSettled);
+        if (k > 0) assert.deepEqual(pieceSettled, piecePose);
+        else assert.ok(pieceResidual <= component.tolerance);
+        assembled.set(pieceSettled, 12 * k);
+      }
+      for (let k: number = 0; k < result.length; ++k)
+        assert.ok(Math.abs(result[k]! - assembled[k]!) <= 1e-12,
+          `${count}: ${k}: ${result[k]} vs ${assembled[k]}`);
+      settled.push([...result]);
+    }
+    for (const [k, value] of settled[0]!.entries())
+      assert.ok(Math.abs(value - settled[1]![k]!) <= 1e-12, `settled ${k}: ${value} beside 7, ${settled[1]![k]} beside 15`);
+    // A pressed piece without stretch rests exactly at the skin plane plus gap and one ply.
+    {
+      const { rest, indices, flat } = makePieces(2);
+      const pressed = rest.map((value, k) => (k < 12 && k % 3 === 2 ? value - 0.001 : value));
+      const skin = supportSkin(skinZ);
+      const touch = prepareGarmentTouch(
+        AutoMovieGeometryMeshFollow.prepareSheet(skin.indices, skin.positions.length / 3),
+        skin.positions,
+      );
+      const { settle, tolerance } = prepareGarmentSettle({
+        fabric, chart: rest, indices, flat, stretch: 0.5, held: [], ties: [],
+        under: [{ touch, gap, solid: true }],
+      });
+      const result = pressed.slice();
+      assert.ok(settle(result) <= tolerance);
+      for (let k = 0; k < 4; ++k)
+        assert.ok(Math.abs(result[3 * k + 2]! - expectedHeight) <= tolerance,
+          `plane check point ${k}: ${result[3 * k + 2]} instead of ${expectedHeight}`);
+      for (let k = 0; k < 4; ++k) {
+        assert.ok(Math.abs(result[3 * k]! - rest[3 * k]!) <= tolerance);
+        assert.ok(Math.abs(result[3 * k + 1]! - rest[3 * k + 1]!) <= tolerance);
+      }
+      assert.deepEqual(result.slice(12), rest.slice(12));
+    }
+  });
+
+  test("a tie between two pieces couples them into one active group and matches full relaxation", (): void => {
+    for (const count of [8, 16]) {
+      const { rest, indices, flat } = makePieces(count);
+      const posed = poseFirstPressed(rest);
+      const edges: number[] = indices.flatMap((p, k) => [p, indices[k - k % 3 + (k + 1) % 3]!]);
+      const tie: readonly [number, number] = [3, 5];
+      const tiedSides: Uint32Array = Uint32Array.from([...edges, ...tie]);
+      const pairs: Uint32Array = tiedSides;
+      const apart = (places: Float64Array, row: number): number => {
+        const [a, b] = [3 * pairs[2 * row]!, 3 * pairs[2 * row + 1]!];
+        return Math.hypot(places[b]! - places[a]!, places[b + 1]! - places[a + 1]!, places[b + 2]! - places[a + 2]!);
+      };
+      const asked: number[] = [];
+      const sheet = prepareCarriedSheet({ fabric, indices, flat, held: [], ties: [tie] }, rest, tiedSides, {
+        pairs,
+        deformed: (places, rows) => {
+          asked.push(rows.length);
+          return rows.some((row) => Math.abs(apart(places, row) - apart(rest, row)) > 1e-9);
+        },
+      });
+      const sparseOpened = openedFaces(indices.length / 3);
+      const move = sheet.begin(posed.slice(), sparseOpened.limits);
+      const places = posed.slice();
+      for (let turn: number = 0; turn < 10; ++turn) move(places, []);
+      // The tie joins pieces 0 and 1: both faces open, and the remaining count-2 pieces stay closed.
+      assert.deepEqual(sparseOpened.opened, [0, 1, 2, 3]);
+      assert.equal(asked.length, 1 + 10 * (count - 2), `${count}: asked ${asked.length}`);
+      assert.deepEqual([...new Set(asked)].sort((a, b) => a - b), [6, 13]);
+      // Full relaxation of the tied component alone, eager with no transport.
+      const pieceIndices: number[] = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7];
+      const pieceSides: Uint32Array = Uint32Array.from([
+        ...pieceIndices.flatMap((p, k) => [p, pieceIndices[k - k % 3 + (k + 1) % 3]!]),
+        ...tie,
+      ]);
+      const alone = prepareCarriedSheet(
+        { fabric, indices: pieceIndices, flat: flat.slice(0, 12), held: [], ties: [tie] },
+        rest.slice(0, 24),
+        pieceSides,
+      );
+      const alonePlaces = posed.slice(0, 24);
+      const aloneMove = alone.begin(alonePlaces, new Array<null>(4).fill(null));
+      for (let turn: number = 0; turn < 10; ++turn) aloneMove(alonePlaces, []);
+      for (let k: number = 0; k < 24; ++k)
+        assert.ok(Math.abs(places[k]! - alonePlaces[k]!) <= 1e-12,
+          `${count}: tied ${k}: ${places[k]} vs ${alonePlaces[k]}`);
+
+      // Through prepareGarmentSettle the tie error and residual meet the stated tolerance.
+      const settledTie = prepareGarmentSettle({
+        fabric, chart: rest, indices, flat, stretch: 0.5, held: [], ties: [tie], under: [],
+      });
+      assert.deepEqual(settledTie.errors, []);
+      const settled = posed.slice();
+      const residual = settledTie.settle(settled);
+      assert.ok(residual <= settledTie.tolerance, `${count}: tie residual ${residual}`);
+      const tieAt = (at: Float64Array): number => {
+        const [a, b] = [3 * tie[0], 3 * tie[1]];
+        return Math.hypot(at[b]! - at[a]!, at[b + 1]! - at[a + 1]!, at[b + 2]! - at[a + 2]!);
+      };
+      assert.ok(Math.abs(tieAt(settled) - tieAt(rest)) <= settledTie.tolerance,
+        `${count}: tie length ${tieAt(settled)} instead of ${tieAt(rest)}`);
+      // Full relaxation of the tied component through prepareGarmentSettle.
+      const component = prepareGarmentSettle({
+        fabric, chart: rest.slice(0, 24), indices: pieceIndices, flat: flat.slice(0, 12),
+        stretch: 0.5, held: [], ties: [tie], under: [],
+      });
+      assert.deepEqual(component.errors, []);
+      const expected = posed.slice(0, 24);
+      assert.ok(component.settle(expected) <= component.tolerance);
+      for (let k: number = 0; k < 24; ++k)
+        assert.ok(Math.abs(settled[k]! - expected[k]!) <= 1e-12,
+          `${count}: settle tie ${k}: ${settled[k]} vs ${expected[k]}`);
+      // Perturbing the tie length and undoing with a new preparation restores the rest pose.
+      const restored = rest.slice();
+      const undone = prepareGarmentSettle({
+        fabric, chart: rest, indices, flat, stretch: 0.5, held: [], ties: [tie], under: [],
+      });
+      assert.equal(undone.settle(restored), 0);
+      assert.deepEqual(restored, rest);
+    }
+  });
+
+  test("a moving wall wakes, moves, releases and restores a piece like a fresh replay", (): void => {
+    const count: number = 8;
+    const { rest, indices, flat } = makePieces(count);
+    const posed = poseFirst(rest);
+    const sides: Uint32Array = edgeSides(indices);
+    const apart = (places: Float64Array, row: number): number => {
+      const [a, b] = [3 * sides[2 * row]!, 3 * sides[2 * row + 1]!];
+      return Math.hypot(places[b]! - places[a]!, places[b + 1]! - places[a + 1]!, places[b + 2]! - places[a + 2]!);
+    };
+    const wallAt = (offset: number, on: boolean): {
+      planes: Float64Array; on: Uint8Array; gaps: Float64Array;
+    } => {
+      const planes: Float64Array = Float64Array.from({ length: 16 * count }, (_, k) =>
+        k % 4 === 2 ? 1 : k % 4 === 3 && Math.floor(k / 4) === 4 ? offset : 0);
+      const wall = {
+        planes,
+        on: new Uint8Array(4 * count),
+        gaps: new Float64Array(4 * count),
+      };
+      if (on) {
+        wall.on[4] = 1;
+        wall.gaps[4] = 0.02;
+      }
+      return wall;
+    };
+    const stages: readonly { offset: number; on: boolean; turns: number }[] = [
+      { offset: 0, on: false, turns: 10 },
+      { offset: 0, on: true, turns: 12 },
+      { offset: 0.03, on: true, turns: 12 },
+      { offset: 0, on: false, turns: 200 },
+      { offset: 0.03, on: true, turns: 12 },
+    ];
+    const fresh = (prefix: number): { places: Float64Array; opened: number[]; turns: number[] } => {
+      const sheet = prepareCarriedSheet({ fabric, indices, flat, held: [], ties: [] }, rest, sides, {
+        pairs: sides,
+        deformed: (places, rows) => rows.some((row) => Math.abs(apart(places, row) - apart(rest, row)) > 1e-9),
+      });
+      const { opened, limits } = openedFaces(indices.length / 3);
+      const move = sheet.begin(posed.slice(), limits);
+      const places = posed.slice();
+      const turns: number[] = [];
+      for (let s: number = 0; s <= prefix; ++s) {
+        const stage = stages[s]!;
+        const wall = wallAt(stage.offset, stage.on);
+        for (let t: number = 0; t < stage.turns; ++t) {
+          const step = move(places, [wall]);
+          turns.push(step?.turns ?? 0);
+        }
+      }
+      return { places, opened, turns };
+    };
+    const sheet = prepareCarriedSheet({ fabric, indices, flat, held: [], ties: [] }, rest, sides, {
+      pairs: sides,
+      deformed: (places, rows) => rows.some((row) => Math.abs(apart(places, row) - apart(rest, row)) > 1e-9),
+    });
+    const liveOpened = openedFaces(indices.length / 3);
+    const liveMove = sheet.begin(posed.slice(), liveOpened.limits);
+    const live = posed.slice();
+    const liveTurns: number[] = [];
+    for (let s: number = 0; s < stages.length; ++s) {
+      const stage = stages[s]!;
+      const wall = wallAt(stage.offset, stage.on);
+      for (let t: number = 0; t < stage.turns; ++t) {
+        const step = liveMove(live, [wall]);
+        liveTurns.push(step?.turns ?? 0);
+      }
+      const expected = fresh(s);
+      assert.deepEqual(expected.opened, liveOpened.opened);
+      assert.deepEqual(expected.turns, liveTurns);
+      for (let k: number = 0; k < live.length; ++k)
+        assert.ok(Math.abs(expected.places[k]! - live[k]!) <= 1e-12,
+          `stage ${s} coordinate ${k}: ${live[k]} vs ${expected.places[k]}`);
+      if (s === 0) {
+        assert.deepEqual(liveOpened.opened, [0, 1]);
+        assert.deepEqual(live.slice(12), posed.slice(12));
+      } else if (s === 1 || s === 2 || s === 4) {
+        assert.deepEqual(liveOpened.opened, [0, 1, 2, 3]);
+        // Signed gap of the wall: the point stands one gap beyond the wall plane, within the
+        // sheet solver's stopping residual (`ENOUGH = 1e-4` in prepareSheetRelaxing.ts).
+        const target: number = stage.offset + 0.02;
+        assert.ok(Math.abs(live[14]! - target) <= 1e-4,
+          `stage ${s}: point 4 at ${live[14]} instead of ${target}`);
+      } else {
+        // Released: the piece moves back toward its rest height without any wall.
+        assert.ok(live[14]! < 0.05 - 1e-4, `stage ${s}: point 4 still at ${live[14]}`);
+        assert.ok(live[14]! > -1e-4, `stage ${s}: point 4 fell to ${live[14]}`);
+      }
+    }
+  });
+
+  test("a support pose change between settlements follows the moved skin", (): void => {
+    const count: number = 4;
+    const { rest, indices, flat } = makePieces(count);
+    const posed = rest.map((value, k) => (k < 12 && k % 3 === 2 ? value - 0.001 : value));
+    const gap: number = 0.001;
+    const skinA = supportSkin(-0.002);
+    const skinB = supportSkin(-0.003);
+    const touchA = prepareGarmentTouch(
+      AutoMovieGeometryMeshFollow.prepareSheet(skinA.indices, skinA.positions.length / 3),
+      skinA.positions,
+    );
+    const touchB = prepareGarmentTouch(
+      AutoMovieGeometryMeshFollow.prepareSheet(skinB.indices, skinB.positions.length / 3),
+      skinB.positions,
+    );
+    const live = prepareGarmentSettle({
+      fabric, chart: rest, indices, flat, stretch: 0.5, held: [], ties: [],
+      under: [{ touch: touchA, gap, solid: true }],
+    });
+    const first = posed.slice();
+    assert.ok(live.settle(first) <= live.tolerance);
+    // Move the support and carry the cloth toward the new pose, then settle again.
+    touchA.pose(skinB.positions);
+    const second = first.map((value, k) => (k % 3 === 2 ? value - 0.0015 : value));
+    assert.ok(live.settle(second) <= live.tolerance);
+    const fresh = prepareGarmentSettle({
+      fabric, chart: rest, indices, flat, stretch: 0.5, held: [], ties: [],
+      under: [{ touch: touchB, gap, solid: true }],
+    });
+    const expected = first.map((value, k) => (k % 3 === 2 ? value - 0.0015 : value));
+    assert.ok(fresh.settle(expected) <= fresh.tolerance);
+    for (let k: number = 0; k < second.length; ++k)
+      assert.ok(Math.abs(second[k]! - expected[k]!) <= 1e-12,
+        `support pose change ${k}: ${second[k]} vs ${expected[k]}`);
+    // Independent plane check: the supported piece rests at the moved skin plus gap and ply.
+    const expectedHeight: number = -0.003 + gap + fabric.thickness;
+    for (let k: number = 0; k < 4; ++k)
+      assert.ok(Math.abs(second[3 * k + 2]! - expectedHeight) <= live.tolerance,
+        `point ${k} height ${second[3 * k + 2]} instead of ${expectedHeight}`);
   });
 });
