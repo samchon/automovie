@@ -264,7 +264,10 @@ export function playEvents(
       add(() => `${addressText(event.statement)}@${event.kind}`, localTo(event.second), { staged: event });
   for (const act of staged?.motion.groups ?? []) {
     let id: string | undefined;
-    const address = (): string => id ??= addressText(act.statement);
+    const address = (): string => {
+      id ??= addressText(act.statement);
+      return id;
+    };
     if (visible(act.interval.start))
       add(() => `${address()}@begin`, localTo(act.interval.start), { act });
     if (visible(act.interval.end))
