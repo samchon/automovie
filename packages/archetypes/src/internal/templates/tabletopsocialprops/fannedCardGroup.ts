@@ -9,15 +9,14 @@ import type {
 import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovieArchetypeMeasure";
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCoupling } from "../../../primitives/physics/AutoMovieArchetypeCoupling";
-import { AutoMovieArchetypeBlock } from "../../../primitives/shapes/AutoMovieArchetypeBlock";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Surface = IAutoMovieModelDeclaration.IBind<IAutoMoviePartSurface, string>;
 
 /** Inputs for a counted stack of playing cards coupled into a fan. */
 export interface IFannedCardGroupInput {
-  readonly width: Measure;
-  readonly length: Measure;
+  readonly stock: IAutoMoviePartLeaf;
+  readonly back: IAutoMoviePartLeaf;
   readonly thick: Measure;
   readonly pivotX: Measure;
   readonly pivotZ: Measure;
@@ -25,8 +24,6 @@ export interface IFannedCardGroupInput {
   readonly fanTurn: Measure;
   readonly cards: number;
   readonly reason: string;
-  readonly matter: AutoMovieArchetypeBlock.IPart["matter"];
-  readonly upperParent: "rig" | "cutFrame";
   readonly topSites?: Readonly<Record<string, Surface>>;
 }
 
@@ -34,9 +31,11 @@ export interface IFannedCardGroupInput {
 export function fannedCardGroup(
   input: IFannedCardGroupInput,
 ): IAutoMoviePartAssembly.IGroup {
-  const { width, length, thick, pivotX, pivotZ, fanName, fanTurn, cards, reason, matter, upperParent } = input;
+  const { stock, back, thick, pivotX, pivotZ, fanName, fanTurn, cards, reason } = input;
   const deck: boolean = fanName === "fanPivot";
-  const top: number = cards - 1;
+  const upperParent = deck ? "cutFrame" : "rig";
+  const count = { name: "cards", value: cards, least: 2, reason };
+  const top = AutoMovieArchetypeMeasure.difference(cards, 1);
 
   const makeCard = (
     indexToken: IAutoMovieCountedGroup.Index,
@@ -53,54 +52,54 @@ export function fannedCardGroup(
     const leader: boolean = indexToken === "{stack.last}";
     const name: string = leader ? fanName : `card${indexToken}`;
     const cardKey: string = `card${indexToken}`;
-    const block: IAutoMoviePartLeaf = AutoMovieArchetypeBlock.part({
-      matter,
-      width,
-      height: thick,
-      depth: length,
-    });
+    const backKey = `back${indexToken}`;
+    const mount = ratio === undefined ? "rest" : "pivot";
     const leaf: IAutoMoviePartLeaf = {
-      ...block,
+      ...stock,
       ports: {
-        ...block.ports,
-        ...(ratio === undefined
-          ? {
-              rest: {
-                accepts: "both",
-                frame: { type: "facing", xyz: [0, negLevel, 0], out: [0, 1, 0], along: [1, 0, 0] },
-              },
-            }
-          : {
-              pivot: {
-                accepts: "both",
-                frame: { type: "facing", xyz: [pivotX, negLevel, pivotZ], out: [0, 1, 0], along: [1, 0, 0] },
-              },
-            }),
+        ...stock.ports,
+        [mount]: {
+          accepts: "both",
+          frame: {
+            type: "facing",
+            xyz: ratio === undefined ? [0, negLevel, 0] : [pivotX, negLevel, pivotZ],
+            out: [0, 1, 0],
+            along: [1, 0, 0],
+          },
+        },
       },
       ...(extraSites === undefined ? {} : { sites: extraSites }),
     };
+    const uses = {
+      [cardKey]: AutoMovieArchetypePart.use(leaf),
+      [backKey]: AutoMovieArchetypePart.use(back),
+    };
+    const print = AutoMovieArchetypePart.fixed(
+      AutoMovieArchetypePart.ref(cardKey, "top"),
+      AutoMovieArchetypePart.ref(backKey, "base"),
+    );
+    const to = AutoMovieArchetypePart.ref(cardKey, mount);
     if (ratio === undefined) {
       return {
-        uses: { [cardKey]: AutoMovieArchetypePart.use(leaf) },
+        uses,
         joins: {
-          [cardKey]: AutoMovieArchetypePart.fixed(
-            AutoMovieArchetypePart.ref(parent, "floor"),
-            AutoMovieArchetypePart.ref(cardKey, "rest"),
-          ),
+          [cardKey]: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref(parent, "floor"), to),
+          [backKey]: print,
         },
       };
     }
     const travel: Measure = AutoMovieArchetypeMeasure.product([ratio, fanTurn]);
     const range: readonly [Measure, Measure] = reverse ? [travel, 0] : [0, travel];
     return {
-      uses: { [cardKey]: AutoMovieArchetypePart.use(leaf) },
+      uses,
       joins: {
         [name]: AutoMovieArchetypePart.hinge(
           AutoMovieArchetypePart.ref(parent, "pivotBase"),
-          AutoMovieArchetypePart.ref(cardKey, "pivot"),
+          to,
           range,
           leader ? undefined : { drive: "follower" },
         ),
+        [backKey]: print,
       },
       controls: { [name]: { joint: name } },
       ...(extraSites === undefined
@@ -140,7 +139,7 @@ export function fannedCardGroup(
     "{card}",
     ratio,
     !deck,
-    upperParent,
+    "rig",
   );
   const bottomBody: IAutoMoviePartAssembly.IGroupBody = makeCard(
     "{stack.first}",
@@ -158,13 +157,13 @@ export function fannedCardGroup(
 
   return {
     index: "stack",
-    count: { name: "cards", value: cards, least: 2, reason },
+    count,
     atFirst: {
       ...bottomBody,
       groups: [
         {
           index: "card",
-          count: { name: "cards", value: cards, least: 2, reason },
+          count,
           first: 1,
           extra: -2,
           firstHalf: lowerBody,

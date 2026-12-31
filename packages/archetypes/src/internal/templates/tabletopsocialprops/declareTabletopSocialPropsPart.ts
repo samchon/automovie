@@ -51,6 +51,60 @@ function rectRing(halfW: Measure, low: Measure, high: Measure) {
   return [{ x: negW, y: low }, { x: halfW, y: low }, { x: halfW, y: high }, { x: negW, y: high }];
 }
 
+function cardLeaves(
+  width: Measure,
+  length: Measure,
+  thick: Measure,
+  corner: Measure,
+  margin: Measure,
+  colors: Readonly<{ face: string; back: string }>,
+  allocated: boolean,
+) {
+  const border = AutoMovieArchetypeMeasure.product([2, margin]);
+  const plate = (
+    across: Measure,
+    depth: Measure,
+    height: Measure,
+    matter: AutoMovieArchetypeBlock.IPart["matter"],
+  ): IAutoMoviePartLeaf => {
+    const x = AutoMovieArchetypeMeasure.product([0.5, across]);
+    const z = AutoMovieArchetypeMeasure.product([0.5, depth]);
+    const shortX = AutoMovieArchetypeMeasure.difference(x, corner);
+    const shortZ = AutoMovieArchetypeMeasure.difference(z, corner);
+    const negative = (value: Measure) => AutoMovieArchetypeMeasure.product([-1, value]);
+    const outline: AutoMovieArchetypeSketch.ISection["outline"] = [
+      { point: [negative(shortX), negative(z)], corner: true },
+      { point: [shortX, negative(z)], corner: true },
+      { point: [x, negative(shortZ)], corner: true },
+      { point: [x, shortZ], corner: true },
+      { point: [shortX, z], corner: true },
+      { point: [negative(shortX), z], corner: true },
+      { point: [negative(x), shortZ], corner: true },
+      { point: [negative(x), negative(shortZ)], corner: true },
+    ];
+    const half = AutoMovieArchetypeMeasure.product([0.5, height]);
+    return AutoMovieArchetypeBlock.part({
+      width: across,
+      height,
+      depth,
+      matter,
+      drawing: AutoMovieArchetypeSketch.loft([
+        AutoMovieArchetypeSketch.section(negative(half), outline),
+        AutoMovieArchetypeSketch.section(half, outline),
+      ]),
+    });
+  };
+  return {
+    stock: plate(width, length, thick, matterOf("paper", allocated, colors.face)),
+    back: plate(
+      AutoMovieArchetypeMeasure.difference(width, border),
+      AutoMovieArchetypeMeasure.difference(length, border),
+      AutoMovieArchetypeMeasure.product([0.1, thick]),
+      AutoMovieArchetypeMatter.drawn({ material: "paper", color: colors.back }),
+    ),
+  };
+}
+
 function turnedLeaf(
   matter: AutoMovieArchetypeTurned.ISolidInput["matter"],
   stations: readonly AutoMovieArchetypeTurned.IStation[],
@@ -79,30 +133,87 @@ function turnedLeaf(
       });
 }
 
-function buildMatchLeaves(
-  stickLength: Measure,
-  stickWidth: Measure,
-  headLength: Measure,
-  headDiameter: Measure,
-  profile: readonly AutoMovieArchetypeTabletopSocialProps.IHeadStation[],
+function matchPart(
+  params: AutoMovieArchetypeTabletopSocialProps.IMatchStickPartParams | AutoMovieArchetypeTabletopSocialProps.IMatchboxPartParams,
+  ref: typeof AutoMovieArchetypeTabletopSocialProps.REFERENCE.matchStick,
+  headProfile: readonly AutoMovieArchetypeTabletopSocialProps.IHeadStation[],
   colors: Readonly<{ stick: string; head: string }>,
   allocated: boolean,
-): { readonly stick: IAutoMoviePartLeaf; readonly head: IAutoMoviePartLeaf } {
-  const headR: Measure = AutoMovieArchetypeMeasure.product([0.5, headDiameter]);
-  const stick: IAutoMoviePartLeaf = AutoMovieArchetypeBlock.part({
+  totalKg?: Measure,
+): IAutoMoviePartAssembly {
+  const stickLength = params.stickLength ?? ref.stickLength;
+  const stickWidth = params.stickWidth ?? ref.stickWidth;
+  const headLength = params.headLength ?? ref.headLength;
+  const profile = params.head ?? headProfile;
+  const radius = AutoMovieArchetypeMeasure.product([0.5, params.headDiameter ?? ref.headDiameter]);
+  const halfWidth = AutoMovieArchetypeMeasure.product([0.5, stickWidth]);
+  const center = AutoMovieArchetypeMeasure.product([-0.5, headLength]);
+  const end = AutoMovieArchetypeMeasure.product([0.5, stickLength]);
+  const depth = AutoMovieArchetypeMeasure.difference(stickLength, headLength);
+  const stick = AutoMovieArchetypeBlock.part({
     matter: matterOf("wood", allocated, colors.stick),
     width: stickWidth,
     height: stickWidth,
-    depth: AutoMovieArchetypeMeasure.difference(stickLength, headLength),
+    depth,
   });
-  const head: IAutoMoviePartLeaf = turnedLeaf(
+  const head = turnedLeaf(
     matterOf("wood", allocated, colors.head),
-    profile.map((row) => ({
-      y: AutoMovieArchetypeMeasure.product([row.along, headLength]),
-      radius: AutoMovieArchetypeMeasure.product([row.out, headR]),
+    profile.map(({ along, out }) => ({
+      y: AutoMovieArchetypeMeasure.product([along, headLength]),
+      radius: AutoMovieArchetypeMeasure.product([out, radius]),
     })),
   );
-  return { stick, head };
+  const loose = params.kind === "matchStick";
+  const tip = profile.at(-1);
+  const rig = AutoMovieArchetypePart.frame({
+    floor: { accepts: "both", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 1, 0], along: [1, 0, 0] } },
+    stickMount: {
+      accepts: "support",
+      frame: {
+        type: "facing",
+        xyz: [0, AutoMovieArchetypeMeasure.difference(radius, halfWidth), center],
+        out: [0, 1, 0],
+        along: [1, 0, 0],
+      },
+    },
+    headMount: {
+      accepts: "support",
+      frame: {
+        type: "facing",
+        xyz: [0, radius, AutoMovieArchetypeMeasure.difference(end, headLength)],
+        out: [0, 0, 1],
+        along: [1, 0, 0],
+      },
+    },
+  }, loose ? {
+    grip: site([0, radius, center], [0, 1, 0], [0, 0, 1], { type: "span", length: depth, radius: halfWidth }, "wood"),
+    ...(tip === undefined ? {} : {
+      head: site([0, radius, end], [0, 0, 1], [1, 0, 0], {
+        type: "round",
+        radius: AutoMovieArchetypeMeasure.product([tip.out, radius]),
+      }, "wood"),
+    }),
+  } : undefined);
+  return AutoMovieArchetypePart.assemble({
+    base: "rig",
+    ...(totalKg === undefined ? {} : { totalKg }),
+    uses: {
+      rig: AutoMovieArchetypePart.use(rig),
+      stick: AutoMovieArchetypePart.use(stick),
+      head: AutoMovieArchetypePart.use(head),
+    },
+    joins: {
+      stick: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("rig", "stickMount"), AutoMovieArchetypePart.ref("stick", "base")),
+      head: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("rig", "headMount"), AutoMovieArchetypePart.ref("head", "base")),
+    },
+    ports: { base: AutoMovieArchetypePart.ref("rig", "floor") },
+    ...(loose ? {
+      sites: {
+        grip: AutoMovieArchetypePart.ref("rig", "grip"),
+        ...(tip === undefined ? {} : { head: AutoMovieArchetypePart.ref("rig", "head") }),
+      },
+    } : {}),
+  });
 }
 
 /** Declare a card deck, card hand, single card, matchbox, match stick or chess clock on the origin. */
@@ -122,7 +233,6 @@ export function declareTabletopSocialPropsPart(
     const thick: Measure = params.cardThickness ?? ref.cardThickness;
     const corner: Measure = params.corner ?? ref.corner;
     const inset: Measure = params.fanInset ?? ref.fanInset;
-    const border: Measure = AutoMovieArchetypeMeasure.product([2, params.margin ?? ref.margin]);
     const authored: boolean =
       params.cardWidth !== undefined ||
       params.cardLength !== undefined ||
@@ -136,8 +246,9 @@ export function declareTabletopSocialPropsPart(
     const pivotX: Measure = AutoMovieArchetypeMeasure.difference(halfW, inset);
     const pivotZ: Measure = AutoMovieArchetypeMeasure.difference(inset, halfL);
     const flat = { type: "rectangle" as const, width, depth: length };
+    const { stock, back } = cardLeaves(width, length, thick, corner, params.margin ?? ref.margin, colors, allocated);
     const card: IAutoMoviePartLeaf = {
-      ...AutoMovieArchetypeBlock.part({ matter: matterOf("paper", allocated, colors.face), width, height: thick, depth: length }),
+      ...stock,
       sites: {
         rest: site([0, AutoMovieArchetypeMeasure.product([-1, halfT]), 0], [0, -1, 0], [1, 0, 0], flat, "paper"),
         top: site([0, halfT, 0], [0, 1, 0], [1, 0, 0], flat, "paper"),
@@ -148,12 +259,6 @@ export function declareTabletopSocialPropsPart(
         mouth: site([0, 0, halfL], [0, 0, 1], [1, 0, 0], { type: "span", length: AutoMovieArchetypeMeasure.difference(width, AutoMovieArchetypeMeasure.product([2, corner])), radius: halfT }, "paper"),
       },
     };
-    const back = AutoMovieArchetypeBlock.part({
-      matter: AutoMovieArchetypeMatter.drawn({ material: "paper", color: colors.back }),
-      width: AutoMovieArchetypeMeasure.difference(width, border),
-      height: AutoMovieArchetypeMeasure.product([0.1, thick]),
-      depth: AutoMovieArchetypeMeasure.difference(length, border),
-    });
     const rig = AutoMovieArchetypePart.frame({ floor: { accepts: "support", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 1, 0], along: [1, 0, 0] } } });
     return AutoMovieArchetypePart.assemble({
       base: "rig",
@@ -220,8 +325,7 @@ export function declareTabletopSocialPropsPart(
       joins: {},
       groups: [
         fannedCardGroup({
-          width,
-          length,
+          ...cardLeaves(width, length, thick, corner, params.margin ?? ref.margin, colors, allocated),
           thick,
           pivotX: 0,
           pivotZ: heldZ,
@@ -229,8 +333,6 @@ export function declareTabletopSocialPropsPart(
           fanTurn: AutoMovieArchetypeMeasure.product([0.5, fanAngle]),
           cards: count,
           reason: "A fan needs at least two cards.",
-          matter: matterOf("paper", allocated, colors.back),
-          upperParent: "rig",
           topSites: {
             mouth: site([0, 0, halfL], [0, 0, 1], [1, 0, 0], { type: "span", length: edgeW, radius: halfThick }, "paper"),
           },
@@ -245,39 +347,11 @@ export function declareTabletopSocialPropsPart(
 
   if (params.kind === "matchStick") {
     const ref = reference.matchStick;
-    const stickLength: Measure = params.stickLength ?? ref.stickLength;
-    const stickWidth: Measure = params.stickWidth ?? ref.stickWidth;
-    const headLength: Measure = params.headLength ?? ref.headLength;
-    const headDiameter: Measure = params.headDiameter ?? ref.headDiameter;
-    const profile = params.head ?? headProfile;
-    const authored: boolean =
-      params.stickLength !== undefined || params.stickWidth !== undefined || params.headLength !== undefined || params.headDiameter !== undefined || params.head !== undefined;
-    const allocated: boolean = params.kg !== undefined || !authored;
-    const totalKg: Measure | undefined = params.kg ?? (authored ? undefined : ref.mass);
-    const axisY: Measure = AutoMovieArchetypeMeasure.product([0.5, headDiameter]);
-    const { stick, head } = buildMatchLeaves(stickLength, stickWidth, headLength, headDiameter, profile, colors, allocated);
-    const rig = AutoMovieArchetypePart.frame({
-      floor: { accepts: "support", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 1, 0], along: [1, 0, 0] } },
-      stickMount: { accepts: "support", frame: { type: "facing", xyz: [0, AutoMovieArchetypeMeasure.difference(axisY, AutoMovieArchetypeMeasure.product([0.5, stickWidth])), AutoMovieArchetypeMeasure.product([-0.5, headLength])], out: [0, 1, 0], along: [1, 0, 0] } },
-      headMount: { accepts: "support", frame: { type: "facing", xyz: [0, axisY, AutoMovieArchetypeMeasure.difference(AutoMovieArchetypeMeasure.product([0.5, stickLength]), headLength)], out: [0, 0, 1], along: [1, 0, 0] } },
-    }, {
-      grip: site([0, axisY, AutoMovieArchetypeMeasure.product([-0.5, headLength])], [0, 1, 0], [0, 0, 1], { type: "span", length: AutoMovieArchetypeMeasure.difference(stickLength, headLength), radius: AutoMovieArchetypeMeasure.product([0.5, stickWidth]) }, "wood"),
-      head: site([0, axisY, AutoMovieArchetypeMeasure.product([0.5, stickLength])], [0, 0, 1], [1, 0, 0], { type: "round", radius: AutoMovieArchetypeMeasure.product([profile.at(-1)!.out, axisY]) }, "wood"),
-    });
-    return AutoMovieArchetypePart.assemble({
-      base: "rig",
-      ...(totalKg === undefined ? {} : { totalKg }),
-      uses: { rig: AutoMovieArchetypePart.use(rig), stick: AutoMovieArchetypePart.use(stick), head: AutoMovieArchetypePart.use(head) },
-      joins: {
-        stick: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("rig", "stickMount"), AutoMovieArchetypePart.ref("stick", "base")),
-        head: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("rig", "headMount"), AutoMovieArchetypePart.ref("head", "base")),
-      },
-      ports: { base: AutoMovieArchetypePart.ref("rig", "floor") },
-      sites: {
-        grip: AutoMovieArchetypePart.ref("rig", "grip"),
-        head: AutoMovieArchetypePart.ref("rig", "head"),
-      },
-    });
+    const authored =
+      params.stickLength !== undefined || params.stickWidth !== undefined ||
+      params.headLength !== undefined || params.headDiameter !== undefined || params.head !== undefined;
+    const totalKg = params.kg ?? (authored ? undefined : ref.mass);
+    return matchPart(params, ref, headProfile, colors, totalKg !== undefined, totalKg);
   }
 
   if (params.kind === "matchbox") {
@@ -290,15 +364,12 @@ export function declareTabletopSocialPropsPart(
     const strikeLen: Measure = params.strikeLength ?? ref.strikeLength;
     const strikeThick: Measure = params.strikeThickness ?? ref.strikeThickness;
     const trayTravel: Measure = params.trayTravel ?? ref.trayTravel;
-    const stickLength: Measure = params.stickLength ?? ref.stickLength;
-    const stickWidth: Measure = params.stickWidth ?? ref.stickWidth;
-    const headLength: Measure = params.headLength ?? ref.headLength;
-    const headDiameter: Measure = params.headDiameter ?? ref.headDiameter;
     const count: number = params.matches ?? ref.matches;
     const authored: boolean =
       params.width !== undefined || params.height !== undefined || params.length !== undefined || params.matches !== undefined;
     const allocated: boolean = params.kg !== undefined || !authored;
     const totalKg: Measure | undefined = params.kg ?? (authored ? undefined : ref.mass);
+    const match = count === 0 ? undefined : matchPart(params, ref, headProfile, colors, allocated);
     const halfW: Measure = AutoMovieArchetypeMeasure.product([0.5, width]);
     const boreW: Measure = AutoMovieArchetypeMeasure.difference(halfW, wall);
     const roofH: Measure = AutoMovieArchetypeMeasure.difference(height, wall);
@@ -307,6 +378,8 @@ export function declareTabletopSocialPropsPart(
     const topH: Measure = AutoMovieArchetypeMeasure.difference(roofH, play);
     const floorH: Measure = AutoMovieArchetypeMeasure.product([2, wall]);
     const deepH: Measure = AutoMovieArchetypeMeasure.difference(topH, wall);
+    const pushY = AutoMovieArchetypeMeasure.sum([wall, AutoMovieArchetypeMeasure.product([0.5, deepH])]);
+    const insideY = match === undefined ? floorH : AutoMovieArchetypeMeasure.sum([floorH, params.headDiameter ?? ref.headDiameter]);
     const betweenL: Measure = AutoMovieArchetypeMeasure.difference(length, AutoMovieArchetypeMeasure.product([2, wall]));
     const stripH: Measure = AutoMovieArchetypeMeasure.difference(height, AutoMovieArchetypeMeasure.product([2, wall]));
     const paper = matterOf("paper", allocated, colors.sleeve);
@@ -346,8 +419,8 @@ export function declareTabletopSocialPropsPart(
         ports: { base: { accepts: "both", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 0, 1], along: [1, 0, 0] } } },
       }),
       sites: {
-        trayPush: site([0, AutoMovieArchetypeMeasure.product([0.5, deepH]), AutoMovieArchetypeMeasure.product([-0.5, length])], [0, 0, -1], [1, 0, 0], { type: "rectangle", width: AutoMovieArchetypeMeasure.product([2, outerW]), depth: deepH }, "paper"),
-        trayInside: site([0, floorH, 0], [0, 1, 0], [1, 0, 0], { type: "rectangle", width: AutoMovieArchetypeMeasure.product([2, innerW]), depth: betweenL }, "paper"),
+        trayPush: site([0, pushY, AutoMovieArchetypeMeasure.product([-0.5, length])], [0, 0, -1], [1, 0, 0], { type: "rectangle", width: AutoMovieArchetypeMeasure.product([2, outerW]), depth: deepH }, "paper"),
+        trayInside: site([0, insideY, 0], [0, 1, 0], [1, 0, 0], { type: "rectangle", width: AutoMovieArchetypeMeasure.product([2, innerW]), depth: betweenL }, "paper"),
       },
     };
     const trayEnd: IAutoMoviePartLeaf = AutoMovieArchetypeBlock.part({
@@ -362,13 +435,12 @@ export function declareTabletopSocialPropsPart(
         strikeStrip: site([AutoMovieArchetypeMeasure.product([0.5, strikeThick]), 0, 0], [1, 0, 0], [0, 0, 1], { type: "rectangle", width: strikeLen, depth: stripH }, "paper"),
       },
     };
-    const { stick } = buildMatchLeaves(stickLength, stickWidth, headLength, headDiameter, params.head ?? headProfile, colors, allocated);
     const endOffsetZ: Measure = AutoMovieArchetypeMeasure.product([0.5, AutoMovieArchetypeMeasure.difference(length, wall)]);
     const trayRig = AutoMovieArchetypePart.frame({
       base: { accepts: "both", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 0, 1], along: [1, 0, 0] } },
-      frontEnd: { accepts: "support", frame: { type: "facing", xyz: [0, AutoMovieArchetypeMeasure.product([0.5, deepH]), endOffsetZ], out: [0, 1, 0], along: [1, 0, 0] } },
-      backEnd: { accepts: "support", frame: { type: "facing", xyz: [0, AutoMovieArchetypeMeasure.product([0.5, deepH]), AutoMovieArchetypeMeasure.product([-1, endOffsetZ])], out: [0, 1, 0], along: [1, 0, 0] } },
-      ...(count > 0
+      frontEnd: { accepts: "support", frame: { type: "facing", xyz: [0, wall, endOffsetZ], out: [0, 1, 0], along: [1, 0, 0] } },
+      backEnd: { accepts: "support", frame: { type: "facing", xyz: [0, wall, AutoMovieArchetypeMeasure.product([-1, endOffsetZ])], out: [0, 1, 0], along: [1, 0, 0] } },
+      ...(match !== undefined
         ? {
             matchesMount: {
               accepts: "support" as const,
@@ -384,15 +456,16 @@ export function declareTabletopSocialPropsPart(
         trayBody: AutoMovieArchetypePart.use(tray),
         trayFront: AutoMovieArchetypePart.use(trayEnd),
         trayBack: AutoMovieArchetypePart.use(trayEnd),
-        ...(count > 0
+        ...(match !== undefined
           ? {
-              matches: AutoMovieArchetypePart.use(stick, {
+              matches: AutoMovieArchetypePart.use(match, {
                 course: {
                   shape: {
                     type: "line",
                     along: "x",
                     align: "center",
-                    length: AutoMovieArchetypeMeasure.product([1.6, innerW]),
+                    space: "around",
+                    length: AutoMovieArchetypeMeasure.product([2, innerW]),
                   },
                   count,
                   least: 0,
@@ -405,7 +478,7 @@ export function declareTabletopSocialPropsPart(
         trayBody: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trayRig", "base"), AutoMovieArchetypePart.ref("trayBody", "base")),
         trayFront: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trayRig", "frontEnd"), AutoMovieArchetypePart.ref("trayFront", "base")),
         trayBack: AutoMovieArchetypePart.fixed(AutoMovieArchetypePart.ref("trayRig", "backEnd"), AutoMovieArchetypePart.ref("trayBack", "base")),
-        ...(count > 0
+        ...(match !== undefined
           ? {
               matches: AutoMovieArchetypePart.fixed(
                 AutoMovieArchetypePart.ref("trayRig", "matchesMount"),
@@ -423,7 +496,7 @@ export function declareTabletopSocialPropsPart(
     const rig = AutoMovieArchetypePart.frame({
       floor: { accepts: "support", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 1, 0], along: [1, 0, 0] } },
       sleeveMount: { accepts: "support", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 0, 1], along: [1, 0, 0] } },
-      trayMount: { accepts: "support", frame: { type: "facing", xyz: [0, wall, 0], out: [0, 0, 1], along: [1, 0, 0] } },
+      trayMount: { accepts: "support", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 0, 1], along: [1, 0, 0] } },
       strikeLeft: { accepts: "support", frame: { type: "facing", xyz: [AutoMovieArchetypeMeasure.sum([halfW, AutoMovieArchetypeMeasure.product([0.5, strikeThick])]), wall, 0], out: [0, 1, 0], along: [1, 0, 0] } },
       strikeRight: { accepts: "support", frame: { type: "facing", xyz: [AutoMovieArchetypeMeasure.product([-1, AutoMovieArchetypeMeasure.sum([halfW, AutoMovieArchetypeMeasure.product([0.5, strikeThick])])]), wall, 0], out: [0, 1, 0], along: [1, 0, 0] } },
     });
@@ -602,26 +675,32 @@ export function declareTabletopSocialPropsPart(
   const halfW: Measure = AutoMovieArchetypeMeasure.product([0.5, width]);
   const halfL: Measure = AutoMovieArchetypeMeasure.product([0.5, length]);
   const halfThick: Measure = AutoMovieArchetypeMeasure.product([0.5, thick]);
-  const totalH: Measure = AutoMovieArchetypeMeasure.product([cards, thick]);
+  const lower = AutoMovieArchetypeMeasure.floor(AutoMovieArchetypeMeasure.product([0.5, cards]));
+  const lowerCenter = AutoMovieArchetypeMeasure.product([lower, halfThick]);
+  const upperCenter = AutoMovieArchetypeMeasure.product([AutoMovieArchetypeMeasure.sum([cards, lower]), halfThick]);
   const pivotX: Measure = AutoMovieArchetypeMeasure.difference(halfW, fanInset);
   const pivotZ: Measure = AutoMovieArchetypeMeasure.difference(fanInset, halfL);
-  const paper = matterOf("paper", allocated, colors.back);
+  const pivotBase: IAutoMoviePartLeaf.IPort = {
+    accepts: "support",
+    frame: { type: "facing", xyz: [pivotX, 0, pivotZ], out: [0, 1, 0], along: [1, 0, 0] },
+  };
   const cutFrame = AutoMovieArchetypePart.frame(
     {
       in: { accepts: "both", frame: { type: "facing", xyz: [0, 0, 0], out: [-1, 0, 0], along: [0, 1, 0] } },
-      pivotBase: { accepts: "support", frame: { type: "facing", xyz: [pivotX, 0, pivotZ], out: [0, 1, 0], along: [1, 0, 0] } },
+      pivotBase,
     },
     {
-      rightHalf: site([0, AutoMovieArchetypeMeasure.product([0.75, totalH]), 0], [0, 1, 0], [0, 0, 1], { type: "span", length, radius: halfW }, "paper"),
+      rightHalf: site([0, upperCenter, 0], [0, 1, 0], [0, 0, 1], { type: "span", length, radius: halfW }, "paper"),
     },
   );
   const rig = AutoMovieArchetypePart.frame(
     {
       floor: { accepts: "support", frame: { type: "facing", xyz: [0, 0, 0], out: [0, 1, 0], along: [1, 0, 0] } },
+      pivotBase,
       cutMount: { accepts: "support", frame: { type: "facing", xyz: [0, 0, 0], out: [-1, 0, 0], along: [0, 1, 0] } },
     },
     {
-      leftHalf: site([0, AutoMovieArchetypeMeasure.product([0.25, totalH]), 0], [0, 1, 0], [0, 0, 1], { type: "span", length, radius: halfW }, "paper"),
+      leftHalf: site([0, lowerCenter, 0], [0, 1, 0], [0, 0, 1], { type: "span", length, radius: halfW }, "paper"),
     },
   );
   return AutoMovieArchetypePart.assemble({
@@ -636,8 +715,7 @@ export function declareTabletopSocialPropsPart(
     },
     groups: [
       fannedCardGroup({
-        width,
-        length,
+        ...cardLeaves(width, length, thick, params.corner ?? ref.corner, params.margin ?? ref.margin, colors, allocated),
         thick,
         pivotX,
         pivotZ,
@@ -645,8 +723,6 @@ export function declareTabletopSocialPropsPart(
         fanTurn: fanAngle,
         cards,
         reason: "A cut makes two packets.",
-        matter: paper,
-        upperParent: "cutFrame",
         topSites: {
           topCard: site([0, halfThick, 0], [0, 1, 0], [1, 0, 0], { type: "rectangle", width, depth: length }, "paper"),
         },

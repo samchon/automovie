@@ -1,9 +1,12 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { assertNear } from "../../internal/test/archetypes/assertNear";
+import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPartPieces } from "../../internal/test/archetypes/readPartPieces";
+import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeTabletopSocialProps } from "./AutoMovieArchetypeTabletopSocialProps";
 
 test("declares card deck with cutFrame slide, counted per-card fan couplings and single card sites", () => {
@@ -51,6 +54,117 @@ test("declares card hand with symmetric fanned hinge couplings about the middle 
   assert.equal(inner.lastHalf?.joins?.["card{card}"]?.type, "hinge");
   assert.equal(inner.firstHalf?.rig?.couplings?.length, 1);
   assert.equal(inner.lastHalf?.rig?.couplings?.length, 1);
+});
+
+test("every counted card carries its inset print when the fan moves", () => {
+  for (const kind of ["cardDeck", "cardHand"] as const) {
+    for (const cards of [2, 5, 10]) {
+      const part = AutoMovieArchetypeTabletopSocialProps.part({
+        kind, cards, margin: { dimension: "border" },
+        colors: { face: "#efedcb", back: "#662244" },
+      });
+      const expanded = AutoMovieGeometryModel.expandPartGroups(part, (error) => assert.fail(JSON.stringify(error)));
+      assert.equal(Object.keys(expanded.uses).filter((name) => name.startsWith("back")).length, cards);
+      for (let index = 0; index < cards; index += 1) {
+        const stock = expanded.uses[`card${index}`]?.part;
+        const print = expanded.uses[`back${index}`]?.part;
+        assert.ok(stock?.type === "leaf" && print?.type === "leaf");
+        assert.equal(stock.element.color, "#efedcb");
+        assert.equal(print.element.color, "#662244");
+        assert.equal(print.element.weight.type, "drawing");
+        assert.ok(print.element.shape.type === "box");
+        const border = { operator: "*", left: 2, right: { dimension: "border" } };
+        assert.deepEqual(print.element.shape.width, { operator: "-", left: 0.063, right: border });
+        assert.deepEqual(print.element.shape.depth, { operator: "-", left: 0.088, right: border });
+        const join = expanded.joins[`back${index}`];
+        assert.equal(join?.type, "fixed");
+        assert.deepEqual(join.from, { use: `card${index}`, name: "top" });
+        assert.deepEqual(join.to, { use: `back${index}`, name: "base" });
+      }
+    }
+  }
+});
+
+test("cuts the upper packet including the middle card of an odd deck", () => {
+  const deck = AutoMovieArchetypeTabletopSocialProps.part({
+    kind: "cardDeck", cards: 5, cardWidth: 0.08, cardLength: 0.12, cardThickness: 0.0005,
+    corner: 0.004, margin: 0.005, cut: 0.06,
+  });
+  readObjects({ deck }, ({ site }) => {
+    for (const cut of [0, 0.03, 0.06]) {
+      assertTriple(site("deck", "leftHalf", { cut }).at, [0, 0.0005, 0], "lower two cards");
+      assertTriple(site("deck", "rightHalf", { cut }).at, [-cut, 0.00175, 0], "upper three cards");
+    }
+  });
+  readPartPieces(deck, (extent, points) => {
+    assertNear(extent("card1", { cut: 0.06 }).x.low, -0.04, "last lower card");
+    assertNear(extent("card2", { cut: 0.06 }).x.low, -0.1, "first upper card");
+    const print = points("back2");
+    assertTriple([
+      Math.max(...print.map(([x]) => x)),
+      Math.min(...print.map(([, y]) => y)),
+      Math.max(...print.map(([, , z]) => z)),
+    ], [0.035, 0.0015, 0.055], "inset on the middle card");
+    assert.ok(points("card2").some(([x, , z]) =>
+      Math.abs(x - 0.036) < 1e-7 && Math.abs(z - 0.06) < 1e-7));
+  }, "high");
+});
+
+test("moves complete matches on the tray and leaves an empty box free of match declarations", () => {
+  const loaded = AutoMovieArchetypeTabletopSocialProps.part({
+    kind: "matchbox", matches: 3, width: 0.05, length: 0.065, height: 0.02, wall: 0.002,
+    play: 0.001, trayTravel: 0.04, stickLength: 0.05, headLength: 0.008, headDiameter: 0.004,
+    head: [{ along: 0, out: 0.8 }, { along: 0.5, out: 1 }, { along: 1, out: 0.5 }],
+    colors: { head: "#301020", stick: "#cdaa88" },
+  });
+  const tray = loaded.uses.tray?.part;
+  assert.ok(tray?.type === "assembly");
+  const match = tray.uses.matches?.part;
+  assert.ok(match?.type === "assembly");
+  const head = match.uses.head?.part;
+  const stick = match.uses.stick?.part;
+  assert.ok(head?.type === "leaf" && head.element.shape.type === "tube");
+  assert.equal(head.element.shape.stations.length, 3);
+  assert.equal(head.element.color, "#301020");
+  assert.ok(stick?.type === "leaf");
+  assert.equal(stick.element.color, "#cdaa88");
+  const empty = AutoMovieArchetypeTabletopSocialProps.part({ kind: "matchbox", matches: 0, head: [] });
+  const emptyTray = empty.uses.tray?.part;
+  assert.ok(emptyTray?.type === "assembly");
+  assert.equal(emptyTray.uses.matches, undefined);
+  assert.equal(emptyTray.joins.matches, undefined);
+  readObjects({ loaded, empty }, ({ site }) => {
+    assertTriple(site("loaded", "trayInside", { tray: 0.04 }).at, [0, 0.008, 0.04], "over the heads");
+    assertTriple(site("empty", "trayInside", { tray: 0.0175 }).at, [0, 0.002, 0.0175], "empty floor");
+  });
+  readPartPieces(loaded, (extent) => {
+    const heads = extent("head", { tray: 0.04 });
+    assertTriple([heads.x.high, heads.y.high, heads.z.high], [0.04 / 3 + 0.002, 0.008, 0.065], "moved heads");
+    assertNear(extent("stick", { tray: 0.04 }).z.high, 0.057, "splints meet the heads");
+  });
+});
+
+test("forwards invalid match counts and short head profiles without inventing stations", () => {
+  for (const matches of [-1, 1.5, 0x1_0000_0000]) {
+    const part = AutoMovieArchetypeTabletopSocialProps.part({ kind: "matchbox", matches });
+    const tray = part.uses.tray?.part;
+    assert.ok(tray?.type === "assembly");
+    assert.equal(tray.uses.matches?.course?.count, matches);
+    const result = AutoMovieGeometryModel.assemblePart({ id: "box", root: { part } });
+    assert.equal(result.success, false);
+    assert.ok(result.errors.some((error) => error.kind === "range" && error.value === matches));
+  }
+  for (const head of [[], [{ along: 0, out: 1 }]]) {
+    const part = AutoMovieArchetypeTabletopSocialProps.part({ kind: "matchStick", head });
+    const leaf = part.uses.head?.part;
+    assert.ok(leaf?.type === "leaf" && leaf.element.shape.type === "tube");
+    assert.equal(leaf.element.shape.stations.length, head.length);
+    if (head.length === 0) assert.equal(part.sites?.head, undefined);
+    assert.ok(part.sites?.grip);
+    const result = AutoMovieGeometryModel.assemblePart({ id: "match", root: { part } });
+    assert.equal(result.success, false);
+    assert.ok(result.errors.some((error) => /station/i.test(error.reason)));
+  }
 });
 
 test("declares matchbox tray assembly, match stick and chess clock reading strokes", () => {
