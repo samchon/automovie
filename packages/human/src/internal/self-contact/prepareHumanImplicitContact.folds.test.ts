@@ -5,7 +5,8 @@ import {
   AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieSkinRig } from "@automovie/interface";
-import { beforeAll, expect, test } from "vitest";
+import assert from "node:assert/strict";
+import { beforeAll, test } from "vitest";
 
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
@@ -40,7 +41,7 @@ test.each([70, 101, 117, MOST])("round limbs that a hinge bends by %d degrees me
   for (const { along, normal, rings } of limbs)
     for (const i of rings) {
       const way: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(at(points, i), KNEE);
-      if (AutoMovieGeometrySolidVector.dot(way, along) >= BLEND) expect(AutoMovieGeometrySolidVector.dot(way, normal), `vertex ${i}`).toBeGreaterThan(0);
+      if (AutoMovieGeometrySolidVector.dot(way, along) >= BLEND) assert.ok(AutoMovieGeometrySolidVector.dot(way, normal) > 0, `vertex ${i}`);
     }
 });
 
@@ -50,7 +51,7 @@ test("limbs that lie on each other touch over their whole contact", () => {
     for (const station of [0.06, 0.08, 0.1]) {
       const ways: number[] = rings.map((i) => AutoMovieGeometrySolidVector.sub(at(points, i), KNEE))
         .filter((way) => Math.abs(AutoMovieGeometrySolidVector.dot(way, along) - station) < STEP).map((way) => AutoMovieGeometrySolidVector.dot(way, normal));
-      expect(Math.min(...ways)).toBeLessThan(2 * humanContactClearance(HUMAN_SKIN_ACCURACY));
+      assert.ok(Math.min(...ways) < 2 * humanContactClearance(HUMAN_SKIN_ACCURACY));
     }
 });
 
@@ -59,7 +60,7 @@ test("limbs that are pressed flat keep their girth", () => {
   limbs.forEach(({ along, side }, k) => {
     for (const station of [0.06, 0.08, 0.1, 0.14]) {
       const girth: number = 2 * [CALF, THIGH][k]! * SIDES * AutoMovieGeometryMath.sin(Math.PI / SIDES);
-      expect(Math.abs(girthOf(points, along, station, side) / girth - 1), `limb ${k} at ${station}`).toBeLessThan(0.01);
+      assert.ok(Math.abs(girthOf(points, along, station, side) / girth - 1) < 0.01, `limb ${k} at ${station}`);
     }
   });
 });
@@ -76,12 +77,12 @@ test("no face of a pressed limb turns over", () => {
     };
     if (corners.every((i) => Math.abs(leg.positions[3 * i + 1]! - KNEE[1]) >= BLEND) && AutoMovieGeometrySolidVector.dot(face(before), face(points)) < 0) turned.push(t / 3);
   }
-  expect(turned).toEqual([]);
+  assert.deepEqual(turned, []);
 });
 
 test("a straight leg keeps its form", () => {
   const { points } = bend(0);
-  points.forEach((value, i) => expect(Math.abs(value - leg.positions[i]!)).toBeLessThan(HUMAN_SKIN_ACCURACY / 1000));
+  points.forEach((value, i) => assert.ok(Math.abs(value - leg.positions[i]!) < HUMAN_SKIN_ACCURACY / 1000));
 });
 
 /** The skin at one bend, and both limbs with the direction from the plane between them into each. */

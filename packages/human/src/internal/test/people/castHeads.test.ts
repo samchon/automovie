@@ -3,18 +3,22 @@ import { test } from "vitest";
 
 import { HUMAN_CAPTURE_ADULT_AGE } from "../../../executable/capture/HUMAN_CAPTURE_ADULT_AGE";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
+import { subjects as abdominalSubjects } from "./abdominalSubjects";
 import { subjects } from "./castHeads";
 
-test("the head comparison offers one prepared head per cast member across the coverage boundary", (): void => {
-  assert.equal(HUMAN_CAPTURE_ADULT_AGE, 18);
-  const adults: string[] = [];
-  const minors: string[] = [];
+test("the head comparison covers every cast member while adult-only surveys omit minors", (): void => {
+  const heads = subjects();
+  assert.deepEqual(Object.keys(heads), Object.keys(HUMAN_CAST).map((name) => `${name}@head`));
+  const surveys = abdominalSubjects();
+  let minors: number = 0;
+  let adults: number = 0;
   for (const [name, { parameters: { body: { ageYears } } }] of Object.entries(HUMAN_CAST)) {
     assert.ok(ageYears !== undefined, name);
-    (ageYears >= 18 ? adults : minors).push(name);
+    const adult: boolean = ageYears >= HUMAN_CAPTURE_ADULT_AGE;
+    if (adult) ++adults;
+    else ++minors;
+    assert.equal(Object.hasOwn(surveys, `${name}.abdomen@survey`), adult, name);
+    assert.equal(Object.hasOwn(surveys, `${name}.edges@pose-matrix`), adult, name);
   }
-  assert.ok(adults.length > 0);
-  assert.deepEqual(minors.map((name) => HUMAN_CAST[name]!.parameters.body.ageYears), [8, 10, 14, 16]);
-  const offered = subjects();
-  assert.deepEqual(Object.keys(offered), Object.keys(HUMAN_CAST).map((name) => `${name}@head`));
+  assert.ok(adults > 0 && minors > 0);
 });

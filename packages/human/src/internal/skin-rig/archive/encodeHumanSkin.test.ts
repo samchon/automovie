@@ -99,18 +99,8 @@ describe("prepared skin archive", (): void => {
   beforeAll((): void => {
     // Keep the unwatched baseline. Contact takes most of a preparation, and only
     // the case that restores the skin reads it, so that case prepares its own.
-    const start = performance.now();
     prepared = AutoMovieHumanPreparedSkin.prepare(construction);
-    const ready = performance.now();
     bytes = AutoMovieHumanPreparedSkin.encode(prepared, identity, maximumBytes);
-    const stored = performance.now();
-    console.log("Tube archive preparation", JSON.stringify({
-      prepareMs: ready - start, encodeMs: stored - ready, stages: prepared.stages,
-      inputVertices: construction.mesh.positions.length / 3,
-      vertices: prepared.bodyMesh.positions.length / 3, indices: prepared.bodyMesh.indices!.length,
-      targets: prepared.bodyMesh.targets?.length,
-      meshes: prepared.model.parts.length, bytes: bytes.length,
-    }));
   });
 
   test("restores directed child intervals even without material charts", () => {

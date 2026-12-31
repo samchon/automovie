@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { expect, test } from "vitest";
+import assert from "node:assert/strict";
+import { test } from "vitest";
 
 import { fadeHumanRelief } from "./fadeHumanRelief";
 
@@ -15,10 +16,10 @@ function decay(power: number): number {
 
 test("a stored fade is the exponential within a millionth, and nothing beyond its end", (): void => {
   for (let power: number = 0; power <= 12; power += 0.013)
-    expect(Math.abs(fadeHumanRelief(power) / AutoMovieGeometryMath.exp(-power) - 1), `power ${power}`).toBeLessThan(1e-6);
-  expect(fadeHumanRelief(0)).toBe(1);
-  expect(fadeHumanRelief(12.1)).toBe(0);
-  expect(fadeHumanRelief(Infinity)).toBe(0);
+    assert.ok(Math.abs(fadeHumanRelief(power) / AutoMovieGeometryMath.exp(-power) - 1) < 1e-6, `power ${power}`);
+  assert.equal(fadeHumanRelief(0), 1);
+  assert.equal(fadeHumanRelief(12.1), 0);
+  assert.equal(fadeHumanRelief(Infinity), 0);
 });
 
 test.each([16, 32, 48, 96])("Bound relief approximation error and skip pores on fully vermilion samples — the stored fade keeps both sides of %i half steps ordered within the stated error", (count) => {
@@ -28,7 +29,7 @@ test.each([16, 32, 48, 96])("Bound relief approximation error and skip pores on 
   let total = 0;
   for (let k = 0; k < count; ++k) {
     const centre = k / 8;
-    expect(fadeHumanRelief(centre)).toBe(AutoMovieGeometryMath.exp(-centre));
+    assert.equal(fadeHumanRelief(centre), AutoMovieGeometryMath.exp(-centre));
     let last = Infinity;
     for (const offset of [0.03125, 0.06249, 0.0625 - 1e-10, 0.0625, 0.0625 + 1e-10, 0.09375]) {
       const power = centre + offset;
@@ -41,9 +42,9 @@ test.each([16, 32, 48, 96])("Bound relief approximation error and skip pores on 
       total += expected;
     }
   }
-  expect({ rising, worst: worst < 6.4e-7, total: accumulated < 6.4e-7 * total },
-    JSON.stringify({ rising, worst, accumulated, total })).toEqual({ rising: 0, worst: true, total: true });
-  expect(fadeHumanRelief(12.0625 - 1e-10)).toBeGreaterThan(0);
-  expect(fadeHumanRelief(12.0625)).toBe(0);
-  expect(decay(12.0625)).toBeLessThan(6.2e-6);
+  assert.deepEqual({ rising, worst: worst < 6.4e-7, total: accumulated < 6.4e-7 * total },
+    { rising: 0, worst: true, total: true }, JSON.stringify({ rising, worst, accumulated, total }));
+  assert.ok(fadeHumanRelief(12.0625 - 1e-10) > 0);
+  assert.equal(fadeHumanRelief(12.0625), 0);
+  assert.ok(decay(12.0625) < 6.2e-6);
 });

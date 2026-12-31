@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import { describe, expect, it } from "vitest";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
 
 import type { IHumanSurface } from "./IHumanSurface";
 import { keepOuterSkin } from "./keepOuterSkin";
@@ -42,10 +43,10 @@ describe("keepOuterSkin", () => {
       });
       const result = keepOuterSkin({ ...mesh, indices });
       const start = 4 * (count - 1);
-      expect(result.indices).toEqual(source.filter((v) => v >= start).map((v) => v - start));
-      expect(result.owners).toEqual(mesh.owners.slice(start));
-      expect(result.notes).toHaveLength(count - 1);
-      expect(decisions).toBeLessThanOrEqual(source.length / 3);
+      assert.deepEqual(result.indices, source.filter((v) => v >= start).map((v) => v - start));
+      assert.deepEqual(result.owners, mesh.owners.slice(start));
+      assert.equal(result.notes.length, count - 1);
+      assert.ok(decisions <= source.length / 3);
     }
   });
 
@@ -59,41 +60,41 @@ describe("keepOuterSkin", () => {
     indices.subarray(12).reverse();
     for (const order of [indices, Uint32Array.of(...indices.slice(12), ...indices.slice(0, 12))]) {
       const kept = keepOuterSkin({ ...surface, indices: order });
-      expect(kept.indices).toEqual(indices.slice(0, 12));
-      expect(kept.positions).toEqual(surface.positions.slice(0, 12));
-      expect(kept.owners).toEqual(Int32Array.of(0, 1, 2, 3));
-      expect(kept.notes).toHaveLength(1);
-      expect(kept.notes[0]!.detail).toContain("loose piece of 4 triangles");
+      assert.deepEqual(kept.indices, indices.slice(0, 12));
+      assert.deepEqual(kept.positions, surface.positions.slice(0, 12));
+      assert.deepEqual(kept.owners, Int32Array.of(0, 1, 2, 3));
+      assert.equal(kept.notes.length, 1);
+      assert.ok(kept.notes[0]!.detail.includes("loose piece of 4 triangles"));
       const directed = new Set<string>();
       for (let t = 0; t < kept.indices.length; t += 3)
         for (let i = 0; i < 3; ++i)
           directed.add(`${kept.indices[t + i]},${kept.indices[t + (i + 1) % 3]}`);
-      expect(directed.size).toBe(12);
-      for (const side of directed) expect(directed.has(side.split(",").reverse().join(","))).toBe(true);
+      assert.equal(directed.size, 12);
+      for (const side of directed) assert.ok(directed.has(side.split(",").reverse().join(",")));
     }
   });
 
   it("keeps the winding and names an inward sheet even far from the origin", () => {
     const surface = tetrahedra([-1, 1000000]);
     const kept = keepOuterSkin(surface);
-    expect(kept.indices).toBe(surface.indices);
-    expect(kept.positions).toBe(surface.positions);
-    expect(kept.notes.map(({ contract }) => contract)).toEqual(["the outer skin encloses positive volume"]);
+    assert.equal(kept.indices, surface.indices);
+    assert.equal(kept.positions, surface.positions);
+    assert.deepEqual(kept.notes.map(({ contract }) => contract), ["the outer skin encloses positive volume"]);
     const empty = tetrahedra();
-    expect(keepOuterSkin(empty)).toBe(empty);
+    assert.equal(keepOuterSkin(empty), empty);
   });
 
   it("drops crumbs and cavities and keeps every value of the body", () => {
     const surface: IHumanSurface = tetrahedra([0.1, 5], [2, 0], [-1, 0.1]);
     const kept: IHumanSurface = keepOuterSkin(surface);
-    expect([...kept.positions]).toEqual([...surface.positions.slice(12, 24)]);
-    expect([...kept.normals]).toEqual([...surface.normals.slice(12, 24)]);
-    expect([...kept.charts]).toEqual([...surface.charts.slice(8, 16)]);
-    expect([...kept.owners]).toEqual([4, 5, 6, 7]);
-    expect([...kept.indices]).toEqual([...surface.indices.slice(12, 24)].map((v) => v - 4));
-    expect(kept.parts).toBe(surface.parts);
+    assert.deepEqual([...kept.positions], [...surface.positions.slice(12, 24)]);
+    assert.deepEqual([...kept.normals], [...surface.normals.slice(12, 24)]);
+    assert.deepEqual([...kept.charts], [...surface.charts.slice(8, 16)]);
+    assert.deepEqual([...kept.owners], [4, 5, 6, 7]);
+    assert.deepEqual([...kept.indices], [...surface.indices.slice(12, 24)].map((v) => v - 4));
+    assert.equal(kept.parts, surface.parts);
     // The volume of a corner of 0.1 m is a sixth of a thousandth of a cubic metre.
-    expect(kept.notes.map(({ detail }) => detail.split(" is left out")[0])).toEqual([
+    assert.deepEqual(kept.notes.map(({ detail }) => detail.split(" is left out")[0]), [
       "A loose piece of 4 triangles and 166666.667 cubic millimetres", "A cavity of 4 triangles and 166666666.667 cubic millimetres",
     ]);
   });
@@ -133,11 +134,11 @@ describe("keepOuterSkin", () => {
       indices, owners: new Int32Array(count + 2), parts: ["belt"],
       charts: new Float64Array(2 * (count + 2)), notes: [],
     };
-    expect(keepOuterSkin(surface)).toBe(surface);
+    assert.equal(keepOuterSkin(surface), surface);
     // One index per corner for each of bucketing, matching and volume.
     // Each volume reads three points and the sheet shares one origin.
-    expect(reads, `${reads} index and ${coordinates} coordinate reads`).toBeLessThanOrEqual(3 * corners.length + 1);
-    expect(coordinates).toBeLessThanOrEqual(3 * corners.length + 3);
+    assert.ok(reads <= 3 * corners.length + 1, `${reads} index and ${coordinates} coordinate reads`);
+    assert.ok(coordinates <= 3 * corners.length + 3);
   });
 
   it("uses the right origin when consecutive faces alternate between distant sheets", () => {
@@ -148,20 +149,20 @@ describe("keepOuterSkin", () => {
       indices.set(mesh.indices.subarray(12 + i, 15 + i), 2 * i + 3);
     }
     const result = keepOuterSkin({ ...mesh, indices });
-    expect(result.indices).toEqual(mesh.indices.slice(0, 12));
-    expect(result.notes).toEqual(keepOuterSkin(mesh).notes);
+    assert.deepEqual(result.indices, mesh.indices.slice(0, 12));
+    assert.deepEqual(result.notes, keepOuterSkin(mesh).notes);
   });
 
   it("compacts unused vertices even when every face belongs to the same sheet", () => {
     const surface = tetrahedra([1, 0], [2, 2]);
     const kept = keepOuterSkin({ ...surface, indices: surface.indices.slice(12) });
-    expect(kept.owners).toEqual(Int32Array.of(4, 5, 6, 7));
-    expect(kept.indices).toEqual(surface.indices.slice(0, 12));
-    expect(kept.notes).toHaveLength(0);
+    assert.deepEqual(kept.owners, Int32Array.of(4, 5, 6, 7));
+    assert.deepEqual(kept.indices, surface.indices.slice(0, 12));
+    assert.equal(kept.notes.length, 0);
   });
 
   it("returns a surface of one piece as it is", () => {
     const surface: IHumanSurface = tetrahedra([2, 0]);
-    expect(keepOuterSkin(surface)).toBe(surface);
+    assert.equal(keepOuterSkin(surface), surface);
   });
 });
