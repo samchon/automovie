@@ -76,7 +76,7 @@ export function registerFitting(
       work?.debit("traversed", bytes);
       const release = work?.reserve(bytes);
       try {
-        return read(posed, trial);
+        return read(posed, work);
       } finally {
         release?.();
         // A failed first pose can still leave placement storage for a later request.

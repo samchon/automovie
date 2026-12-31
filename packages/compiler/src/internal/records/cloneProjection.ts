@@ -11,9 +11,11 @@ export function cloneProjection(store: IStore, item: object): object {
   });
   // Visible output slots and the two lists pairing source and cloned
   // backings are live together until the caller receives the projection.
-  const total: number = 8 * (slots + 2 * buffers.length) +
-    buffers.reduce((sum, buffer) => sum + buffer.byteLength, 0);
-  trial.checkpoint?.("copying a projection", total);
+  if (trial.checkpoint) {
+    const total: number = 8 * (slots + 2 * buffers.length) +
+      buffers.reduce((sum, buffer) => sum + buffer.byteLength, 0);
+    trial.checkpoint("copying a projection", total);
+  }
   const release = trial.reserve(8 * (slots + 2 * buffers.length));
   // Naming the buffers in the same clone preserves aliases and identifies the
   // new owners without walking the result or retaining the original objects.

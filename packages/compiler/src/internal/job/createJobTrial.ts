@@ -135,7 +135,8 @@ export function createJobTrial(
     let found = owners.get(buffer);
     if (!found) {
       const bytes = bufferByteLength(buffer) ?? NaN;
-      if (mode === "bounded") checkpoint("holding bytes", bytes);
+      if (mode === "bounded" && exceeded === null && !incomplete)
+        checkpoint("holding bytes", bytes);
       found = { references: 0, release: claim(bytes, false) };
       owners.set(buffer, found);
     }
@@ -203,7 +204,8 @@ export function createJobTrial(
     debit, dispatch, renew, hold,
     reserve(bytes, kind = "allocation") {
       if (kind === "allocation") {
-        if (mode === "bounded") checkpoint("reserving bytes", bytes);
+        if (mode === "bounded" && exceeded === null && !incomplete)
+          checkpoint("reserving bytes", bytes);
         if (Number.isSafeInteger(bytes) && bytes >= 0)
           allocated = Math.min(Number.MAX_SAFE_INTEGER, allocated + bytes);
       }

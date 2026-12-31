@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { finding } from "../../diagnostics/finding";
+import { TrialExhausted } from "../../job/TrialExhausted";
 import { comparePairs } from "../comparePairs";
 import { freezePlain } from "../freezePlain";
 import { setOwnProperty } from "../setOwnProperty";
@@ -194,7 +195,8 @@ export function snapshotRoot(
         meter?.copy(bufferByteLength(value, "ordinary") ?? NaN);
         copied = new Uint8Array(new Uint8Array(value)).buffer;
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof TrialExhausted) throw error;
       return unreadable();
     }
     if (copied === null)

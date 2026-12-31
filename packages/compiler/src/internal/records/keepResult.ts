@@ -9,6 +9,7 @@ import type {
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerJobRequest, IAutoMovieCompilerKeepRequest } from "../../session";
 import { finding } from "../diagnostics/finding";
+import { TrialExhausted } from "../job/TrialExhausted";
 import type { IArchive } from "./IArchive";
 import type { IArchiveRow } from "./IArchiveRow";
 import type { IStore } from "./IStore";
@@ -54,6 +55,7 @@ export async function keepResult<
   const trial = requestTrial(store);
   using held = trial && holdArchive(trial);
   trial?.debit("occurrences");
+  trial?.checkpoint?.("reading a stored archive");
   const tell = (
     kind: IAutoMovieCompilerKeepRequest.FindingKind,
     reason: string,
@@ -159,10 +161,12 @@ export async function keepResult<
         }
       }
     } catch (error) {
+      if (error instanceof TrialExhausted) throw error;
       isRead = false;
       damaged = true;
       warn(`The stored result could not be read: ${String(error)}.`);
     }
+  trial?.checkpoint?.("verifying a stored archive");
   if (!isCurrent())
     return stale("The declarations changed while the storage was read.");
 
@@ -256,6 +260,7 @@ export async function keepResult<
       trial.debit("attempts");
       trial.dispatch("fallbacks");
     }
+    trial?.checkpoint?.("running a stored result");
     made = run.call(request);
   } finally {
     store.keptTrial = previousTrial;
@@ -330,6 +335,7 @@ export async function keepResult<
         trial.debit("attempts");
         trial.dispatch("fallbacks");
       }
+      trial?.checkpoint?.("encoding a stored archive");
       const bytes: Uint8Array = writeArchive(
         [...archive.asked].map(([key, row]) => {
           const prior = known.get(key) ?? encoded.get(key);
@@ -349,12 +355,14 @@ export async function keepResult<
       try {
         trial?.dispatch("publications");
         trial?.debit("traversed", length);
+        trial?.checkpoint?.("publishing a stored archive");
         if (
           await storage.store({ address, expected: expectedGeneration, bytes })
         )
           size = length;
         else warn("Another process wrote the stored result first.");
       } catch (error) {
+        if (error instanceof TrialExhausted) throw error;
         warn(`The result could not be stored: ${String(error)}.`);
       }
       if (!isCurrent())
@@ -363,6 +371,7 @@ export async function keepResult<
   }
   if (isRestored && !isCurrent())
     return stale("The declarations changed while the stored result was verified.", made);
+  trial?.checkpoint?.("delivering a stored archive");
   const kept: Omit<IAutoMovieCompilerKeepRequest.IKept<never>, "value"> = {
     type: isRestored ? "restored" : "rebuilt",
     address,
@@ -400,6 +409,7 @@ function holdArchive(trial: IAutoMovieCompilerJobRequest.ITrial) {
   const rows: (() => void)[] = [];
   return {
     copy(length: number): void {
+      trial.checkpoint?.("copying a stored archive", length);
       trial.debit("operations", length);
       trial.debit("traversed", length);
       release = trial.reserve(length);

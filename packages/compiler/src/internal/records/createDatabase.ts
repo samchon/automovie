@@ -172,6 +172,11 @@ export function createDatabase(
       );
       if (closed || (store.codeVersion &&
           (snapshot(entry) !== current || current.production !== generation))) return stale();
+      using publication = !next.success && trial ? publicationCopies(trial) : undefined;
+      const detachedErrors = !next.success
+        ? (publication ? publication.clone(next.errors) : structuredClone(next.errors))
+        : undefined;
+      trial?.checkpoint?.("accepting an edit");
       entries.set(entry, next.value);
       if (next.value !== current) {
         inputs += next.value.bytes - current.bytes;
@@ -192,8 +197,7 @@ export function createDatabase(
       // Edit findings can also belong to the live forest and every pin of it.
       const value = next.value !== current;
       if (next.success) return { ...next, value };
-      using publication = trial && publicationCopies(trial);
-      return { ...next, value, errors: publication ? publication.clone(next.errors) : structuredClone(next.errors) };
+      return { ...next, value, errors: detachedErrors! };
     } finally {
       writing = false;
       if (closed) clearStore();
@@ -355,6 +359,7 @@ export function createDatabase(
       const local = declaration &&
         take(source, bound, declaration, { errors, told }, trial, site.segments, outer?.frame?.forest);
       if (errors.length) {
+        trial?.checkpoint?.("admitting a request");
         if (outer?.frame?.edges) outer.frame.reads.caught = true;
         for (let i: number = 0; i < store.traces.length; ++i)
           store.traces[i]!.complete = false;
@@ -430,6 +435,7 @@ export function createDatabase(
         if (!latest || (typeof source === "string" &&
             (latest !== current || latest.production !== generation))) return stale();
       }
+      trial?.checkpoint?.("delivering a request answer");
       return result;
     }
 
