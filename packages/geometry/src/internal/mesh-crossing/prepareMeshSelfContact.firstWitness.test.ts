@@ -22,7 +22,7 @@ describe("prepareMeshSelfContact first witness through local edits and refits", 
     const mesh: IAutoMovieMesh = pairs();
     const rest: number[] = Array.from(mesh.positions);
     const measure = prepareMeshSelfContact(mesh);
-    const fresh: typeof measure = (pose: readonly number[]) =>
+    const fresh: (pose: readonly number[]) => typeof measure = (pose: readonly number[]) =>
       prepareMeshSelfContact({ ...mesh, positions: Array.from(pose) });
     const check = (pose: readonly number[], label: string): void => {
       const census = measure(pose);
