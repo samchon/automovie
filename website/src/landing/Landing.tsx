@@ -7,6 +7,7 @@ import { SceneGraph } from "../components/landing/SceneGraph";
 import { ScriptPage } from "../components/landing/ScriptPage";
 import { readCast, reachExample } from "../people/readCast";
 import type { ILandingFilm } from "./ILandingFilm";
+import { LANDING_COMMANDS } from "./LANDING_COMMANDS";
 import { LANDING_FILM } from "./LANDING_FILM";
 
 /**
@@ -45,7 +46,7 @@ export function Landing(): ReactElement {
                 Explore the SDK
               </Link>
             </div>
-            <CopyCommand command="npx automovie create my-film" />
+            <CopyCommand command={LANDING_COMMANDS.create} />
           </div>
         </div>
         <ScriptPage film={LANDING_FILM} />
@@ -278,9 +279,9 @@ export function Landing(): ReactElement {
         <ol className="am-start-steps">
           <li>
             <p>Create the folder and install its packages.</p>
-            <CopyCommand command="npx automovie create my-film" />
-            <CopyCommand command="cd my-film" />
-            <CopyCommand command="pnpm install" />
+            <CopyCommand command={LANDING_COMMANDS.create} />
+            <CopyCommand command={LANDING_COMMANDS.enter} />
+            <CopyCommand command={LANDING_COMMANDS.install} />
           </li>
           <li>
             <p>

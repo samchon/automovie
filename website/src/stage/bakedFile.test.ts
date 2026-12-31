@@ -1,7 +1,7 @@
 import { AutoMovieGeometryPlainContentOperations } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { buffer } from "node:stream/consumers";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { test, vi } from "vitest";
 
 import { compressedBake } from "../../scripts/bake";
@@ -74,4 +74,19 @@ test("a selected person streams directly from the response and cancels a superse
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+test("a failed artifact response rejects with its status", async (): Promise<void> => {
+  vi.stubGlobal("fetch", async () => new Response("missing", { status: 503 }));
+  try {
+    await assert.rejects(bakedFile.load("motions", "walk"), /The site answered 503 for walk\./u);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("invalid compressed or decoded artifact bytes reject", async (): Promise<void> => {
+  await assert.rejects(bakedFile.read(new Blob([new Uint8Array([1, 2, 3])])));
+  const compressed = gzipSync(new Uint8Array([0xff, 0xff, 0xff, 0xff]));
+  await assert.rejects(bakedFile.read(new Blob([new Uint8Array(compressed)])));
 });

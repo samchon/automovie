@@ -114,3 +114,53 @@ test("resolving saved links starts no compiler work", () => {
     compiler.close();
   }
 });
+
+test("publishes only serializable public catalogue fields", (): void => {
+  const catalogue = GalleryCatalogue.catalogue();
+  assert.deepEqual(JSON.parse(JSON.stringify(catalogue)), catalogue);
+  assert.deepEqual(Object.keys(catalogue).sort(), ["aliases", "groups"]);
+  for (const group of catalogue.groups) {
+    assert.deepEqual(Object.keys(group).sort(), ["name", "subjects"]);
+    for (const subject of group.subjects)
+      assert.deepEqual(Object.keys(subject).sort(), ["group", "id", "label", "variantKey", "variants"]);
+  }
+  for (const alias of catalogue.aliases ?? []) {
+    assert.deepEqual(Object.keys(alias).sort(), ["id", "variants"]);
+    for (const variant of alias.variants)
+      assert.deepEqual(Object.keys(variant).sort(), ["id", "subject", "variant"]);
+  }
+});
+
+test("resolves a saved historical dispatcher address through its independently recorded replacement", (): void => {
+  const historical: IGalleryCatalogue = {
+    groups: [{ name: "animals", subjects: [
+      { id: "createDog", label: "Dog", group: "animals", variantKey: "", variants: [] },
+      { id: "createCat", label: "Cat", group: "animals", variantKey: "", variants: [] },
+    ] }],
+    aliases: [{
+      id: "createQuadruped",
+      variants: [
+        { id: "dog", subject: "createDog", variant: "" },
+        { id: "cat", subject: "createCat", variant: "" },
+      ],
+    }],
+  };
+  const decoded = GalleryAddress.decode("?subject=createQuadruped&variant=dog&seed=7", historical);
+  assert.deepEqual(decoded, {
+    subject: "createDog", variant: "", seed: 7, state: {}, affordances: true,
+  });
+  assert.deepEqual(
+    GalleryAddress.decode(GalleryAddress.encode(decoded), historical),
+    decoded,
+  );
+  // A missing saved variant keeps the dispatcher's former first choice.
+  assert.equal(
+    GalleryAddress.decode("?subject=createQuadruped&variant=missing", historical).subject,
+    "createDog",
+  );
+  // An unknown alias is not changed.
+  assert.deepEqual(
+    GalleryAddress.canonical(historical, "createUnknown", "x"),
+    { subject: "createUnknown", variant: "x" },
+  );
+});

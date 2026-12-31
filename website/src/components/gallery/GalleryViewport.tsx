@@ -15,17 +15,7 @@ import type { IGalleryAdapter } from "../../gallery/IGalleryAdapter";
 import type { IGalleryRequest } from "../../gallery/structures/IGalleryRequest";
 import type { IGalleryView } from "../../gallery/structures/IGalleryView";
 import { NamedView } from "../../stage/NamedView";
-import { describeFindings, previewFindings } from "../../stage/previewFindings";
-
-/** What the packages say of a request. */
-interface IFindings {
-  /** Whether a model is shown all the same. */
-  readonly isShown: boolean;
-  readonly summary?: string;
-
-  /** One line for each finding. */
-  readonly text: string;
-}
+import { type IGalleryNotice, galleryMountFailure, galleryResultNotice } from "./galleryFindings";
 
 /** A cell's side in the largest unit that keeps it a whole number. */
 function side(metres: number): string {
@@ -70,9 +60,9 @@ export function GalleryViewport(props: {
   const [busy, setBusy]: [boolean, Dispatch<SetStateAction<boolean>>] =
     useState<boolean>(true);
   const [error, setError]: [
-    IFindings | null,
-    Dispatch<SetStateAction<IFindings | null>>,
-  ] = useState<IFindings | null>(null);
+    IGalleryNotice | null,
+    Dispatch<SetStateAction<IGalleryNotice | null>>,
+  ] = useState<IGalleryNotice | null>(null);
   const [view, setView] = useState<IGalleryView | null>(null);
   const { adapter, request, onView } = props;
 
@@ -84,10 +74,7 @@ export function GalleryViewport(props: {
     } catch (thrown) {
       setView(null);
       onView(null);
-      setError({
-        isShown: false,
-        text: thrown instanceof Error ? thrown.message : String(thrown),
-      });
+      setError(galleryMountFailure(thrown));
       setBusy(false);
       return undefined;
     }
@@ -114,9 +101,7 @@ export function GalleryViewport(props: {
         const view = result.value;
         shown.current = view === null ? "" : form;
         setView(view);
-        const findings = previewFindings(result);
-        setError(findings.length === 0 && view !== null ? null :
-          { isShown: view !== null, ...describeFindings(findings) });
+        setError(galleryResultNotice(result));
         setBusy(false);
         onView(view);
       })
@@ -124,10 +109,7 @@ export function GalleryViewport(props: {
         if (!alive) return;
         shown.current = "";
         setView(null);
-        setError({
-          isShown: false,
-          text: thrown instanceof Error ? thrown.message : String(thrown),
-        });
+        setError(galleryMountFailure(thrown));
         setBusy(false);
         onView(null);
       });

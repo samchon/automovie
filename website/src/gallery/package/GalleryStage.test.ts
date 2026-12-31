@@ -1,9 +1,74 @@
 import assert from "node:assert/strict";
-import type * as THREE from "three";
+import * as THREE from "three";
 import { test, vi } from "vitest";
 
 import { describeFindings, previewFindings } from "../../stage/previewFindings";
 import { GalleryStage } from "./GalleryStage";
+
+function stageGlobals(): void {
+  vi.stubGlobal("document", {
+    documentElement: {},
+    createElement: () => ({
+      textContent: "", style: {}, getBoundingClientRect: () => ({ width: 20, height: 10 }),
+    }),
+  });
+  vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "#fff", paddingLeft: "2px" }));
+  vi.stubGlobal("MutationObserver", class { observe() {} disconnect() {} });
+}
+
+test("the stage places the camera on each published view and orbits it about the subject", (): void => {
+  stageGlobals();
+  const labels = { append: () => undefined, replaceChildren: () => undefined };
+  const cameraRef: { current: THREE.PerspectiveCamera | null } = { current: null };
+  const frameRef: { current: (() => boolean | undefined) | null } = { current: null };
+  try {
+    const stage = GalleryStage.mount(
+      new EventTarget() as HTMLCanvasElement,
+      labels as unknown as HTMLElement,
+      (_, __, camera, frame) => {
+        cameraRef.current = camera as THREE.PerspectiveCamera;
+        frameRef.current = () => frame(0);
+        return { stop: () => undefined };
+      },
+    );
+    try {
+      const camera: THREE.PerspectiveCamera = cameraRef.current!;
+      const frame: () => boolean | undefined = frameRef.current!;
+      assert.ok(camera !== null && frame !== null);
+      const direction = (): THREE.Vector3 => camera.position.clone().normalize();
+      const near = (expected: THREE.Vector3, label: string): void => {
+        assert.ok(direction().distanceTo(expected) < 1e-9,
+          `${label}: ${direction().toArray().join(", ")} is not ${expected.toArray().join(", ")}`);
+      };
+      const at = (azimuth: number, elevation: number): THREE.Vector3 => {
+        const theta = THREE.MathUtils.degToRad(azimuth);
+        const phi = THREE.MathUtils.degToRad(90 - elevation);
+        return new THREE.Vector3(
+          Math.sin(phi) * Math.sin(theta),
+          Math.cos(phi),
+          Math.sin(phi) * Math.cos(theta),
+        );
+      };
+      frame();
+      near(at(45, 20), "three-quarter");
+      stage.view("front");
+      frame();
+      near(at(0, 0), "front");
+      stage.view("top");
+      frame();
+      near(at(0, 90), "top");
+      stage.view("front");
+      frame();
+      stage.orbit(90, 10, 1);
+      frame();
+      near(at(90, 10), "orbit");
+    } finally {
+      stage.unmount();
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 test("gallery replaces a model with a partial model and clears its labels and grid on refusal", async () => {
   const tags = new Set<{ textContent: string }>();

@@ -1,4 +1,4 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCompiler, type IAutoMovieCompilerModel } from "@automovie/compiler";
 import type {
   IAutoMovieRig, IAutoMovieStagingBody, IAutoMovieStagingCondition, IAutoMovieStagingMeasure,
   IAutoMovieStagingStatement,
@@ -100,7 +100,8 @@ function checkSchedule(
   const { declarations, staging } = declare(group, recipe);
   assert.ok(compiler.replace(declarations).success);
   const rigs = Object.fromEntries(staging.bodies.map(({ id, rig }) => {
-    const stated = rig.type === "rig" ? rig : compiler.model.product({ target: "human", id }, { type: "rig" }).value;
+    const source = { target: rig.type === "rig" ? "human" : rig.target, id: rig.type === "rig" ? id : rig.id } as IAutoMovieCompilerModel.ISource;
+    const stated = rig.type === "rig" ? rig : compiler.model.product(source, { type: "rig" }).value;
     assert.ok(stated, id);
     const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: stated });
     if (!admitted.success) assert.fail(JSON.stringify(admitted.errors));
@@ -182,6 +183,41 @@ function bearing(crawl: boolean, offset: number, weighed = true) {
       : demand("balance", { type: "support", bodies: ["body"] }, { least: -0.001 }),
   ]);
 }
+
+test("every showcase recipe resolves a feasible schedule under one declared tolerance and clearance", async () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    for (const { id, still } of MOTIONS) {
+      const recipe = await RECIPES[id]();
+      const { declarations, staging } = declare(id, recipe);
+      assert.deepEqual(staging.tolerance, { distance: 0.001, angle: 0.5, time: 0.001 }, id);
+      assert.equal(staging.clearance, null, id);
+      assert.ok(Number.isFinite(still) && still >= 0, id);
+      assert.ok(compiler.replace(declarations).success, id);
+      // Recipes with part-model props resolve their rigs inside the staging compiler, which the
+      // CI bake prepares for every card; keep this schedule-only unit test small.
+      if ((recipe.props ?? []).length > 0) continue;
+      const rigs = Object.fromEntries(staging.bodies.map(({ id: bodyId, rig }) => {
+        const stated = rig.type === "rig" ? rig
+          : compiler.model.product({ target: "human", id: rig.id }, { type: "rig" }).value;
+        assert.ok(stated, `${id}:${bodyId}`);
+        const admitted = AutoMovieKinematicsRigAdmission.admit({ rig: stated });
+        if (!admitted.success) assert.fail(`${id}:${bodyId}: ${JSON.stringify(admitted.errors)}`);
+        return [bodyId, admitted.value];
+      }));
+      const read = AutoMovieKinematicsStagingReading.read({ staging, rigs });
+      if (!read.success) assert.fail(`${id}: ${JSON.stringify(read.errors)}`);
+      const times = AutoMovieKinematicsMomentTimes.solve({
+        ...AutoMovieKinematicsTimeSetting.open(read.value),
+        durations: read.value.durations, wanted: [], tolerance: staging.tolerance.time,
+      });
+      if (!times.success) assert.fail(`${id}: ${JSON.stringify(times.errors)}`);
+      assert.ok(times.value.seconds.every(Number.isFinite), id);
+    }
+  } finally {
+    compiler.close();
+  }
+});
 
 test("Resolve wave prerequisites and isolate missing constraints in showcase motions", async () => {
   const compiler = new AutoMovieCompiler();
