@@ -63,10 +63,10 @@ export function turnsOfFlight(
       goal.aim.turns === undefined
     )
       continue;
-    const own = resolved.frames[1];
-    if (own?.type !== "fixed" || own.body !== body) continue;
     const second = seconds[resolved.from]!;
     if (second <= start || second > end || (last !== null && last.second >= second)) continue;
+    const own = resolved.frames[1];
+    if (own?.type !== "fixed" || own.body !== body) continue;
     last = { statement, second, turns: goal.aim.turns };
   }
   if (last === null) {

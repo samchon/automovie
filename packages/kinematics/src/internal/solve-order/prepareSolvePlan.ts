@@ -27,7 +27,7 @@ export function prepareSolvePlan(
     readonly reads: IProps["reads"];
     readonly open: IProps["open"];
     readonly rows: Int32Array;
-    readonly demand: IOrderDemand | undefined;
+    readonly demand: IProps["demand"];
     readonly result: ReturnType<Order>;
   } | undefined;
 
@@ -69,21 +69,15 @@ export function prepareSolvePlan(
       const { staging, reads, active, rows, open, demand } = asked;
       enter(staging, active);
       if (
-        previous !== undefined && previous.reads === reads &&
-        sameNumbers(previous.rows, rows) && sameOpen(previous.open, open) &&
-        sameDemand(previous.demand, demand)
+        previous !== undefined && previous.reads === reads && previous.demand === demand &&
+        sameNumbers(previous.rows, rows) && sameOpen(previous.open, open)
       )
         return previous.result;
       const result = order(asked);
       previous = result.success ? {
         reads,
         rows: rows.slice(),
-        demand: demand && {
-          unread: demand.unread.slice(),
-          unknowns: demand.unknowns.map(({ unknown }) => ({
-            ...unknown, coordinates: unknown.coordinates.slice(),
-          })),
-        },
+        demand,
         open: open === null ? null : open.map((one) => ({ ...one, coordinates: one.coordinates.slice() })),
         result,
       } : undefined;
@@ -112,22 +106,6 @@ interface IPlan {
 
 function sameNumbers(a: Int32Array, b: Int32Array): boolean {
   return a.length === b.length && a.every((value, i) => value === b[i]);
-}
-
-/** The two parts of the demand that leaveUnread consults. */
-interface IOrderDemand {
-  readonly unread: Int32Array;
-  readonly unknowns: NonNullable<IProps["open"]>;
-}
-
-function sameDemand(before: IOrderDemand | undefined, demand: IProps["demand"]): boolean {
-  if (!before || !demand) return !before && !demand;
-  return sameNumbers(before.unread, demand.unread) &&
-    before.unknowns.length === demand.unknowns.length &&
-    before.unknowns.every(({ body, coordinates }, i) => {
-      const other = demand.unknowns[i]!.unknown;
-      return body === other.body && sameNumbers(coordinates, other.coordinates);
-    });
 }
 
 function sameOpen(a: IProps["open"], b: IProps["open"]): boolean {

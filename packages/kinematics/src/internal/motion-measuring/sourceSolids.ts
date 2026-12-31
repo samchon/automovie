@@ -167,7 +167,7 @@ export function sourceSolids(
       }
       return result;
     };
-    const value = select((one) => one.distance);
+    const value = select((one) => one.near);
     const least = select((one) => one.near);
     const most = select((one) => one.far);
     const range = rangeOf(

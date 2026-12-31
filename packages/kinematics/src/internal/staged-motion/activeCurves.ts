@@ -47,7 +47,9 @@ export function activeCurves(
       for (let i = 0; i < width; ++i) list.push(start.column + i);
     };
     for (const number of section.order) {
-      const root = motion.bodies[number]!.placements[section.placements[number]!]!;
+      const placementIndex: number = section.placements[number]!;
+      if (placementIndex < 0) continue;
+      const root = motion.bodies[number]!.placements[placementIndex]!;
       include(curves[root.place]!, 3);
       include(curves[root.attitude]!, 4);
       for (const part of section.parted[number]!) {

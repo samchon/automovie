@@ -45,7 +45,8 @@ const LEVER_SHARE: number = 1 / 50;
  * blend stays as near as the picture can show.
  *
  * The poses are read once for each picture. The choice of keys solves only those that it needs.
- * A picture left open by the selector is solved before any blend is delivered.
+ * A picture left open by the selector is counted and told as unproven before any blend is
+ * delivered; the measured points of a failed line stay as keys so no comparison is lost.
  */
 export function chooseSkinKeys(
   { motion: whole, body: number, model, prepared, interval, pictures: requested }: AutoMovieKinematicsSkinKeys.IProps,
@@ -164,7 +165,7 @@ export function chooseSkinKeys(
       new Set(reads),
     );
 
-    /** Pictures that needed the original solver because the moving span stayed open. */
+    /** Pictures left open by the selector because the moving span was not proven. */
     const unproven: number[] = [];
     const keys: readonly IAutoMovieSkinTrack.IKey[] = parts.flatMap(splitHolds);
     if (unproven.length > 0)
@@ -174,7 +175,7 @@ export function chooseSkinKeys(
         segments: ["model", "parts", skin.part],
         value: unproven.length,
         expected: "A solved surface, or one that nothing moves, at every picture",
-        reason: `The skin of "${skin.part}" needed direct evaluation at ${unproven.length} pictures from ${unproven[0]!} to ${unproven.at(-1)!} s. The blend between moving pictures remains undecided.`,
+        reason: `Between ${unproven[0]!} and ${unproven.at(-1)!} s the blend of "${skin.part}" is not proven at ${unproven.length} pictures; the blend between moving pictures remains undecided.`,
         fix: "Supply the actual exposure seconds as pictures to prepare their surfaces directly.",
       }));
     return { part: skin.part, reach, keys };
@@ -289,10 +290,7 @@ export function chooseSkinKeys(
       };
       const chosen = AutoMovieGeometryMotionKeys.select(poses, surfaceAt, miss, 1, signals, bound);
       const pending = listUnprovenPictures(chosen, solved.keys(), bound);
-      for (const pose of pending) {
-        unproven.push(pictureAt(pose).second);
-        surfaceAt(pose);
-      }
+      for (const pose of pending) unproven.push(pictureAt(pose).second);
       // An inserted key changes both adjacent lines. Keep every measured
       // point on a failed line so no earlier comparison is lost.
       const kept: { pose: number; value: AutoMovieGeometrySkinKeys.ISurface }[] = [];

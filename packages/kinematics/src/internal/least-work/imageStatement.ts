@@ -27,6 +27,7 @@ import { mirrorLegs } from "../staging-reading/mirrorLegs";
 import { mirrorTie } from "../staging-reading/mirrorTie";
 import { scaleScalar } from "../staging-reading/scaleScalar";
 import type { IProblemImage } from "./IProblemImage";
+import { imageValue } from "./imageValue";
 import { mapDirection } from "./mapDirection";
 
 /**
@@ -79,16 +80,16 @@ export function imageStatement(
           index: number,
         ) => {
           const factor: number = factorOf(uses.get(segments.join("."))?.[index]);
-          return { ...own, value: factor * own.value, ...(own.rate === undefined ? {} : { rate: factor * own.rate }) };
+          return { ...own, value: imageValue(factor, own.value), ...(own.rate === undefined ? {} : { rate: imageValue(factor, own.rate) }) };
         });
       case "bounds":
         return imageBounds(value as IBounds, measured([...segments.slice(0, -1), "measure"], owners.at(-1)!["measure"] as { readonly type: string; readonly of?: unknown }));
       case "number":
         if (owners.some(({ type }): boolean => type === "along"))
-          return mirrorLean({ hand, signs }, segments) * (value as number);
+          return imageValue(mirrorLean({ hand, signs }, segments), value as number);
         if (segments.at(-1) === "change")
-          return factorAt([...segments.slice(0, -3), "coordinate"]) * (value as number);
-        return segments[0] === "course" && segments[1] === "rate" ? factorAt(["course", "coordinate"]) * (value as number) : value;
+          return imageValue(factorAt([...segments.slice(0, -3), "coordinate"]), value as number);
+        return segments[0] === "course" && segments[1] === "rate" ? imageValue(factorAt(["course", "coordinate"]), value as number) : value;
       case "value":
         if (field.sided !== true) return value;
         if (owners[1]!["on"] === undefined)
@@ -133,8 +134,8 @@ export function imageStatement(
     { along, across, unit }: IAutoMovieSurfacePlace,
   ): IAutoMovieSurfacePlace {
     return {
-      along: signs.x * along,
-      ...(across !== undefined && { across: signs.z * across }),
+      along: imageValue(signs.x, along),
+      ...(across !== undefined && { across: imageValue(signs.z, across) }),
       ...(unit !== undefined && { unit }),
     };
   }

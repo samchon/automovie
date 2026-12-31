@@ -93,9 +93,9 @@ export function findMeeting(
   let cutCursor: number = 0;
   let previousRate: number | undefined;
   let nextReady = -Infinity;
-  const excludes = (from: number, to: number): boolean => {
-    if (props.enclose === undefined) return false;
-    const bound = props.enclose(from, to);
+  const boundOf = (from: number, to: number): number | null =>
+    props.enclose === undefined ? null : props.enclose(from, to);
+  const excluded = (bound: number | null, to: number): boolean => {
     if (bound === null) return false;
     const endSlack = to === interval.end && tolerance > 0 ? tolerance / 4 : 0;
     return bound > maxMeetingCover(goers, to, endSlack);
@@ -253,23 +253,31 @@ export function findMeeting(
     if (nearest === null || rest < least)
       [nearest, least] = [{ second, at }, rest];
     if (second >= interval.end) {
-      const finding = uncertified && props.certify === true
+      const finding = (uncertified || props.keyed === true) && props.certify === true
         ? undecidedMeeting(props, nearest.second, least)
         : missedMeeting(props, nearest.second, least, recedes);
       return answer(nearest, [finding]);
     }
+    let tailBound: number | null | undefined;
+    let windowBound: number | null | undefined;
     if (!props.standing && props.enclose !== undefined) {
-      if (interval.end > second && excludes(second, interval.end)) {
-        before = { second, left };
-        second = interval.end;
-        continue;
+      if (interval.end > second) {
+        tailBound = boundOf(second, interval.end);
+        if (excluded(tailBound, interval.end)) {
+          before = { second, left };
+          second = interval.end;
+          continue;
+        }
       }
       while (cutCursor < cuts.length && cuts[cutCursor]! <= second) ++cutCursor;
       const windowEnd: number = cutCursor < cuts.length ? cuts[cutCursor]! : interval.end;
-      if (windowEnd > second && windowEnd < interval.end && excludes(second, windowEnd)) {
-        before = { second, left };
-        second = windowEnd;
-        continue;
+      if (windowEnd > second && windowEnd < interval.end) {
+        windowBound = boundOf(second, windowEnd);
+        if (excluded(windowBound, windowEnd)) {
+          before = { second, left };
+          second = windowEnd;
+          continue;
+        }
       }
     }
     if (second + step <= second)
@@ -299,10 +307,17 @@ export function findMeeting(
     );
     // The entire window was already tried above. Reaching this line means it was not excluded.
     let found: number | undefined;
-    if (!props.standing && nextSecond > second && (nextSecond === nextCut || !excludes(second, nextSecond))) {
+    let stepBound: number | null | undefined;
+    if (!props.standing && nextSecond > second && (nextSecond === nextCut || !excluded(stepBound = boundOf(second, nextSecond), nextSecond))) {
       // Without an enclosure nothing speaks of the seconds between two readings.
       if (props.enclose === undefined) uncertified = true;
       else {
+        // The window's bound was asked once above. Only a certifiable window asks
+        // bounds of its halves; an uncertified window halves on readings alone.
+        const windowBoundValue: number | null | undefined = nextSecond === nextCut
+          ? (nextCut < interval.end ? windowBound : tailBound)
+          : stepBound;
+        const pruneHalves: boolean = windowBoundValue !== null && windowBoundValue !== undefined;
         // Halve the span and take the earlier half first. A second in reach ends every
         // later half. A half stays open only as narrow as two times are one, or when
         // the readings for halving are used up.
@@ -313,7 +328,7 @@ export function findMeeting(
         while (open.length > 0) {
           const [from, to] = open.pop()!;
           // The whole span was tried before the halving began.
-          if ((from !== second || to !== nextSecond) && excludes(from, to)) continue;
+          if (pruneHalves && (from !== second || to !== nextSecond) && excluded(boundOf(from, to), to)) continue;
           const middle: number = from + (to - from) / 2;
           if (to - from <= limit || middle <= from || middle >= to || probes >= ISOLATION_READS) {
             uncertified = true;

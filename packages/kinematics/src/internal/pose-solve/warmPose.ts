@@ -10,6 +10,7 @@ import type {
   IAutoMovieResolvedFrameFixed,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedRig,
+  IAutoMovieRigBend,
   IAutoMovieRigJoint,
   IAutoMovieRigJointBall,
   IAutoMovieVector3,
@@ -23,6 +24,7 @@ import type { IMeasuringScene } from "../statement-measuring/IMeasuringScene";
 import { sweepScene } from "../statement-measuring/sweepScene";
 import type { IPoseProblem } from "./IPoseProblem";
 import { SMALL } from "./SMALL";
+import { bendDirection } from "./bendDirection";
 import { findBlocked } from "./findBlocked";
 import { hingeTurn } from "./hingeTurn";
 import { holdTarget } from "./holdTarget";
@@ -201,6 +203,8 @@ export function warmPose(
           world: targetWorld,
           attitude,
           tolerance: ask.tolerance.distance,
+          rule: endIndex >= 0 ? own.rig.rig.ends?.[endIndex]?.bend ?? null : null,
+          fromLink: endIndex >= 0 ? own.rig.ends[endIndex]!.from : links[0]!,
         });
         targetsByBody.set(bodyPlace, list);
       }
@@ -424,6 +428,12 @@ interface IChainTarget {
   /** The attitude that the frame has to have in the world, or `null` where some of it is open. */
   readonly attitude: IAutoMovieQuaternion | null;
   readonly tolerance: number;
+
+  /** The declared rule for the chain's free bend, or `null` where the rig states none. */
+  readonly rule: IAutoMovieRigBend | null;
+
+  /** Number of the link at which the chain begins, in whose axes the rule is stated. */
+  readonly fromLink: number;
 }
 
 /** The links between a root and a link that have a joint which moves, the first one in front. */
@@ -435,13 +445,45 @@ function chainOf(rig: IAutoMovieResolvedRig, link: number): readonly number[] {
 }
 
 /**
+ * The sign of a hinge turn whose fold puts the joint on the declared bend side, or 0 when
+ * the rule is absent or says nothing across the line from the chain's root to its site.
+ */
+function declaredBendSide(
+  frames: Float64Array,
+  sitePos: IAutoMovieVector3,
+  rootLink: number,
+  fromLink: number,
+  rule: IAutoMovieRigBend | null,
+  hingeAxisWorld: IAutoMovieVector3,
+  lowerVec: IAutoMovieVector3,
+): number {
+  if (rule === null) return 0;
+  const { cross, dot, length, scale, subtract } = AutoMovieGeometryVector3;
+  const root = frameOfLink(frames, rootLink);
+  const from = frameOfLink(frames, fromLink);
+  const line = subtract(sitePos, root.position);
+  const far = length(line);
+  if (far <= 1e-9) return 0;
+  const place = AutoMovieGeometryQuaternion.rotateVector(
+    AutoMovieGeometryQuaternion.inverse(from.rotation),
+    subtract(sitePos, from.position),
+  );
+  const wanted = bendDirection(rule, from.rotation, place, null);
+  const along = scale(line, 1 / far);
+  const square = subtract(wanted, scale(along, dot(along, wanted)));
+  if (length(square) <= 1e-9) return 0;
+  const side = dot(cross(hingeAxisWorld, lowerVec), square);
+  return side > 0 ? 1 : side < 0 ? -1 : 0;
+}
+
+/**
  * Fold a two-link chain within its hinge room and align the resulting reach to the target.
  * Classifies the chain strictly from joint axes and segment offsets (zero joint names).
  */
 function solveTwoLinkChain(
   own: IPoseProblem.IBody,
   freedoms: readonly IPoseProblem.IFreedom[],
-  { links, bend, declared, frame, world: targetWorld, attitude, tolerance }: IChainTarget,
+  { links, bend, declared, frame, world: targetWorld, attitude, tolerance, rule, fromLink }: IChainTarget,
   frames: Float64Array,
   values: Float64Array,
   outStep: Float64Array,
@@ -683,7 +725,15 @@ function solveTwoLinkChain(
         : 0;
       const other: number = 2 * straight - appliedHingeRad;
       if (kept !== 0) appliedHingeRad = kept;
-      else if (other >= least && other <= most) return false;
+      else if (other >= least && other <= most) {
+        // Both sides reach the target. The declared bend rule chooses the side.
+        const side: number = declaredBendSide(frames, sitePos, links[0]!, fromLink, rule, hingeAxisWorld, lowerVec);
+        if (side === 0) return false;
+        if (appliedHingeRad * side >= 0) {
+          if (other * side < 0) appliedHingeRad = other;
+          else return false;
+        }
+      }
     }
   } else {
     // Start a compound chain with its local change in interior angle. A turn
@@ -720,10 +770,11 @@ function solveTwoLinkChain(
     appliedHingeRad = (desired - current) / DEG_PER_RAD;
   }
   if (mirrored) {
-    // The other side lies as far beyond the straight angle. A stated posture keeps its side.
+    // The other side lies as far beyond the straight angle. Clearing a solid may take it
+    // where the joint's room allows it.
     const straight: number = hingeTurn(upperVec, lowerVec, hingeAxisWorld, l1, l2, maxReach, -Math.PI, Math.PI, 0);
     const other: number = 2 * straight - appliedHingeRad;
-    if (posed || Math.abs(other - appliedHingeRad) <= 1e-5 || other < least || other > most) return false;
+    if (Math.abs(other - appliedHingeRad) <= 1e-5 || other < least || other > most) return false;
     appliedHingeRad = other;
   }
   outStep[hingeUnknown] = appliedHingeRad;

@@ -30,7 +30,7 @@ export function readOrder(reading: IReading): IReadingOrder {
       openSet: undefined,
       cycleMembers: undefined,
       resolvedEdges: undefined,
-      tableRows: undefined,
+      tableRows: reading.tableRows ??= new Map(),
       mannerTargets: undefined,
       pendingManners: undefined,
       offsetTies: undefined,

@@ -78,8 +78,10 @@ export function playMoment(
     const bodies: Map<number, IPlacedBody> = new Map();
     for (let o: number = 0; o < section.order.length; ++o) {
       const number: number = section.order[o]!;
+      const placementIndex: number = section.placements[number]!;
+      if (placementIndex < 0) continue;
       const body: IAutoMovieStagedBody = motion.bodies[number]!;
-      const placement: IAutoMovieStagedPlacement = body.placements[section.placements[number]!]!;
+      const placement: IAutoMovieStagedPlacement = body.placements[placementIndex]!;
       // Only this reading of a held frame sees a declared start. A nested frame
       // reads the original curves at its own second.
       const start = body.start && firstOf?.(number) === second

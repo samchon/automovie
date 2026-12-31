@@ -25,7 +25,8 @@ export function readMended<Text extends object, Value>(
   const lost: Map<string, AutoMovieGeometryRigReadingOperations.IReadingFinding> = new Map<string, AutoMovieGeometryRigReadingOperations.IReadingFinding>();
   const done: Set<string> = new Set<string>();
   let text: Text = declared;
-  for (;;) {
+  let seen: Set<string> | undefined;
+  for (let round: number = 0;; ++round) {
     const { report, value } = read(text);
     if (report.errors.length === 0) return close(value, report);
     const faults: readonly (readonly [AutoMovieGeometryRigReadingOperations.IReadingFinding, AutoMovieGeometryRigReadingOperations.IReadingRemedy | undefined])[] = orderFindings(report.errors, text, order).map(
@@ -88,7 +89,18 @@ export function readMended<Text extends object, Value>(
         uniqueGone.push(one);
       }
     }
-    text = mendText(text, remedies);
+    const mended: Text = mendText(text, remedies);
+    // A remedy that leaves the authored text unchanged cannot mend a synthetic path
+    // (such as an expanded oscillation key). No further round can make progress.
+    if (mended === text) return close(null, report);
+    // A long rewrite that revisits a text it wrote has entered a cycle and cannot end.
+    if (round >= 16) {
+      const signature: string = JSON.stringify(mended);
+      seen ??= new Set<string>();
+      if (seen.has(signature)) return close(null, report);
+      seen.add(signature);
+    }
+    text = mended;
     if (uniqueGone.length > 0) {
       for (let i: number = 0; i < uniqueGone.length; ++i)
         leftOut.push(uniqueGone[i]!);

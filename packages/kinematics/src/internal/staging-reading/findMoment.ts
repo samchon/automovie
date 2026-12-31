@@ -1,6 +1,7 @@
 import { AutoMovieGeometryRigReadingOperations } from "@automovie/geometry";
 import type {
   IAutoMovieInstantReference,
+  IAutoMovieNumberTable,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingAddress,
   IAutoMovieStagingStatement,
@@ -20,6 +21,7 @@ import { momentFields } from "./momentFields";
 import { operandReader } from "./operandReader";
 import { ownMomentKey } from "./ownMomentKey";
 import { readMoment } from "./readMoment";
+import { readTableRows } from "./readTableRows";
 
 /**
  * Find the number of the moment that a reference means. An offset, or a share of a time,
@@ -54,7 +56,7 @@ function openMoment(
   segments: AutoMovieGeometryRigReadingOperations.ReadingPath,
 ): number {
   // One declared place names another moment in each pass of an exclusion that comes in every one.
-  const passed: string = "entry" in stated ? "" : JSON.stringify(stated);
+  const passed: string = "entry" in stated ? "" : statedKey(reading, stated);
   const key: string = ownMomentKey(address, `open ${segments.join(".")} ${passed}`);
   const known: number | undefined = reading.derived.get(key);
   if (known !== undefined) return known;
@@ -62,6 +64,29 @@ function openMoment(
   addDuration(reading, address, 0, moment, 0);
   reading.derived.set(key, moment);
   return moment;
+}
+
+/** A deterministic key for a declared reference, reading each number table's rows once through the cache. */
+function statedKey(reading: IReading, stated: IAutoMovieInstantReference): string {
+  const key = (value: unknown): string => {
+    if (value === null || typeof value !== "object") return JSON.stringify(value);
+    if (Array.isArray(value)) return `[${value.map(key).join(",")}]`;
+    const record = value as Readonly<Record<string, unknown>>;
+    if (record["type"] === "table" && "by" in record && "rows" in record) {
+      const table = value as IAutoMovieNumberTable;
+      const rows: readonly IAutoMovieNumberTable.IRow[] = readTableRows(reading, table).rows;
+      return `{table:${key(rows)},by:${JSON.stringify(table.by)},otherwise:${table.otherwise === undefined ? "" : key(table.otherwise)}}`;
+    }
+    const names: readonly string[] = Object.keys(record).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    const parts: string[] = [];
+    for (const name of names) {
+      const entry: unknown = record[name];
+      if (entry === undefined) continue;
+      parts.push(`${JSON.stringify(name)}:${key(entry)}`);
+    }
+    return `{${parts.join(",")}}`;
+  };
+  return key(stated);
 }
 
 function findResolved(

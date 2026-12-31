@@ -147,7 +147,7 @@ export function cutSections(
       parted: parted ?? old.parted,
       partedLinks: partedLinks ?? old.partedLinks,
       opened: opened ?? old.opened,
-      order: batch.has(orders) || (asked && placements)
+      order: batch.has(orders) || placements
         ? selectedOrder(computed, placements ?? old.placements) : old.order,
       relations: batch.has(relations) ? Int32Array.from(relations) : old.relations,
     };
@@ -164,11 +164,12 @@ export function cutSections(
       for (let index = order.bodies.length - 1; index >= 0; --index) {
         const body = order.bodies[index]!;
         if (!active[body]) continue;
-        const placement = motion.bodies[body]!.placements[placements[body]!];
+        const at: number = placements[body]!;
+        const placement = at >= 0 ? motion.bodies[body]!.placements[at] : undefined;
         if (placement?.type === "held") active[placement.body] = true;
       }
     const selected = active ?? included;
-    return order.bodies.filter((body) => selected[body]!);
+    return order.bodies.filter((body) => selected[body]! && placements[body]! >= 0);
   }
 
   function section(

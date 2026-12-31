@@ -24,11 +24,13 @@ import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { spanOf } from "../test/trial/spanOf";
 import { turnBy } from "../test/trial/turnBy";
 import { withTimed } from "../test/trial/withTimed";
 import { findTargets } from "./findTargets";
 import { leadTargets } from "./leadTargets";
+import { prepareTargetTimes } from "./prepareTargetTimes";
 import { weighTargets } from "./weighTargets";
 
 /** Seconds of the moments of a jump. */
@@ -70,6 +72,47 @@ describe("The attitude that a body states where its support ends", (): void => {
       const { posed } = pitches.heights.find(({ second }) => second === RISES)!;
       near(posed, pitches.moved, TRIAL_SETTING.tolerance.distance, JSON.stringify(pitches));
     });
+
+  test("given targets cost no target discovery, while the discovering control exceeds that bound", (): void => {
+    withTimed({
+      ...TRIAL_SETTING, id: "given", end: atMoment("end"),
+      bodies: [
+        placeGround(),
+        placeBody(
+          "box",
+          createBlockRig({ id: "box", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] }),
+          { place: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.1, z: 0 } } },
+        ),
+      ],
+      statements: [
+        momentAt("begin", 0), momentAt("reach", 0.5), momentAt("end", 1),
+        goalOnPlace("goes", atMoment("reach"), onBody("box"), { x: 0.2, y: 0.1, z: 0 }),
+      ],
+    }, (declaration) => {
+      const step: number = declaration.steps.findIndex(({ stretches }) =>
+        stretches.some(({ body }) => declaration.staging.bodies[body]!.id === "box"));
+      assert.ok(step >= 0);
+      const base: IMovement = { ...acceptStaged(layBase(declaration)), led: [], corrections: [], masses: [] };
+      const first: IMovement = acceptStaged(firstWay(declaration, base, step));
+      const times = prepareTargetTimes(declaration);
+      let reads = 0;
+      const counted = {
+        activity: times.activity,
+        get rows() {
+          ++reads;
+          return times.rows;
+        },
+      };
+      const found = findTargets(declaration, step, counted);
+      const control: number = reads;
+      assert.ok(found.length > 0 && control > 0, `control discovery reads ${control}`);
+      reads = 0;
+      const { targets } = leadTargets(declaration, first, step, undefined, undefined, counted, found);
+      assert.equal(reads, 0, `given targets must not discover them again (reads ${reads})`);
+      assert.ok(control > reads);
+      assert.deepEqual(targets.map(({ second }) => second), found.map(({ second }) => second));
+    });
+  });
 
   for (const jumping of JUMPING_BODIES)
     test(`${jumping.name} is told when its way begins no earlier than the takeoff`, (): void => {
@@ -115,8 +158,9 @@ function jump({ rig, height, soles, yaw }: (typeof JUMPING_BODIES)[number], from
     const first: IMovement = acceptStaged(firstWay(timed, base, step));
     // Where the mass alone would have the body on its way up, before any pose is solved.
     let moved: readonly IAutoMovieResolvedPieces[] = first.pieces;
-    acceptStaged(weighTargets(timed, first, step, findTargets(timed, step).map(({ second }) => second), (_, pieces) => { moved = pieces; }));
-    const { timed: declared, movement, targets, plans } = leadTargets(timed, first, step);
+    const found = findTargets(timed, step);
+    acceptStaged(weighTargets(timed, first, step, found.map(({ second }) => second), (_, pieces) => { moved = pieces; }));
+    const { timed: declared, movement, targets, plans } = leadTargets(timed, first, step, undefined, undefined, undefined, found);
     const conflicts: readonly unknown[] = told.slice();
     const settled = acceptStaged(settleStep(declared, movement, movement, step, targets, () => ({ next: null, rounds: [] })));
     assert.equal(settled.type, "settled");
