@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedPose,
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
+  IAutoMovieWorkObserver,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsApproachLaying } from "../../services/AutoMovieKinematicsApproachLaying";
@@ -28,11 +29,17 @@ import { standStill } from "./standStill";
 import { sumTerms } from "./sumTerms";
 import { tellApproach } from "./tellApproach";
 
-/** Lay the way of each root and coordinate through its targets, each for itself. */
+/**
+ * Lay the way of each root and coordinate through its targets, each for itself.
+ *
+ * @param work Charged the targets of each body before they are looked up, and each track before it is laid or read.
+ */
 export function layApproach(
   props: AutoMovieKinematicsApproachLaying.IProps,
+  work?: IAutoMovieWorkObserver,
 ): IAutoMovieStagingResult<AutoMovieKinematicsApproachLaying.ILaid, AutoMovieKinematicsApproachLaying.ILaid> {
   const { over, start, unknowns } = props;
+  work?.debit("dependencies", props.targets.length + props.from.bodies.length + (over?.length ?? 0));
   const findings: StagedFinding[] = [];
   const kept: readonly INumberedTarget[] = keepTargets(props, findings);
   const steps: Map<number, IUnitStep> = new Map();
@@ -61,6 +68,8 @@ export function layApproach(
   for (const unknown of unknowns) {
     const targets: INumberedTarget[] = [];
     let firstTargetBody: IAutoMovieResolvedPose.IBody | undefined;
+    // Each root and coordinate reads all targets.
+    work?.debit("dependencies", kept.length * ((unknown.root ? 2 : 0) + unknown.coordinates.length));
     for (let k: number = 0; k < kept.length; ++k) {
       const target: INumberedTarget = kept[k]!;
       let found = targetBodies ? targetBodies[k]!.get(unknown.body) : undefined;
@@ -117,7 +126,7 @@ export function layApproach(
       const track of
       listTracks(props, unknown, from, targets, under, stepOf, findings)
     ) {
-      let { curve, furthest, told } = layWhole(track);
+      let { curve, furthest, told } = layWhole(track, work);
       let coordinate: number | "place" | "attitude";
       if (track.kind === "scalar") {
         const limits: ITrackLimits = {
@@ -129,7 +138,7 @@ export function layApproach(
         coordinate = unknown.coordinates[index++]!;
         let passed: number = curve === null
           ? 0
-          : countPassed(curve, limits, track.tolerance);
+          : countPassed(curve, limits, track.tolerance, work);
         // A speed that is not met here is added over the whole way later on, whatever the coordinate can do.
         const isShort = (): boolean => told.length > 0 &&
           limits.acceleration < Infinity;
@@ -138,11 +147,12 @@ export function layApproach(
           passed > 0 || isShort() ? levelTracks(track, limits) : []
         ) {
           if (passed === 0 && !isShort()) break;
-          const other: IWhole = layWhole(level);
+          const other: IWhole = layWhole(level, work);
           const left: number = countPassed(
             other.curve!,
             limits,
             track.tolerance,
+            work,
           );
           // It takes the place of the eased way only where it costs nothing else, but it may go back for a speed.
           if (left > passed || other.told.length > told.length) continue;
@@ -227,15 +237,15 @@ interface IWhole {
 }
 
 /** Lay one track. A turn that is passed is laid again without an overlap, which cannot pass it. */
-function layWhole(track: ITrack): IWhole {
+function layWhole(track: ITrack, work: IAutoMovieWorkObserver | undefined): IWhole {
   const told: StagedFinding[] = [];
-  const first = layTrack(track, new Set(), told);
-  const beyond: readonly IFurthest[] = findBeyond(track, first);
+  const first = layTrack(track, new Set(), told, work);
+  const beyond: readonly IFurthest[] = findBeyond(track, first, work);
   const passed: readonly number[] = first.turns.filter((turn) =>
     beyond.some((one) => one.target === turn),
   );
   if (passed.length === 0)
     return { curve: first.curve, furthest: beyond, told };
-  const again = layTrack(track, new Set(passed), told);
-  return { curve: again.curve, furthest: findBeyond(track, again), told };
+  const again = layTrack(track, new Set(passed), told, work);
+  return { curve: again.curve, furthest: findBeyond(track, again, work), told };
 }

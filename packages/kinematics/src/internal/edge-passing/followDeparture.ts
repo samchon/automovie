@@ -25,7 +25,8 @@ export function followDeparture(
   tolerance: ITimed["staging"]["staging"]["tolerance"],
 ): readonly IAutoMovieStagedCurve[] | null {
   if (follow.length === 0) return [];
-  const times = Array.from(curves[0]!.times);
+  // Each curve has knots of its own, and one that stands has two, so every one of them is read.
+  const times = [...new Set(curves.flatMap((curve) => Array.from(curve.times)))].sort((a, b) => a - b);
   const known = new Map<number, Float64Array>();
   const ends = new Float64Array(follow.length);
   known.set(times[0]!, ends);

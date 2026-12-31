@@ -1,4 +1,4 @@
-﻿# src/templates/vehicles/AutoMovieArchetypeWheelbarrow.ts#AutoMovieArchetypeWheelbarrow.part
+# src/templates/vehicles/AutoMovieArchetypeWheelbarrow.ts#AutoMovieArchetypeWheelbarrow.part
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

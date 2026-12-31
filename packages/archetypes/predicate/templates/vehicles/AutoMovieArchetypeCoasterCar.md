@@ -1,4 +1,4 @@
-﻿# src/templates/vehicles/AutoMovieArchetypeCoasterCar.ts#AutoMovieArchetypeCoasterCar.part
+# src/templates/vehicles/AutoMovieArchetypeCoasterCar.ts#AutoMovieArchetypeCoasterCar.part
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

@@ -47,6 +47,7 @@ export function buildStepSystem(
   );
   for (const [column, { parts }] of columns.entries()) {
     const { first, last } = ranges[column]!;
+    work?.debit("operations", (last - first + 1) * parts.length);
     const at = column % width;
     let before = 0;
     for (let k = first; k <= last; ++k) {

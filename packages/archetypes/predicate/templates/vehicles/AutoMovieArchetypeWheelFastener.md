@@ -1,4 +1,4 @@
-﻿# src/templates/vehicles/AutoMovieArchetypeWheelFastener.ts#AutoMovieArchetypeWheelFastener.part
+# src/templates/vehicles/AutoMovieArchetypeWheelFastener.ts#AutoMovieArchetypeWheelFastener.part
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

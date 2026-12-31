@@ -1,4 +1,4 @@
-﻿# src/templates/vehicles/AutoMovieArchetypeDinghy.ts#AutoMovieArchetypeDinghy.part
+# src/templates/vehicles/AutoMovieArchetypeDinghy.ts#AutoMovieArchetypeDinghy.part
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

@@ -5,8 +5,11 @@ import type { IWayKey } from "./IWayKey";
 /**
  * Write each departure as cubic pieces over seconds, as `readDeparture` reads it.
  *
- * Changed freedoms share the full key times; unchanged zero freedoms store a single
- * two-knot zero piece over `[start, end]` instead of repeating zero cubic pieces.
+ * A freedom stores the key times at which its value changes. A key inside a run of
+ * one value is left out, since the pieces on both its sides are that constant and
+ * one piece over the run reads the same. Freedoms that keep every key share the
+ * times, and those that never leave zero share one two-knot zero piece over
+ * `[start, end]`.
  */
 export function writeDepartures(
   keys: readonly IWayKey[],
@@ -17,7 +20,6 @@ export function writeDepartures(
     keys[keys.length - 1]!.second,
   );
   const stillCoefficients: Float64Array = new Float64Array(4);
-  const pieceCount: number = keys.length - 1;
   return Array.from(
     keys[0]!.departures,
     (_, k): IAutoMovieStagedCurve => {
@@ -37,10 +39,18 @@ export function writeDepartures(
           coefficients: stillCoefficients,
         };
       }
+      const kept: IWayKey[] = keys.filter(
+        ({ departures }, i) =>
+          i === 0 ||
+          i === keys.length - 1 ||
+          departures[k] !== keys[i - 1]!.departures[k] ||
+          departures[k] !== keys[i + 1]!.departures[k],
+      );
+      const pieceCount: number = kept.length - 1;
       const coefficients: Float64Array = new Float64Array(4 * pieceCount);
       for (let piece: number = 0; piece < pieceCount; ++piece) {
-        const from: IWayKey = keys[piece]!;
-        const to: IWayKey = keys[piece + 1]!;
+        const from: IWayKey = kept[piece]!;
+        const to: IWayKey = kept[piece + 1]!;
         const span: number = to.second - from.second;
         const startValue: number = from.departures[k]!;
         const change: number = to.departures[k]! - startValue;
@@ -53,7 +63,10 @@ export function writeDepartures(
       return {
         kind: "scalar",
         width: 1,
-        times,
+        times:
+          kept.length === keys.length
+            ? times
+            : Float64Array.from(kept, ({ second }) => second),
         coefficients,
       };
     },

@@ -1,4 +1,5 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { IFurthest } from "./IFurthest";
 import type { ILaidTrack } from "./ILaidTrack";
@@ -9,12 +10,16 @@ import type { ITrack } from "./ITrack";
  * the extremes of its cubics.
  *
  * Several numbers that move together are read along the way that leads to the target.
+ *
+ * @param work Charged the cubics of the curve before they are read.
  */
 export function findBeyond(
   track: ITrack,
   { curve }: ILaidTrack,
+  work?: IAutoMovieWorkObserver,
 ): readonly IFurthest[] {
   if (!curve) return [];
+  work?.debit("operations", track.targets.length + curve.coefficients.length / 4);
   const anchors = [
     { second: track.start, value: track.value },
     ...track.targets,

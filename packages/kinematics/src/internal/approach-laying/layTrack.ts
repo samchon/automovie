@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { ICurveTerm } from "./ICurveTerm";
@@ -45,6 +46,7 @@ const ROUNDING = AutoMovieGeometryMath.pow(2, -40);
  *
  * @param track One with a target at least.
  * @param held Targets at which the next movement waits until this one is over, by their place in the track.
+ * @param work Charged an attempt before the track is laid, also when it is laid again, and each of its parts before it is calculated.
  *
  * @reference E. A. Henis, T. Flash, "A Computational Mechanism to Account for Averaged Modified Hand Trajectories", NIPS 4, 1991, https://papers.neurips.cc/paper_files/paper/1991/file/7d04bbbe5494ae9d2f5a76aa1c00fa2f-Paper.pdf, section 2.1: two point-to-point movements that begin at different seconds are added, and the first runs to its intended end. Departure: any number of them, each a step of three cubics, whose sizes are solved so that every target is met at its second.
  */
@@ -52,7 +54,9 @@ export function layTrack(
   track: ITrack,
   held: ReadonlySet<number>,
   findings: StagedFinding[],
+  work?: IAutoMovieWorkObserver,
 ): ILaidTrack {
+  work?.debit("attempts");
   const { start } = track;
   const targets: ITrack.ITarget[] = [...track.targets];
   const width: number = track.value.length;
@@ -70,7 +74,7 @@ export function layTrack(
   if (track.rate.some((rate) => rate !== 0)) {
     known.push(placeRunOut(start, targets[0]!.second - start, track.rate));
   }
-  const readKnown = prepareTermSum(known, width);
+  const readKnown = prepareTermSum(known, width, work);
   const initial = readKnown(start, "right").values;
   const met = targets.map((target) => readKnown(target.second, "left"));
   const apart = (
@@ -112,7 +116,7 @@ export function layTrack(
     const { number, rate, second } = targets[k]!;
     if (rate === null) continue;
     if (plain === undefined) {
-      const readOver = prepareTermSum(track.over, width);
+      const readOver = prepareTermSum(track.over, width, work);
       const first = readOver(start, "right").values;
       const running = targets.map((target) => readOver(target.second, "left").values);
       plain = apart((i) => running[i]!, first);
@@ -190,6 +194,7 @@ export function layTrack(
     ? 1
     : ROUNDS;
   for (let round: number = 0; round < rounds; ++round) {
+    work?.debit("operations", targets.length * width);
     for (const k of every) {
       const { second, step, time } = targets[k]!;
       const seconds: number = second - begins[k]!;
@@ -263,8 +268,9 @@ export function layTrack(
       begins,
       ways,
       asked,
+      work,
     );
-    const solved = solveSizes(rows, right, band);
+    const solved = solveSizes(rows, right, band, work);
     if (typeof solved === "number") {
       const { number, second } = targets[columns[solved]!.k]!;
       // Movements that follow one another always decide their sizes, at the latest without a speed.
@@ -286,6 +292,7 @@ export function layTrack(
           : track,
         waits,
         findings,
+        work,
       );
     }
     extra = every.map(() => null);
@@ -315,6 +322,7 @@ export function layTrack(
       // A spline fitted across a wait can turn before the chord moves.
       // A running curve or an overlapping step can start the turn earlier.
       const anchor = anchors[k]!.second;
+      work?.debit("operations", terms.length);
       let begin = Math.max(anchor, begins[k]!);
       for (const term of terms) {
         if (begin === anchor) break;
@@ -339,13 +347,14 @@ export function layTrack(
           unitOf(anchors[k]!.value),
           value,
           track.tolerance,
+          work,
         ),
       );
     }
     if (through.length === 0) continue;
     const from: number = Math.max(anchors[k]!.second, time.begin);
     const whole: number = (second - time.begin) / (time.share ?? 1);
-    readPassage ??= prepareTermSum(terms, width);
+    readPassage ??= prepareTermSum(terms, width, work);
     const read = readPassage;
     const base: Float64Array = read(anchors[k]!.second, "right").values;
     const missing = through.map((one) => {
@@ -377,6 +386,7 @@ export function layTrack(
       second,
       [time.begin + whole * step.times[1]!, time.begin + whole * step.times[2]!],
       passed.map((one) => one.value),
+      work,
     );
     if (spline.length !== 0) terms.push(...spline);
     else findings.push(tellApproach({
@@ -392,7 +402,7 @@ export function layTrack(
   );
   return {
     curve: moving || track.kind !== "scalar"
-      ? writeSum(track.kind, anchors, terms, targets.at(-1)!.time.stop)
+      ? writeSum(track.kind, anchors, terms, targets.at(-1)!.time.stop, work)
       : null,
     turns,
   };

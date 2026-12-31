@@ -1,4 +1,4 @@
-﻿# src/templates/vehicles/AutoMovieArchetypeServiceJack.ts#AutoMovieArchetypeServiceJack.part
+# src/templates/vehicles/AutoMovieArchetypeServiceJack.ts#AutoMovieArchetypeServiceJack.part
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

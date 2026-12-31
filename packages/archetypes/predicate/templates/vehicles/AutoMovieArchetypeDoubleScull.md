@@ -1,4 +1,4 @@
-﻿# src/templates/vehicles/AutoMovieArchetypeDoubleScull.ts#AutoMovieArchetypeDoubleScull.part
+# src/templates/vehicles/AutoMovieArchetypeDoubleScull.ts#AutoMovieArchetypeDoubleScull.part
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

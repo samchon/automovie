@@ -1,4 +1,4 @@
-﻿# src/templates/vehicles/AutoMovieArchetypeShoppingTrolley.ts#AutoMovieArchetypeShoppingTrolley.part
+# src/templates/vehicles/AutoMovieArchetypeShoppingTrolley.ts#AutoMovieArchetypeShoppingTrolley.part
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
+import type { IAutoMovieWorkObserver } from "@automovie/interface";
 
 import { isOneSecond } from "../curve-writing/isOneSecond";
 import type { ICurveTerm } from "./ICurveTerm";
@@ -25,6 +26,7 @@ import { sumTerms } from "./sumTerms";
  * @param from The attitude at the first second, of unit length.
  * @param to That at the last one.
  * @param tolerance Quaternion norm tolerance on S^3 (half the stated 3D angle tolerance in radians), above 0.
+ * @param work Charged the terms of each span before it is read, and of each piece before the pieces are made.
  *
  * @reference C. A. Hall and W. W. Meyer, "Optimal Error Bounds for Cubic Spline Interpolation",
  *   Journal of Approximation Theory 16(2):105–122 (1976): `(5 / 384) h^4 ||g''''||_inf` for
@@ -38,6 +40,7 @@ export function bowTurn(
   from: Float64Array,
   to: Float64Array,
   tolerance: number,
+  work?: IAutoMovieWorkObserver,
 ): readonly ICurveTerm[] {
   const way: Float64Array = to.map((value, c) => value - from[c]!);
   const square: number = way.reduce((sum, value) => sum + value * value, 0);
@@ -53,11 +56,12 @@ export function bowTurn(
   ).values;
   const partOf = (values: Float64Array): number =>
     values.reduce((sum, value, c) => sum + value * way[c]!, 0) / square;
-  const spans: readonly ISpan[] = listSpans(terms, begin, end, partOf, partOf(base));
+  const spans: readonly ISpan[] = listSpans(terms, begin, end, partOf, partOf(base), work);
   const longest: number = longestPiece(spans, cosine, tolerance);
   const seconds: number[] = [begin];
   for (const { start, stop } of spans) {
     const count: number = Math.max(1, Math.ceil((stop - start) / longest));
+    work?.debit("operations", count * (1 + terms.length));
     for (let index: number = 1; index < count; ++index)
       seconds.push(start + (index * (stop - start)) / count);
     seconds.push(stop);
@@ -119,6 +123,7 @@ function listSpans(
   end: number,
   partOf: (values: Float64Array) => number,
   first: number,
+  work: IAutoMovieWorkObserver | undefined,
 ): readonly ISpan[] {
   const moving = terms.map(({ times, coefficients, sizes }) => ({ times, coefficients, weight: partOf(sizes) }))
     .filter(({ weight }) => weight !== 0);
@@ -132,6 +137,7 @@ function listSpans(
   return bends.slice(1).map((stop, index): ISpan => {
     const start: number = bends[index]!;
     const half: number = (stop - start) / 2;
+    work?.debit("operations", moving.length);
     const cubic: Float64Array = Float64Array.of(-first, 0, 0, 0);
     for (const { times, coefficients, weight } of moving) {
       // A bend can miss the second that it names by rounding. The middle lies in the right piece.

@@ -1,4 +1,4 @@
-﻿# src/templates/vehicles/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partHub
+# src/templates/vehicles/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partHub
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 

@@ -2,7 +2,7 @@ import {
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve } from "@automovie/interface";
+import type { IAutoMovieStagedCurve, IAutoMovieWorkObserver } from "@automovie/interface";
 
 import type { ITrackLimits } from "./ITrackLimits";
 
@@ -11,12 +11,15 @@ import type { ITrackLimits } from "./ITrackLimits";
  * and 3 for both. No joint can be outside its range, so that weighs more.
  *
  * @param tolerance How far behind its range it still counts as inside.
+ * @param work Charged the pieces before they are read.
  */
 export function countPassed(
   { times, coefficients }: IAutoMovieStagedCurve,
   { speed, acceleration, least, most }: ITrackLimits,
   tolerance: number,
+  work?: IAutoMovieWorkObserver,
 ): number {
+  work?.debit("operations", times.length - 1);
   const { cubicAcceleration, cubicRange } = AutoMovieGeometryCubicPieceOperations;
   let [isTooFast, isOutside]: [boolean, boolean] = [false, false];
   for (let piece: number = 0; piece + 1 < times.length; ++piece) {

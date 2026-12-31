@@ -1,4 +1,4 @@
-﻿# src/templates/vehicles/AutoMovieArchetypeHelicopter.ts#AutoMovieArchetypeHelicopter.part
+# src/templates/vehicles/AutoMovieArchetypeHelicopter.ts#AutoMovieArchetypeHelicopter.part
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
