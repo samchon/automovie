@@ -5,6 +5,7 @@ import type {
 
 import { placedByDeclarations } from "../least-work/placedByDeclarations";
 import type { ITimed } from "../leg-solving/ITimed";
+import { rootSections } from "../root-carrying/rootSections";
 
 /**
  * Joining adjacent corrections gives their joints a common time. A freedom
@@ -13,11 +14,13 @@ import type { ITimed } from "../leg-solving/ITimed";
  * follow the solved entry value and are applied by holdLocks and keepLocks.
  */
 export function correctionRoots(
-  { staging, schedule }: Pick<ITimed, "staging" | "schedule">,
+  timed: Pick<ITimed, "staging" | "schedule" | "holders" | "ways" | "roots">,
   unknowns: IAutoMovieResolvedSpan["unknowns"],
 ) {
+  const { staging, schedule } = timed;
   type Sections = Map<number | null, IAutoMovieMotionInterval[]>;
   const held = new Map<number, Sections>();
+  const relationHeld = new Map<number, IAutoMovieMotionInterval[]>();
   const allowed = new Map(unknowns.map((one) => [one.body, one]));
   const add = (body: number, axis: number | null, time: IAutoMovieMotionInterval): void => {
     const one = allowed.get(body);
@@ -31,8 +34,16 @@ export function correctionRoots(
   for (const { body, root } of unknowns)
     if (root && staging.bodies[body]!.fixed) add(body, null, { start: -Infinity, end: Infinity });
   placedByDeclarations({ staging, schedule }, add, new Set(allowed.keys()));
+  if (unknowns.some((one) => one.root))
+    for (const section of rootSections(timed as ITimed, true))
+      if (typeof section.by === "number" && section.holder === -1 && allowed.get(section.body)?.root) {
+        const list = relationHeld.get(section.body);
+        if (list) list.push(section.interval);
+        else relationHeld.set(section.body, [section.interval]);
+      }
   for (const own of held.values())
     for (const list of own.values()) list.sort((a, b) => a.start - b.start);
+  for (const list of relationHeld.values()) list.sort((a, b) => a.start - b.start);
   return {
     /** A held offset can continue only through a wholly free stretch. */
     open: (
@@ -74,11 +85,13 @@ export function correctionRoots(
       within: IAutoMovieMotionInterval,
       axis: number | null = null,
     ): readonly IAutoMovieMotionInterval[] => {
-      const list = held.get(body)?.get(axis);
-      if (!list) return [within];
+      const list = held.get(body)?.get(axis) ?? [];
+      const relations = axis === null ? relationHeld.get(body) ?? [] : [];
+      if (list.length === 0 && relations.length === 0) return [within];
+      const blocked = [...list, ...relations].sort((a, b) => a.start - b.start);
       const free: IAutoMovieMotionInterval[] = [];
       let start = within.start;
-      for (const time of list) {
+      for (const time of blocked) {
         if (time.start > within.end) break;
         if (time.end < start) continue;
         if (start < time.start) free.push({ start, end: time.start });

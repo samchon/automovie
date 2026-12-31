@@ -124,9 +124,7 @@ export function turnAlong(
     }
     let last: number = first;
     while (last + 1 < stands.length && !stands[last + 1]) ++last;
-    const steep: readonly (readonly [number, number])[] = up
-      ? []
-      : findSteep(way, first, last, least);
+    const steep: readonly (readonly [number, number])[] = findSteep(way, first, last, least);
     const [from, to]: readonly [number, number] = [
       way.times[first]!,
       way.times[last + 1]!,

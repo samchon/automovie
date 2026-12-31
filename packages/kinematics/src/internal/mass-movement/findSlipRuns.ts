@@ -269,7 +269,9 @@ export function findSlipRuns(
       const next = samples[index + 1];
       const reverses = next && AutoMovieGeometryVector3.length(next.slip) > still &&
         AutoMovieGeometryVector3.dot(next.slip, ref) < 0;
-      const atKnot = sample.second === sample.stretch.end && sample.second - high.second <= time;
+      const atKnot = sample.second === sample.stretch.end &&
+        (sample.second - high.second <= time ||
+          AutoMovieGeometryVector3.length(sample.slip) <= still);
       close(low.second, reverses || atKnot ? sample.second : low.second);
       continue;
     }

@@ -97,6 +97,13 @@ export function joinSpan(
   };
   let previousBase: readonly IAutoMovieResolvedPieces[] | undefined;
   let lookup: ReturnType<typeof findPieces.reader> | undefined;
+  let heldSections: ReturnType<typeof rootSections> | undefined;
+  const relationHeld = (body: number, second: number): boolean => {
+    heldSections ??= rootSections(timed, true);
+    return heldSections.some((section) =>
+      section.body === body && typeof section.by === "number" && section.holder === -1 &&
+      section.interval.start <= second && second <= section.interval.end);
+  };
   const joinPart = (
     base: readonly IAutoMovieResolvedPieces[],
     body: number,
@@ -113,7 +120,21 @@ export function joinSpan(
     // A contact on the cut can change velocity without changing the
     // pose or anything on the completed side of the cut.
     const keepsRate = (second: number, landing: boolean): boolean => {
-      if (unknown.root || between === "clear") return false;
+      if (unknown.root) {
+        if (between === "clear") return false;
+        if (relationHeld(body, second)) return true;
+        if (!lookup || previousBase !== base) {
+          previousBase = base;
+          lookup = findPieces.reader(base);
+        }
+        const part = lookup(body, second, landing ? "right" : "left");
+        if (!part?.place) return false;
+        const [left, right] = [new Float64Array(3), new Float64Array(3)];
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(part.place, second, "left", left);
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(part.place, second, "right", right);
+        return left.some((value, index) => !Object.is(value, right[index]));
+      }
+      if (between === "clear") return false;
       const knot = knots[at(second, false)];
       if (knot?.second !== second || !knot.before) return false;
       const left = knot.before.bodies.find((one) => one.body === body);

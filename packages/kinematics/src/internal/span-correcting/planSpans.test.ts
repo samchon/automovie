@@ -15,6 +15,35 @@ import { planSpans } from "./planSpans";
 import { uniteSpans } from "./uniteSpans";
 
 describe("Choosing the next solves of one step", (): void => {
+  test("a speed limit proved unreachable by an earlier span is not widened again", () => {
+    const older = { ...solvedOf(spanAt(0, 1)), unreachable: [{ start: 0, end: 2, body: 0, part: "joint" }] };
+    const limit = (ambiguous: boolean): AutoMovieKinematicsBaseChecking.IChecked => {
+      const base = checkedAt(1.5);
+      return {
+        ...base,
+        violations: [{
+          ...base.violations[0]!,
+          of: {
+            type: "limit", field: "speed", body: "a", part: "joint",
+            limit: { value: 10, unit: "deg" },
+            ...(ambiguous && { ambiguous: true }),
+          },
+        }],
+      };
+    };
+    const span = spanAt(1, 2, 0);
+    const refused = planSpans([older], [span], limit(false), true, IDS);
+    assert.equal(refused.grown, false);
+    assert.ok(refused.works === null || refused.works.length === 1);
+    assert.equal(refused.ended.length, 1);
+    assert.equal(refused.ended[0]!.work, "refinement");
+    const ambiguous = { ...older, unreachable: [{ ...older.unreachable[0]!, ambiguous: true }] };
+    const grown = planSpans([ambiguous], [span], limit(true), true, IDS);
+    assert.equal(grown.grown, true);
+    assert.equal(grown.works?.length, 1);
+    assert.deepEqual(grown.ended, []);
+  });
+
   test("a new mandatory boundary replaces a previously rejected contact split", () => {
     const prior = { ...solvedOf(spanAt(0, 1)), between: [0.5], unjoined: [0.5] };
     const next = planSpans([prior], [{ ...spanAt(0, 1, 0), seconds: Float64Array.of(0, 0.5, 1) }],
