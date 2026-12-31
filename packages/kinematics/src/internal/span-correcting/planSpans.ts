@@ -66,10 +66,11 @@ export function planSpans(
   for (const span of spans) {
     if (span.violations.length > 0 && span.violations.every((index) => {
       const violation = violations[index]!;
-      return violation.of.type === "limit" && violation.of.field === "speed" &&
-        works.some((work) => work.unreachable?.some((one) =>
-          !one.ambiguous && one.start <= violation.worst && violation.worst <= one.end &&
-          ids[one.body] === violation.of.body && one.part === violation.of.part));
+      const of = violation.of;
+      if (of.type !== "limit" || of.field !== "speed") return false;
+      return works.some((work) => work.unreachable?.some((one) =>
+        !one.ambiguous && one.start <= violation.worst && violation.worst <= one.end &&
+        ids[one.body] === of.body && one.part === of.part));
     })) {
       ended.push({
         work: "refinement",
