@@ -508,7 +508,9 @@ test("a fresh trial sees pinned declarations and releases projected copies after
         assert.equal(trial.usage().live, bytes.byteLength);
         throw new Error("projection rejected");
       }), /projection rejected/u);
-      assert.equal(trial.usage().allocated, bytes.byteLength);
+      // Three fields, one map entry and the view-to-backing link are copied.
+      // Two more slots pair the source backing with its clone.
+      assert.equal(trial.usage().allocated, bytes.byteLength + 8 * (3 + 2 + 1 + 2));
       assert.equal(trial.usage().live, 0);
     } finally {
       pin.release();
@@ -541,7 +543,8 @@ test("one detached backing spans aliased projections and one encoding survives r
       assert.notEqual(copy.one.buffer, backing);
       assert.equal(copy.one.buffer, copy.two.buffer);
       assert.equal(trial.usage().live, 17);
-      assert.equal(trial.usage().allocated, 17);
+      // Two fields, two view-to-backing links and one pair of backings.
+      assert.equal(trial.usage().allocated, 17 + 8 * (2 + 2 + 2));
       assert.equal(inspect(context, "small"), 5);
       assert.equal(trial.usage().live, 17);
     });
@@ -567,6 +570,8 @@ test.each([8, 16])("a projection queues each owner once for %i aliased slots", (
       assert.equal(after.spent.dependencies - before.spent.dependencies, 6);
       // The two record fields, two map slots and two view-to-backing links.
       assert.equal(after.spent.traversed - before.spent.traversed, 8 * (count + 6) + 4);
+      // The slots and the pair of backings are released with the call.
+      assert.equal(after.allocated - before.allocated, 8 * (count + 6 + 2) + 4);
       assert.equal(after.live - before.live, 4);
       assert.deepEqual(copy, source);
       const [key] = copy.links.keys();
@@ -577,7 +582,8 @@ test.each([8, 16])("a projection queues each owner once for %i aliased slots", (
       assert.equal(copy.rows[0]![1], 9);
       assert.equal(bytes[1], 2);
       assert.throws(() => cloneProjection(db.store, { source, invalid: () => 0 }), { name: "DataCloneError" });
-      assert.equal(trial.usage().allocated - after.allocated, 4);
+      // The outer record adds its two fields.
+      assert.equal(trial.usage().allocated - after.allocated, 8 * (count + 6 + 2 + 2) + 4);
       assert.equal(trial.usage().live, after.live);
     });
     assert.equal(trial.usage().live, 0);
@@ -785,9 +791,14 @@ test("edits charge visible bytes, equal comparisons and copies before refusal", 
   assert.equal(trial.usage().allocated, 7);
   assert.equal(trial.usage().exceeded, null);
   const bad = { ...declared, id: "bad", unsupported: () => 1 };
-  assert.equal(compiler.add(bad).success, false);
+  const refused = compiler.add(bad);
+  assert.ok(!refused.success);
   assert.equal(trial.usage().exceeded, "traversed");
-  assert.equal(trial.usage().allocated, 14);
+  // The refused edit reserves its buffers again, and each slot of the findings that it hands over.
+  const slotsOf = (item: unknown): number => item !== null && typeof item === "object"
+    ? Object.values(item).reduce((sum: number, one: unknown) => sum + 1 + slotsOf(one), 0)
+    : 0;
+  assert.equal(trial.usage().allocated, 14 + 8 * slotsOf(refused.errors));
   assert.equal(trial.usage().live, 0);
 });
 

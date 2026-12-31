@@ -69,6 +69,8 @@ export function prepareDeparture(
     ({ unit }) => (unit === "deg" ? DEGREES : 1),
   );
   let bearers: { second: number; links: ReadonlyMap<number, number> } | undefined;
+  // Declared above the return below, which the functions that follow it cannot run.
+  let ridersByHolder: Map<number, number[]> | undefined;
   let last: ILast | null = null;
 
   /** First coordinate of each swing of which one may leave its way. */
@@ -554,7 +556,6 @@ export function prepareDeparture(
     }
   }
 
-  let ridersByHolder: Map<number, number[]> | undefined;
   /** The link of the body on which each other one hangs then, itself or through others. */
   function bearersAt(second: number): ReadonlyMap<number, number> {
     if (bearers?.second === second) return bearers.links;
