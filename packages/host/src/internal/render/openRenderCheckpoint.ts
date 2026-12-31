@@ -98,7 +98,7 @@ export async function openRenderCheckpoint(
   let previous: IPreviousFrames | undefined;
   // Keep output from mutable inputs private until their last read. A crashed
   // or superseded attempt cannot publish its writes into a later retry.
-  const pending = new Map<string, string>();
+  const pending = new Map<string, { file: string; next: number | undefined }>();
   const deferred: boolean = Boolean(inputs?.current || mounted);
   let serial = 0;
   let admitted = false;
@@ -110,9 +110,9 @@ export async function openRenderCheckpoint(
     checkMount();
     return file;
   }
-  async function retain(target: string, parts: readonly Uint8Array[]): Promise<void> {
+  async function retain(target: string, parts: readonly Uint8Array[], next?: number): Promise<void> {
     const file = await stageFile(target, parts);
-    if (deferred) pending.set(target, file);
+    if (deferred) pending.set(target, { file, next });
     else await fs.rename(file, target);
   }
   async function removeRecovery(): Promise<void> {
@@ -164,7 +164,7 @@ export async function openRenderCheckpoint(
         // between a frame and the manifest that names its generation.
         const recovery = stagedRecovery;
         if (recovery !== undefined) await removeRecovery();
-        for (const [target, file] of [...pending].reverse())
+        for (const [target, { file }] of [...pending].reverse())
           await fs.rename(file, target);
         if (recovery !== undefined) {
           await fs.rename(recovery, recoveryFile);
@@ -464,7 +464,7 @@ export async function openRenderCheckpoint(
                 const decode = (bytes: Buffer) =>
                   decodeFrame(bytes, target, subject, index, passes, frameIdentity, call, deep);
                 const pictures = staged
-                  ? decode(await fs.readFile(staged, { signal }))
+                  ? decode(await fs.readFile(staged.file, { signal }))
                   : await readKept(target, decode);
                 // A different pass list or diagnostic request is a valid
                 // drawing of this index. Leave its slot intact for its owner.
@@ -568,14 +568,18 @@ export async function openRenderCheckpoint(
               metadata = { index, identity: frameIdentity, seconds, next, width, height, aligned: true };
               if (keptFlows.has(index)) {
                 const staged = pending.get(target);
-                const kept = staged
-                  ? decodeFlow(await fs.readFile(staged, { signal }), target, metadata)
-                  : await readKept(target, (bytes) => decodeFlow(bytes, target, metadata));
+                // A private slot may hold a valid flow for a different endpoint.
+                // Replace it only after the new drawing succeeds.
+                const kept = !staged
+                  ? await readKept(target, (bytes) => decodeFlow(bytes, target, metadata))
+                  : Object.is(staged.next, next)
+                    ? decodeFlow(await fs.readFile(staged.file, { signal }), target, metadata)
+                    : null;
                 if (kept !== null) {
                   checkMount();
                   return kept;
                 }
-                keptFlows.delete(index);
+                if (!staged) keptFlows.delete(index);
               }
               const source = manifest.keys && await borrow();
               if (source?.covers(index, seconds) && source.covers(following, next)) {
@@ -603,6 +607,7 @@ export async function openRenderCheckpoint(
               pack(metadata, [
                 new Uint8Array(flow.buffer, flow.byteOffset, flow.byteLength),
               ]),
+              next,
             );
             keptFlows.add(index);
             return flow;

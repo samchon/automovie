@@ -28,7 +28,8 @@ test.each([12, 24])("compiles one scene for %i repeated requests and replaces an
   let scenes = 0;
   const session = new compiler.AutoMovieCompiler({ observe(event) {
     if (event.name === "model.scene" && event.type === "service") ++scenes;
-    if (event.name === "partModel.appearance" && event.type === "execute") ++scenes;
+    // Count surface realization independently of the painted product.
+    if (event.name === "partModel.surface" && event.type === "execute") ++scenes;
     if ((event.name === "model.product" || event.name === "partModel.appearance") &&
         (event.type === "execute" || event.type === "reuse"))
       events.push(event.type);
@@ -311,7 +312,7 @@ test.each([12, 24])("distinct prototypes keep the same places, slot edit, camera
       if (event.type === "execute" &&
           (event.name === "model.product" || event.name === "partModel.appearance")) ++products;
       if (event.type === "service" && event.name === "model.scene") ++scenes;
-      if (event.type === "execute" && event.name === "partModel.appearance") ++scenes;
+      if (event.type === "execute" && event.name === "partModel.surface") ++scenes;
     });
     const runtime = geometry.AutoMovieGeometryPopulationRuntime;
     const compiled = runtime.materializeCompiledPopulation({ population: design, models });

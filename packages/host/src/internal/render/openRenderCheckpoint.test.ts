@@ -774,6 +774,37 @@ describe("openRenderCheckpoint", () => {
     });
   });
 
+  test("replaces only the private flow when a deferred request changes its endpoint", async () => {
+    await withRoot(async (root) => {
+      const identity = "4".repeat(64);
+      const directory = path.join(root, "retained");
+      const checkpoint = { directory, identity, rendererIdentity: "fixture" };
+      const inputs = {
+        identity, files: new Map<string, string>(), environment: "controlled",
+        current: async () => true,
+      };
+      const draw = drawSession();
+      const openDeferred = () => openRenderCheckpoint(
+        { root, subject: null, props: null }, checkpoint, profile, draw.open, inputs,
+      );
+      const opened = await openDeferred();
+      const call = { seconds: 0.25, next: 0.5, width: 2, height: 2 };
+      const other = { ...call, next: 0.75 };
+      for (const request of [call, other, other, call])
+        assert.deepEqual(await opened.session.flow(request, "flow"), new Float32Array(8).fill(request.next));
+      assert.deepEqual(draw.flows, [0.25, 0.25, 0.25]);
+      assert.deepEqual(opened.receipt.redrawn, []);
+      assert.deepEqual((await fs.readdir(directory)).filter((name) => name.startsWith("flow-")), []);
+      await opened.session.close();
+
+      const reopened = await openDeferred();
+      assert.deepEqual(await reopened.session.flow(call, "flow"), new Float32Array(8).fill(0.5));
+      assert.deepEqual(draw.flows, [0.25, 0.25, 0.25]);
+      assert.deepEqual(reopened.receipt.redrawn, []);
+      await reopened.session.close();
+    });
+  });
+
   test("draws concurrent flows for one start index without sharing or displacing the retained result", async () => {
     await withRoot(async (root) => {
       const base = drawSession();

@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
-/** Stable key that distinguishes one inspection finding by every field it reports. */
+/** Group findings by checker, evidence key, code and ordered paths across observations. */
 export function findingKey(finding: IAutoMovieInspectionDiagnostics.IFinding): string {
   let key: string = `${finding.check.length}:${finding.check}|${finding.key.length}:${finding.key}|`;
   key += finding.code === undefined ? "-" : `${finding.code.length}:${finding.code}`;
