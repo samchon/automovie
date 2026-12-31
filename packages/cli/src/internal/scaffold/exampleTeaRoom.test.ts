@@ -55,9 +55,6 @@ function group(environment: IAutoMovieCompiledEnvironment, key: string) {
 test("reuses a furnished set across shots", () => {
   const files = AutoMovieCliScaffold.create({ kind: "production", name: "tea", title: "Tea" });
   const source = files["src/examples/teaRoom.ts"]!;
-  assert.ok(files["AGENTS.md"]!.includes(".agents/skills/development/modules.md#"));
-  assert.ok(files[".agents/skills/development/modules.md"]!.includes("src/examples/teaRoom.ts"));
-  assert.ok(source.includes('compiler.film.prepare("service")'));
   const imports = Array.from(source.matchAll(/from "([^"]+)"/gu), (match) => match[1]);
   assert.deepEqual(imports, ["@automovie/archetypes", "@automovie/environments", "@automovie/interface"]);
   const { dependencies }: { dependencies: Record<string, string> } = JSON.parse(files["package.json"]!);

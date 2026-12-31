@@ -56,16 +56,20 @@ describe("the examples of a new production", (): void => {
 
   // The commands of a production load its modules through Node, which removes
   // types and compiles nothing. The transform of this test would hide the fault.
-  for (const file of readdirSync(SOURCES, {
-    encoding: "utf8",
-    recursive: true,
-  }).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)))
-    if (file.endsWith(".ts"))
-      test(`Node loads ${file} by removing its types`, (): void => {
-        assert.doesNotThrow((): void => {
+  test("Node loads every source file by removing its types", (): void => {
+    const failures: string[] = readdirSync(SOURCES, { encoding: "utf8", recursive: true })
+      .filter((file: string): boolean => file.endsWith(".ts"))
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+      .flatMap((file: string): string[] => {
+        try {
           stripTypeScriptTypes(readFileSync(resolve(SOURCES, file), "utf8"));
-        });
+          return [];
+        } catch (error) {
+          return [`${file}: ${error instanceof Error ? error.message : String(error)}`];
+        }
       });
+    assert.deepEqual(failures, []);
+  });
 });
 
 describe("the helpers of the examples", (): void => {
