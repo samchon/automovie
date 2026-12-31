@@ -59,7 +59,7 @@ describe("Exercises of a person", (): void => {
     assertNear(played.second("set/effort2"), 4.8, "effort2");
     assertNear(played.second("set/back2"), 6.2, "back2");
     // The played event order of the two-repetition curl follows the independently authored
-    // times, with no extra direct instant events.
+    // seconds from the declaration, with no extra direct instant events.
     const authored = secondsOf(AutoMovieMotionExercise.exercise(act));
     const names = [
       "begin", "still", "ready",

@@ -556,7 +556,7 @@ describe("Exercises by their names", (): void => {
     // supporting edge lie on the ground plane.
     const toeRelation = played.motion.relations[contacts[0]!]!;
     const relationB = toeRelation.b;
-    if (relationB.type !== "fixed" || relationB.body < 0 || relationB.site < 0) assert.fail(`${toes} relation is not a fixed site`);
+    if (relationB === undefined || relationB.type !== "fixed" || relationB.body < 0 || relationB.site < 0) assert.fail(`${toes} relation is not a fixed site`);
     const declared = played.motion.bodies[relationB.body]?.rig.rig.sites[relationB.site];
     if (declared === undefined || declared.surface.type !== "patch") assert.fail(`${toes} has no patch`);
     const outline = declared.surface.outline;
