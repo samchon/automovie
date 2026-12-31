@@ -84,6 +84,26 @@ export function observeRecoveryOpenContinuation(
       "Resume with the original policy or acquire a new section bundle.",
     );
   }
+  for (const key of ["sourceIdentity", "sourceSelectionIdentity"] as const) {
+    const requested: string | undefined = input[key];
+    const saved: string | undefined = policy[key];
+    if (requested === undefined || requested.length === 0)
+      return refuseRecoveryAdmission(
+        `$input.${key}`,
+        requested,
+        "The caller-attested source identity verified before observation.",
+        "Open continuation requires a caller-attested source identity",
+        "Supply the verified source and selection identities of the section bundle.",
+      );
+    if (saved !== requested)
+      return refuseRecoveryAdmission(
+        `$input.bundle.policy.${key}`,
+        { saved, requested },
+        "The same caller-attested source identity as the section bundle.",
+        "Saved section bundle belongs to another source revision or selection",
+        "Use the section bundle from the supplied source revision and selection.",
+      );
+  }
   const vertices: IAutoMovieRecoveryInput["verticesMm"] = input.verticesMm;
   const { canon, mesh, faceEdges, vertexFaces }: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
     prepareRecoveryMeshIncidence(input, vertices);
@@ -129,11 +149,24 @@ export function observeRecoveryOpenContinuation(
     side: "below" | "above",
     faces?: readonly number[],
   ): IRecoveryLevelContour[] {
-    let contours: IRecoveryLevelContour[] | undefined = cutLevels[side].get(height);
-    if (!contours) {
-      contours = cutRecoveryMeshLevel(mesh, heights, faces ?? index.cut(height), height, side);
-      cutLevels[side].set(height, contours);
+    const cached: IRecoveryLevelContour[] | undefined = cutLevels[side].get(height);
+    if (cached) return cached;
+    const active: readonly number[] = faces ?? index.cut(height);
+    let vertexAtHeight: boolean = false;
+    for (const face of active) {
+      for (const address of mesh.triangles[face]!) {
+        if (heights[canon[address]!] === height) {
+          vertexAtHeight = true;
+          break;
+        }
+      }
+      if (vertexAtHeight) break;
     }
+    const contours: IRecoveryLevelContour[] = cutRecoveryMeshLevel(mesh, heights, active, height, side);
+    if (!vertexAtHeight) {
+      cutLevels.below.set(height, contours);
+      cutLevels.above.set(height, contours);
+    } else cutLevels[side].set(height, contours);
     return contours;
   }
   function meet(height: number): IMeeting {
@@ -256,6 +289,8 @@ export function observeRecoveryOpenContinuation(
     ),
   );
   const output: IAutoMovieRecoveryOpenContinuation = {
+    sourceIdentity: input.sourceIdentity!,
+    sourceSelectionIdentity: input.sourceSelectionIdentity!,
     intervals: [],
     orientations: [],
     diagnostics: [

@@ -10,6 +10,7 @@ import type {
 } from "../contracts";
 
 import { requireRecoveryValue } from "../test/requireRecoveryValue";
+import { cutRecoveryMeshLevel } from "../level-sections/cutRecoveryMeshLevel";
 import { observeRecoveryOpenContinuation } from "./observeRecoveryOpenContinuation";
 
 const rectangle: IAutoMovieRecoveryInput = {
@@ -25,6 +26,8 @@ const rectangle: IAutoMovieRecoveryInput = {
   exactCoordinateAliases: false,
   sourceOrientationSign: 1,
   cornerDegrees: 30,
+  sourceIdentity: "rectangle",
+  sourceSelectionIdentity: "rectangle-selection",
 };
 
 function saved(
@@ -199,6 +202,94 @@ test("retains the saved ordinals as unresolved when their ends lie elsewhere", (
       },
     ],
   }]);
+});
+
+test("shares one side cut at nonvertex heights and keeps both sides at vertex heights", (): void => {
+  function countedSource(): { source: IAutoMovieRecoveryInput; reads: () => number } {
+    let reads = 0;
+    return {
+      source: {
+        ...rectangle,
+        triangles: rectangle.triangles.map((triangle) => new Proxy(triangle, {
+          get(target, key, receiver): unknown {
+            if (key === "map") ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        })),
+      },
+      reads: (): number => reads,
+    };
+  }
+  const nonvertex = countedSource();
+  const nonvertexBundle = saved(rectangle, true, [0.5, 1.5]);
+  const nonvertexResult = requireRecoveryValue(observeRecoveryOpenContinuation(nonvertex.source, nonvertexBundle));
+  assert.equal(nonvertexResult.orientations.length, 2);
+  const vertex = countedSource();
+  const vertexBundle = saved(rectangle, true, [0.5, 2]);
+  const vertexResult = observeRecoveryOpenContinuation(vertex.source, vertexBundle);
+  assert.ok(vertexResult.success);
+  assert.equal(requireRecoveryValue(vertexResult).orientations.length, 2);
+  assert.ok(nonvertex.reads() < vertex.reads(), `${nonvertex.reads()} must stay below ${vertex.reads()}`);
+
+  let controlReads = 0;
+  const controlSource: IAutoMovieRecoveryInput = {
+    ...rectangle,
+    triangles: rectangle.triangles.map((triangle) => new Proxy(triangle, {
+      get(target, key, receiver): unknown {
+        if (key === "map") ++controlReads;
+        return Reflect.get(target, key, receiver);
+      },
+    })),
+  };
+  for (const height of [0.5, 1.5]) {
+    const faces = [0, 1];
+    cutRecoveryMeshLevel(
+      { vertices: controlSource.verticesMm, triangles: controlSource.triangles, canon: Int32Array.from(controlSource.verticesMm.keys()) },
+      controlSource.verticesMm.map(([, , z]) => z),
+      faces,
+      height,
+      "below",
+    );
+    cutRecoveryMeshLevel(
+      { vertices: controlSource.verticesMm, triangles: controlSource.triangles, canon: Int32Array.from(controlSource.verticesMm.keys()) },
+      controlSource.verticesMm.map(([, , z]) => z),
+      faces,
+      height,
+      "above",
+    );
+  }
+  assert.ok(controlReads > 0);
+});
+
+test("binds open continuation to matching source and selection identities before cutting", (): void => {
+  const bundle = saved(rectangle, true);
+  const matched = requireRecoveryValue(observeRecoveryOpenContinuation(rectangle, bundle));
+  assert.equal(matched.sourceIdentity, "rectangle");
+  assert.equal(matched.sourceSelectionIdentity, "rectangle-selection");
+  let reads = 0;
+  const counted: IAutoMovieRecoveryInput = {
+    ...rectangle,
+    triangles: rectangle.triangles.map((triangle) => new Proxy(triangle, {
+      get(target, key, receiver): unknown {
+        if (key === "map") ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    })),
+  };
+  const cases: readonly [IAutoMovieRecoveryInput, IAutoMovieRecoveryMeshSections, string][] = [
+    [{ ...counted, sourceIdentity: "other" }, bundle, "$input.bundle.policy.sourceIdentity"],
+    [{ ...counted, sourceSelectionIdentity: "other" }, bundle, "$input.bundle.policy.sourceSelectionIdentity"],
+    [{ ...counted, sourceIdentity: undefined }, bundle, "$input.sourceIdentity"],
+    [{ ...counted, sourceSelectionIdentity: undefined }, bundle, "$input.sourceSelectionIdentity"],
+    [counted, saved({ ...rectangle, sourceIdentity: undefined }, true), "$input.bundle.policy.sourceIdentity"],
+  ];
+  for (const [input, savedBundle, path] of cases) {
+    const result = observeRecoveryOpenContinuation(input, savedBundle);
+    assert.equal(result.success, false);
+    assert.equal(result.value, null);
+    assert.equal(result.errors[0]!.path, path);
+  }
+  assert.equal(reads, 0, "identity refusal must precede any cut");
 });
 
 test("refuses to reuse saved open sections after the registered policy or station addresses change", (): void => {

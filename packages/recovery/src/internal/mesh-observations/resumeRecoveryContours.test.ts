@@ -120,6 +120,33 @@ describe("resumeRecoveryContours", (): void => {
     }
   });
 
+  test("refuses duplicate saved planes before recutting and keeps the first admissible section", (): void => {
+    let reads = 0;
+    const measured: IAutoMovieRecoveryContourResumeInput = {
+      ...input,
+      triangles: input.triangles.map((triangle) => new Proxy(triangle, {
+        get(target, key, receiver): unknown {
+          if (key === "map") ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      })),
+    };
+    const single = resumeRecoveryContours(measured, { curveFormat: "bezier" });
+    const singleReads = reads;
+    reads = 0;
+    const duplicate = resumeRecoveryContours({
+      ...measured,
+      savedSections: [saved, { ...saved, observationIdentity: "other" }],
+    }, { curveFormat: "bezier" });
+    assert.equal(duplicate.type, "partial");
+    assert.equal(duplicate.success, false);
+    assert.deepEqual(duplicate.errors.map(({ path }) => path), ["$input.savedSections[1]"]);
+    assert.match(duplicate.errors[0]!.reason, /repeats an earlier admitted plane/u);
+    assert.deepEqual(duplicate.value?.sections.map(({ coordinateMm }) => coordinateMm), [1]);
+    assert.equal(duplicate.value?.fits.length, single.value?.fits.length);
+    assert.equal(reads, singleReads, "the duplicate plane must not be recut");
+  });
+
   test("leaves out foreign sections, unfailed targets and unused policies and cancels before work", (): void => {
     /** What was found, and how many sections and fits are left. */
     const observe = (request: IAutoMovieRecoveryContourResumeInput): unknown[] => {

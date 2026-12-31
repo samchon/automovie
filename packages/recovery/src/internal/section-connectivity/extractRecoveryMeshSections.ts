@@ -259,6 +259,15 @@ function extract(
     levels.push(levelEntry);
     levelByAfterMm.set(aboveMm, levelEntry);
   }
+  for (let i: number = 1; i < cuts.length; i++) {
+    const previous: number = cuts[i - 1]!.coordinateMm;
+    const coordinateMm: number = cuts[i]!.coordinateMm;
+    if (coordinateMm <= previous)
+      return refuseRecoveryAdmission("$input.stepMm", { previousMm: previous, coordinateMm },
+        "Strictly increasing representable station coordinates.",
+        "Section stations have no representable strict ordering",
+        "Change the station step or sweep axis so adjacent stations remain distinct.");
+  }
   const cache: Map<number, IExtractRecoveryMeshSectionsCacheEntry> = new Map();
   let observations: number = 0,
     spans: number = 0;

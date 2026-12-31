@@ -190,6 +190,7 @@ export function observeRecoverySlabs(
             ...failure.errors,
           ]);
     }
+    const admittedPlanes: Set<number> = new Set();
     for (const [sectionIndex, saved] of input.savedSections.entries()) {
       stopped = checkpoint();
       if (stopped?.success === false) return interrupted(stopped);
@@ -206,6 +207,14 @@ export function observeRecoverySlabs(
           `Saved section ${saved.coordinateMm} has a different caller source, selection, exact-alias policy or physical frame`,
           "Observe the section with the source that it was saved from.",
         ));
+      else if (admittedPlanes.has(saved.coordinateMm))
+        found.push(recoveryAdmissionFinding(
+          `$input.savedSections[${sectionIndex}]`,
+          saved.coordinateMm,
+          "One saved section per physical plane.",
+          `Saved section ${saved.coordinateMm} repeats an earlier admitted plane and is left out`,
+          "Keep one saved section per physical plane.",
+        ));
       else {
         const { bound }: ReturnType<typeof cut> = cut(
           {
@@ -217,6 +226,7 @@ export function observeRecoverySlabs(
         if (bound.success) {
           if (bound.value === null)
             throw new Error("Saved section binding produced no section.");
+          admittedPlanes.add(saved.coordinateMm);
           sections.push(bound.value);
         } else if (
           bound.errors.some(({ kind }): boolean => kind === "cancelled")

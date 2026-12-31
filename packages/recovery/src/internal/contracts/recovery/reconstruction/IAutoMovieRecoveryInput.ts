@@ -80,4 +80,17 @@ export interface IAutoMovieRecoveryInput {
    * @exclusiveMaximum 180
    */
   cornerDegrees: number;
+
+  /**
+   * Optional caller-attested identity of the registered source revision.
+   * Callers verify source bytes and hashes; this API compares the string and
+   * does not hash the mesh.
+   */
+  sourceIdentity?: string;
+
+  /**
+   * Optional caller-attested identity of the selected source incidence and
+   * ordinal space. Callers verify the selection; this API compares the string.
+   */
+  sourceSelectionIdentity?: string;
 }

@@ -30,6 +30,14 @@ export function prepareRecoveryLocalContinuation(
     throw new Error(
       "A complete source-free open-continuation sidecar is required",
     );
+  for (const key of ["sourceIdentity", "sourceSelectionIdentity"] as const) {
+    const expected: string | undefined = bundle.policy[key];
+    const actual: string | undefined = graph[key];
+    if (expected === undefined || expected.length === 0 || actual !== expected)
+      throw new Error(
+        "Open continuation source identities must match the saved mesh sections",
+      );
+  }
   function key(n: IAutoMovieRecoveryOpenArcAddress): string {
     return `${n.section}:${n.arc}`;
   }

@@ -7,6 +7,12 @@ import type {
  * coefficients.
  */
 export interface IAutoMovieRecoveryOpenContinuation {
+  /** Caller-attested source revision shared with the observed mesh sections. */
+  sourceIdentity: string;
+
+  /** Caller-attested source selection identity shared with the mesh sections. */
+  sourceSelectionIdentity: string;
+
   /** Ordered adjacency records for every consecutive pair of saved sections. */
   intervals: IAutoMovieRecoveryOpenContinuationInterval[];
 

@@ -58,6 +58,48 @@ describe("extractRecoveryMeshSections", (): void => {
       for (let k: number = 1; k < rows.length; k++) assert.ok(rows[k - 1][0] <= rows[k][0]);
   });
 
+  test("reports unrepresentable station order before observing ambiguous addresses", (): void => {
+    const successor: number = 1 + Number.EPSILON;
+    const stepMm: number = 2 * successor;
+    const vertices: [number, number, number][] = [];
+    const at = (x: number, y: number, z: number): number => vertices.push([x, y, z]) - 1;
+    const lowLeft: number[] = [at(0, 0, 0), at(10, 0, 0), at(0, 10, 0), at(10, 10, 0)];
+    const midLeft: number[] = [at(0, 0, 1), at(10, 0, 1), at(0, 10, 1), at(10, 10, 1)];
+    const midRight: number[] = [at(20, 0, 1), at(20, 10, 1)];
+    const top: number[] = [at(0, 0, 2), at(10, 0, 2), at(20, 0, 2), at(0, 10, 2), at(10, 10, 2), at(20, 10, 2)];
+    const quad = (a: number, b: number, c: number, d: number): [number, number, number][] => [[a, b, c], [a, c, d]];
+    const triangles: [number, number, number][] = [
+      ...quad(lowLeft[0]!, lowLeft[2]!, lowLeft[3]!, lowLeft[1]!),
+      ...quad(lowLeft[0]!, lowLeft[1]!, midLeft[1]!, midLeft[0]!),
+      ...quad(lowLeft[1]!, lowLeft[3]!, midLeft[3]!, midLeft[1]!),
+      ...quad(lowLeft[3]!, lowLeft[2]!, midLeft[2]!, midLeft[3]!),
+      ...quad(lowLeft[2]!, lowLeft[0]!, midLeft[0]!, midLeft[2]!),
+      ...quad(midLeft[2]!, midLeft[0]!, top[0]!, top[3]!),
+      ...quad(midLeft[0]!, midLeft[1]!, top[1]!, top[0]!),
+      ...quad(midLeft[1]!, midLeft[3]!, top[4]!, top[1]!),
+      ...quad(midLeft[3]!, midLeft[2]!, top[3]!, top[4]!),
+      ...quad(top[0]!, top[1]!, top[4]!, top[3]!),
+      ...quad(top[1]!, top[2]!, top[5]!, top[4]!),
+      ...quad(midRight[0]!, midRight[1]!, top[5]!, top[2]!),
+    ];
+    const progress: string[] = [];
+    const result = extractRecoveryMeshSections({
+      ...input,
+      verticesMm: vertices,
+      triangles,
+      stepMm,
+      maxSections: 64,
+    }, (phase: string): undefined => {
+      progress.push(phase);
+      return undefined;
+    });
+    assert.equal(result.success, false);
+    assert.equal(result.value, null);
+    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.stepMm"]);
+    assert.match(result.errors[0]!.reason, /representable strict ordering/u);
+    assert.deepEqual(progress, []);
+  });
+
   test("leaves out a triangle with a missing corner and keeps the source numbers of the others", (): void => {
     const faces: number[][] = [];
     const broken = extractRecoveryMeshSections(

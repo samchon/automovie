@@ -103,6 +103,8 @@ describe("sweeping open surfaces", (): void => {
       exactCoordinateAliases: false,
       sourceOrientationSign: 1,
       cornerDegrees: 30,
+      sourceIdentity: "open-surface",
+      sourceSelectionIdentity: "open-surface-selection",
     };
     const sections: IAutoMovieRecoveryMeshSections = requireRecoveryValue(extractRecoveryMeshSections(input));
     assert.deepEqual(sections.topologyGaps, []);

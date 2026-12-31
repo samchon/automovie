@@ -26,9 +26,10 @@ export namespace AutoMovieRecoveryOpenContinuation {
    * Measures adjacent open-arc transport at saved stations.
    *
    * Use the registered source and fitting policy of the section bundle. Verify
-   * source and bundle hashes before binding them. Reports and physical stations
-   * must align. Saved cubics remain authoritative, and sidecar indices preserve
-   * pair direction and material orientation.
+   * source and bundle hashes before binding them; supply the same caller-attested
+   * source and selection identities that the bundle recorded. Reports and
+   * physical stations must align. Saved cubics remain authoritative, and
+   * sidecar indices preserve pair direction and material orientation.
    */
   export function observe(
     input: IAutoMovieRecoveryInput,

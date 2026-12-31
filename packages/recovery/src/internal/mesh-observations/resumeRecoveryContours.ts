@@ -196,6 +196,14 @@ export function resumeRecoveryContours<
           `Saved section ${saved.coordinateMm} has a different caller source, selection, exact-alias policy or physical frame`,
           "Resume the section with the source that it was saved from.",
         ));
+      else if (cuts.has(saved.coordinateMm))
+        findings.push(recoveryAdmissionFinding(
+          `$input.savedSections[${sectionIndex}]`,
+          saved.coordinateMm,
+          "One saved section per physical plane.",
+          `Saved section ${saved.coordinateMm} repeats an earlier admitted plane and is left out`,
+          "Keep one saved section per physical plane.",
+        ));
       else {
         const { bound, contours }: ReturnType<typeof cut> = cut(
           {

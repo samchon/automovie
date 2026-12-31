@@ -23,6 +23,8 @@ describe("reconstructRecoveryOpenRun", (): void => {
     return {
       bundle,
       graph: {
+        sourceIdentity: "prism",
+        sourceSelectionIdentity: "prism-selection",
         intervals: [{ beforeSection: 0, afterSection: 1, pairs: [{ before: 0, after: 0, reverseAfter: false }], unresolved: [] }],
         orientations: [[1], [1]],
         diagnostics: [],

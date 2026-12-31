@@ -73,17 +73,23 @@ export function planRecoveryLevels(input: {
     if (known !== undefined) return known;
     const faces: readonly number[] = input.index.cut(heightMm);
     const ended: IRecoveryLevelStation["ended"] = { before: [], after: [] };
-    const [below, above]: IRecoveryLevelContour[][] = (["below", "above"] as const).map(
-      (side: "below" | "above"): IRecoveryLevelContour[] =>
-        cutRecoveryMeshLevel(skin, heights, faces, heightMm, side).filter(
-          (contour: IRecoveryLevelContour): boolean => {
-            if (!isRecoveryLevelRidge(contour)) return true;
-            ridges.push({ heightMm, side, faces: contour.faces });
-            ended[side === "below" ? "before" : "after"].push(contour);
-            return false;
-          },
-        ),
-    );
+    const rawBelow: IRecoveryLevelContour[] = cutRecoveryMeshLevel(skin, heights, faces, heightMm, "below");
+    const rawAbove: IRecoveryLevelContour[] = rank.has(heightMm)
+      ? cutRecoveryMeshLevel(skin, heights, faces, heightMm, "above")
+      : rawBelow;
+    function separateSide(
+      raw: readonly IRecoveryLevelContour[],
+      side: "below" | "above",
+    ): IRecoveryLevelContour[] {
+      return raw.filter((contour: IRecoveryLevelContour): boolean => {
+        if (!isRecoveryLevelRidge(contour)) return true;
+        ridges.push({ heightMm, side, faces: contour.faces });
+        ended[side === "below" ? "before" : "after"].push(contour);
+        return false;
+      });
+    }
+    const below: IRecoveryLevelContour[] = separateSide(rawBelow, "below");
+    const above: IRecoveryLevelContour[] = separateSide(rawAbove, "above");
     const lines: IRecoveryLevelContour[] = traceRecoveryLevelBorders(
       skin,
       heights,
@@ -92,18 +98,18 @@ export function planRecoveryLevels(input: {
     );
     const groups: IRecoveryLevelGroup[] = groupRecoveryLevelContours(
       skin,
-      below!,
-      above!,
+      below,
+      above,
       flat.get(heightMm) ?? [],
       lines,
     );
     for (const group of groups)
       if (group.kind === "tip") {
         ended.before.push(
-          ...group.below.map((i: number): IRecoveryLevelContour => below![i]!),
+          ...group.below.map((i: number): IRecoveryLevelContour => below[i]!),
         );
         ended.after.push(
-          ...group.above.map((i: number): IRecoveryLevelContour => above![i]!),
+          ...group.above.map((i: number): IRecoveryLevelContour => above[i]!),
         );
       }
     const alive: Set<IRecoveryLevelContour> = new Set(
@@ -111,8 +117,8 @@ export function planRecoveryLevels(input: {
         group.kind === "tip"
           ? []
           : [
-              ...group.below.map((i: number): IRecoveryLevelContour => below![i]!),
-              ...group.above.map((i: number): IRecoveryLevelContour => above![i]!),
+              ...group.below.map((i: number): IRecoveryLevelContour => below[i]!),
+              ...group.above.map((i: number): IRecoveryLevelContour => above[i]!),
             ],
       ),
     );
@@ -122,10 +128,10 @@ export function planRecoveryLevels(input: {
         ({ kind }: IRecoveryLevelGroup): boolean => kind === "change",
       )
     ) {
-      const before: IRecoveryLevelContour[] = below!.filter(
+      const before: IRecoveryLevelContour[] = below.filter(
         (c: IRecoveryLevelContour): boolean => alive.has(c),
       ),
-        after: IRecoveryLevelContour[] = above!.filter(
+        after: IRecoveryLevelContour[] = above.filter(
           (c: IRecoveryLevelContour): boolean => alive.has(c),
         );
       const junctions: Set<number> = findRecoveryLevelJunctions([
@@ -154,8 +160,8 @@ export function planRecoveryLevels(input: {
             ? []
             : [{
                 ...group,
-                below: group.below.map((i: number): number => before.indexOf(below![i]!)),
-                above: group.above.map((i: number): number => after.indexOf(above![i]!)),
+                below: group.below.map((i: number): number => before.indexOf(below[i]!)),
+                above: group.above.map((i: number): number => after.indexOf(above[i]!)),
                 borders: group.borders.flatMap((i: number): number[] => pieces[i]!),
               }],
         ),
@@ -170,9 +176,9 @@ export function planRecoveryLevels(input: {
           group.kind !== "pass"
             ? []
             : [{
-                ...below![group.below[0]!]!,
-                below: below![group.below[0]!]!.faces,
-                faces: new Set([...below![group.below[0]!]!.faces, ...above![group.above[0]!]!.faces]),
+                ...below[group.below[0]!]!,
+                below: below[group.below[0]!]!.faces,
+                faces: new Set([...below[group.below[0]!]!.faces, ...above[group.above[0]!]!.faces]),
               }],
         ),
         after: null,

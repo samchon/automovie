@@ -23,6 +23,8 @@ describe("prepareRecoveryLocalContinuation", (): void => {
     return {
       bundle,
       graph: {
+        sourceIdentity: "prism",
+        sourceSelectionIdentity: "prism-selection",
         intervals: [{ beforeSection: 0, afterSection: 1, pairs: [{ before: 0, after: 0, reverseAfter: false }], unresolved: [] }],
         orientations: [[1], [1]],
         diagnostics: [],
@@ -61,6 +63,21 @@ describe("prepareRecoveryLocalContinuation", (): void => {
     assert.equal(local.unsupportedGroups, 2);
     assert.equal(local.unsupportedGroupsWithOpenArcs, 1);
     assert.equal(local.outgoing.size, 0);
+  });
+
+  test("refuses graph source or selection identities that differ from the saved bundle", (): void => {
+    const { bundle, graph } = twoSavedStations();
+    const mismatches: readonly [typeof bundle, typeof graph][] = [
+      [bundle, { ...graph, sourceIdentity: "other" }],
+      [bundle, { ...graph, sourceSelectionIdentity: "other" }],
+      [{ ...bundle, policy: { ...bundle.policy, sourceIdentity: undefined } }, graph],
+      [{ ...bundle, policy: { ...bundle.policy, sourceSelectionIdentity: undefined } }, graph],
+    ];
+    for (const [b, g] of mismatches)
+      assert.throws(
+        () => prepareRecoveryLocalContinuation(b, g),
+        /Open continuation source identities must match the saved mesh sections/u,
+      );
   });
 
   test("refuses incomplete sidecars, unaddressed arcs and overlapping records", (): void => {

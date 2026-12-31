@@ -15,5 +15,7 @@ export function createRecoveryObservationPolicy(
     exactCoordinateAliases: input.exactCoordinateAliases,
     sourceOrientationSign: input.sourceOrientationSign,
     cornerDegrees: input.cornerDegrees,
+    ...(input.sourceIdentity === undefined ? {} : { sourceIdentity: input.sourceIdentity }),
+    ...(input.sourceSelectionIdentity === undefined ? {} : { sourceSelectionIdentity: input.sourceSelectionIdentity }),
   };
 }

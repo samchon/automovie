@@ -119,6 +119,42 @@ describe("observeRecoverySlabs", (): void => {
     assert.deepEqual(mixed.value?.sections.map(({ coordinateMm }) => coordinateMm), [1]);
   });
 
+  test("refuses duplicate saved planes before recutting and keeps the first admissible section", (): void => {
+    let reads = 0;
+    const measured: IAutoMovieRecoverySlabsInput = {
+      ...input,
+      triangles: input.triangles.map((triangle) => new Proxy(triangle, {
+        get(target, key, receiver): unknown {
+          if (key === "map") ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      })),
+    };
+    const single = observeRecoverySlabs(measured);
+    const singleReads = reads;
+    reads = 0;
+    const duplicate = observeRecoverySlabs({
+      ...measured,
+      savedSections: [saved, { ...saved, observationIdentity: "other" }],
+    });
+    assert.equal(duplicate.type, "partial");
+    assert.equal(duplicate.success, false);
+    assert.deepEqual(duplicate.errors.map(({ path }) => path), ["$input.savedSections[1]"]);
+    assert.match(duplicate.errors[0]!.reason, /repeats an earlier admitted plane/u);
+    assert.deepEqual(duplicate.value?.sections.map(({ coordinateMm }) => coordinateMm), [1]);
+    assert.equal(reads, singleReads, "the duplicate plane must not be recut");
+    assert.deepEqual(single.value?.sections, duplicate.value?.sections);
+
+    const failedFirst: IAutoMovieRecoverySavedSection = { ...saved, sourceLineage: [] };
+    const recovered = observeRecoverySlabs({
+      ...input,
+      savedSections: [failedFirst, saved],
+    });
+    assert.equal(recovered.type, "partial");
+    assert.deepEqual(recovered.errors.map(({ path }) => path), ["$input.savedSections[0]"]);
+    assert.deepEqual(recovered.value?.sections.map(({ coordinateMm }) => coordinateMm), [1]);
+  });
+
   test("stops before work when cancelled and refuses an unresolved plane at its source", (): void => {
     const cancelled = observeRecoverySlabs(input, { cancelled: (): boolean => true });
     assert.equal(cancelled.success, false);
