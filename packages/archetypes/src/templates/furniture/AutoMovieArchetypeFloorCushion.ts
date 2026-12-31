@@ -52,6 +52,6 @@ export namespace AutoMovieArchetypeFloorCushion {
 
   /** Declare one floor cushion kind with its authored contacts. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareFloorCushionPart(params);
+    return declareFloorCushionPart(params, BUILD, PROFILE);
   }
 }

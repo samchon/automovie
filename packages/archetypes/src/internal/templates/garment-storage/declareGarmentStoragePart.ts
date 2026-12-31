@@ -13,7 +13,7 @@ import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeBar } from "../../../primitives/shapes/AutoMovieArchetypeBar";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
-import { AutoMovieArchetypeGarmentStorage } from "../../../templates/furniture/AutoMovieArchetypeGarmentStorage";
+import type { AutoMovieArchetypeGarmentStorage } from "../../../templates/furniture/AutoMovieArchetypeGarmentStorage";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Point = readonly [Measure, Measure, Measure];
@@ -23,12 +23,16 @@ const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0,
 
 /** Declare a shaped clothes hanger, or a garment rack on two feet. */
 export function declareGarmentStoragePart(
-  params: AutoMovieArchetypeGarmentStorage.IPartParams = {},
+  params: AutoMovieArchetypeGarmentStorage.IPartParams,
+  defaults: AutoMovieArchetypeGarmentStorage.IHangerBuild,
 ): IAutoMoviePartAssembly {
-  return (params.kind ?? "clothesHanger") === "clothesHanger" ? hanger(params) : rack(params);
+  return (params.kind ?? "clothesHanger") === "clothesHanger" ? hanger(params, defaults) : rack(params);
 }
 
-function hanger(p: AutoMovieArchetypeGarmentStorage.IPartParams): IAutoMoviePartAssembly {
+function hanger(
+  p: AutoMovieArchetypeGarmentStorage.IPartParams,
+  defaults: AutoMovieArchetypeGarmentStorage.IHangerBuild,
+): IAutoMoviePartAssembly {
   const width: Measure = p.width ?? 0.44;
   const height: Measure = p.height ?? 0.23;
   const thickness: Measure = p.thickness ?? 0.014;
@@ -37,7 +41,7 @@ function hanger(p: AutoMovieArchetypeGarmentStorage.IPartParams): IAutoMoviePart
   const hookHeight: Measure = p.hookHeight ?? 0.1;
   const hookWire: Measure = p.hookWire ?? 0.004;
   const hookRadius: Measure = p.hookRadius ?? 0.024;
-  const build = { ...AutoMovieArchetypeGarmentStorage.BUILD, ...p.build };
+  const build = { ...defaults, ...p.build };
   const half: Measure = AutoMovieArchetypeMeasure.product([0.5, width]);
   const barY: Measure = AutoMovieArchetypeMeasure.product([0.5, stock]);
   const wire: Measure = AutoMovieArchetypeMeasure.product([0.5, hookWire]);

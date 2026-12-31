@@ -139,7 +139,7 @@ test("reuses a furnished set across shots", () => {
     if (wide) {
       const { links } = read(reader.routeGraph(place));
       const width = links.find(({ connectorId }) => connectorId === door.entryId)?.sections[0]?.width;
-      assert.ok(width != null && width >= 0.5 && width < 1, "Open door fits the server alone");
+      assert.ok(typeof width === "number" && width >= 0.5 && width < 1, "Open door fits the server alone");
     }
   }
   assert.equal(layouts, prepared, "Sampling the shots and sound reuses the prepared layouts");

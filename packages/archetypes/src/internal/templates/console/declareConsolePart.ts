@@ -12,7 +12,7 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
-import { AutoMovieArchetypeConsole } from "../../../templates/furniture/AutoMovieArchetypeConsole";
+import type { AutoMovieArchetypeConsole } from "../../../templates/furniture/AutoMovieArchetypeConsole";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Point = readonly [Measure, Measure, Measure];
@@ -23,10 +23,11 @@ const INCH = 0.0254;
 
 /** Declare a work surface on two end panels before a hollow steel equipment bay. */
 export function declareConsolePart(
-  params: AutoMovieArchetypeConsole.IPartParams = {},
+  params: AutoMovieArchetypeConsole.IPartParams,
+  sizes: typeof AutoMovieArchetypeConsole.SIZES,
 ): IAutoMoviePartAssembly {
   const { size: name, mass = 85, drawings, ...stated } = params;
-  const width: Measure = stated.width ?? AutoMovieArchetypeConsole.SIZES[name ?? "60in"].width ?? 60 * INCH;
+  const width: Measure = stated.width ?? sizes[name ?? "60in"].width ?? 60 * INCH;
   const height: Measure = stated.height ?? 29 * INCH;
   const depth: Measure = stated.depth ?? 34.625 * INCH;
   const reach: Measure = stated.reach ?? 20 * INCH;

@@ -16,7 +16,7 @@ import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieAr
 import { AutoMovieArchetypeBar } from "../../../primitives/shapes/AutoMovieArchetypeBar";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
-import { AutoMovieArchetypeFloorCushion } from "../../../templates/furniture/AutoMovieArchetypeFloorCushion";
+import type { AutoMovieArchetypeFloorCushion } from "../../../templates/furniture/AutoMovieArchetypeFloorCushion";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Point = readonly [Measure, Measure, Measure];
@@ -26,20 +26,25 @@ const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0,
 
 /** Declare a zabuton, a pouf or a slumped bean bag with its back bolster. */
 export function declareFloorCushionPart(
-  params: AutoMovieArchetypeFloorCushion.IPartParams = {},
+  params: AutoMovieArchetypeFloorCushion.IPartParams,
+  defaults: typeof AutoMovieArchetypeFloorCushion.BUILD,
+  profile: typeof AutoMovieArchetypeFloorCushion.PROFILE,
 ): IAutoMoviePartAssembly {
   const kind = params.kind ?? "zabuton";
-  if (kind === "zabuton") return zabuton(params);
-  if (kind === "pouf") return pouf(params);
-  return beanBag(params);
+  if (kind === "zabuton") return zabuton(params, defaults.pinch);
+  if (kind === "pouf") return pouf(params, defaults.handleFree);
+  return beanBag(params, defaults.handleFree, profile);
 }
 
-function zabuton(p: AutoMovieArchetypeFloorCushion.IPartParams): IAutoMoviePartAssembly {
+function zabuton(
+  p: AutoMovieArchetypeFloorCushion.IPartParams,
+  defaultPinch: number,
+): IAutoMoviePartAssembly {
   const width: Measure = p.width ?? 0.55;
   const length: Measure = p.length ?? 0.59;
   const thickness: Measure = p.thickness ?? 0.08;
   const seam: Measure | undefined = p.seam;
-  const pinch = p.build?.pinch ?? AutoMovieArchetypeFloorCushion.BUILD.pinch;
+  const pinch = p.build?.pinch ?? defaultPinch;
   const middle: Measure = AutoMovieArchetypeMeasure.product([0.5, thickness]);
   const polyester = {
     ...AutoMovieArchetypeMatter.weighed("polyester"),
@@ -116,14 +121,17 @@ function zabuton(p: AutoMovieArchetypeFloorCushion.IPartParams): IAutoMoviePartA
   });
 }
 
-function pouf(p: AutoMovieArchetypeFloorCushion.IPartParams): IAutoMoviePartAssembly {
+function pouf(
+  p: AutoMovieArchetypeFloorCushion.IPartParams,
+  defaultFree: number,
+): IAutoMoviePartAssembly {
   const diameter: Measure = p.diameter ?? 0.55;
   const height: Measure = p.height ?? 0.35;
   const edgeRadius: Measure = p.edgeRadius ?? 0.1;
   const handleSpan: Measure = p.handleSpan ?? 0.2;
   const handleReach: Measure = p.handleReach ?? 0.06;
   const handleThickness: Measure = p.handleThickness ?? 0.02;
-  const free = p.build?.handleFree ?? AutoMovieArchetypeFloorCushion.BUILD.handleFree;
+  const free = p.build?.handleFree ?? defaultFree;
   const radius: Measure = AutoMovieArchetypeMeasure.product([0.5, diameter]);
   const flat: Measure = AutoMovieArchetypeMeasure.difference(radius, edgeRadius);
   return cushionWithHandle({
@@ -159,7 +167,11 @@ function pouf(p: AutoMovieArchetypeFloorCushion.IPartParams): IAutoMoviePartAsse
   });
 }
 
-function beanBag(p: AutoMovieArchetypeFloorCushion.IPartParams): IAutoMoviePartAssembly {
+function beanBag(
+  p: AutoMovieArchetypeFloorCushion.IPartParams,
+  defaultFree: number,
+  profile: AutoMovieArchetypeFloorCushion.IProfile,
+): IAutoMoviePartAssembly {
   const diameter: Measure = p.diameter ?? 0.9;
   const height: Measure = p.height ?? 0.3;
   const bolsterHeight: Measure = p.bolsterHeight ?? 0.5;
@@ -167,8 +179,8 @@ function beanBag(p: AutoMovieArchetypeFloorCushion.IPartParams): IAutoMoviePartA
   const handleSpan: Measure = p.handleSpan ?? 0.2;
   const handleReach: Measure = p.handleReach ?? 0.06;
   const handleThickness: Measure = p.handleThickness ?? 0.02;
-  const slump = p.slump ?? AutoMovieArchetypeFloorCushion.PROFILE;
-  const free = p.build?.handleFree ?? AutoMovieArchetypeFloorCushion.BUILD.handleFree;
+  const slump = p.slump ?? profile;
+  const free = p.build?.handleFree ?? defaultFree;
   const radius: Measure = AutoMovieArchetypeMeasure.product([0.5, diameter]);
   const brimShare = slump.above.length === 0 ? slump.seam.out : slump.above[slump.above.length - 1]!.out;
   const brim: Measure = AutoMovieArchetypeMeasure.product([brimShare, radius]);

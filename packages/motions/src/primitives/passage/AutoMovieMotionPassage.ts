@@ -696,7 +696,7 @@ export namespace AutoMovieMotionPassage {
           ): readonly StatementDraft[] => [
             ...(turns === null ? [] : [turned(`turns${index}`, at(turns.from), at(name), turns)]),
             ...based(during(boundaries[index]!, at(name)), at(name), joints, `At${index}`),
-            ...posed(at(name), { root, named, free }, `At${index}`, sets === null ? undefined : at(sets), true, rootSets == null ? rootSets : at(rootSets)),
+            ...posed(at(name), { root, named, free }, `At${index}`, sets === null ? undefined : at(sets), true, typeof rootSets === "string" ? at(rootSets) : rootSets),
             ...ends.map((
               target: AutoMovieMotionReach.ITarget,
               order: number,

@@ -12,7 +12,7 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
-import { AutoMovieArchetypePlatformBed } from "../../../templates/furniture/AutoMovieArchetypePlatformBed";
+import type { AutoMovieArchetypePlatformBed } from "../../../templates/furniture/AutoMovieArchetypePlatformBed";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Point = readonly [Measure, Measure, Measure];
@@ -20,19 +20,20 @@ type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string
 
 const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]);
 const INCH = 0.0254;
-const BUILD = AutoMovieArchetypePlatformBed.BUILD;
 
 /** Declare a mattress on a base before a headboard, on feet where their height is stated. */
 export function declarePlatformBedPart(
-  params: AutoMovieArchetypePlatformBed.IPartParams = {},
+  params: AutoMovieArchetypePlatformBed.IPartParams,
+  defaults: typeof AutoMovieArchetypePlatformBed.BUILD,
+  reference: typeof AutoMovieArchetypePlatformBed.REFERENCE,
 ): IAutoMoviePartAssembly {
   const { kind = "single", build: own, footHeight, mass, squeeze, drawings, ...stated } = params;
-  const build = { ...BUILD, ...own };
+  const build = { ...defaults, ...own };
   const width: Measure = stated.width ?? (kind === "single" ? 0.9 : 1.35);
   const length: Measure = stated.length ?? 1.9;
   const height: Measure = stated.height ?? 27 * INCH;
   const thickness: Measure = stated.thickness ?? 0.2;
-  const usual = AutoMovieArchetypePlatformBed.REFERENCE[kind].mass;
+  const usual = reference[kind].mass;
   const x: Measure = AutoMovieArchetypeMeasure.product([0.5, width]);
   const z: Measure = AutoMovieArchetypeMeasure.product([0.5, length]);
   const rear: Measure = AutoMovieArchetypeMeasure.product([-1, z]);

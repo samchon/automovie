@@ -89,7 +89,7 @@ test("a step that takes longer moves every later moment, and none before it", ()
 const declaredWalk = (way: Partial<AutoMovieMotionWalk.IWalk>) =>
   AutoMovieMotionWalk.walk({ ...walk, id: "walks", body: "a", from: STAGE_START, ...way });
 const beatName = (at: IAutoMovieInstantReference | null | undefined): string | null => {
-  if (at == null) return null;
+  if (at === null || at === undefined) return null;
   assert.ok(at.type === "instant" && at.id.startsWith("@Passage/"));
   assert.equal(at.offset, undefined);
   return at.id.slice("@Passage/".length);

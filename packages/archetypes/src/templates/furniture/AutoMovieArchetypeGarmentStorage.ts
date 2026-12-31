@@ -49,6 +49,6 @@ export namespace AutoMovieArchetypeGarmentStorage {
 
   /** Declare a hanger or rack as a part with its named contacts. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareGarmentStoragePart(params);
+    return declareGarmentStoragePart(params, BUILD);
   }
 }

@@ -37,6 +37,6 @@ export namespace AutoMovieArchetypeCrib {
 
   /** Declare a crib as a part whose ports and sites carry the names of {@link Affordance}. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareCribPart(params);
+    return declareCribPart(params, BUILD);
   }
 }

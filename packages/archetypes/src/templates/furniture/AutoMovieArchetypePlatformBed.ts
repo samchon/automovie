@@ -41,6 +41,6 @@ export namespace AutoMovieArchetypePlatformBed {
 
   /** Declare a platform bed as a part whose sites and ports carry the names of {@link Affordance}. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declarePlatformBedPart(params);
+    return declarePlatformBedPart(params, BUILD, REFERENCE);
   }
 }

@@ -12,7 +12,7 @@ import { AutoMovieArchetypeMeasure } from "../../../primitives/assembly/AutoMovi
 import { AutoMovieArchetypePart } from "../../../primitives/assembly/AutoMovieArchetypePart";
 import { AutoMovieArchetypeContact } from "../../../primitives/physics/AutoMovieArchetypeContact";
 import { AutoMovieArchetypeMatter } from "../../../primitives/physics/AutoMovieArchetypeMatter";
-import { AutoMovieArchetypeCrib } from "../../../templates/furniture/AutoMovieArchetypeCrib";
+import type { AutoMovieArchetypeCrib } from "../../../templates/furniture/AutoMovieArchetypeCrib";
 
 type Measure = IAutoMovieModelDeclaration.IExpression<string>;
 type Point = readonly [Measure, Measure, Measure];
@@ -20,11 +20,11 @@ type Site = IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.ISurface, string
 
 const IDENTITY_FRAME = AutoMovieArchetypeLocalFrame.quaternion([0, 0, 0], [0, 0, 0, 1]);
 const INCH = 0.0254;
-const BUILD = AutoMovieArchetypeCrib.BUILD;
 
 /** Declare a mattress on its support inside four slatted sides between corner posts. */
 export function declareCribPart(
-  params: AutoMovieArchetypeCrib.IPartParams = {},
+  params: AutoMovieArchetypeCrib.IPartParams,
+  build: typeof AutoMovieArchetypeCrib.BUILD,
 ): IAutoMoviePartAssembly {
   const { sideSlats = 17, endSlats = 9, mass = 25, squeeze, drawings, ...stated } = params;
   const width: Measure = stated.width ?? 28 * INCH;
@@ -32,7 +32,7 @@ export function declareCribPart(
   const height: Measure = stated.height ?? 35 * INCH;
   const rail: Measure = stated.rail ?? 26 * INCH;
   const thickness: Measure = stated.thickness ?? 6 * INCH;
-  const { bar, post, deck, slat } = BUILD;
+  const { bar, post, deck, slat, gripInset } = build;
   const support: Measure = AutoMovieArchetypeMeasure.difference(height, rail);
   const under: Measure = AutoMovieArchetypeMeasure.difference(support, deck);
   const x: Measure = AutoMovieArchetypeMeasure.product([0.5, width]);
@@ -243,9 +243,9 @@ export function declareCribPart(
     length,
     radius: AutoMovieArchetypeMeasure.product([0.5, bar]),
   }));
-  const gripZ: Measure = AutoMovieArchetypeMeasure.difference(z, BUILD.gripInset);
+  const gripZ: Measure = AutoMovieArchetypeMeasure.difference(z, gripInset);
   const gripY: Measure = AutoMovieArchetypeMeasure.difference(support, AutoMovieArchetypeMeasure.product([0.5, deck]));
-  const gripLen: Measure = AutoMovieArchetypeMeasure.product([2, BUILD.gripInset]);
+  const gripLen: Measure = AutoMovieArchetypeMeasure.product([2, gripInset]);
   for (const [name, side, end] of [
     ["frontLeftGrip", 1, 1],
     ["frontRightGrip", -1, 1],

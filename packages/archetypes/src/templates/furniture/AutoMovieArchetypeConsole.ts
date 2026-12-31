@@ -40,6 +40,6 @@ export namespace AutoMovieArchetypeConsole {
 
   /** Declare a console as a part whose sites and ports carry the names of {@link Affordance}. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareConsolePart(params);
+    return declareConsolePart(params, SIZES);
   }
 }
