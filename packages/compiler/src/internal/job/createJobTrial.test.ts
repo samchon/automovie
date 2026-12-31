@@ -333,6 +333,9 @@ test("the same choice reads changed motion, while a pin and undo keep the earlie
   assert.ok(session.add(source(80)).success);
   assert.deepEqual(compile(session), clear);
   assert.equal(trial.usage().exceeded, "attempts");
+  assert.ok(trial.usage().spent.drafts > 0);
+  assert.ok(trial.usage().spent.attempts > 0);
+  assert.ok(trial.usage().spent.occurrences > 0);
   const pin = session.pin();
   try {
     assert.ok(session.update(source(30)).success);
@@ -1011,4 +1014,72 @@ test.each([2, 4])("one outer request owns %i nested rebuilds, including refused 
   assert.equal(spent.handouts, count + 2);
   assert.equal(peakReserved, 2);
   assert.deepEqual([live, reserved], [0, 0]);
+});
+
+test("a request trial samples retained bytes with pinned roots and keeps peaks monotone after unpin", () => {
+  const trial = AutoMovieCompiler.createJobTrial();
+  const samples: { readonly kind: "retained" | "rss"; readonly bytes: number; readonly owner: object | undefined }[] = [];
+  const forward: IAutoMovieCompilerJobRequest.ITrial = {
+    ...trial,
+    sample(kind, bytes, owner, peakBytes) {
+      samples.push({ kind, bytes, owner });
+      return trial.sample(kind, bytes, owner, peakBytes);
+    },
+  };
+  let active: typeof trial | undefined;
+  const db = createDatabase({ trial: () => active === undefined ? undefined : forward });
+  try {
+    assert.ok(db.submit("", [box()]).success);
+    const pin = db.pin("");
+    assert.ok(db.submit("", { update: [box(4)] }).success);
+    const extent = query(db, "extent", (context) => context.member("model", "box")?.field("id")?.value);
+    read(db, (context) => extent(context, ""));
+    active = trial;
+    read(db, (context) => extent(context, ""));
+    const memory = db.memory();
+    const expected = memory.inputs + memory.pinned + memory.retained;
+    assert.ok(memory.pinned > 0);
+    assert.ok(trial.usage().peak.retained >= expected, `${trial.usage().peak.retained} < ${expected}`);
+    assert.equal(trial.usage().live, 0);
+    assert.ok(samples.some(({ kind }) => kind === "retained"));
+    const before = trial.usage().peak.retained;
+    pin.release();
+    read(db, (context) => extent(context, ""));
+    assert.ok(trial.usage().peak.retained >= before);
+    assert.equal(db.memory().pinned, 0);
+    assert.equal(trial.usage().live, 0);
+  } finally {
+    db.close();
+  }
+  const retained = samples.filter(({ kind }) => kind === "retained");
+  assert.ok(retained.length > 0);
+  assert.equal(trial.usage().live, 0);
+  assert.equal(trial.usage().reserved, 0);
+});
+
+test("a bounded drafts ceiling stops before writing another staging draft", () => {
+  const trial = AutoMovieCompiler.createJobTrial({ drafts: 0 }, "bounded");
+  using session = new AutoMovieCompiler({ trial: () => trial });
+  const base = createBarrierStaging({ angle: 80, end: 5 });
+  const staging: IAutoMovieStaging = {
+    ...base,
+    statements: [...base.statements, {
+      type: "choice", id: "passage", at: atMoment("open"),
+      groups: [{
+        id: "clear",
+        when: {
+          type: "within",
+          measure: { type: "coordinate", coordinate: { body: "barrier", of: "hinge", axis: "lift" } },
+          within: { least: 60 },
+        },
+        statements: [momentAt("cross", 3)],
+      }, { id: "wait", statements: [momentAt("cross", 4)] }],
+    }],
+  };
+  assert.ok(session.add(staging).success);
+  assert.throws(() => session.staging.compile({ staging: "barrier" }), (error: unknown) =>
+    error instanceof Error && error.name === "TrialExhausted" &&
+    error.message.includes("stopped at drafts") && error.message.includes("a staging play"));
+  assert.equal(trial.usage().exceeded, "drafts");
+  assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
 });

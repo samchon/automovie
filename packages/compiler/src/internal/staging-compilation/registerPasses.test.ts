@@ -38,6 +38,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { createJobTrial } from "../job/createJobTrial";
+import { TrialExhausted } from "../job/TrialExhausted";
 import { createDatabase } from "../records/createDatabase";
 import { freezePlain } from "../records/freezePlain";
 import { readStaging } from "../staging/readStaging";
@@ -1923,6 +1924,159 @@ describe("The recorded passes of a compilation", (): void => {
         assert.equal(session.count("service", "poseSurfaces"), 2);
       } finally {
         session.close();
+      }
+    }
+  });
+
+  test("a bounded trial stops each measured pass before further work and preserves the observe answer", () => {
+    const stopped = (run: () => unknown, reason: string, stage: string): void => {
+      assert.throws(run, (error: unknown) =>
+        error instanceof TrialExhausted &&
+        error.message === `The compiler trial stopped at ${reason}. Unresolved work includes ${stage}.`);
+    };
+    const flight = (speed: number): AutoMoviePhysicsFlight.IProps => ({
+      body: {
+        body: 0, mass: 1, solids: [],
+        shape: [{
+          second: 0, centre: origin.position, inner: origin.position,
+          inertia: Float64Array.of(1, 1, 1, 0, 0, 0),
+        }],
+      },
+      gravity: { x: 0, y: -9.81, z: 0 }, outside: null, interval: { start: 0, end: 1 / 60 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      start: { place: origin.position, attitude: still, velocity: { x: speed, y: 0, z: 0 }, turning: origin.position },
+      wishes: [], solids: [],
+    });
+    {
+      const trial = createJobTrial({ attempts: 1 }, "bounded");
+      const session = open(undefined, trial);
+      try {
+        stopped(() => session.ask((passes) => passes.fly("arc", flight(1))), "attempts", "an engine calculation");
+        assert.equal(trial.usage().exceeded, "attempts");
+        assert.equal(trial.usage().stoppedAt, "an engine calculation");
+        assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+      } finally {
+        session.close();
+      }
+      const observed = createJobTrial({ attempts: 1 });
+      const control = open(undefined, observed);
+      try {
+        const answer = control.ask((passes) => passes.fly("arc", flight(1)));
+        assert.deepEqual(answer, AutoMoviePhysicsFlight.fly(flight(1)));
+        assert.equal(observed.usage().exceeded, "attempts");
+        assert.deepEqual([observed.usage().live, observed.usage().reserved], [0, 0]);
+      } finally {
+        control.close();
+      }
+    }
+    {
+      const rig = AutoMovieKinematicsRigAdmission.admit({ rig: createBlockRig({
+        id: "block", half: { x: 0.5, y: 0.5, z: 0.5 }, mass: 1, sites: [],
+      }) });
+      assert.ok(rig.success);
+      const input: AutoMoviePhysicsLooseSimulation.IProps = {
+        bodies: [{ body: 0, rig: rig.value, loose: [], pieces: null, shape: [{
+          second: 0, centre: origin.position, inner: origin.position,
+          inertia: Float64Array.of(1 / 6, 1 / 6, 1 / 6, 0, 0, 0),
+        }] }],
+        interval: { start: 0, end: 1 / 60 }, gravity: { x: 0, y: -9.81, z: 0 }, most: 1e8,
+        start: [{
+          part: { body: 0, link: null, loose: null },
+          places: Float64Array.of(0, 0, 0, 0, 0, 0, 1), speeds: Float64Array.of(1, 0, 0, 0, 0, 0),
+          memory: new Float64Array(0), rest: null,
+        }],
+        tolerance: { distance: 0.001, time: 0.001, angle: 0.1 },
+        led: [], holds: [], changes: [], laws: [], contacts: [],
+      };
+      const bytes = 13 * Float64Array.BYTES_PER_ELEMENT;
+      const trial = createJobTrial({ live: bytes - 1 }, "bounded");
+      const session = open(undefined, trial);
+      try {
+        stopped(() => session.ask((passes) => passes.simulateLoose("block", structuredClone(input))),
+          "live", "an engine calculation");
+        assert.equal(trial.usage().exceeded, "live");
+        assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+      } finally {
+        session.close();
+      }
+      const observed = createJobTrial({ live: bytes - 1 });
+      const control = open(undefined, observed);
+      try {
+        const answer = control.ask((passes) => passes.simulateLoose("block", structuredClone(input)));
+        assert.deepEqual(answer, AutoMoviePhysicsLooseSimulation.simulate(input));
+        assert.equal(observed.usage().exceeded, "live");
+        assert.equal(observed.usage().live, 0);
+      } finally {
+        control.close();
+      }
+    }
+    {
+      const trial = createJobTrial({ operations: 0 }, "bounded");
+      const session = open(undefined, trial);
+      try {
+        stopped(() => session.ask((passes) => passes.layApproach("arm", approachInput(30))),
+          "operations", "an engine calculation");
+        assert.equal(trial.usage().exceeded, "operations");
+        assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+      } finally {
+        session.close();
+      }
+      const observed = createJobTrial({ operations: 0 });
+      const control = open(undefined, observed);
+      try {
+        const answer = control.ask((passes) => passes.layApproach("arm", approachInput(30)));
+        assert.deepEqual(answer, AutoMovieKinematicsApproachLaying.lay(approachInput(30)));
+        assert.equal(observed.usage().exceeded, "operations");
+      } finally {
+        control.close();
+      }
+    }
+    {
+      const props = (): AutoMovieKinematicsPathLaying.IProps => ({
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        way: {
+          type: "free",
+          from: { at: { position: { x: 0, y: 0, z: 0 }, rotation: still }, along: null, bend: null, rate: null },
+          to: { at: { position: { x: 1, y: 0, z: 0 }, rotation: still }, along: null, bend: null, rate: null },
+          seconds: 1, leaves: null, arrives: null,
+        },
+      });
+      const trial = createJobTrial({ operations: 0 }, "bounded");
+      const session = open(undefined, trial);
+      try {
+        stopped(() => session.ask((passes) => passes.layWay("free", props())),
+          "operations", "an engine calculation");
+        assert.equal(trial.usage().exceeded, "operations");
+        assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+      } finally {
+        session.close();
+      }
+      const observed = createJobTrial({ operations: 0 });
+      const control = open(undefined, observed);
+      try {
+        const answer = control.ask((passes) => passes.layWay("free", props()));
+        assert.deepEqual(answer, AutoMovieKinematicsPathLaying.lay(props()));
+        assert.equal(observed.usage().exceeded, "operations");
+      } finally {
+        control.close();
+      }
+    }
+    {
+      const reference = open();
+      const trial = createJobTrial({ dependencies: 0 }, "bounded");
+      const session = open(undefined, trial);
+      try {
+        const { staging } = openStaging(reference, 30);
+        const prepared = reference.ask((passes) => passes.prepareClearance("arm", { rigs: [staging.bodies[0]!.rig] })).value;
+        stopped(() => session.ask((passes) => {
+          const { value: schedule } = passes.cutPhases({ staging, seconds: Float64Array.of(0, 2, 0, 2), missed: [] });
+          return passes.measureClearances("arm", { staging, prepared, pieces: [], schedule, moving: [], later: [], last: null });
+        }), "dependencies", "an engine calculation");
+        assert.equal(trial.usage().exceeded, "dependencies");
+        assert.deepEqual([trial.usage().live, trial.usage().reserved], [0, 0]);
+      } finally {
+        session.close();
+        reference.close();
       }
     }
   });
