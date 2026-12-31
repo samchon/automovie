@@ -2077,7 +2077,7 @@ describe("The recorded passes of a compilation", (): void => {
       try {
         const { staging } = openStaging(reference, 30);
         const prepared = reference.ask((passes) => passes.prepareClearance("arm", { rigs: [staging.bodies[0]!.rig] })).value;
-        const question = (passes: ReturnType<typeof registerPasses>) => {
+        const question = (passes: ReturnType<ReturnType<typeof registerPasses>>) => {
           const { value: schedule } = passes.cutPhases({ staging, seconds: Float64Array.of(0, 2, 0, 2), missed: [] });
           return passes.measureClearances("arm", { staging, prepared, pieces: [], schedule, moving: [], later: [], last: null });
         };
