@@ -74,7 +74,7 @@ export function registeredPaths(
         const current: ILandmark | undefined = landmarks.get(joint);
         if (!current)
           errors.push(humanParameterError("constraint", "$.observations", joint, `Missing ${joint} centre.`));
-        else if (landmark && !equal(current.center, landmark.center))
+        else if (landmark && !AutoMovieGeometryVector3.equals(current.center, landmark.center))
           errors.push(humanParameterError("constraint", current.path + ".center", first, "Coincident controls have different centres."));
       }
       if (landmark)
@@ -139,10 +139,6 @@ export function registeredPaths(
   return errors.length
     ? { success: false, value: null, errors }
     : { success: true, value: { bones, centerlines, helpers: [] } };
-}
-
-function equal(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return a.x === b.x && a.y === b.y && a.z === b.z;
 }
 
 interface ILandmark {

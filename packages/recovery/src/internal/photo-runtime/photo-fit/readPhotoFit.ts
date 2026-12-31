@@ -1,3 +1,4 @@
+import { uniqueNames } from "../uniqueNames";
 import type { IPhotoControl } from "./IPhotoControl";
 import type { IPhotoControlErrors } from "./IPhotoControlErrors";
 import type { IPhotoFit } from "./IPhotoFit";
@@ -36,7 +37,7 @@ export function readPhotoFit(
     }
     if (data.version === PHOTO_FIT_VERSION &&
         "controls" in data && controls(data.controls) &&
-        "views" in data && names(data.views) &&
+        "views" in data && uniqueNames(data.views) &&
         "penalty" in data && typeof data.penalty === "number" && Number.isFinite(data.penalty) && data.penalty > 0 &&
         "errors" in data) {
       const layout: Omit<IPhotoFit, "errors"> = {
@@ -62,7 +63,7 @@ function consistent(
     Array.isArray(errors) && errors.length > 0 &&
     errors.every((row: unknown): boolean =>
       !!row && typeof row === "object" &&
-      "views" in row && names(row.views) &&
+      "views" in row && uniqueNames(row.views) &&
       row.views.every((view: string): boolean => views.includes(view)) &&
       "values" in row && Array.isArray(row.values) && row.values.length === controls.length &&
       row.values.every((x: unknown): boolean => typeof x === "number" && Number.isFinite(x) && x >= 0));
@@ -84,17 +85,11 @@ function sections(value: unknown): value is number[] {
       typeof x === "number" && x > (i === 0 ? 0 : value[i - 1]) && x < 1);
 }
 
-function names(value: unknown): value is string[] {
-  return Array.isArray(value) && value.length > 0 &&
-    value.every((name: unknown): boolean => typeof name === "string") &&
-    new Set(value).size === value.length;
-}
-
 function controls(value: unknown): value is IPhotoControl[] {
   return Array.isArray(value) &&
     value.every((row: unknown): boolean =>
       !!row && typeof row === "object" && "name" in row &&
       "minimum" in row && typeof row.minimum === "number" && Number.isFinite(row.minimum) &&
       "maximum" in row && typeof row.maximum === "number" && Number.isFinite(row.maximum) && row.minimum < row.maximum) &&
-    names(value.map((row: { name: unknown }): unknown => row.name));
+    uniqueNames(value.map((row: { name: unknown }): unknown => row.name));
 }

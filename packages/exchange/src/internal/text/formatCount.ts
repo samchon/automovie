@@ -1,3 +1,4 @@
+// Kept identical to packages/host/src/internal/text/formatCount.ts: each package formats its own counts without a shared runtime dependency.
 /**
  * A count followed by its noun in number agreement, as a message prints it:
  * `1 byte`, but `0 bytes` and `2 bytes`.

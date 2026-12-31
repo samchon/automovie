@@ -1,10 +1,11 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
+import { EXP_NEG_TABLE } from "./EXP_NEG_TABLE";
+import { EXP_SCALE } from "./EXP_SCALE";
 import type { IHumanBreastBase } from "./IHumanBreastBase";
+import { fastExpNeg } from "./fastExpNeg";
 
 const POW_STEPS: number = 128;
-const EXP_STEPS: number = 64;
-const EXP_MAX: number = 16;
 
 function makePowTable(p: number): { readonly f: Float64Array; readonly m: Float64Array } {
   const f: Float64Array = new Float64Array(POW_STEPS + 1);
@@ -32,24 +33,6 @@ function evalPowTable(table: { readonly f: Float64Array; readonly m: Float64Arra
     + (t3 - 2 * t2 + t) * table.m[i]!
     + (-2 * t3 + 3 * t2) * table.f[i + 1]!
     + (t3 - t2) * table.m[i + 1]!;
-}
-
-const EXP_NEG_TABLE: Float64Array = (() => {
-  const n: number = EXP_MAX * EXP_STEPS + 1;
-  const t: Float64Array = new Float64Array(n);
-  const step: number = AutoMovieGeometryMath.exp(-1 / EXP_STEPS);
-  t[0] = 1;
-  for (let i: number = 1; i < n; ++i) t[i] = t[i - 1]! * step;
-  return t;
-})();
-
-function fastExpNeg(x: number): number {
-  if (x <= 0) return 1;
-  if (x >= EXP_MAX) return 0;
-  const s: number = x * EXP_STEPS;
-  const k: number = s | 0;
-  const r: number = (k - s) / EXP_STEPS;
-  return EXP_NEG_TABLE[k]! * (1 + r * (1 + r * (0.5 + r * (1 / 6))));
 }
 
 /**
@@ -140,9 +123,9 @@ export namespace moundHumanBreast {
     const value = evalPowTable(table, 1 - off);
     const slope = POW_STEPS * (6 * t * (1 - t) * (table.f[i + 1]! - table.f[i]!) +
       (3 * t * t - 4 * t + 1) * table.m[i]! + t * (3 * t - 2) * table.m[i + 1]!);
-    const sampleX = 14 * off * EXP_STEPS;
+    const sampleX = 14 * off * EXP_SCALE;
     const index = Math.floor(sampleX);
-    const r = (index - sampleX) / EXP_STEPS;
+    const r = (index - sampleX) / EXP_SCALE;
     const fx = fastExpNeg(14 * off);
     const fall = -14 * EXP_NEG_TABLE[index]! * (1 + r * (1 + r / 2));
     const curvature = 0.5 * (2.1 / (half * half) + 2.65 / (inner * inner));

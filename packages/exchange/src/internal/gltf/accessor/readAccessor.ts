@@ -1,4 +1,5 @@
 import { ImportFault } from "../../fault/ImportFault";
+import { IS_LITTLE_ENDIAN } from "../../wave/IS_LITTLE_ENDIAN";
 import { object } from "../properties/object";
 import { ACCESSOR_COMPONENTS } from "./ACCESSOR_COMPONENTS";
 import { ACCESSOR_SHAPES } from "./ACCESSOR_SHAPES";
@@ -184,6 +185,3 @@ function openView(
     stride: bufferView.byteStride as number | undefined,
   };
 }
-
-const IS_LITTLE_ENDIAN: boolean =
-  new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;

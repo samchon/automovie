@@ -1,6 +1,5 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type {
-  AutoMovieVector3Tuple,
   IAutoMoviePlaneFrame,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -21,6 +20,8 @@ import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeigh
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { isRecoverySavedFrame } from "./isRecoverySavedFrame";
 import { prepareRecoverySavedCuts } from "./prepareRecoverySavedCuts";
+
+const { distance } = AutoMovieGeometrySolidVector;
 
 /**
  * Reobserve named saved section planes in the original registered millimetre
@@ -223,17 +224,4 @@ export function observeRecoveryOrderedCuts(
     });
   }
   return { success: true, value };
-}
-
-/**
- * Measure a chord between two registered observation points in mm. The scaled norm
- * limits intermediate sum overflow but is not exact arithmetic; extreme finite
- * inputs can still produce Infinity, which this helper does not independently
- * refuse. No approximation or coordinate correction occurs.
- */
-function distance(
-  a: Readonly<AutoMovieVector3Tuple>,
-  b: Readonly<AutoMovieVector3Tuple>,
-): number {
-  return AutoMovieGeometryMath.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }

@@ -1,7 +1,8 @@
 import type {
-  AutoMovieVector3Tuple,
-} from "@automovie/interface";
-import type { IAutoMovieRecoveryFeatureChartCuts } from "../contracts";
+  IAutoMovieRecoveryDirectedEdgeIncidence,
+  IAutoMovieRecoveryFeatureChartCuts,
+  IAutoMovieRecoveryObservedMeshTopology,
+} from "../contracts";
 
 import { walkRecoveryComponents } from "../mesh-topology/walkRecoveryComponents";
 
@@ -15,13 +16,13 @@ export function labelRecoveryFeatureChartFans(
   ) => string[],
   lex: (a: string, b: string) => number,
 ): (
-  topology: Topology,
+  topology: IAutoMovieRecoveryObservedMeshTopology,
   keys: readonly string[],
   triangles: readonly (readonly [number, number, number])[],
   cuts: ReadonlyMap<number, Feature>,
 ) => Map<number, string>[] {
   function fanLabels(
-    topology: Topology,
+    topology: IAutoMovieRecoveryObservedMeshTopology,
     keys: readonly string[],
     triangles: readonly (readonly [number, number, number])[],
     cuts: ReadonlyMap<number, Feature>,
@@ -39,7 +40,7 @@ export function labelRecoveryFeatureChartFans(
         ]),
       );
       for (const key of topology.vertexEdges[vertex]!) {
-        const rows: Row[] = topology.edges.get(key)!;
+        const rows: IAutoMovieRecoveryDirectedEdgeIncidence[] = topology.edges.get(key)!;
         if (rows.length === 2 && !cuts.has(key)) {
           adjacent.get(rows[0]!.face)!.push(rows[1]!.face);
           adjacent.get(rows[1]!.face)!.push(rows[0]!.face);
@@ -59,15 +60,4 @@ export function labelRecoveryFeatureChartFans(
 
   return fanLabels;
 }
-type Row = { a: number; b: number; face: number };
-type Topology = {
-  edges: Map<number, Row[]>;
-  vertexEdges: number[][];
-  incident: number[][];
-  components: number[][];
-  faceComponent: Int32Array;
-  cycles: number[][];
-  areas: number[];
-  normals: Readonly<AutoMovieVector3Tuple>[];
-};
 type Feature = IAutoMovieRecoveryFeatureChartCuts.IInput["featureEdges"][number];

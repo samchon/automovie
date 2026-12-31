@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryMatrix3,
+  AutoMovieGeometrySolidVector,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
@@ -68,13 +69,16 @@ function measure(
   camera: IPhotoSubjectView.ICamera,
   plane: IPhotoMaskPlane,
 ): IPhotoMaskExtent | null {
-  const right: AutoMovieVector3Tuple = unit(plane.right);
+  const { cross, dot, unit } = AutoMovieGeometrySolidVector;
+  const right: AutoMovieVector3Tuple | null = unit(plane.right);
+  if (right === null) return null;
   const along: number = dot(plane.up, right);
-  const up: AutoMovieVector3Tuple = unit([
+  const up: AutoMovieVector3Tuple | null = unit([
     plane.up[0] - along * right[0],
     plane.up[1] - along * right[1],
     plane.up[2] - along * right[2],
   ]);
+  if (up === null) return null;
   const [a, b, c]: readonly AutoMovieVector3Tuple[] = [
     see(camera, right, 0),
     see(camera, up, 0),
@@ -146,27 +150,4 @@ function see(
     y + w * t[1],
     z + w * t[2],
   ]);
-}
-
-function dot(
-  a: Readonly<AutoMovieVector3Tuple>,
-  b: Readonly<AutoMovieVector3Tuple>,
-): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-function cross(
-  a: Readonly<AutoMovieVector3Tuple>,
-  b: Readonly<AutoMovieVector3Tuple>,
-): AutoMovieVector3Tuple {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
-}
-
-function unit(vector: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple {
-  const length: number = AutoMovieGeometryMath.norm(vector);
-  return [vector[0] / length, vector[1] / length, vector[2] / length];
 }

@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanAcromionForward } from "../arm/shoulder-datum/humanAcromionForward";
+import { dot } from "../array-math/dot";
 import { HUMAN_MEASURE_ROWS } from "./HUMAN_MEASURE_ROWS";
 import { HUMAN_MEASURE_TABLE } from "./HUMAN_MEASURE_TABLE";
 import type { HumanMeasureName } from "./HumanMeasureName";
@@ -99,12 +100,6 @@ export function readHumanMeasures(
     if (solved !== null) state("biacromialBreadth", solved);
   }
   return known;
-}
-
-function dot(a: readonly number[], b: readonly number[]): number {
-  let sum: number = 0;
-  for (let i: number = 0; i < a.length; ++i) sum += a[i]! * b[i]!;
-  return sum;
 }
 
 /**

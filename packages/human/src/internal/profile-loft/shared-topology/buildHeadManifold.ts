@@ -13,10 +13,13 @@ import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import { turnHumanSection } from "../limb/turnHumanSection";
 import { HEAD_COLS } from "./HEAD_COLS";
 import type { HumanQuadManifoldBuilder } from "./HumanQuadManifoldBuilder";
+import type { IHeadWindow } from "./IHeadWindow";
 import type { IHumanJoinSections } from "./IHumanJoinSections";
 import type { IHumanJoinWidths } from "./IHumanJoinWidths";
 import type { IQuadGridHole } from "./IQuadGridHole";
 import { alignSketchColumnsToLoop } from "./alignSketchColumnsToLoop";
+import { buildMonotonicMap } from "./buildMonotonicMap";
+import { findFeatureOnHead } from "./findFeatureOnHead";
 import { findRowByPlace } from "./findRowByPlace";
 import { fitHumanJoin } from "./fitHumanJoin";
 import { mapHumanHelix } from "./mapHumanHelix";
@@ -32,87 +35,6 @@ import { traceHumanSlit } from "./traceHumanSlit";
 import { traceHumanVestibule } from "./traceHumanVestibule";
 
 const HEAD_ROWS: number = 48;
-
-interface IHeadWindow {
-  readonly rMin: number;
-  readonly rMax: number;
-  readonly cMin: number;
-  readonly cMax: number;
-}
-
-/** Find the extent of a feature on its own half of the head. */
-function findFeatureOnHead(
-  headSketch: IHumanSkinSketch,
-  feature: IHumanSkinSketch,
-  padMm: number = 1.5,
-  right: boolean = false,
-  firstRow: number = 0,
-): IHeadWindow | undefined {
-  let x0: number = Infinity;
-  let x1: number = -Infinity;
-  let y0: number = Infinity;
-  let y1: number = -Infinity;
-  let z0: number = Infinity;
-  let z1: number = -Infinity;
-  for (let r: number = firstRow; r < feature.rows.length; ++r) {
-    const row = feature.rows[r]!;
-    for (let c: number = 0; c < row.length; ++c) {
-      const p = row[c]!;
-      if (p[0] < x0) x0 = p[0];
-      if (p[0] > x1) x1 = p[0];
-      if (p[1] < y0) y0 = p[1];
-      if (p[1] > y1) y1 = p[1];
-      if (p[2] < z0) z0 = p[2];
-      if (p[2] > z1) z1 = p[2];
-    }
-  }
-  const hR: number = headSketch.rows.length;
-  const hC: number = headSketch.rows[0]!.length;
-  const halfC: number = Math.floor(hC / 2);
-  let rMin: number = hR;
-  let rMax: number = -1;
-  let cMin: number = halfC;
-  let cMax: number = -1;
-  for (let r: number = 0; r < hR; ++r) {
-    const row = headSketch.rows[r]!;
-    for (let c: number = 0; c <= halfC; ++c) {
-      const p = row[right ? (hC - c) % hC : c]!;
-      const x: number = right ? -p[0] : p[0];
-      if (
-        x >= x0 - padMm &&
-        x <= x1 + padMm &&
-        p[1] >= y0 - padMm &&
-        p[1] <= y1 + padMm &&
-        p[2] >= z0 - padMm &&
-        p[2] <= z1 + padMm
-      ) {
-        if (r < rMin) rMin = r;
-        if (r > rMax) rMax = r;
-        if (c < cMin) cMin = c;
-        if (c > cMax) cMax = c;
-      }
-    }
-  }
-  if (rMax < rMin) return undefined;
-  return { rMin, rMax, cMin, cMax };
-}
-
-/** Build a strictly monotonic piecewise-linear mapping from grid indices through landmark anchors. */
-function buildMonotonicMap(
-  length: number,
-  anchors: readonly (readonly [gridIdx: number, sketchVal: number])[],
-): Float64Array {
-  const out: Float64Array = new Float64Array(length);
-  for (let s: number = 0; s < anchors.length - 1; ++s) {
-    const [g0, v0] = anchors[s]!;
-    const [g1, v1] = anchors[s + 1]!;
-    const span: number = Math.max(1, g1 - g0);
-    for (let g: number = g0; g <= g1 && g < length; ++g) {
-      out[g] = v0 + ((g - g0) / span) * (v1 - v0);
-    }
-  }
-  return out;
-}
 
 /**
  * The nose turns underneath itself. In the head grid, run from the

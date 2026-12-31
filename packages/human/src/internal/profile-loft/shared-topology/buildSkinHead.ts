@@ -6,13 +6,16 @@ import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { HUMAN_LIP_STATIONS } from "../face/HUMAN_LIP_STATIONS";
 import { HEAD_COLS } from "./HEAD_COLS";
 import type { HumanSkinManifold } from "./HumanSkinManifold";
+import type { IHeadWindow } from "./IHeadWindow";
 import type { IHumanJoinWidths } from "./IHumanJoinWidths";
 import type { IManifoldVertexSample } from "./IManifoldVertexSample";
 import type { IPackedSketchSolid } from "./IPackedSketchSolid";
 import type { IQuadGridHole } from "./IQuadGridHole";
 import { alignSkinRing } from "./alignSkinRing";
+import { buildMonotonicMap } from "./buildMonotonicMap";
 import { createSolidDistanceHit } from "./createSolidDistanceHit";
 import { evalPackedSolidSD } from "./evalPackedSolidSD";
+import { findFeatureOnHead } from "./findFeatureOnHead";
 import { findRowByPlace } from "./findRowByPlace";
 import { packClosedSketchSolid } from "./packClosedSketchSolid";
 import { resolveSketchPlaces } from "./resolveSketchPlaces";
@@ -23,75 +26,20 @@ import { smoothUnionSD } from "./smoothUnionSD";
 
 const HEAD_ROWS: number = 48;
 
-/** Find the left-half `(rMin, rMax, cMin, cMax)` bounding indices of `feature` on `headSketch`. */
-function findFeatureOnHead(
+/** Find the left-half window of a feature, or the whole head where none lies inside. */
+function featureBox(
   headSketch: IHumanSkinSketch,
   feature: IHumanSkinSketch,
-  padMm: number = 1.5,
-): { rMin: number; rMax: number; cMin: number; cMax: number } {
-  let x0: number = Infinity;
-  let x1: number = -Infinity;
-  let y0: number = Infinity;
-  let y1: number = -Infinity;
-  let z0: number = Infinity;
-  let z1: number = -Infinity;
-  for (let r: number = 0; r < feature.rows.length; ++r) {
-    const row = feature.rows[r]!;
-    for (let c: number = 0; c < row.length; ++c) {
-      const p = row[c]!;
-      if (p[0] < x0) x0 = p[0];
-      if (p[0] > x1) x1 = p[0];
-      if (p[1] < y0) y0 = p[1];
-      if (p[1] > y1) y1 = p[1];
-      if (p[2] < z0) z0 = p[2];
-      if (p[2] > z1) z1 = p[2];
-    }
-  }
-  const hR: number = headSketch.rows.length;
-  const hC: number = headSketch.rows[0]!.length;
-  const halfC: number = Math.floor(hC / 2);
-  let rMin: number = hR;
-  let rMax: number = -1;
-  let cMin: number = halfC;
-  let cMax: number = -1;
-  for (let r: number = 0; r < hR; ++r) {
-    const row = headSketch.rows[r]!;
-    for (let c: number = 0; c <= halfC; ++c) {
-      const p = row[c]!;
-      if (
-        p[0] >= x0 - padMm &&
-        p[0] <= x1 + padMm &&
-        p[1] >= y0 - padMm &&
-        p[1] <= y1 + padMm &&
-        p[2] >= z0 - padMm &&
-        p[2] <= z1 + padMm
-      ) {
-        if (r < rMin) rMin = r;
-        if (r > rMax) rMax = r;
-        if (c < cMin) cMin = c;
-        if (c > cMax) cMax = c;
-      }
-    }
-  }
-  if (rMax < rMin) return { rMin: 0, rMax: hR - 1, cMin: 0, cMax: halfC };
-  return { rMin, rMax, cMin, cMax };
-}
-
-/** Build a strictly monotonic piecewise-linear mapping from grid indices through landmark anchors. */
-function buildMonotonicMap(
-  length: number,
-  anchors: readonly (readonly [gridIdx: number, sketchVal: number])[],
-): Float64Array {
-  const out: Float64Array = new Float64Array(length);
-  for (let s: number = 0; s < anchors.length - 1; ++s) {
-    const [g0, v0] = anchors[s]!;
-    const [g1, v1] = anchors[s + 1]!;
-    const span: number = Math.max(1, g1 - g0);
-    for (let g: number = g0; g <= g1 && g < length; ++g) {
-      out[g] = v0 + ((g - g0) / span) * (v1 - v0);
-    }
-  }
-  return out;
+  padMm: number,
+): IHeadWindow {
+  const found: IHeadWindow | undefined = findFeatureOnHead(headSketch, feature, padMm);
+  if (found !== undefined) return found;
+  return {
+    rMin: 0,
+    rMax: headSketch.rows.length - 1,
+    cMin: 0,
+    cMax: Math.floor(headSketch.rows[0]!.length / 2),
+  };
 }
 
 /**
@@ -344,11 +292,11 @@ export function buildSkinHead(
 
   // Dynamically anchor head grid rows and columns to the exact 3D physical positions of
   // neck, lips, nostrils, eyes (globe/lids), ears, and crown on `headSketch`.
-  const lipBox = findFeatureOnHead(headSketch, sketches.lips!, 1.0);
-  const nosBox = findFeatureOnHead(headSketch, sketches.nostril!, 1.0);
-  const eyeBox = findFeatureOnHead(headSketch, sketches.globe!, 2.5);
-  const lidBox = findFeatureOnHead(headSketch, sketches.lids!, 1.0);
-  const earBox = findFeatureOnHead(headSketch, sketches.ear!, 1.5);
+  const lipBox = featureBox(headSketch, sketches.lips!, 1.0);
+  const nosBox = featureBox(headSketch, sketches.nostril!, 1.0);
+  const eyeBox = featureBox(headSketch, sketches.globe!, 2.5);
+  const lidBox = featureBox(headSketch, sketches.lids!, 1.0);
+  const earBox = featureBox(headSketch, sketches.ear!, 1.5);
   const halfHC: number = headCCount / 2;
 
   // Start head cleanly at place ~0.95 (upper neck base, strictly above trunk's full-width neck top)!

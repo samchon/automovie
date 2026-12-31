@@ -1,4 +1,5 @@
 import { readGzipJson } from "../photo-fit/readGzipJson";
+import { uniqueNames } from "../uniqueNames";
 import { FACE_FIT_VERSION } from "./FACE_FIT_VERSION";
 import type { IFaceCoefficients } from "./IFaceCoefficients";
 import type { IFaceModel } from "./IFaceModel";
@@ -17,8 +18,8 @@ export async function decodeFaceFit(
   if (data && typeof data === "object" &&
       "version" in data && data.version === FACE_FIT_VERSION &&
       "stage" in data && data.stage === stage &&
-      "inputs" in data && names(data.inputs) &&
-      "axes" in data && names(data.axes) &&
+      "inputs" in data && uniqueNames(data.inputs) &&
+      "axes" in data && uniqueNames(data.axes) &&
       "model" in data && valid(data.model, data.inputs.length, data.axes.length)) {
     const { mean, scale, intercept, weights, maximum, enabled } = data.model;
     return {
@@ -33,13 +34,6 @@ export async function decodeFaceFit(
     };
   }
   throw new Error("Invalid or incompatible face coefficients.");
-}
-
-/** A repeated name would leave one of its columns unread. */
-function names(value: unknown): value is string[] {
-  return Array.isArray(value) && value.length > 0 &&
-    value.every((name: unknown): boolean => typeof name === "string") &&
-    new Set(value).size === value.length;
 }
 
 function vector(row: unknown, length: number): row is number[] {

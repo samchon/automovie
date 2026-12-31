@@ -7,6 +7,7 @@ import type { IPlace } from "./IPlace";
 import type { IQuery } from "./IQuery";
 import type { IRequest } from "./IRequest";
 import { archiveKey } from "./archiveKey";
+import { everyDense } from "./everyDense";
 import { inputHolds } from "./inputHolds";
 
 /**
@@ -130,15 +131,6 @@ function isArchiveErrorFinding(value: unknown): boolean {
 
 function isArchiveWarningFinding(value: unknown): boolean {
   return isArchiveFinding(value, "warning");
-}
-
-function everyDense(
-  items: readonly unknown[],
-  predicate: (item: unknown) => boolean,
-): boolean {
-  for (let i: number = 0; i < items.length; ++i)
-    if (!Object.hasOwn(items, i) || !predicate(items[i])) return false;
-  return true;
 }
 
 function isSegment(value: unknown): boolean {

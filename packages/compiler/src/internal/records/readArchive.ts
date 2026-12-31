@@ -7,6 +7,7 @@ import type { IAutoMovieCompilerJobRequest } from "../../session";
 import { readDigest } from "../motion-archive/readDigest";
 import type { IArchiveRow } from "./IArchiveRow";
 import type { IRead } from "./IRead";
+import { everyDense } from "./everyDense";
 
 /** Verify the whole envelope first. A malformed row need not discard unrelated entries. */
 export function readArchive(
@@ -81,15 +82,6 @@ export function readArchive(
   }
   if (visited !== entries.length) onRefuse?.("Stored archive contains missing answer rows.");
   return accepted;
-}
-
-function everyDense<T>(
-  items: readonly unknown[],
-  predicate: (item: unknown) => item is T,
-): items is readonly T[] {
-  for (let i: number = 0; i < items.length; ++i)
-    if (!Object.hasOwn(items, i) || !predicate(items[i])) return false;
-  return true;
 }
 
 function isArchiveRow(

@@ -1,5 +1,7 @@
 import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
 
+import { dot } from "../array-math/dot";
+
 /**
  * Fit one or more vertex fields on the same mesh in a single quadrature pass,
  * skipping sub-triangle sampling on triangles disjoint from each field's optional AABB
@@ -417,12 +419,6 @@ function solveField(
     values: x.map((value: number): number => Math.min(most, Math.max(0, value))),
     residual: left <= enough ? null : Math.sqrt(left / initial),
   };
-}
-
-function dot(a: Float64Array, b: Float64Array): number {
-  let sum: number = 0;
-  for (let i: number = 0; i < a.length; ++i) sum += a[i]! * b[i]!;
-  return sum;
 }
 
 /** Weight of the change of slope across an edge, the source's. */

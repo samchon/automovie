@@ -25,6 +25,7 @@ import { buildLegWithFoot } from "./buildLegWithFoot";
 import { certifyHumanContour } from "./certifyHumanContour";
 import { findRowByPlace } from "./findRowByPlace";
 import { fitHumanJoin } from "./fitHumanJoin";
+import { hasCompleteHumanSketches } from "./hasCompleteHumanSketches";
 import { independentHumanSides } from "./independentHumanSides";
 import { locateHumanArmTape } from "./locateHumanArmTape";
 import { mapHumanShoulder } from "./mapHumanShoulder";
@@ -101,16 +102,6 @@ const PAIRED_PARTS = [
 
 const REQUIRED_BASE_PARTS: readonly string[] = [...SINGLE_PARTS, ...PAIRED_PARTS];
 
-/** Check whether `sketches` contains every required anatomical part of the full human skin. */
-function hasCompleteHumanSketches(
-  sketches: Readonly<Record<string, IHumanSkinSketch>>,
-): boolean {
-  for (let i: number = 0; i < REQUIRED_BASE_PARTS.length; ++i) {
-    if (sketches[REQUIRED_BASE_PARTS[i]!] === undefined) return false;
-  }
-  return true;
-}
-
 /** Join the exposed anatomical charts on a common physical vertex table. */
 export function buildHumanCageNet(
   source: Readonly<Record<string, IHumanSkinSketch>>,
@@ -123,7 +114,7 @@ export function buildHumanCageNet(
   notes: IAutoMovieConstructionDiagnostic[] = [],
 ): IHumanSurface | Omit<IHumanSurface, "normals"> {
   phase?.("human.composeSkin");
-  if (!hasCompleteHumanSketches(source)) {
+  if (!hasCompleteHumanSketches(source, REQUIRED_BASE_PARTS)) {
     const missing: string[] = REQUIRED_BASE_PARTS.filter((name) => source[name] === undefined);
     throw new RangeError(`Missing parts of the skin: ${missing.join(", ")}.`);
   }
